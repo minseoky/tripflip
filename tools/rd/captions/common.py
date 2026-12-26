@@ -46,8 +46,7 @@ SET_WORDS = {
 
 BANNED = ["pixel art", "pixelated", "64x64", "sprite", "image", "picture", "possibly", "appears", "seems", "cute", "creepy", "this shows"]
 
-SPRITE_VIEW = ("The view is from the front at a slight three-quarter angle, showing the full body. "
-               "The figure is centred and fills most of the frame height. "
+SPRITE_VIEW = ("The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. "
                "The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent.")
 BUST_VIEW = ("The view is from the front, showing the head and shoulders only, and the head fills most of the frame. "
              "The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent.")
@@ -57,7 +56,7 @@ SAT_VIEW = ("The view is from the front at a slight three-quarter angle, showing
 
 
 def render(words):
-    return ("A thin dark purple outline surrounds the figure, with flat hard-edged cel shading in three tones, "
+    return ("A thin dark purple outline surrounds the figure, with flat cel shading in three tones, "
             "light from the upper left, and a limited palette of %s." % words)
 
 
@@ -73,12 +72,12 @@ def palette_of(set_key, extra=()):
 
 def sprite(noun, verb, app, pose, facing, words):
     """[1 정체] [2 외형] [3 자세·방향] [4 구도] [5 배경] [6 렌더링]"""
-    return ("%s %s, drawn in a chibi style with a large head and a small body. %s %s It faces three-quarters to the %s. %s %s"
+    return ("%s %s, drawn with a large head and a small body. %s %s It faces three-quarters to the %s. %s %s"
             % (_cap(noun), verb, app, pose, facing, SPRITE_VIEW, render(words)))
 
 
 def bust(noun, app, bpose, words):
-    return ("A close-up bust portrait of %s looking straight at the viewer, drawn in a chibi style with a large head. %s %s %s %s"
+    return ("A close-up bust portrait of %s looking straight at the viewer, drawn with a large head. %s %s %s %s"
             % (noun, app, bpose, BUST_VIEW, render(words)))
 
 
