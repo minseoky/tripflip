@@ -1,2 +1,5 @@
 # 진행 기록
 - 2026-12-25 프로젝트 시작: 사용자 지시 'yolo, 에셋 퀄리티 최우선, 토큰 걱정 없이'. 셸은 rlyeh 에서 가져옴.
+- [12-26 21:50] repo minseoky/tripflip 생성·CI(첫 빌드 data/.gitkeep 수정), DNS tripflip.minseoky.me A 레코드 등록, argocd 매니페스트는 로컬 커밋(이미지 첫 빌드 후 push). RD 워커 재기동(rlyeh-rd-worker-2, 7일).
+- [12-26 21:55] RD Flow 64 스타일 시험(`out/art/style_test_*.png`): 눈알 블롭·버섯·만화경·고양이 외계인·풍경 모두 첫 시도에 알아볼 수 있는 품질. 코인은 코드로 그린다(생성 모델은 쓰지 않음).
+- 진행: F1(fable, GDD/RULES/SCHEMA) + F2(fable, 아트 바이블·trip32 팔레트) 병렬 실행 중.
