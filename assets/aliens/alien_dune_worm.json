@@ -1,0 +1,15 @@
+{
+ "id": "alien_dune_worm",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_dune_worm_2",
+ "seed": 7047072,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

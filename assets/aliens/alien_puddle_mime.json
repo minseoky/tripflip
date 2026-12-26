@@ -1,0 +1,15 @@
+{
+ "id": "alien_puddle_mime",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_puddle_mime_1",
+ "seed": 6050361,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "event_gacha_machine",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_gacha_machine_5",
+ "seed": 3826935,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 32,
+ "off_palette": 0
+}

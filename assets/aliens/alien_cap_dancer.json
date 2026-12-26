@@ -1,0 +1,15 @@
+{
+ "id": "alien_cap_dancer",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_cap_dancer_5",
+ "seed": 6323245,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

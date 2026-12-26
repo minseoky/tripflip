@@ -1,0 +1,15 @@
+{
+ "id": "event_pawn_shop",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_pawn_shop_2",
+ "seed": 833682,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 25,
+ "off_palette": 0
+}

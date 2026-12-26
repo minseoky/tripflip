@@ -1,0 +1,15 @@
+{
+ "id": "event_tarot_slug",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_tarot_slug_0",
+ "seed": 6482060,
+ "round": 0,
+ "candidate": 0,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 26,
+ "off_palette": 0
+}

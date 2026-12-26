@@ -1,0 +1,15 @@
+{
+ "id": "event_forge_of_faces",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_forge_of_faces_0",
+ "seed": 8876470,
+ "round": 0,
+ "candidate": 0,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 26,
+ "off_palette": 0
+}

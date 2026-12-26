@@ -1,0 +1,15 @@
+{
+ "id": "event_spore_cloud",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_spore_cloud_1",
+ "seed": 3360871,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 25,
+ "off_palette": 0
+}

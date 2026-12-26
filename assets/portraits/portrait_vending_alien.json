@@ -1,0 +1,15 @@
+{
+ "id": "portrait_vending_alien",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_vending_alien_3",
+ "seed": 585353,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

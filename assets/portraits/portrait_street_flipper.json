@@ -1,0 +1,15 @@
+{
+ "id": "portrait_street_flipper",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_street_flipper_3",
+ "seed": 3988313,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 13,
+ "off_palette": 0
+}

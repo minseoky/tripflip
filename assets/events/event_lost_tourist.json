@@ -1,0 +1,15 @@
+{
+ "id": "event_lost_tourist",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_lost_tourist_2",
+ "seed": 4415712,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 28,
+ "off_palette": 0
+}

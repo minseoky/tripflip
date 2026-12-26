@@ -1,0 +1,15 @@
+{
+ "id": "alien_lantern_jelly",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_lantern_jelly_1",
+ "seed": 3756221,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

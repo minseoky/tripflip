@@ -1,0 +1,15 @@
+{
+ "id": "event_mirage_market",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_mirage_market_4",
+ "seed": 6827994,
+ "round": 0,
+ "candidate": 4,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 28,
+ "off_palette": 0
+}

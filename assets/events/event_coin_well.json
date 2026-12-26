@@ -1,0 +1,15 @@
+{
+ "id": "event_coin_well",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_coin_well_1",
+ "seed": 8145491,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 26,
+ "off_palette": 0
+}

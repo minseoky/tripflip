@@ -1,0 +1,15 @@
+{
+ "id": "alien_sand_dealer_jr",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_sand_dealer_jr_6",
+ "seed": 7136006,
+ "round": 0,
+ "candidate": 6,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "species_echo",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "species_echo_5",
+ "seed": 6166765,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

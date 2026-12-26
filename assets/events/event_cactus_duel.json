@@ -1,0 +1,15 @@
+{
+ "id": "event_cactus_duel",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_cactus_duel_3",
+ "seed": 4901993,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 28,
+ "off_palette": 0
+}

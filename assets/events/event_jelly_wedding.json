@@ -1,0 +1,15 @@
+{
+ "id": "event_jelly_wedding",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_jelly_wedding_7",
+ "seed": 5660837,
+ "round": 0,
+ "candidate": 7,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 27,
+ "off_palette": 0
+}

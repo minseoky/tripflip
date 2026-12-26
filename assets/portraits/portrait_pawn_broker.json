@@ -1,0 +1,15 @@
+{
+ "id": "portrait_pawn_broker",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_pawn_broker_6",
+ "seed": 5318816,
+ "round": 0,
+ "candidate": 6,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

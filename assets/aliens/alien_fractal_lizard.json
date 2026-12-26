@@ -1,0 +1,15 @@
+{
+ "id": "alien_fractal_lizard",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_fractal_lizard_5",
+ "seed": 5622955,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

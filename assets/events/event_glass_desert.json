@@ -1,0 +1,15 @@
+{
+ "id": "event_glass_desert",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_glass_desert_3",
+ "seed": 8859663,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 26,
+ "off_palette": 0
+}

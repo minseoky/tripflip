@@ -232,8 +232,9 @@ function makeReward(content, st, kind, rewards) {
       else fallbackGold = K.RELIC_FALLBACK_GOLD ?? 50;
     } else if (relicKind === 'boss') {
       const cands = rollRelicCands('boss');
-      // 계약 §11.5-4 는 후보가 없으면 골드 50 이지만 run.test.js 'GDD §6.3 골드 경제' 는 보스에서 대체 골드가 없다고 단언한다 → 테스트를 따른다.
+      // 계약 §11.5-4: 보스 유물 후보가 없으면 골드 50(RELIC_FALLBACK_GOLD).
       while (rw.relics.length < 3 && cands.length) rw.relics.push(cands.splice(Math.floor(g.next() * cands.length), 1)[0]);
+      if (!rw.relics.length) fallbackGold = K.RELIC_FALLBACK_GOLD ?? 50;
     }
   });
 

@@ -1,0 +1,15 @@
+{
+ "id": "alien_pit_boss",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_pit_boss_3",
+ "seed": 707113,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

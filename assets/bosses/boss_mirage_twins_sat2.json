@@ -1,0 +1,15 @@
+{
+ "id": "boss_mirage_twins_sat2",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_mirage_twins_sat2_1",
+ "seed": 2408491,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

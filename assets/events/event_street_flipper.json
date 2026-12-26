@@ -1,0 +1,15 @@
+{
+ "id": "event_street_flipper",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_street_flipper_0",
+ "seed": 3278260,
+ "round": 0,
+ "candidate": 0,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 28,
+ "off_palette": 0
+}

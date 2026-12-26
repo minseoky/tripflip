@@ -1,0 +1,15 @@
+{
+ "id": "event_glitch_altar",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_glitch_altar_2",
+ "seed": 8786912,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 32,
+ "off_palette": 0
+}

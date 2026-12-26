@@ -1,0 +1,15 @@
+{
+ "id": "portrait_moon_moth",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_moon_moth_2",
+ "seed": 4777822,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

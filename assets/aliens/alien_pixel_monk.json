@@ -1,0 +1,15 @@
+{
+ "id": "alien_pixel_monk",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_pixel_monk_2",
+ "seed": 2653012,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 8,
+ "off_palette": 0
+}

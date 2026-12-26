@@ -1,0 +1,15 @@
+{
+ "id": "alien_spore_puff",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_spore_puff_4",
+ "seed": 6107434,
+ "round": 0,
+ "candidate": 4,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

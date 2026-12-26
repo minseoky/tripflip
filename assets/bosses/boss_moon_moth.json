@@ -1,0 +1,15 @@
+{
+ "id": "boss_moon_moth",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_moon_moth_1",
+ "seed": 447921,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

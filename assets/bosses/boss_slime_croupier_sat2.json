@@ -1,0 +1,15 @@
+{
+ "id": "boss_slime_croupier_sat2",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_slime_croupier_sat2_3",
+ "seed": 7383393,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

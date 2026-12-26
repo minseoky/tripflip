@@ -1,0 +1,15 @@
+{
+ "id": "boss_bishop_404",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_bishop_404_7",
+ "seed": 4617237,
+ "round": 0,
+ "candidate": 7,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

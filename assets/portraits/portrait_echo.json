@@ -1,0 +1,15 @@
+{
+ "id": "portrait_echo",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_echo_4",
+ "seed": 570364,
+ "round": 0,
+ "candidate": 4,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

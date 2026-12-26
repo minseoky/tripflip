@@ -263,12 +263,12 @@ describe('§9 swapFaces / transformCoin / reforgeFace (리포지)', () => {
 
 describe('§9 transformCandidates', () => {
   test('common 코인 → 같은 희귀도 풀 − 자신(종족 코인 포함)', () => {
-    assert.deepEqual(transformCandidates(C, 'COM_streak_hammer', { speciesId: 'SP_glim' }), ['GLM_star_chart']);
+    assert.deepEqual(transformCandidates(C, 'COM_streak_hammer', { speciesId: 'SP_glim' }), ['GLM_star_chart', 'COM_test_halfup']); // before() 가 추가한 common 시험 코인도 풀에 포함(계약 §9)
   });
 
   test('basic 코인 → common 풀, speciesId null 이면 종족 코인 제외', () => {
-    assert.deepEqual([...transformCandidates(C, 'BAS_jab', { speciesId: 'SP_glim' })].sort(), ['COM_streak_hammer', 'GLM_star_chart']);
-    assert.deepEqual(transformCandidates(C, 'BAS_jab'), ['COM_streak_hammer']);
+    assert.deepEqual([...transformCandidates(C, 'BAS_jab', { speciesId: 'SP_glim' })].sort(), ['COM_streak_hammer', 'COM_test_halfup', 'GLM_star_chart']); // before() 의 시험 코인 포함
+    assert.deepEqual(transformCandidates(C, 'BAS_jab'), ['COM_streak_hammer', 'COM_test_halfup']);
   });
 
   test('rarity 지정 → 그 희귀도, 잠긴 코인은 해금 시에만(coins.json 순: third_eye → golden_edge)', () => {

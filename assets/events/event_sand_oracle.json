@@ -1,0 +1,15 @@
+{
+ "id": "event_sand_oracle",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_sand_oracle_3",
+ "seed": 8734663,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 25,
+ "off_palette": 0
+}

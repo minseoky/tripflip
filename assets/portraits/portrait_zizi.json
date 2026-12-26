@@ -1,0 +1,15 @@
+{
+ "id": "portrait_zizi",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_zizi_3",
+ "seed": 4928213,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

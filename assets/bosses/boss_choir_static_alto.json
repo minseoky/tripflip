@@ -1,0 +1,15 @@
+{
+ "id": "boss_choir_static_alto",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_choir_static_alto_1",
+ "seed": 4895731,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

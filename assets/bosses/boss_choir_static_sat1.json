@@ -1,0 +1,15 @@
+{
+ "id": "boss_choir_static_sat1",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_choir_static_sat1_2",
+ "seed": 1197612,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

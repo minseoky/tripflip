@@ -1,0 +1,15 @@
+{
+ "id": "portrait_mirage_twins",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_mirage_twins_2",
+ "seed": 5309422,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "species_glim",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "species_glim_3",
+ "seed": 3608633,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "portrait_choir_static",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_choir_static_5",
+ "seed": 8389735,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

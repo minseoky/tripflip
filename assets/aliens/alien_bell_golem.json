@@ -1,0 +1,15 @@
+{
+ "id": "alien_bell_golem",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_bell_golem_2",
+ "seed": 567982,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

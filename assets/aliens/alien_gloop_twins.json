@@ -1,0 +1,15 @@
+{
+ "id": "alien_gloop_twins",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_gloop_twins_2",
+ "seed": 6555842,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "portrait_slime_croupier",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_slime_croupier_5",
+ "seed": 7511485,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

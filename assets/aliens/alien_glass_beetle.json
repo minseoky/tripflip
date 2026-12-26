@@ -1,0 +1,15 @@
+{
+ "id": "alien_glass_beetle",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_glass_beetle_1",
+ "seed": 2503611,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

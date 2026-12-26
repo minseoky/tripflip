@@ -1,0 +1,15 @@
+{
+ "id": "boss_sand_dealer",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "boss_sand_dealer_3",
+ "seed": 5128183,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

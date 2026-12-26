@@ -1,0 +1,15 @@
+{
+ "id": "alien_corrupted_jelly",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_corrupted_jelly_3",
+ "seed": 4245543,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

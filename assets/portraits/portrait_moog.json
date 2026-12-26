@@ -1,0 +1,15 @@
+{
+ "id": "portrait_moog",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_moog_0",
+ "seed": 4212340,
+ "round": 0,
+ "candidate": 0,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "alien_moon_snail",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_moon_snail_2",
+ "seed": 3641052,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "alien_sand_scorp",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_sand_scorp_3",
+ "seed": 1230583,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 8,
+ "off_palette": 0
+}

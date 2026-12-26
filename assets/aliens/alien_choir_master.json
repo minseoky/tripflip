@@ -1,0 +1,15 @@
+{
+ "id": "alien_choir_master",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_choir_master_1",
+ "seed": 1550061,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 8,
+ "off_palette": 0
+}

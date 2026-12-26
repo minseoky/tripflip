@@ -1,0 +1,15 @@
+{
+ "id": "event_moon_pool",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_moon_pool_4",
+ "seed": 7137774,
+ "round": 0,
+ "candidate": 4,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 24,
+ "off_palette": 0
+}

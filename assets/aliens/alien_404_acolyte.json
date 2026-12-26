@@ -1,0 +1,15 @@
+{
+ "id": "alien_404_acolyte",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_404_acolyte_5",
+ "seed": 4140945,
+ "round": 0,
+ "candidate": 5,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "alien_kaleido_moth",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_kaleido_moth_3",
+ "seed": 540123,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

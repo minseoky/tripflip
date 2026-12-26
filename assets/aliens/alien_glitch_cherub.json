@@ -1,0 +1,15 @@
+{
+ "id": "alien_glitch_cherub",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_glitch_cherub_3",
+ "seed": 656313,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 12,
+ "off_palette": 0
+}

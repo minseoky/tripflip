@@ -1,0 +1,15 @@
+{
+ "id": "alien_kaleido_queen",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_kaleido_queen_3",
+ "seed": 6162003,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

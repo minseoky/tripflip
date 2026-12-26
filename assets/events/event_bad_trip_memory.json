@@ -1,0 +1,15 @@
+{
+ "id": "event_bad_trip_memory",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_bad_trip_memory_1",
+ "seed": 1239641,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 25,
+ "off_palette": 0
+}

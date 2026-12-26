@@ -1,0 +1,15 @@
+{
+ "id": "alien_scanline_snake",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_scanline_snake_2",
+ "seed": 5804932,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

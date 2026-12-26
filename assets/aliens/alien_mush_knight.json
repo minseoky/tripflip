@@ -1,0 +1,15 @@
+{
+ "id": "alien_mush_knight",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_mush_knight_3",
+ "seed": 4736843,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

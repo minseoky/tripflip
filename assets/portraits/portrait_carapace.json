@@ -1,0 +1,15 @@
+{
+ "id": "portrait_carapace",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_carapace_4",
+ "seed": 3471744,
+ "round": 0,
+ "candidate": 4,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

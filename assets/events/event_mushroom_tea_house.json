@@ -1,0 +1,15 @@
+{
+ "id": "event_mushroom_tea_house",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_mushroom_tea_house_1",
+ "seed": 3275271,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 31,
+ "off_palette": 0
+}

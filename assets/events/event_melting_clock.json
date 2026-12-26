@@ -1,0 +1,15 @@
+{
+ "id": "event_melting_clock",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "event_melting_clock_3",
+ "seed": 6683473,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 30,
+ "off_palette": 0
+}

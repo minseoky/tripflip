@@ -1,0 +1,15 @@
+{
+ "id": "alien_error_gargoyle",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_error_gargoyle_2",
+ "seed": 5883192,
+ "round": 0,
+ "candidate": 2,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}

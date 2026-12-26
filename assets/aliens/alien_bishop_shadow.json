@@ -1,0 +1,15 @@
+{
+ "id": "alien_bishop_shadow",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_bishop_shadow_1",
+ "seed": 3312011,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "alien_mush_shaman",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_mush_shaman_3",
+ "seed": 7089043,
+ "round": 0,
+ "candidate": 3,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 10,
+ "off_palette": 0
+}

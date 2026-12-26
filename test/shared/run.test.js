@@ -1622,7 +1622,8 @@ test('GDD §6.3 골드 경제: 자동 런의 골드는 항상 0 이상, 보상 �
         const [lo, hi] = ranges[rw.kind];
         assert.ok(rw.gold >= lo && rw.gold <= hi, `${rw.kind} 골드 ${rw.gold}`);
         // 해석: reward.gold 는 굴린 골드만, 정예 유물 대체 골드 50 은 run.gold 에만 더한다(계약 §11.5-4).
-        const bonus = rw.kind === 'elite' && rw.relics.length === 0 ? 50 : 0;
+        // 계약 §11.5-4: 정예·보스 모두 유물 후보가 없으면 대체 골드 50.
+        const bonus = (rw.kind === 'elite' || rw.kind === 'boss') && rw.relics.length === 0 ? 50 : 0;
         assert.equal(res.run.gold, prev.gold + rw.gold + bonus);
       }
     },

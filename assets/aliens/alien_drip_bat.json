@@ -1,0 +1,15 @@
+{
+ "id": "alien_drip_bat",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_drip_bat_1",
+ "seed": 6208611,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

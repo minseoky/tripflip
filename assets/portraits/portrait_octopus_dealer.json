@@ -1,0 +1,15 @@
+{
+ "id": "portrait_octopus_dealer",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "portrait_octopus_dealer_1",
+ "seed": 8039971,
+ "round": 0,
+ "candidate": 1,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 11,
+ "off_palette": 0
+}

@@ -1,0 +1,15 @@
+{
+ "id": "alien_moon_rabbit",
+ "source": "ai",
+ "model": "rd-flow-64",
+ "job": "alien_moon_rabbit_4",
+ "seed": 4409264,
+ "round": 0,
+ "candidate": 4,
+ "size": [
+  64,
+  64
+ ],
+ "colors": 9,
+ "off_palette": 0
+}
