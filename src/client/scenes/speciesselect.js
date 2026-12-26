@@ -1,0 +1,187 @@
+// 종족 선택: 카드 6(전신 idle) · 선택 종족의 시작 주머니 10코인(툴팁) · 시작 유물 · 패시브 · 도즈 · 출발.
+import { createBackdrop } from './common.js';
+import { createUi } from '../gfx/widgets.js';
+import { drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
+import { drawCoin, drawCoinTip } from '../gfx/coins.js';
+import { AlienActor } from '../gfx/aliens.js';
+import { drawText, wrapText, PAL, C } from '../text.js';
+import { createRun } from '../../shared/run.js';
+import { createStartingPouch } from '../../shared/pouch.js';
+import { sceneForRunScreen } from '../nav.js';
+import { hasSavedRun } from '../resume.js';
+
+/** 종족 잠금 설명(순수): unlock.ach 가 있으면 업적 이름·조건. */
+export function unlockHint(content, species) {
+  const u = species.unlock || {};
+  if (u.ach) {
+    const a = content.getAchievement(u.ach);
+    return `해금: 업적 「${a.name}」 — ${a.text}`;
+  }
+  return '아직 열리지 않았어요.';
+}
+
+export function newSeed() {
+  const c = typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296);
+  return c >>> 0;
+}
+
+const CARD = { x: 10, y: 34, w: 100, h: 84, gap: 4 };
+
+export function createSpeciesSelectScene(ctx) {
+  const backdrop = createBackdrop(ctx, { dim: 0.5, seed: 21, motes: 16 });
+  let ui = null;
+  let list = [];
+  let sel = 0;
+  let dose = 0;
+  let cardActors = [];
+  let big = null;
+  let t = 0;
+  let coinViews = [];
+  let hoverCoin = -1;
+  let goBtn = null;
+  let doseMinus = null;
+  let dosePlus = null;
+  const cardW = [];
+
+  const save = () => ctx.state.save;
+  const unlocked = (s) => save().unlocks.species.includes(s.id);
+  const cardRect = (i) => ({ x: CARD.x + i * (CARD.w + CARD.gap), y: CARD.y, w: CARD.w, h: CARD.h });
+
+  function pickSpecies(i) {
+    sel = i;
+    const s = list[i];
+    big = new AlienActor({ id: s.sprite, x: 92, y: 334, scale: 2, seed: 7 + i });
+    const pouch = createStartingPouch(ctx.content, s.id);
+    coinViews = pouch.cards.map((c) => ctx.content.coinView(c));
+    ui.clearTips();
+    coinViews.forEach((v, k) => {
+      const r = { x: 184 + k * 38, y: 244, w: 34, h: 34 };
+      ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`);
+    });
+    updateControls();
+  }
+
+  function updateControls() {
+    const s = list[sel];
+    const ok = unlocked(s);
+    goBtn.disabled = !ok;
+    doseMinus.disabled = dose <= 0;
+    dosePlus.disabled = dose >= save().unlocks.doseMax;
+    doseMinus.hit = { x: doseMinus.x - 8, y: doseMinus.y - 8, w: 40, h: 40 };
+  }
+
+  function go() {
+    const s = list[sel];
+    const begin = () => {
+      const seed = newSeed();
+      const { run } = createRun(ctx.content, { seed, speciesId: s.id, dose, unlocks: { coins: save().unlocks.coins, relics: save().unlocks.relics } });
+      ctx.state.commitRun(run);
+      ctx.state.codex({ species: [s.id] });
+      ctx.audio.playSfx('sfx_node_select');
+      ctx.scenes.go(sceneForRunScreen(run.screen));
+    };
+    if (hasSavedRun(ctx)) {
+      ui.modal({ title: '진행 중인 런', body: '저장된 런이 있어요. 새로 시작하면 그 런은 사라져요. 새로 시작할까요?', buttons: [{ label: '새로 시작', variant: 'danger', onClick: begin }, { label: '취소' }] });
+    } else begin();
+  }
+
+  return {
+    enter() {
+      t = 0;
+      ui = createUi(ctx);
+      list = ctx.content.listSpecies();
+      cardW.length = 0;
+      dose = 0;
+      cardActors = list.map((s, i) => new AlienActor({ id: s.sprite, x: cardRect(i).x + 50, y: cardRect(i).y + 66, scale: 1, seed: 3 + i, shadow: false }));
+      ui.button({ x: 12, y: 6, w: 64, h: 22, label: '뒤로', font: 'sm', hotkey: 'Escape', onClick: () => ctx.scenes.go('hub') });
+      list.forEach((s, i) => {
+        const r = cardRect(i);
+        const w = ui.add({ type: 'card', x: r.x, y: r.y, w: r.w, h: r.h, label: s.name, activate: () => { ctx.audio.playSfx('sfx_ui_click'); pickSpecies(i); }, silent: true, render: () => {} });
+        cardW.push(w);
+      });
+      goBtn = ui.button({ x: 468, y: 318, w: 160, h: 34, label: '출발', font: 'lg', variant: 'primary', hotkey: 'Enter', onClick: go });
+      doseMinus = ui.button({ x: 186, y: 296, w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(0, dose - 1); updateControls(); } });
+      dosePlus = ui.button({ x: 252, y: 296, w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(save().unlocks.doseMax, dose + 1); updateControls(); } });
+      pickSpecies(0);
+      ctx.audio.playBgm('bgm_hub');
+    },
+    update() {
+      t++;
+      backdrop.update();
+      for (const a of cardActors) { a.setReduceFx(ctx.cycle.reduceFx); a.update(); }
+      big.setReduceFx(ctx.cycle.reduceFx);
+      big.update();
+      ui.update();
+    },
+    render(g) {
+      backdrop.render(g);
+      drawText(g, '종족 선택', 84, 8, { font: 'lg', color: C.white, shadow: true });
+      // 카드 6
+      list.forEach((s, i) => {
+        const r = cardRect(i);
+        const on = i === sel;
+        const lock = !unlocked(s);
+        drawPanel(g, on ? 'ui_frame_neon' : 'ui_frame_panel', r.x, r.y, r.w, r.h);
+        if (ui.focused() === cardW[i] && !on) { g.fillStyle = PAL[27]; g.fillRect(r.x, r.y - 2, r.w, 1); }
+        if (lock) {
+          drawAsset(g, s.sprite, r.x + 18, r.y + 2, { tint: PAL[3], alpha: 0.9 });
+          drawText(g, '잠김', r.x + 50, r.y + 68, { font: 'md', align: 'center', color: C.mauve_1, shadow: true });
+        } else {
+          cardActors[i].draw(g);
+          drawText(g, s.name, r.x + 50, r.y + 68, { font: 'md', align: 'center', color: on ? C.yellow_3 : C.white, shadow: true });
+        }
+      });
+      const s = list[sel];
+      const lock = !unlocked(s);
+      // 왼쪽: 이름·전신
+      drawText(g, s.name, 92, 128, { font: 'lg', align: 'center', color: lock ? C.mauve_1 : C.white, shadow: true });
+      drawText(g, s.subtitle, 92, 148, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 170 });
+      if (lock) {
+        drawAsset(g, s.sprite, 92, 334, { anchor: 'bottom', scale: 2, tint: PAL[2] });
+      } else big.draw(g);
+      // 오른쪽: 설명
+      drawPanel(g, 'ui_frame_dark', 180, 122, 448, 44);
+      if (lock) {
+        drawText(g, unlockHint(ctx.content, s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
+      } else {
+        drawText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
+      }
+      const relic = ctx.content.getRelic(s.relic);
+      drawText(g, '시작 유물', 184, 172, { font: 'sm', color: C.violet_3, shadow: true });
+      drawAsset(g, 'ui_slot_relic', 184, 184, { frame: 0 });
+      drawIcon(g, relic.art, 185, 185);
+      drawText(g, relic.name, 218, 186, { font: 'md', color: C.yellow_3, shadow: true });
+      drawText(g, relic.text, 218, 201, { font: 'sm', color: C.white, shadow: true, maxWidth: 400 });
+      drawText(g, `체력 ${s.maxHp}`, 628, 172, { font: 'md', align: 'right', color: C.orange_3, shadow: true });
+      // 주머니
+      drawText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { font: 'sm', color: C.violet_3, shadow: true });
+      coinViews.forEach((v, k) => {
+        const hovering = hoverCoin === k;
+        const bob = hovering ? -2 : 0;
+        drawCoin(g, v, { x: 185 + k * 38, y: 246 + bob, frame: 0, scale: 1, clock: ctx.cycle.clock, selected: false, shadow: hovering ? 6 : 0 });
+      });
+      // 도즈
+      drawText(g, '난이도(도즈)', 184, 282, { font: 'sm', color: C.violet_3, shadow: true });
+      drawText(g, String(dose), 231, 301, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
+      const d = dose ? ctx.content.getDose(dose) : null;
+      const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
+      drawText(g, doseText, 290, 296, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
+      if (save().unlocks.doseMax === 0) drawText(g, '승리하면 다음 도즈가 열려요', 184, 326, { font: 'sm', color: C.mauve_1, shadow: true });
+      ui.render(g);
+    },
+    onInput(ev) {
+      if (ev.type === 'pointermove') {
+        hoverCoin = -1;
+        coinViews.forEach((v, k) => { if (ev.x >= 184 + k * 38 && ev.x < 184 + k * 38 + 34 && ev.y >= 244 && ev.y < 278) hoverCoin = k; });
+      }
+      if (ev.type === 'keydown' && !ui.hasModal()) {
+        if (ev.key === 'ArrowLeft' && ui.focused() && ui.focused().type === 'card') { pickSpecies((sel + list.length - 1) % list.length); return; }
+        if (ev.key === 'ArrowRight' && ui.focused() && ui.focused().type === 'card') { pickSpecies((sel + 1) % list.length); return; }
+        if (ev.key === '[') { pickSpecies((sel + list.length - 1) % list.length); return; }
+        if (ev.key === ']') { pickSpecies((sel + 1) % list.length); return; }
+      }
+      ui.onInput(ev);
+    },
+    exit() { ctx.tweens.clear(); },
+  };
+}

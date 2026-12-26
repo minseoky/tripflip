@@ -698,6 +698,11 @@ function selectCoins(env, kind, options, n, ctx, mode, from) {
   }
   const multi = kind === 'discard' || kind === 'vanish';
   if (multi && options.length <= n) return options.slice();
+  // 자기 자신만 고를 수 있는 flip/retoss 선택은 자동 해소(무한 pending 방지, RULES §6 choose 소프트락 규칙).
+  if (mode === 'choose' && ctx.allowChoice && (kind === 'flip' || kind === 'retoss') && options.length === 1 && options[0] === ctx.source?.inst) {
+    emit(env, { t: 'fizzle', op: kind, reason: 'selfOnly' });
+    return [];
+  }
   if (mode === 'choose' && ctx.allowChoice) {
     env.s.pending = { kind, options: options.slice(), source: { ...ctx.source }, remaining: n, from: from ?? null };
     emit(env, { t: 'choiceRequest', kind, options: options.slice() });
@@ -1476,15 +1481,18 @@ function actUseRelic(env, action) {
 function actChoose(env, action) {
   const { s } = env;
   const pend = s.pending;
-  const inst = pend.options[action.index];
-  emit(env, { t: 'choiceMade', kind: pend.kind, inst });
+  const skipped = action.skip === true;
+  const inst = skipped ? null : pend.options[action.index];
+  emit(env, skipped ? { t: 'choiceSkipped', kind: pend.kind } : { t: 'choiceMade', kind: pend.kind, inst });
   s.pending = null;
   const frames = s.queue;
   s.queue = [];
   const tq = frames[0] && frames[0].k === 'tq' ? frames.shift() : { items: [] };
   env.trigQ = tq.items;
   env.active = frames;
-  if (pend.kind === 'flip') {
+  if (skipped) {
+    // 건너뛰기: 선택 효과를 취소(남은 선택 횟수도 포기)하고 나머지 효과를 이어 간다.
+  } else if (pend.kind === 'flip') {
     const c = tableCoin(s, inst);
     if (c) flipCoin(env, c, true);
   } else if (pend.kind === 'retoss') {
@@ -1680,6 +1688,7 @@ function validateAction(content, s, a) {
   switch (a.type) {
     case 'choose':
       if (s.pending === null) return 'noPending';
+      if (a.skip === true) return null;
       if (!Number.isInteger(a.index) || a.index < 0 || a.index >= s.pending.options.length) return 'badChoice';
       return null;
     case 'toss':
@@ -1743,7 +1752,7 @@ function itemNeedsEnemy(items) {
 export function legalActions(content, state) {
   const s = state;
   if (s.phase === 'over') return [];
-  if (s.pending !== null) return s.pending.options.map((_, index) => ({ type: 'choose', index }));
+  if (s.pending !== null) return [...s.pending.options.map((_, index) => ({ type: 'choose', index })), { type: 'choose', skip: true }];
   const out = [];
   const live = aliveEnemies(s);
   const targets = live.length >= 2 ? live.map((e) => e.instId) : [null];

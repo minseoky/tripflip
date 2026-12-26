@@ -1,0 +1,169 @@
+// 코인 렌더링: coinrender.coinDrawList 의 DrawOp 실행 + 코인 툴팁(앞/뒤/가장자리 효과·현재 확률).
+// 순수 부분: coinTipModel(레이아웃 계산, DOM 불필요).
+import { coinDrawList, COIN_FRAMES, shadowSize } from '../coinrender.js';
+import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites.js';
+import { drawText, measureText, wrapText, C, col } from '../text.js';
+import { faceOdds } from '../../shared/toss.js';
+
+const RARITY_COLOR = { basic: 30, common: 31, uncommon: 13, rare: 27, curse: 9 };
+const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
+const FACE_COLOR = { H: 24, T: 13, E: 27 };
+const FACE_LABEL = { H: '앞면', T: '뒷면', E: '에지' };
+
+/** 픽셀 타원 외곽선(채움 없음). */
+export function pxEllipse(g, cx, cy, rx, ry, color) {
+  g.fillStyle = color;
+  if (ry <= 0) { g.fillRect(cx - rx, cy, rx * 2 + 1, 1); return; }
+  const seen = new Set();
+  const put = (x, y) => { const k = (x << 10) | (y & 1023); if (!seen.has(k)) { seen.add(k); g.fillRect(x, y, 1, 1); } };
+  const n = Math.max(24, (rx + ry) * 4);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    put(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry));
+  }
+}
+
+/** 코인 그림자(fx_coin_shadow 8단: 높이 0~72 → 폭 28→16). (cx, cy) = 착지점 중심. */
+export function drawCoinShadow(g, cx, cy, h = 0, alpha = 1) {
+  const s = Math.round((Math.min(Math.max(h, 0), 72) / 72) * 7);
+  drawAsset(g, 'fx_coin_shadow', cx - 16, cy - 4, { frame: s, alpha });
+}
+
+/**
+ * DrawOp 목록 실행. base = 코인 좌상단/스케일 정보(coinDrawList 와 같은 x,y,frame,scale).
+ * 'ring'(선택) 은 현재 프레임의 타원을, 'emblemRing'(강화) 은 엠블럼 사각형을 lime_3 로 감싼다.
+ */
+export function runDrawOps(g, ops, base, { alpha = 1 } = {}) {
+  const sc = base.scale || 1;
+  const prev = g.globalAlpha;
+  if (alpha !== 1) g.globalAlpha = prev * alpha;
+  let emb = null;
+  for (const op of ops) {
+    if (op.kind === 'sprite') {
+      const o = { frame: op.frame || 0, w: op.w, h: op.h };
+      if (op.recolor) o.recolor = op.recolor;
+      drawAsset(g, op.asset, op.x, op.y, o);
+      if (op.asset.startsWith('coin_') && !op.asset.startsWith('coin_body')) emb = op;
+    } else if (op.kind === 'dot') {
+      g.fillStyle = col(FACE_COLOR[base.dotFace || 'H']);
+      g.fillRect(op.x, op.y, op.w, op.h);
+    } else if (op.kind === 'emblemRing') {
+      if (emb) {
+        g.fillStyle = col(17);
+        g.fillRect(emb.x - 1, emb.y - 1, emb.w + 2, 1);
+        g.fillRect(emb.x - 1, emb.y + emb.h, emb.w + 2, 1);
+        g.fillRect(emb.x - 1, emb.y, 1, emb.h);
+        g.fillRect(emb.x + emb.w, emb.y, 1, emb.h);
+      }
+    } else if (op.kind === 'ring') {
+      const f = COIN_FRAMES[base.frame || 0];
+      const ry = Math.max(1, Math.round((f.faceRy || 14) * sc)) ;
+      const ryDraw = f.side === 'edge' || f.side === 'stand' ? 15 * sc : Math.min(15 * sc, ry + 2 * sc);
+      pxEllipse(g, base.x + 16 * sc, base.y - (base.selected ? 2 : 0) + 16 * sc, 16 * sc - 1, ryDraw, C.yellow_3);
+    }
+  }
+  g.globalAlpha = prev;
+}
+
+/**
+ * 코인 한 개를 그린다. view = content.coinView(inst)(+ view.up = inst.up 가 있으면 강화 배지).
+ * opts = { x, y(좌상단), frame=0, scale=1, selected, disabled, spinning, clock, alpha, shadow(h) }.
+ * clock 이 있으면 에지 코인의 무지개 띠가 돈다. 반환 = 그린 DrawOp 배열.
+ */
+export function drawCoin(g, view, opts = {}) {
+  const { x, y, frame = 0, scale = 1, selected = false, disabled = false, spinning = false } = opts;
+  const phase = opts.rainbowPhase !== undefined ? opts.rainbowPhase : opts.clock ? Math.floor(opts.clock.rainbow / 40) % 6 : 0;
+  if (opts.shadow !== undefined && opts.shadow !== null) drawCoinShadow(g, x + 16 * scale, y + 30 * scale, opts.shadow, opts.alpha === undefined ? 1 : opts.alpha);
+  const ops = coinDrawList(view, { x, y, frame, scale, selected, disabled, spinning, rainbowPhase: phase });
+  const side = COIN_FRAMES[frame].side;
+  runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha: opts.alpha === undefined ? 1 : opts.alpha });
+  return ops;
+}
+
+// ───────── 툴팁 ─────────
+const TIP_W = 168;
+const INNER = TIP_W - 16;
+
+/**
+ * 툴팁 레이아웃(순수). view = CoinView, opts.odds = { pH, pE } 현재 확률(행운 반영, 생략 시 코인 기본값),
+ * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
+ */
+export function coinTipModel(view, { odds = null, compact = false } = {}) {
+  const pH = odds ? odds.pH : view.heads;
+  const pE = odds ? odds.pE : view.edge ?? 2;
+  const fo = faceOdds(pH, pE);
+  const pct = { H: Math.round(fo.H / 100), T: Math.round(fo.T / 100), E: Math.round(fo.E / 100) };
+  const rows = [];
+  let y = 8;
+  rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: view.cost });
+  y += 14;
+  const flags = [];
+  if (view.merged) flags.push('합성');
+  if (view.swapped) flags.push('면 교환');
+  flags.push(RARITY_LABEL[view.rarity] || view.rarity);
+  if (view.vanish) flags.push('소멸');
+  if (view.retain) flags.push('보유');
+  rows.push({ y, kind: 'sub', text: `${flags.join(' · ')}  ·  트립 +${view.trip ?? 1}` });
+  y += 12;
+  if (!compact) {
+    rows.push({ y, kind: 'odds', pct, live: !!odds });
+    y += 14;
+  }
+  for (const f of ['H', 'T', 'E']) {
+    const fv = view.faces[f];
+    if (f === 'E' && !fv) {
+      if (compact) continue;
+      rows.push({ y, kind: 'face', face: 'E', up: false, lines: wrapText('기본: 앞면 → 뒷면 효과가 연달아 발동', INNER - 16, 'sm') });
+      y += 10 * rows[rows.length - 1].lines.length + 5;
+      continue;
+    }
+    const lines = wrapText(fv.text || '효과 없음', INNER - 16, 'sm');
+    rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines, from: fv.from && fv.from !== view.id ? fv.from : null });
+    y += 10 * lines.length + 5;
+  }
+  if (view.tags && view.tags.length && !compact) {
+    rows.push({ y, kind: 'tags', text: view.tags.map((t) => `#${t}`).join(' ') });
+    y += 11;
+  }
+  return { w: TIP_W, h: y + 4, rows };
+}
+
+/** 툴팁을 anchor({x,y,w,h}) 옆에 그린다(화면 밖으로 안 나가게 배치). 반환 {x,y,w,h}. */
+export function drawCoinTip(g, view, anchor, opts = {}) {
+  const m = coinTipModel(view, opts);
+  let x = anchor.x + anchor.w + 6;
+  if (x + m.w > 636) x = anchor.x - 6 - m.w;
+  if (x < 4) x = Math.max(4, Math.min(636 - m.w, anchor.x + ((anchor.w - m.w) >> 1)));
+  let y = anchor.y;
+  if (opts.prefer === 'above') { y = anchor.y - m.h - 6; if (y < 4) y = anchor.y + anchor.h + 6; x = Math.max(4, Math.min(636 - m.w, anchor.x + ((anchor.w - m.w) >> 1))); }
+  y = Math.max(4, Math.min(356 - m.h, y));
+  x = Math.round(x);
+  y = Math.round(y);
+  drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
+  for (const r of m.rows) {
+    const ry = y + r.y;
+    if (r.kind === 'title') {
+      drawText(g, r.name, x + 8, ry, { font: 'md', color: col(RARITY_COLOR[r.rarity] ?? 31), shadow: true });
+      const cw = 8 + 8 * 3;
+      drawText(g, `코스트 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
+      void cw;
+    } else if (r.kind === 'sub') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.mauve_2 });
+    else if (r.kind === 'odds') {
+      let cx = x + 8;
+      for (const f of ['H', 'T', 'E']) {
+        drawIcon(g, `icon_face_${f.toLowerCase()}`, cx, ry - 1);
+        const t = `${r.pct[f]}%`;
+        drawText(g, t, cx + 14, ry, { font: 'sm', color: col(FACE_COLOR[f]), shadow: true });
+        cx += 14 + measureText(t, 'sm') + 8;
+      }
+      if (r.live) drawText(g, '현재', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
+    } else if (r.kind === 'face') {
+      drawIcon(g, `icon_face_${r.face.toLowerCase()}`, x + 8, ry - 1);
+      drawText(g, r.lines.join('\n'), x + 8 + 16, ry, { font: 'sm', color: r.face === 'E' && r.lines[0].startsWith('기본') ? C.mauve_2 : C.white });
+      if (r.up) drawText(g, '▲', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
+    } else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.violet_3 });
+  }
+  return { x, y, w: m.w, h: m.h };
+}
+
+export { shadowSize, RARITY_COLOR, RARITY_LABEL, FACE_LABEL, recolorLut, assetInfo };

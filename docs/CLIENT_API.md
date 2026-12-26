@@ -1,0 +1,164 @@
+# CLIENT_API — 클라이언트 셸·공유 렌더 라이브러리 (K0 정본)
+
+K2(전투)·K3(런 화면)·K5(메타 화면)가 쓰는 **공개 API**. 시그니처는 안정적으로 유지한다(깨야 하면 이 문서와 `test/client/*` 를 같이 고친다). 계약 §18 이 씬 인터페이스·순수 모듈(layout/tosscinema/palettecycle/coinrender)의 정본이고, 이 문서는 그 위에 얹은 렌더·위젯·셸 계층이다.
+좌표는 모두 **640×360 논리 정수**. 색은 직접 쓰지 말고 `text.js` 의 `C`(trip32 이름 토큰)·`PAL[인덱스]` 를 쓴다.
+
+---
+## 1. 씬 만들기
+
+### 1.1 파일·등록
+`src/client/main.js` 의 `SCENE_MODULES` 표가 씬 ID → `[모듈 경로, 팩토리 이름, 한글 이름]` 을 가진다. **아직 구현 전인 씬도 파일이 이미 있다**(스텁: `import { stubFactory } from './stub.js'; export const createXxxScene = stubFactory('id','이름')`). 자기 씬 파일을 **통째로 교체**하고 같은 이름의 팩토리(`createBattleScene` …)만 export 하면 된다. 표는 건드리지 않는다.
+
+| 씬 ID | 파일 · 팩토리 | 담당 |
+|---|---|---|
+| `boot` `title` `login` `hub` `speciesSelect` `settings`(push) `credits`(push) | `scenes/{boot,title,login,hub,speciesselect,settings,credits}.js` | K0 (완성) |
+| `battle` | `scenes/battle.js` `createBattleScene` | K2 |
+| `runMap` `reward` `shop` `rest` `event` `pouchView`(push) `relicView`(push) `coinDetail`(push) | `scenes/{runmap,reward,shop,rest,event,pouchview,relicview,coindetail}.js` `createRunMapScene`·`createRewardScene`·`createShopScene`·`createRestScene`·`createEventScene`·`createPouchViewScene`·`createRelicViewScene`·`createCoinDetailScene` | K3 |
+| `codex`(push) `stats`(push) `result` `daily` | `scenes/{codex,stats,result,daily}.js` `createCodexScene`·`createStatsScene`·`createResultScene`·`createDailyScene` | K5 |
+
+### 1.2 인터페이스(계약 §18.1)
+```js
+export function createFooScene(ctx) {            // 팩토리: 씬마다 새 인스턴스
+  return { enter(ctx, params){}, update(dt){}, render(g){}, onInput(ev){}, exit(){}, onResume(result){} };
+}
+```
+- `update` = 고정 1/60 스텝(틱). `render(g)` 의 `g` 는 640×360 `CanvasRenderingContext2D`. `onResume(result)` = push 했던 씬이 `pop(result)` 되었을 때 아래 씬이 받는다.
+- 이동: `ctx.scenes.go(id, params)` / `push(id, params)` / `pop(result)` / `current()` / `stack()` / `depth()` / `has(id)`. push 한 씬이 있으면 아래 씬은 60% 어둡게 **같이 그려진다**(배경이 필요 없으면 `ctx.scenes.depth() <= 1` 일 때만 배경을 그리면 된다 — 설정 씬 참고).
+- 런 화면 이동: `import { sceneForRunScreen } from '../nav.js'` → `ctx.scenes.go(sceneForRunScreen(run.screen))` (`map→runMap, battle→battle, reward→reward, shop→shop, rest→rest, event→event, over→result`).
+- 입력 이벤트: `{type, x, y, button, pointerType, key, dx, dy, vy}`, `type ∈ pointerdown|pointerup|pointermove|drag|flick|longpress|contextmenu|keydown|keyup|wheel`. `pointerup` 에는 `afterLongPress`·`dragged`, `drag` 에는 `sx, sy`(시작점) 가 붙는다. 키 이름은 소문자 1글자 또는 `Enter` `Escape` `ArrowUp` …
+
+### 1.3 `ctx`
+```
+ctx = {
+  content,            // createContent(raw) — 검증된 콘텐츠(getCoin·coinView·getSpecies·getRelic·getDose·rewardCoinPool…)
+  raw,                // data/*.json 원본(coins species relics items enemies bosses events acts achievements constants flavor lore coin_glyphs assets_manifest)
+  manifest, ramps,    // data/assets_manifest.json · palette/trip32_ramps.json
+  renderer, assets, audio, api, saveSync, scenes, input, tweens,
+  fx,                 // FxPlayer(§2.4)
+  cycle,              // { clock, stage, reduceFx, cycles } — 팔레트 사이클링 시계(§2.6)
+  ui: { toast(msg, {frames, tone:'info'|'good'|'warn', color}) },
+  state,              // §3
+  debug,              // ?debug=1
+  now(),
+}
+```
+- `ctx.renderer`: `shake(px, frames)`·`flash`·`fadeTo/fadeFrom`·`snapshot()`·`setScale`·`toggleFullscreen`·`viewport`(저수준 스프라이트 헬퍼는 gfx 가 대체).
+- `ctx.audio`: `playSfx(name, {at, semitones})`, `playBgm(id, {loop, chapter})`, `stopBgm()`, `setVolume`, `mute`. 이름은 `constants.SFX_NAMES`·`BGM_IDS`. **K4 가 구현 중** — 쓰는 쪽은 훅만 호출한다. 표준 UI SFX: `sfx_ui_click` · `sfx_ui_hover` · `sfx_ui_cancel`.
+- `ctx.tweens`: `to(obj, props, frames, {ease, delay, onUpdate, onDone})` → `{done, finished, cancel}`, `wait(frames, fn)`, `clear()`. 시간 = update 틱. 씬을 떠날 때 `ctx.tweens.clear()` 를 부르면 다른 씬의 트윈도 지워지므로 **go() 로 떠나는 씬의 exit 에서만** 쓴다(push 위에서는 호출 금지).
+
+---
+## 2. 렌더 라이브러리 `src/client/gfx/*.js`
+
+### 2.1 `gfx/sprites.js`
+| 함수 | 설명 |
+|---|---|
+| `drawAsset(g, id, x, y, opts)` | 에셋 한 프레임. `opts`: `frame`(시트 프레임, 가로 우선 격자), `scale`(정수), `flipH`, `alpha`, `anchor`(`'center'`\|`'bottom'`: (x,y) 가 중심/바닥중앙), `w`/`h`(강제 크기 — 엠블럼 압축), `recolor`(`'mauve'`\|`'cyan'`\|`'orange'`\|`'lime'`\|`'magenta'`\|`'violet'`\|`'yellow'`: 램프 위치 비례 치환, 인덱스 PNG 라서 색이 깨지지 않는다), `lut`+`lutKey`(32항목 인덱스 LUT), `tint`(PAL 색 문자열; 단색 실루엣) + `tintAlpha`(기본 1=완전 덮기). 반환 `{x,y,w,h}`. 로드 전이면 `assets.js` 플레이스홀더. |
+| `drawPanel(g, id, x, y, w, h, {slice=8, frame=0, alpha})` | 9-slice. `ui_frame_panel/neon/warm/cool/danger/dark/popup/tooltip`, `ui_button`(frame 0 normal·1 hover·2 disabled·3 pressed), `ui_tab`(slice 5, frame 0 inactive·1 active·2 hover), `ui_toast`(frame 0 info·1 good·2 warn), `ui_bar_*`(slice 3; frame 0 바탕·1 채움), `ui_slider_track`, `ui_scroll_*`. |
+| `drawNumber(g, value, x, y, {sheet='fx_num_dmg', align, scale, gap, alpha})` | 숫자 폰트(`fx_num_dmg|heal|block|luck`; 글자 `0123456789+-×%`, 폭 6). 반환 `{w,h}`. |
+| `drawIcon(g, id, x, y, opts)` | `icon_*`·`relic_*`·`consum_*` 등. 매니페스트에 없는 id 면 아무것도 안 그림(null). id 규칙은 `coinrender.assetIdFor(kind, id)`. |
+| `drawBackground(g, 'bg_title'\|'bg_act1'…, clock, {camera:{x,y}, reduceFx, dim, layers, scrollY})` | far(고정·**팔레트 사이클링**: `assets/bg/<id>.json` 의 `cycles`/`wobble`)·mid(0.25)·near(0.5) 패럴랙스. `clock` = `ctx.cycle.clock`. 맵 배경은 `bg_map_act1` 등(mid 세로 타일은 `scrollY`). `reduceFx` 면 사이클·wobble·패럴랙스 정지. |
+| `lutCanvas(id, lut, key)` · `silhouette(id, color, frame)` · `recolorLut(name)` · `shiftLut(steps)` | 캐시되는 오프스크린 변형(LRU). `shiftLut(-1)` = 램프 한 칸 어둡게. |
+| `spriteIndices(id)` → `{w,h,idx}` | 인덱스 배열(255=투명). 분석용. |
+| `assetInfo(id)` → `{w,h,frames,cols,rows,img,loaded}` | `w,h` = 프레임 크기. |
+| 순수(테스트됨) | `frameRect`·`nearestIndex`·`rampLut`·`rampShiftLut`·`bgCycleLut`·`wobbleDx`·`numberRuns`·`ringLut`·`IDENTITY_LUT` |
+`initGfx({assets, manifest, ramps, bgMeta, cycles})` 는 main.js 가 한 번 부른다.
+
+### 2.2 `gfx/coins.js`
+| 함수 | 설명 |
+|---|---|
+| `drawCoin(g, view, {x, y, frame=0, scale=1, selected, disabled, spinning, clock, alpha, shadow})` | `view` = `content.coinView(inst)`(**`view.up = inst.up`** 을 넣으면 강화 배지 `+` 표시). `(x,y)` = 코인 좌상단(32×32). `frame` 0~12 는 coinrender 표(회전·세움). `clock`(= `ctx.cycle.clock`) 을 주면 에지 코인 무지개 띠가 돈다. `shadow` = 지면 위 높이(px; 0 이면 바닥 그림자) — 생략하면 그림자 없음. 반환 = 실행한 DrawOp. |
+| `drawCoinShadow(g, cx, cy, h, alpha)` | `fx_coin_shadow` 8단. `(cx,cy)` = 착지점 중심. |
+| `runDrawOps(g, ops, base)` | `coinDrawList` 결과 직접 실행. |
+| `coinTipModel(view, {odds, compact})`(순수) · `drawCoinTip(g, view, anchorRect, {odds, compact, prefer})` | 이름·희귀도·코스트·트립 / 앞·뒤·에지 확률(`odds = {pH, pE}` = 행운 반영 현재값, 생략 시 코인 기본) / 면별 효과 텍스트(▲ = 강화) / 태그. `anchorRect` 옆(또는 `prefer:'above'`)에 화면 안으로 배치. |
+| `pxEllipse(g, cx, cy, rx, ry, color)` | 픽셀 타원 외곽선. |
+색·모양 규칙: 앞면 orange_3, 뒷면 cyan_3, 에지 yellow_3(`icon_face_h/t/e` 아이콘은 ☀☾ 글리프 대신 쓴다 — Galmuri 에 ☾ 가 없음).
+
+### 2.3 `gfx/aliens.js` — `AlienActor`
+```js
+const a = new AlienActor({ id: 'alien_slime_slot', x: 500, y: 236, scale: 2, flipH: false, seed: 1, reduceFx: false, floating, shadow: true });
+a.update();  a.draw(g, { camera: {x} });                 // 매 틱 / 매 프레임
+a.hit({ dir: 1, onDone });                                // 피격(흰 플래시 2틱→밀림→복귀, 14틱). reduceFx: 흰 플래시 대신 orange_3 외곽 링
+a.attack({ dir: -1, onImpact, onDone });                  // 돌진 8px(18틱), onImpact 는 6틱
+a.guard({ onDone });                                      // 방어/버프 도약 12틱
+a.summon({ onDone });                                     // 바닥에서 위로 드러남 24틱
+a.die({ onDone, onBurst });                               // 사망 분해: 흰 1틱 → 마젠타/시안 분리 → 4×4 블록 흩어짐(36틱). reduceFx: 램프 −1·−2 2단 페이드
+a.emote('alert'|'question'|'heart'|'angry'|'sleep'|'sweat'|'star');   // 우상단 이모트 12틱 상승+36틱 유지
+a.bounds → {x,y,w,h,cx,cy};  a.busy;  a.dead;  a.alpha;  a.hidden;  a.setPos(x,y);  a.setReduceFx(b);
+```
+- `(x, y)` = **발 중심 x, 땅 y**(스프라이트 박스 바닥이 아니라, 박스는 `x−32·s … x+32·s`, `y−64·s … y`). 그림자는 실루엣 바닥 bbox 에 맞춰 자동. 적 배치는 `layout.enemyLayout` 의 `cx`, 바닥 `236`.
+- idle 은 항상 자동: 보빙(±1px, 75틱)·스쿼시/스트레치(top 띠 ±1)·눈 깜빡임(눈 위치는 **스프라이트에서 자동 검출** — 흰색(31) 4-연결 성분 + 동공)·촉수/안테나 흔들림. 부유형(바닥 행이 좁은 실루엣)은 전체 ±2px. 스프라이트는 **항상 정수 변환만**.
+- 순수·테스트: `analyzeSprite(idx,w,h)`·`idleOffsets(t,{floating})`·`hitFrame(t,dir)`·`attackOffset(t)`·`blinkSchedule(seed)`. 분해 규칙은 `gfx/dissolve.js`(`thresholdMap`·`maskAt`·`makeBlocks`·`stepBlock`·`mulberry32`).
+- 보스 위성(`sats`)·이중 그림 등은 `AlienActor` 여러 개로 조합한다.
+
+### 2.4 `gfx/fxplayer.js` — `ctx.fx`
+| 메서드 | 설명 |
+|---|---|
+| `play(id, x, y, {scale, recolor, flipH, alpha, ticksPer, loop, until, delay, follow, onDone, static})` | `fx_*` 시트 재생. `(x,y)` = **중심**. 틱/프레임은 `FX_TICKS`(ART §9.3). `loop`(`fx_aura_*`, `fx_coin_trail` 기본 true)는 `until` 틱 뒤 또는 반환 핸들 `.stop()` 으로 끝낸다. `follow()` → `{x,y}` 로 매 틱 위치 갱신. reduceFx 면 ring/shockwave/burst 는 정지 1프레임. |
+| `popup(value, x, y, {kind:'dmg'\|'heal'\|'block'\|'luck', rise=14, ticks=31, scale, delay})` | 숫자 팝업(`fx_num_*` 시트). 숫자·`+-×%` 가 아니면 `drawText` 폴백. |
+| `text(str, x, y, {color, font='lg', ticks=40, rise=10})` | 문자 팝업('EDGE!', '안전!'). `popText(str,x,y,{frames,rise,color,font})` 은 호환 별칭. |
+| `burst(kind, x, y, {count, color, speed})` | 픽셀 파티클 `dot|star|heart|spark|dust`. |
+| `shake(px=3, ticks=8)` | 화면 흔들림. **한도 강제**: ≤4px, ≤12틱, 1초 1회, reduceFx 면 무시. 반환 bool. |
+| `glitch(ticks=6)` | 가로 블록 글리치. ≤8틱, 간격 ≥1초, **전투당 3회**(`resetCounters()` 를 전투 시작에 호출), reduceFx 무시. |
+| `vignette(color\|'rainbow', ticks=12)` | 가장자리 비네트(PAL 색 문자열). reduceFx 무시. |
+| `update()` `render(g)` `clear()` `count()` `state()` `resetCounters()` | main 이 호출(씬 렌더 뒤에 `render`). |
+색수차는 `AlienActor` 의 피격/사망에서 스프라이트 단위로만 쓴다(화면 전체 색수차 없음 — ART §9.5).
+
+### 2.5 `gfx/widgets.js` — `createUi(ctx)`
+```js
+const ui = createUi(ctx);                    // enter 에서
+const b = ui.button({ x, y, w, h, label, font:'md'|'sm'|'lg', icon, variant:'normal'|'primary'|'danger', hotkey, disabled, onClick });
+ui.toggle({ x, y, label, value, onChange(v) });          // 24×24 체크박스 + 라벨
+ui.slider({ x, y, w, h:14, value:0..1, step:0.05, onChange(v) });
+ui.tabs({ x, y, items:[{id,label}], active, onChange(id, i) });
+ui.list({ x, y, w, h, rowH, items, renderRow(g, item, x, y, w, h, {selected,hover,index}), onSelect(item, i) });  // 휠·드래그 스크롤
+ui.modal({ title, body, buttons:[{label, variant, onClick}], width, onClose });   // 마지막 버튼 = 취소(Esc)
+ui.tipRegion({x,y,w,h}, content, key);       // content = 문자열|문자열[]|(g, anchorRect, 'right'|'above') => void(직접 그림, 예: drawCoinTip)
+ui.add(widget) / ui.clear() / ui.clearTips() / ui.focusOn(w) / ui.hasModal() / ui.widgets()
+// 씬 위임
+update() { ui.update(); }   render(g) { ui.render(g); }   onInput(ev) { return ui.onInput(ev); }
+```
+- 위젯은 `{x,y,w,h,label,disabled,hidden}` 를 직접 바꿀 수 있다(위치를 바꾸면 `w.hit` 도 갱신: `hitRect(w)`).
+- **입력 영역은 항상 ≥ 40×40**(`hitRect`). 호버(120ms)·**터치 길게 누르기(350ms)** → 툴팁. 모달이 열려 있으면 아래 위젯은 입력을 받지 않는다. 키보드: Tab/방향키 포커스 이동, Enter/Space 활성, Esc = 모달 취소, `hotkey`.
+- 커스텀 위젯: `ui.add({x,y,w,h, render(g, {hover,pressed,focus}), activate(x,y), key(k), drag(x,y), silent})`.
+- `createToasts()` 는 main 이 만든다 — 씬은 `ctx.ui.toast(msg, {tone})`.
+- 순수(테스트): `hitRect`·`sliderValue`·`listClamp`·`tabLayout`·`inRect`.
+
+### 2.6 팔레트 사이클링 시계 `ctx.cycle`
+`ctx.cycle = { clock, stage, reduceFx, cycles }`. main 이 틱마다 `tickClock(clock, cycles, {ticks:1, stage, reduceFx})` 로 전진시킨다. **전투 씬은 매 틱 `ctx.cycle.stage = gaugeStage(trip, safe)`(0~3)로 속도를 올린다**(배경 사이클·로고 속도 1/1.25/1.5/2배; 전투 씬을 떠날 때 0 으로 복원). `rainbowIndex(cycles, clock, offset)`(palettecycle) 로 무지개 띠 색을 얻는다.
+
+---
+## 3. 상태 `ctx.state`
+```js
+state.save        // 세이브 블롭(계약 §16)       state.settings  // save.settings
+state.run         // 진행 중인 런(RunState) 또는 null        state.user // {nick}|null     state.guest
+state.setSave(save)            // 전체 교체 + saveSync(2초 디바운스·409 병합) + 설정 적용
+state.patchSettings({bgm: .5}) // 설정 일부(알 수 없는 키 → throw). 볼륨·효과 줄이기·화면 배율 즉시 반영
+state.commitRun(run)           // state.run = run 후 세이브에 저장(**run.pending 이 null 일 때만**; 저장하면 true). run=null 이면 런 삭제
+state.endRun()                 // 결과 화면을 떠날 때: run 과 세이브의 run 을 비움
+state.codex({coins, relics, items, enemies, species})   // 도감 합집합 추가
+state.savedRun() / state.loadSave()
+```
+- **런 상태는 `dispatchRun` 의 반환 `run` 을 `state.commitRun(run)` 으로 넘기는 것이 전부다.** 전투 중 행동마다 호출해도 되지만 `pending != null` 이면 저장을 건너뛴다.
+- 이어하기: `import { resumeRun, hasSavedRun } from '../resume.js'` — `restoreRun` 으로 검증 후 해당 화면 씬으로 이동, 손상 시 폐기+토스트.
+- 새 런: `speciesselect.js` 가 `createRun(content, {seed, speciesId, dose, unlocks})` → `commitRun` → `go('runMap')`. 일일 도전은 K5 `daily` 씬이 `daily` 옵션과 함께 같은 방식으로 시작한다(`newSeed()` 는 speciesselect 에서 export).
+- 계정 보조: `scenes/account.js` 의 `logout(ctx)`·`resetProgress(ctx)`.
+
+---
+## 4. 공용 화면 부품 `scenes/common.js` · `scenes/logo.js`
+- `createBackdrop(ctx, {bg='bg_title', dim=.35, seed, motes})` → `{update(), render(g)}` — 사이클링 배경 + 떠다니는 포자(reduceFx 시 정지). 허브류 화면용.
+- `drawHeader(g, ctx, title, sub)` 제목 + 무지개 밑줄, `drawAccountTag(g, ctx)` 우상단 닉네임/게스트 표시.
+- `createLogo(ctx)` → `{update(), render(g, x, y)}`: 팔레트 사이클링 로고 + 2초마다 6틱 글리치(초당 1회 이하, reduceFx 끔). 타이틀 한 곳에서만 쓴다.
+
+## 5. 디버그·QA
+- `?debug=1` → `window.__tf = { ctx, scenes, state, SCENE_MODULES, widgets(), click(label), scene() }`. `widgets()` 는 현재 보이는 위젯 `[{type,label,x,y,w,h,disabled}]`, `click('시작하기')` 는 논리 좌표 pointer 이벤트를 합성한다. 부팅 완료 시 `window.__tfReady = true`.
+- 숫자 폰트(`drawNumber`)는 소수점이 없다(`0-9 + - × %`) — "×1.5" 같은 값은 `drawText` 로 그린다.
+- 시각 검수 도구: `tools/lab_k0.py`(AlienActor 동작·코인 13프레임·이펙트·위젯 랩), `tools/touch_k0.py`(터치 길게 누르기 툴팁·탭). 타이틀 로고 글리치 강제: `__tf.scenes.current().scene.forceLogoGlitch(n)`.
+- 세로 폰은 캔버스가 소수 배율로 줄어 보간 렌더(index.html 의 `#rotate` 안내). 가로 모드 권장.
+- 스모크: `tools/smoke_k0.py`(타이틀→게스트→허브→종족 선택→출발). 캡처: `tools/shots_k0.py`. 문법 검사: `node tools/check_client_syntax.mjs`.
+- 단위 테스트: `test/client/{gfx_sprites,gfx_aliens,gfx_dissolve,gfx_widgets,gfx_coins,state,nav,logo}.test.js`.
+
+## 6. 규칙(모든 화면)
+- 효과 줄이기(`ctx.cycle.reduceFx`): 사이클링·글리치·흔들림·비네트·물결·패럴랙스·피격 플래시 끔(ART §11.2). gfx 라이브러리는 자동 처리하니, 직접 그리는 번쩍임이 있으면 이 플래그를 확인한다.
+- 점멸 한도(ART §11.1): 전체 화면 플래시 금지, 글리치 ≥1초 간격·≤8틱, 흔들림 ≤4px/≤12틱.
+- 정수 좌표만. 폰트는 `text.js`(`drawText`·`measureText`·`wrapText`·`drawTextScaled`; 폰트 키 `sm` 10px·`md` 12px·`lg` 16px).
+- 씬 파일 800줄 이하(넘으면 `src/client/<scene>/*.js` 로 분할).

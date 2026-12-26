@@ -1,31 +1,36 @@
-// 오디오: BGM(mp3 → decodeAudioData → 루프 재생, 1.2초 크로스페이드) + SFX(Web Audio 합성, sfx_defs.js).
-// 사용자 제스처(unlock) 전에는 무음. 볼륨·음소거는 localStorage `dsr.audio` 에 저장.
+// 오디오 엔진: SFX(sfx_defs → dsp 렌더 → AudioBuffer 캐시) + 절차 BGM(bgm.js 렌더 → 스템별 루프 재생·크로스페이드·적응형).
+// 사용자 제스처(unlock) 전에는 무음(렌더는 미리 시작). 음량·음소거는 localStorage `tripflip.audio` 에 저장.
+// DSP 는 dsp.js 가 브라우저·Node 공용이며, 여기서는 결과 샘플을 Web Audio 에 올리기만 한다.
 import { SFX_NAMES, BGM_IDS } from '../shared/constants.js';
-import { SFX_DEFS } from './sfx_defs.js';
+import { renderSfx, SFX_RATE } from './sfx_render.js';
+import { SFX_DEFS, normalizeSfx } from './sfx_defs.js';
+import { renderTrack, makeYielder, BGM_RATE } from './bgm.js';
+import { TRACKS } from './bgm_tracks/index.js';
 
-const KEY = 'dsr.audio';
-const FADE = 1.2;
-const NON_LOOP = new Set(['bgm_victory', 'bgm_defeat']);
-const MAP_RE = /^bgm_map_ch[1-5]$/;
-const SFX_GAIN = 1.4; // 합성음이 작아서 보정
-const BGM_GAIN = 0.8; // 곡 파일 자체 음량 보정
+const KEY = 'tripflip.audio';
+const DEFAULT_FADE = 1.2;
+const BGM_GAIN = 0.55; // 곡은 RMS −16 dBFS 로 마스터링됨 → SFX 가 묻히지 않게 낮춘다
+const SFX_GAIN = 1.0;
+const MAX_VOICES = 24; // 동시 SFX 상한
+const MAX_PER_NAME = 4; // 같은 소리 동시 상한
+const PITCH_JITTER = 0.35; // 반음 단위 ±(미세 랜덤 피치)
+const BUFFER_CACHE = 3; // 렌더된 BGM 보관 개수(LRU)
+const STAGE_TC = 0.4; // 적응형 스템 게인 시정수(초)
 
-export function resolveBgmFile(id, chapter) {
-  if (id === 'bgm_map') return `bgm_map_ch${Math.min(5, Math.max(1, Number(chapter) || 1))}`;
-  return id;
-}
+export const clamp01 = (x) => Math.min(1, Math.max(0, x));
+export const semitoneRate = (st) => 2 ** (st / 12);
 
 export function createAudio({ win = typeof window !== 'undefined' ? window : null, doc = typeof document !== 'undefined' ? document : null,
-  fetchFn = typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null, storage = null, baseUrl = '/' } = {}) {
+  storage = null, random = Math.random, useWorker = true, autoPreload = ['bgm_title', 'bgm_hub'] } = {}) {
   let store = storage;
   try { if (!store && win) store = win.localStorage; } catch { store = null; }
 
-  let vol = { bgm: 0.6, sfx: 0.8, mute: false };
+  const vol = { bgm: 0.6, sfx: 0.8, mute: false };
   try {
     const s = JSON.parse((store && store.getItem(KEY)) || 'null');
     if (s && typeof s === 'object') {
-      if (typeof s.bgm === 'number') vol.bgm = Math.min(1, Math.max(0, s.bgm));
-      if (typeof s.sfx === 'number') vol.sfx = Math.min(1, Math.max(0, s.sfx));
+      if (typeof s.bgm === 'number') vol.bgm = clamp01(s.bgm);
+      if (typeof s.sfx === 'number') vol.sfx = clamp01(s.sfx);
       vol.mute = !!s.mute;
     }
   } catch { /* 손상된 저장값은 무시 */ }
@@ -36,13 +41,26 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
   let sfxBus = null;
   let unlocked = false;
   const warned = new Set();
-  const buffers = new Map(); // file → Promise<AudioBuffer|null>
-  let cur = null; // { id, file, src, gain }
-  let want = null; // { id, file, loop }
+  const sfxBuffers = new Map(); // name → AudioBuffer
+  const active = []; // { name, src, gain, t }
+  let sfxPrewarmed = false;
 
-  function persist() {
-    try { if (store) store.setItem(KEY, JSON.stringify(vol)); } catch { /* 저장 불가 */ }
-  }
+  // BGM 상태
+  const raws = new Map(); // id → Promise<render result>
+  const built = new Map(); // id → { buffers:[AudioBuffer], loop, stages, used }
+  let renderChain = Promise.resolve();
+  let cur = null; // { id, group, stems:[GainNode], sources:[], loop, ended }
+  let want = null; // { id, fade }
+  let stage = 0;
+  let useTick = 0;
+
+  const persist = () => { try { if (store) store.setItem(KEY, JSON.stringify(vol)); } catch { /* 저장 불가 */ } };
+  const warnOnce = (kind, name) => {
+    const k = kind + name;
+    if (warned.has(k)) return;
+    warned.add(k);
+    if (typeof console !== 'undefined') console.warn(`[audio] unknown ${kind}: ${name}`);
+  };
 
   function applyGains() {
     if (!ac) return;
@@ -57,8 +75,11 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
     const AC = win.AudioContext || win.webkitAudioContext;
     if (!AC) return null;
     ac = new AC();
-    master = ac.createGain();
-    master.gain.value = 1;
+    // 마스터: 컴프레서(동시 발음 피크 보호) → 출력
+    master = ac.createDynamicsCompressor();
+    if (master.threshold) {
+      master.threshold.value = -14; master.knee.value = 18; master.ratio.value = 5; master.attack.value = 0.004; master.release.value = 0.22;
+    }
     master.connect(ac.destination);
     bgmBus = ac.createGain();
     sfxBus = ac.createGain();
@@ -68,122 +89,174 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
     return ac;
   }
 
-  const noiseBufs = new WeakMap();
-  function noiseFor(c) {
-    let b = noiseBufs.get(c);
-    if (b) return b;
-    const len = c.sampleRate;
-    b = c.createBuffer(1, len, c.sampleRate);
-    const d = b.getChannelData(0);
-    let s = 12345;
-    for (let i = 0; i < len; i++) { s = (s * 1664525 + 1013904223) >>> 0; d[i] = (s / 2147483648) - 1; }
-    noiseBufs.set(c, b);
+  // ───────────── SFX ─────────────
+  function toAudioBuffer(r) {
+    const b = ac.createBuffer(2, r.length, SFX_RATE);
+    b.getChannelData(0).set(r.L);
+    b.getChannelData(1).set(r.R);
+    return b;
+  }
+  function sfxBuffer(name) {
+    let b = sfxBuffers.get(name);
+    if (!b) { b = toAudioBuffer(renderSfx(name, SFX_RATE)); sfxBuffers.set(name, b); }
+    return b;
+  }
+  async function prewarmSfx() {
+    if (sfxPrewarmed || !ac) return;
+    sfxPrewarmed = true;
+    const y = makeYielder(6);
+    for (const n of SFX_NAMES) {
+      if (!sfxBuffers.has(n)) sfxBuffers.set(n, toAudioBuffer(renderSfx(n, SFX_RATE)));
+      await y();
+    }
+  }
+
+  function releaseVoice(v, t) {
+    const i = active.indexOf(v);
+    if (i >= 0) active.splice(i, 1);
+    try { v.gain.gain.cancelScheduledValues(t); v.gain.gain.setValueAtTime(v.gain.gain.value, t); v.gain.gain.linearRampToValueAtTime(0, t + 0.015); v.src.stop(t + 0.02); } catch { /* 이미 종료 */ }
+  }
+
+  function playSfx(name, opts = {}) {
+    if (!SFX_NAMES.includes(name)) { warnOnce('sfx', name); return null; }
+    if (!unlocked || !ac || vol.mute || ac.state !== 'running') return null;
+    const now = ac.currentTime;
+    const t = Math.max(now + 0.003, typeof opts.at === 'number' ? opts.at : now);
+    const sameCount = active.filter((v) => v.name === name).length;
+    if (sameCount >= MAX_PER_NAME) releaseVoice(active.find((v) => v.name === name), t);
+    if (active.length >= MAX_VOICES) releaseVoice(active[0], t);
+    const buf = sfxBuffer(name);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const def = normalizeSfx(SFX_DEFS[name]);
+    const jitter = opts.noJitter || def.loop ? 0 : (random() - 0.5) * 2 * PITCH_JITTER;
+    src.playbackRate.value = semitoneRate((opts.semitones || 0) + jitter);
+    if (def.loop) src.loop = true;
+    const gain = ac.createGain();
+    gain.gain.value = typeof opts.vol === 'number' ? opts.vol : 1;
+    src.connect(gain);
+    gain.connect(sfxBus);
+    const v = { name, src, gain, t };
+    active.push(v);
+    src.onended = () => { const i = active.indexOf(v); if (i >= 0) active.splice(i, 1); };
+    src.start(t);
+    return {
+      /** 루프(sfx_coin_spin)·긴 소리를 at(AudioContext 시각, 기본 지금) 에 끈다. */
+      stop(at) { releaseVoice(v, Math.max(ac.currentTime, typeof at === 'number' ? at : 0)); },
+    };
+  }
+
+  // ───────────── BGM ─────────────
+  // 렌더는 웹 워커(가능하면, 최대 2개 동시)에서 하고, 워커가 없거나 실패하면 메인 스레드에서 8ms 조각으로 한다.
+  const workerOk = !!(win && win.Worker && useWorker);
+  let workerBroken = false;
+  let running = 0;
+  const waiting = [];
+
+  function renderInWorker(id) {
+    return new Promise((resolve, reject) => {
+      let w;
+      try { w = new win.Worker(new URL('./bgm_worker.js', import.meta.url), { type: 'module' }); } catch (e) { reject(e); return; }
+      const done = () => { try { w.terminate(); } catch { /* 이미 종료 */ } };
+      w.onmessage = (ev) => { done(); if (ev.data.ok) resolve(ev.data.result); else reject(new Error(ev.data.error)); };
+      w.onerror = (ev) => { done(); reject(new Error(ev && ev.message ? ev.message : 'worker error')); };
+      w.postMessage({ id });
+    });
+  }
+
+  function renderMain(id) {
+    renderChain = renderChain.then(() => renderTrack(TRACKS[id], { sr: BGM_RATE, yieldFn: makeYielder(8) }));
+    return renderChain;
+  }
+
+  function pump() {
+    while (running < 2 && waiting.length) {
+      const job = waiting.shift();
+      running++;
+      const run = workerOk && !workerBroken
+        ? renderInWorker(job.id).catch(() => { workerBroken = true; return renderMain(job.id); })
+        : renderMain(job.id);
+      run.then(job.resolve, job.reject).finally(() => { running--; pump(); });
+    }
+  }
+
+  function renderRaw(id) {
+    let p = raws.get(id);
+    if (p) return p;
+    p = new Promise((resolve, reject) => { waiting.push({ id, resolve, reject }); pump(); });
+    raws.set(id, p);
+    return p;
+  }
+
+  async function buildBuffers(id) {
+    let b = built.get(id);
+    if (b) { b.used = ++useTick; return b; }
+    const r = await renderRaw(id);
+    if (!ac) return null;
+    b = {
+      loop: r.loop, stages: r.stages, used: ++useTick,
+      buffers: r.stems.map((s) => {
+        const buf = ac.createBuffer(2, r.length, r.sr);
+        buf.getChannelData(0).set(s.L);
+        buf.getChannelData(1).set(s.R);
+        return buf;
+      }),
+    };
+    built.set(id, b);
+    raws.delete(id); // 원본 샘플은 버린다(AudioBuffer 가 보관)
+    if (built.size > BUFFER_CACHE) {
+      const victim = [...built.entries()].filter(([k]) => !(cur && cur.id === k) && !(want && want.id === k)).sort((x, y) => x[1].used - y[1].used)[0];
+      if (victim) built.delete(victim[0]);
+    }
     return b;
   }
 
-  /** 합성 보이스 1개를 dest 에 예약한다. (OfflineAudioContext 에도 사용 가능) */
-  function scheduleVoice(c, dest, x, t0, rate, level) {
-    const start = t0 + x.t / rate;
-    const dur = x.d / rate;
-    const end = start + dur;
-    const g = c.createGain();
-    const peak = Math.max(0.0002, x.v * level);
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.linearRampToValueAtTime(peak, start + (x.a || 0.003));
-    g.gain.exponentialRampToValueAtTime(0.0001, end);
-    let node;
-    if (x.w === 'noise') {
-      node = c.createBufferSource();
-      node.buffer = noiseFor(c);
-      node.loop = true;
-    } else {
-      node = c.createOscillator();
-      node.type = x.w;
-      node.frequency.setValueAtTime(x.f[0] * rate, start);
-      if (x.f[1] !== x.f[0]) node.frequency.exponentialRampToValueAtTime(Math.max(1, x.f[1] * rate), end);
-      if (x.detune) node.detune.value = x.detune;
-      if (x.vib) {
-        const lfo = c.createOscillator();
-        const lg = c.createGain();
-        lfo.frequency.value = x.vib.hz;
-        lg.gain.value = x.vib.depth;
-        lfo.connect(lg);
-        lg.connect(node.frequency);
-        lfo.start(start);
-        lfo.stop(end + 0.05);
-      }
-    }
-    let out = node;
-    if (x.flt) {
-      const f = c.createBiquadFilter();
-      f.type = x.flt.type;
-      f.Q.value = x.flt.q || 1;
-      f.frequency.setValueAtTime(x.flt.f[0], start);
-      if (x.flt.f[1] !== x.flt.f[0]) f.frequency.exponentialRampToValueAtTime(Math.max(20, x.flt.f[1]), end);
-      node.connect(f);
-      out = f;
-    }
-    out.connect(g);
-    g.connect(dest);
-    node.start(start);
-    node.stop(end + 0.05);
-  }
+  const stemTarget = (k) => (k <= stage ? 1 : 0);
 
-  function scheduleSfx(c, dest, name, t0 = 0, { rate = 1, vol: level = 1 } = {}) {
-    for (const x of SFX_DEFS[name]) scheduleVoice(c, dest, x, t0, rate, level);
-  }
-
-  function loadBuffer(file) {
-    let p = buffers.get(file);
-    if (p) return p;
-    p = (async () => {
-      if (!fetchFn || !ac) return null;
-      try {
-        const res = await fetchFn(`${baseUrl}assets/audio/bgm/${file}.mp3`);
-        if (!res.ok) return null;
-        return await ac.decodeAudioData(await res.arrayBuffer());
-      } catch {
-        return null; // 파일이 없거나 디코드 실패 → 조용히
-      }
-    })();
-    buffers.set(file, p);
-    return p;
+  function retire(old, t, fade) {
+    old.retired = true;
+    old.group.gain.cancelScheduledValues(t);
+    old.group.gain.setValueAtTime(old.group.gain.value, t);
+    old.group.gain.linearRampToValueAtTime(0, t + fade);
+    for (const s of old.sources) { try { s.stop(t + fade + 0.05); } catch { /* 이미 종료 */ } }
   }
 
   async function startWanted() {
     const w = want;
     if (!w || !ac || !unlocked) return;
-    if (cur && cur.file === w.file) return;
-    const buf = await loadBuffer(w.file);
-    if (!buf || want !== w) return;
-    if (cur && cur.file === w.file) return;
-    const t = ac.currentTime;
-    const src = ac.createBufferSource();
-    src.buffer = buf;
-    src.loop = w.loop;
-    const gain = ac.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(1, t + FADE);
-    src.connect(gain);
-    gain.connect(bgmBus);
-    src.start(t);
+    if (cur && cur.id === w.id && !cur.ended && !cur.retired) return;
+    const b = await buildBuffers(w.id);
+    if (!b || want !== w || !ac) return;
+    if (cur && cur.id === w.id && !cur.ended && !cur.retired) return;
+    const t = ac.currentTime + 0.02;
+    const group = ac.createGain();
+    group.gain.setValueAtTime(0.0001, t);
+    group.gain.linearRampToValueAtTime(1, t + w.fade);
+    group.connect(bgmBus);
+    const stems = [];
+    const sources = [];
+    b.buffers.forEach((buf, k) => {
+      const g = ac.createGain();
+      g.gain.value = stemTarget(k);
+      g.connect(group);
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      src.loop = b.loop;
+      src.connect(g);
+      src.start(t);
+      stems.push(g);
+      sources.push(src);
+    });
+    const next = { id: w.id, group, stems, sources, loop: b.loop, ended: false, retired: false };
+    if (!b.loop) sources[0].onended = () => { next.ended = true; if (cur === next) cur = null; };
     const prev = cur;
-    cur = { id: w.id, file: w.file, src, gain };
-    if (prev) retire(prev, t);
+    cur = next;
+    if (prev) retire(prev, t, w.fade);
   }
 
-  function retire(old, t) {
-    old.gain.gain.cancelScheduledValues(t);
-    old.gain.gain.setValueAtTime(old.gain.gain.value, t);
-    old.gain.gain.linearRampToValueAtTime(0.0001, t + FADE);
-    try { old.src.stop(t + FADE + 0.05); } catch { /* 이미 종료 */ }
-  }
-
-  function warnOnce(kind, name) {
-    const k = kind + name;
-    if (warned.has(k)) return;
-    warned.add(k);
-    if (typeof console !== 'undefined') console.warn(`[audio] unknown ${kind}: ${name}`);
+  function setStemGains() {
+    if (!cur || !ac) return;
+    cur.stems.forEach((g, k) => g.gain.setTargetAtTime(stemTarget(k), ac.currentTime, STAGE_TC));
   }
 
   const api = {
@@ -192,42 +265,46 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
       if (!ensureCtx()) return;
       unlocked = true;
       if (ac.state === 'suspended') ac.resume();
+      prewarmSfx();
       startWanted();
     },
-    playSfx(name, opts) {
-      if (!SFX_NAMES.includes(name)) { warnOnce('sfx', name); return; }
-      if (!unlocked || !ac || vol.mute || ac.state !== 'running') return;
-      scheduleSfx(ac, sfxBus, name, ac.currentTime + 0.005, opts);
-    },
-    playBgm(id, { loop, chapter } = {}) {
-      const file = resolveBgmFile(id, chapter);
-      if (!BGM_IDS.includes(id) && !MAP_RE.test(id)) { warnOnce('bgm', id); return; }
-      if (want && want.file === file) return;
-      want = { id, file, loop: loop === undefined ? !NON_LOOP.has(id) : !!loop };
+    playSfx,
+    /** 던지기 연출 큐용: 현재 AudioContext 시각(미생성이면 0). */
+    now: () => (ac ? ac.currentTime : 0),
+    stopSfx(name, at) { for (const v of active.filter((x) => x.name === name)) releaseVoice(v, Math.max(ac.currentTime, at || 0)); },
+    /** BGM 전환. fade(초) 동안 크로스페이드. 같은 곡이 이미 재생·대기 중이면 무시(단 stage 옵션은 반영). */
+    playBgm(id, { fade = DEFAULT_FADE, stage: st } = {}) {
+      if (!BGM_IDS.includes(id) || !TRACKS[id]) { warnOnce('bgm', id); return; }
+      if (typeof st === 'number') { stage = st; setStemGains(); }
+      if (want && want.id === id && (cur ? !cur.ended : true)) return;
+      want = { id, fade: Math.max(0.05, fade) };
+      renderRaw(id); // 제스처 전에도 렌더를 시작해 둔다
       startWanted();
     },
-    stopBgm() {
+    /** 미리 렌더(예: 타이틀 재생 중 허브 곡). */
+    preloadBgm(ids) { for (const id of [].concat(ids)) if (BGM_IDS.includes(id) && !built.has(id)) renderRaw(id); },
+    stopBgm({ fade = DEFAULT_FADE } = {}) {
       want = null;
-      if (cur && ac) { retire(cur, ac.currentTime); cur = null; }
+      if (cur && ac) { retire(cur, ac.currentTime, fade); cur = null; }
     },
+    /** 적응형 곡(bgm_house) 전투 단계 0~3: n 이하 스템만 켠다. */
+    setBgmStage(n) { stage = Math.max(0, Math.floor(n) || 0); setStemGains(); },
     setVolume({ bgm, sfx } = {}) {
-      if (typeof bgm === 'number') vol.bgm = Math.min(1, Math.max(0, bgm));
-      if (typeof sfx === 'number') vol.sfx = Math.min(1, Math.max(0, sfx));
+      if (typeof bgm === 'number') vol.bgm = clamp01(bgm);
+      if (typeof sfx === 'number') vol.sfx = clamp01(sfx);
       persist();
       applyGains();
     },
-    mute(b) {
-      vol.mute = !!b;
-      persist();
-      applyGains();
-    },
+    mute(b) { vol.mute = !!b; persist(); applyGains(); },
     isMuted: () => vol.mute,
     getVolume: () => ({ bgm: vol.bgm, sfx: vol.sfx, mute: vol.mute }),
     isUnlocked: () => unlocked,
     currentBgm: () => (cur ? cur.id : want ? want.id : null),
-    /** 테스트용: 임의 BaseAudioContext(OfflineAudioContext) 에 SFX 를 예약 */
-    _scheduleSfx: scheduleSfx,
+    getState: () => ({ unlocked, bgm: cur ? cur.id : null, want: want ? want.id : null, stage, voices: active.length, cached: [...built.keys()] }),
   };
+
+  // 제스처 전에도 타이틀 곡을 미리 렌더(워커가 있을 때만 — 메인 스레드 렌더는 첫 playBgm 시점까지 미룬다)
+  if (workerOk) for (const id of autoPreload) renderRaw(id);
 
   if (doc && doc.addEventListener) {
     doc.addEventListener('visibilitychange', () => {

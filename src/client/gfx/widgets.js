@@ -1,0 +1,464 @@
+// 위젯 툴킷: 버튼(4상태)·토글·슬라이더·탭·스크롤 리스트·모달·토스트·툴팁(길게 누르기 포함)·키보드 포커스.
+// 씬은 `const ui = createUi(ctx)` 로 만들고 enter 에서 위젯을 추가, update/render/onInput 에 위임한다.
+// 순수 계산(hitRect·sliderValue·listClamp·tabLayout)은 테스트된다. 터치 최소 영역 40px 은 hitRect 가 보장한다.
+import { drawPanel, drawIcon, drawAsset } from './sprites.js';
+import { drawText, measureText, wrapText, C, PAL } from '../text.js';
+import { createHoldMachine, placePanel } from '../tooltip.js';
+
+export const MIN_TOUCH = 40;
+
+// ───────── 순수 ─────────
+/** 시각 사각형 → 최소 40px 이상의 입력 사각형(중심 유지). */
+export function hitRect(r, min = MIN_TOUCH) {
+  const w = Math.max(r.w, min);
+  const h = Math.max(r.h, min);
+  return { x: r.x - ((w - r.w) >> 1), y: r.y - ((h - r.h) >> 1), w, h };
+}
+export const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+/** 슬라이더: 포인터 x → 0..1(step 단위 반올림). track = { x, w } 의 손잡이 이동 범위. */
+export function sliderValue(track, px, step = 0.05) {
+  const v = Math.max(0, Math.min(1, (px - track.x) / Math.max(1, track.w)));
+  return Math.round(Math.min(1, Math.round(v / step) * step) * 1000) / 1000;
+}
+
+/** 리스트 스크롤 오프셋 클램프. */
+export function listClamp(scroll, contentH, viewH) {
+  return Math.max(0, Math.min(Math.max(0, contentH - viewH), scroll));
+}
+
+/** 탭 가로 배치: labels → [{x, w}] (왼쪽부터, 글자 폭 + 16, 최소 48). */
+export function tabLayout(labels, x0, gap = 2, font = 'md') {
+  let x = x0;
+  return labels.map((l) => {
+    const w = Math.max(48, measureText(l, font) + 20);
+    const r = { x, w };
+    x += w + gap;
+    return r;
+  });
+}
+
+// ───────── 토스트 ─────────
+export function createToasts() {
+  const list = [];
+  return {
+    /** tone: 'info'(cyan)·'good'(lime)·'warn'(orange). */
+    push(msg, { frames = 120, color = C.white, tone = 'info' } = {}) {
+      list.push({ msg: String(msg), t: 0, frames, color, tone });
+      if (list.length > 3) list.shift();
+    },
+    update() {
+      for (const t of list) t.t++;
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].t >= list[i].frames) list.splice(i, 1);
+    },
+    render(g) {
+      list.forEach((t, i) => {
+        const slide = Math.min(1, t.t / 10);
+        const out = Math.min(1, (t.frames - t.t) / 10);
+        const y = Math.round(-30 + 38 * Math.min(slide, out) + i * 28);
+        const w = Math.max(160, Math.min(380, measureText(t.msg, 'md') + 28));
+        const x = 320 - (w >> 1);
+        drawPanel(g, 'ui_toast', x, y, w, 24, { frame: t.tone === 'good' ? 1 : t.tone === 'warn' ? 2 : 0 });
+        drawText(g, t.msg, 320, y + 6, { font: 'md', align: 'center', color: t.color, shadow: true, maxWidth: w - 16 });
+      });
+    },
+    count: () => list.length,
+  };
+}
+
+// ───────── UI 호스트 ─────────
+let uid = 0;
+
+export function createUi(ctx) {
+  const sfx = (n) => { if (ctx.audio) ctx.audio.playSfx(n); };
+  let widgets = [];
+  const modals = []; // { widgets, ...}
+  let hover = null;
+  let pressed = null;
+  let focus = null;
+  let focusVisible = false;
+  let tick = 0;
+  const tips = []; // { rect, content, key }
+  const hold = createHoldMachine({ hoverMs: 120 });
+  let tipKey = null;
+  let lastMove = { x: 0, y: 0, type: 'mouse' };
+  let lastMs = 0;
+
+  const live = () => (modals.length ? modals[modals.length - 1].widgets : widgets);
+  const focusables = () => live().filter((w) => w.focusable && !w.disabled && !w.hidden);
+
+  function add(w) {
+    w.id = w.id || `w${++uid}`;
+    w.hit = w.hit || hitRect(w);
+    w.focusable = w.focusable !== false;
+    live().push(w);
+    return w;
+  }
+
+  function widgetAt(x, y) {
+    const list = live();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const w = list[i];
+      if (w.hidden || w.noPointer) continue;
+      if (inRect(w.hit || w, x, y)) return w;
+    }
+    return null;
+  }
+
+  // ── 위젯 팩토리 ──
+  function button(o) {
+    const w = { type: 'button', variant: 'normal', font: 'md', ...o };
+    w.hit = hitRect(w);
+    w.activate = () => { if (w.onClick) w.onClick(w); };
+    w.render = (g, st) => {
+      const frame = w.disabled ? 2 : st.pressed ? 3 : st.hover || st.focus ? 1 : 0;
+      const dy = w.disabled ? 0 : st.pressed ? 1 : st.hover ? -1 : 0;
+      drawPanel(g, 'ui_button', w.x, w.y + dy, w.w, w.h, { frame });
+      const lh = w.font === 'lg' ? 18 : w.font === 'sm' ? 10 : 12;
+      const ty = w.y + dy + ((w.h - lh) >> 1) + (w.font === 'lg' ? 0 : 1) + (st.pressed ? 1 : 0);
+      const color = w.disabled ? C.mauve_1 : w.variant === 'primary' ? C.yellow_4 : w.variant === 'danger' ? C.orange_3 : C.white;
+      let cx = w.x + (w.w >> 1);
+      if (w.icon) {
+        const tw = measureText(w.label, w.font);
+        drawIcon(g, w.icon, cx - ((tw + 14) >> 1), w.y + dy + ((w.h - 12) >> 1));
+        cx += 7;
+      }
+      drawText(g, w.label, cx, ty, { font: w.font, align: 'center', color, shadow: !w.disabled });
+      if (w.variant === 'primary' && !w.disabled) {
+        // 무지개 밑줄(초당 6단계)
+        const cyc = [9, 24, 27, 17, 13, 20];
+        const k = ctx.cycle && ctx.cycle.reduceFx ? 0 : Math.floor(tick / 10);
+        const tw = Math.min(w.w - 16, measureText(w.label, w.font) + (w.icon ? 14 : 0));
+        const x0 = Math.round(w.x + (w.w >> 1) - (tw >> 1));
+        for (let i = 0; i < tw; i += 4) { g.fillStyle = PAL[cyc[(((i >> 2) + k) % 6)]]; g.fillRect(x0 + i, ty + lh + 1, Math.min(4, tw - i), 1); }
+      }
+      if (st.focus && focusVisible && !w.disabled) {
+        g.fillStyle = C.yellow_3;
+        g.fillRect(w.x - 2, w.y + dy - 2, w.w + 4, 1);
+        g.fillRect(w.x - 2, w.y + dy + w.h + 1, w.w + 4, 1);
+        g.fillRect(w.x - 2, w.y + dy - 1, 1, w.h + 2);
+        g.fillRect(w.x + w.w + 1, w.y + dy - 1, 1, w.h + 2);
+      }
+    };
+    return add(w);
+  }
+
+  function toggle(o) {
+    const w = { type: 'toggle', value: false, w: 24, h: 24, font: 'md', ...o };
+    const lw = measureText(w.label || '', w.font);
+    w.hit = hitRect({ x: w.x, y: w.y, w: w.w + (w.label ? 8 + lw : 0), h: w.h });
+    w.activate = () => { w.value = !w.value; sfx('sfx_ui_click'); if (w.onChange) w.onChange(w.value, w); };
+    w.silent = true;
+    w.render = (g, st) => {
+      const frame = w.disabled ? 3 : st.hover || st.focus ? 2 : w.value ? 1 : 0;
+      drawAsset(g, 'ui_checkbox', w.x, w.y, { frame: w.value && !w.disabled ? 1 : frame, scale: 2 });
+      if (w.label) drawText(g, w.label, w.x + w.w + 8, w.y + ((w.h - 12) >> 1) + 1, { font: w.font, color: w.disabled ? C.mauve_1 : C.white, shadow: true });
+      if (st.focus && focusVisible) { g.fillStyle = C.yellow_3; g.fillRect(w.x - 2, w.y + w.h + 1, w.w + 4, 1); }
+    };
+    return add(w);
+  }
+
+  function slider(o) {
+    const w = { type: 'slider', value: 0.5, w: 160, h: 14, step: 0.05, ...o };
+    w.hit = hitRect(w);
+    w.track = () => ({ x: w.x + 5, w: w.w - 10 });
+    w.drag = (x) => {
+      const v = sliderValue(w.track(), x, w.step);
+      if (v !== w.value) { w.value = v; if (w.onChange) w.onChange(v, w); }
+    };
+    w.key = (k) => {
+      if (k === 'ArrowLeft') { w.value = Math.max(0, Math.round((w.value - w.step) * 1000) / 1000); } else if (k === 'ArrowRight') { w.value = Math.min(1, Math.round((w.value + w.step) * 1000) / 1000); } else return false;
+      if (w.onChange) w.onChange(w.value, w);
+      return true;
+    };
+    w.render = (g, st) => {
+      const ty = w.y + ((w.h - 8) >> 1);
+      drawPanel(g, 'ui_slider_track', w.x, ty, w.w, 8, { frame: 0, slice: 3 });
+      const tr = w.track();
+      const fw = Math.round(tr.w * w.value);
+      if (fw > 0) {
+        g.save();
+        g.beginPath();
+        g.rect(w.x + 1, ty + 1, fw + 4, 6);
+        g.clip();
+        drawPanel(g, 'ui_slider_track', w.x + 1, ty + 1, w.w - 2, 6, { frame: 1, slice: 2 });
+        g.restore();
+      }
+      drawAsset(g, 'ui_slider_knob', tr.x + fw - 5, w.y + ((w.h - 14) >> 1), { frame: st.hover || st.pressed || st.focus ? 1 : 0 });
+      if (st.focus && focusVisible) { g.fillStyle = C.yellow_3; g.fillRect(w.x, w.y + w.h + 1, w.w, 1); }
+    };
+    return add(w);
+  }
+
+  function tabs(o) {
+    const w = { type: 'tabs', items: [], active: 0, h: 20, font: 'md', ...o };
+    const lay = tabLayout(w.items.map((i) => i.label), w.x, 2, w.font);
+    w.w = lay.length ? lay[lay.length - 1].x + lay[lay.length - 1].w - w.x : 0;
+    w.hit = hitRect(w, 20);
+    w.hit = { x: w.x, y: w.y - 10, w: w.w, h: Math.max(w.h, MIN_TOUCH) };
+    w.cellAt = (x) => lay.findIndex((r) => x >= r.x && x < r.x + r.w);
+    w.activate = (x) => {
+      const i = w.cellAt(x === undefined ? lay[w.active].x : x);
+      if (i >= 0 && i !== w.active) { w.active = i; sfx('sfx_ui_click'); if (w.onChange) w.onChange(w.items[i].id, i, w); }
+    };
+    w.silent = true;
+    w.key = (k) => {
+      const d = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
+      if (!d) return false;
+      const i = (w.active + d + w.items.length) % w.items.length;
+      w.active = i;
+      sfx('sfx_ui_click');
+      if (w.onChange) w.onChange(w.items[i].id, i, w);
+      return true;
+    };
+    w.render = (g, st) => {
+      w.items.forEach((it, i) => {
+        const r = lay[i];
+        const hov = st.hover && st.hx >= r.x && st.hx < r.x + r.w;
+        const frame = i === w.active ? 1 : hov ? 2 : 0;
+        drawPanel(g, 'ui_tab', r.x, w.y + (i === w.active ? 0 : 2), r.w, w.h - (i === w.active ? 0 : 2), { frame, slice: 5 });
+        drawText(g, it.label, r.x + (r.w >> 1), w.y + 4 + (i === w.active ? 0 : 2), { font: w.font, align: 'center', color: i === w.active ? C.white : C.mauve_2, shadow: true });
+      });
+    };
+    return add(w);
+  }
+
+  /** 스크롤 리스트: items, rowH, renderRow(g, item, x, y, w, h, state{selected,hover}), onSelect(item, i). */
+  function list(o) {
+    const w = { type: 'list', items: [], rowH: 24, scroll: 0, selected: -1, ...o };
+    w.hit = { x: w.x, y: w.y, w: w.w, h: w.h };
+    w.focusable = false;
+    const contentH = () => w.items.length * w.rowH;
+    w.rowAt = (x, y) => {
+      if (!inRect(w, x, y)) return -1;
+      const i = Math.floor((y - w.y + w.scroll) / w.rowH);
+      return i >= 0 && i < w.items.length ? i : -1;
+    };
+    w.setScroll = (v) => { w.scroll = listClamp(v, contentH(), w.h); };
+    w.wheel = (dy) => w.setScroll(w.scroll + Math.sign(dy) * w.rowH);
+    w.activate = (x, y) => {
+      const i = w.rowAt(x, y);
+      if (i >= 0) { w.selected = i; sfx('sfx_ui_click'); if (w.onSelect) w.onSelect(w.items[i], i, w); }
+    };
+    w.silent = true;
+    w.render = (g, st) => {
+      g.save();
+      g.beginPath();
+      g.rect(w.x, w.y, w.w, w.h);
+      g.clip();
+      const first = Math.floor(w.scroll / w.rowH);
+      const hi = st.hover ? w.rowAt(st.hx, st.hy) : -1;
+      for (let i = first; i < Math.min(w.items.length, first + Math.ceil(w.h / w.rowH) + 1); i++) {
+        w.renderRow(g, w.items[i], w.x, w.y + i * w.rowH - w.scroll, w.w - 8, w.rowH, { selected: i === w.selected, hover: i === hi, index: i });
+      }
+      g.restore();
+      const ch = contentH();
+      if (ch > w.h) {
+        drawPanel(g, 'ui_scroll_track', w.x + w.w - 6, w.y, 6, w.h, { slice: 3 });
+        const th = Math.max(16, Math.round((w.h * w.h) / ch));
+        const ty = w.y + Math.round(((w.h - th) * w.scroll) / (ch - w.h));
+        drawPanel(g, 'ui_scroll_thumb', w.x + w.w - 6, ty, 6, th, { frame: st.pressed ? 1 : 0, slice: 3 });
+      }
+    };
+    return add(w);
+  }
+
+  /** 모달: { title, body, buttons:[{label, onClick, variant}], onClose, width }. 마지막 버튼이 취소(ESC). 반환 { close() }. */
+  function modal(o) {
+    const wW = o.width || 300;
+    const lines = o.body ? wrapText(o.body, wW - 32, 'md') : [];
+    const hH = 28 + (o.title ? 24 : 0) + lines.length * 13 + 16 + 40;
+    const x = 320 - (wW >> 1);
+    const y = Math.max(8, 180 - (hH >> 1));
+    const m = { widgets: [], title: o.title, lines, x, y, w: wW, h: hH, onClose: o.onClose, born: tick };
+    modals.push(m);
+    const btns = o.buttons && o.buttons.length ? o.buttons : [{ label: '확인' }];
+    const bw = Math.min(110, Math.floor((wW - 24 - 8 * (btns.length - 1)) / btns.length));
+    const total = bw * btns.length + 8 * (btns.length - 1);
+    btns.forEach((b, i) => {
+      button({
+        x: 320 - (total >> 1) + i * (bw + 8), y: y + hH - 40, w: bw, h: 28, label: b.label, variant: b.variant || (i === 0 && btns.length > 1 ? 'primary' : 'normal'),
+        onClick: () => { close(); if (b.onClick) b.onClick(); },
+      });
+    });
+    focus = m.widgets[0];
+    focusVisible = false;
+    sfx('sfx_ui_click');
+    function close() {
+      const i = modals.indexOf(m);
+      if (i >= 0) modals.splice(i, 1);
+      focus = null;
+      hover = null;
+      pressed = null;
+      if (m.onClose) m.onClose();
+    }
+    m.close = close;
+    m.cancel = () => { const last = btns[btns.length - 1]; close(); if (last.onClick && btns.length > 1) last.onClick(); };
+    return m;
+  }
+
+  /** 툴팁 영역 등록. content = 문자열|문자열[]|(g, anchor)=>void. key 가 같으면 한 영역. */
+  function tipRegion(rect, content, key) {
+    tips.push({ rect, content, key: key || `t${tips.length}` });
+  }
+  const clearTips = () => { tips.length = 0; };
+  const clear = () => { widgets = []; tips.length = 0; focus = null; hover = null; pressed = null; };
+
+  // ── 입력 ──
+  const tipAt = (x, y) => {
+    if (modals.length) return null;
+    for (let i = tips.length - 1; i >= 0; i--) if (inRect(tips[i].rect, x, y)) return tips[i];
+    return null;
+  };
+
+  function pointerState(ev) {
+    lastMove = { x: ev.x, y: ev.y, type: ev.pointerType || 'mouse' };
+  }
+
+  function onInput(ev) {
+    const modal = modals[modals.length - 1];
+    if (ev.type === 'pointermove') {
+      pointerState(ev);
+      const w = widgetAt(ev.x, ev.y);
+      if (w !== hover) {
+        hover = w;
+        if (w && !w.disabled && !pressed && ev.pointerType !== 'touch') { sfx('sfx_ui_hover'); }
+      }
+      if (w && w.focusable && !w.disabled) { focus = w; focusVisible = false; }
+      if (pressed && pressed.drag) pressed.drag(ev.x, ev.y);
+      const t = tipAt(ev.x, ev.y);
+      hold.move(ev.x, ev.y, t ? t.key : null, ev.pointerType || 'mouse');
+      return !!w;
+    }
+    if (ev.type === 'pointerdown' && ev.button === 0) {
+      pointerState(ev);
+      const w = widgetAt(ev.x, ev.y);
+      hover = w;
+      const t = tipAt(ev.x, ev.y);
+      hold.down(ev.x, ev.y, t ? t.key : null, ev.pointerType || 'mouse');
+      if (w && !w.disabled) {
+        pressed = w;
+        if (w.focusable) { focus = w; focusVisible = false; }
+        if (w.drag) w.drag(ev.x, ev.y);
+        return true;
+      }
+      return !!modal;
+    }
+    if (ev.type === 'pointerup') {
+      const w = pressed;
+      pressed = null;
+      hold.up();
+      if (ev.pointerType && ev.pointerType !== 'mouse') hover = null;
+      if (w && !w.disabled && inRect(w.hit || w, ev.x, ev.y) && !ev.afterLongPress && !(ev.dragged && !w.drag)) {
+        if (w.type === 'slider') return true;
+        if (!w.silent) sfx('sfx_ui_click');
+        if (w.activate) w.activate(ev.x, ev.y);
+        return true;
+      }
+      return !!w || !!modal;
+    }
+    if (ev.type === 'longpress') {
+      const t = tipAt(ev.x, ev.y);
+      if (t) { hold.move(ev.x, ev.y, t.key, 'touch'); hold.update(500); }
+      return !!t;
+    }
+    if (ev.type === 'drag') {
+      const w = pressed || widgetAt(ev.x, ev.y);
+      if (w && w.type === 'list') { w.setScroll(w.scroll - ev.dy); return true; }
+      return false;
+    }
+    if (ev.type === 'wheel') {
+      const w = widgetAt(ev.x, ev.y);
+      if (w && w.type === 'list') { w.wheel(ev.dy); return true; }
+      return false;
+    }
+    if (ev.type === 'keydown') {
+      const k = ev.key;
+      if (k === 'Escape' && modal) { modal.cancel(); return true; }
+      if (focus && focus.key && !focus.disabled && focus.key(k)) { focusVisible = true; return true; }
+      const list2 = focusables();
+      if (k === 'Tab' || k === 'ArrowDown' || k === 'ArrowUp' || ((k === 'ArrowRight' || k === 'ArrowLeft') && !(focus && focus.key))) {
+        if (!list2.length) return false;
+        const dir = k === 'ArrowUp' || k === 'ArrowLeft' || (k === 'Tab' && ev.shift) ? -1 : 1;
+        let i = list2.indexOf(focus);
+        i = i < 0 ? (dir > 0 ? 0 : list2.length - 1) : (i + dir + list2.length) % list2.length;
+        focus = list2[i];
+        focusVisible = true;
+        sfx('sfx_ui_hover');
+        return true;
+      }
+      if ((k === 'Enter' || k === ' ') && focus && !focus.disabled) {
+        if (!focus.silent) sfx('sfx_ui_click');
+        if (focus.activate) focus.activate();
+        return true;
+      }
+      for (const w of live()) if (w.hotkey === k && !w.disabled && !w.hidden && w.activate) { sfx('sfx_ui_click'); w.activate(); return true; }
+    }
+    return false;
+  }
+
+  // ── 프레임 ──
+  function update(dtMs = 1000 / 60) {
+    tick++;
+    lastMs = dtMs;
+    hold.update(dtMs);
+    tipKey = hold.state().active ? hold.state().key : null;
+  }
+
+  function renderWidgets(g, list2) {
+    for (const w of list2) {
+      if (w.hidden) continue;
+      const st = { hover: w === hover, pressed: w === pressed && w === hover || (w === pressed && w.type === 'slider'), focus: w === focus, hx: lastMove.x, hy: lastMove.y };
+      w.render(g, st);
+    }
+  }
+
+  function renderTip(g) {
+    if (!tipKey || modals.length) return;
+    const t = tips.find((i) => i.key === tipKey);
+    if (!t) return;
+    const anchor = t.rect;
+    if (typeof t.content === 'function') { t.content(g, anchor, hold.state().touch ? 'above' : 'right'); return; }
+    const lines = (Array.isArray(t.content) ? t.content : [t.content]).flatMap((s) => wrapText(s, 150, 'sm'));
+    const w = Math.max(...lines.map((l) => measureText(l, 'sm'))) + 16;
+    const h = lines.length * 10 + 12;
+    const p = placePanel({ w, h }, anchor, { prefer: hold.state().touch ? 'above' : 'right' });
+    drawPanel(g, 'ui_frame_tooltip', p.x, p.y, w, h);
+    drawText(g, lines.join('\n'), p.x + 8, p.y + 6, { font: 'sm', color: C.white });
+  }
+
+  function render(g) {
+    renderWidgets(g, widgets);
+    renderTip(g);
+    for (const m of modals) {
+      g.globalAlpha = 0.6;
+      g.fillStyle = PAL[0];
+      g.fillRect(0, 0, 640, 360);
+      g.globalAlpha = 1;
+      drawPanel(g, 'ui_frame_popup', m.x, m.y, m.w, m.h);
+      let ty = m.y + 14;
+      if (m.title) { drawText(g, m.title, 320, ty, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true }); ty += 26; }
+      drawText(g, m.lines.join('\n'), m.x + 16, ty, { font: 'md', color: C.white, lineHeight: 13 });
+      renderWidgets(g, m.widgets);
+    }
+  }
+
+  const host = {
+    button, toggle, slider, tabs, list, modal, tipRegion, clearTips, clear, add,
+    update, render, onInput,
+    focusOn(w) { focus = w; focusVisible = true; },
+    focused: () => focus,
+    hovered: () => hover,
+    hasModal: () => modals.length > 0,
+    widgets: () => live(),
+    lastUpdate: 0,
+  };
+  if (ctx.debug) {
+    // ?debug=1: QA 가 현재 보이는 위젯을 찾을 수 있게 등록(오래 갱신 안 된 호스트는 main.js 의 __tf.widgets 가 무시)
+    const set = ctx.debugUis || (ctx.debugUis = new Set());
+    const upd = host.update;
+    host.update = (ms) => { host.lastUpdate = performance.now(); upd(ms); };
+    set.add(host);
+  }
+  return host;
+}

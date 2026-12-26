@@ -503,11 +503,11 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `cashout` | — | RULES §3.5 → §3.6 → §3.7 → §3.1(브리프의 `settle`/`endTurn` 은 이것 하나로 통합) |
 | `useItem` | `slot`, `target?` | 소모품 효과(stage ITEM), `target` = 적 instId |
 | `useRelic` | `relicId` | `manual` 유물, `relicUses[id] < perCombat`, 봉인 아님 |
-| `choose` | `index` | `pending.options[index]` |
+| `choose` | `index` 또는 `skip:true` | `pending.options[index]`. `skip:true` = 건너뛰기(선택 효과 취소, 이벤트 `choiceSkipped{kind}`, 남은 효과는 계속). pending 중에는 **항상 합법** |
 
 거부 `reason`(전부 `code:'BAD_ACTION'`): `battleOver`, `pendingChoice`, `noPending`, `badChoice`, `notInHand`, `tableFull`(E46), `noPush`(비용 > 모조이고 푸시 조건도 아님 — E15), `notPush`, `noCalls`(E36), `badCall`, `badTarget`(없거나 죽은 적), `noItem`, `noManual`, `relicUsedUp`, `relicSealed`, `unknownAction`.
 
-`legalActions` 순서: (1) `phase:"over"` → `[]`. (2) `pending` → options 마다 `{type:'choose', index}`. (3) 손 순서대로 던질 수 있는 코인마다(생존 적 ≥2 면 생존 적 index 순 `target` 변형) `call` 없음 → (`callsLeft ≥ 1` 이면) `call:'H'` → `call:'T'`. 모두 `type:'toss'`(push 별칭은 나열하지 않음). 그다음 사용 가능한 소모품 슬롯 순 `{type:'useItem', slot}`(적 대상 효과가 있고 적 ≥2 면 target 변형), 사용 가능한 manual 유물(relics 순), 마지막 `{type:'cashout'}`.
+`legalActions` 순서: (1) `phase:"over"` → `[]`. (2) `pending` → options 마다 `{type:'choose', index}` 다음 마지막에 `{type:'choose', skip:true}`. (3) 손 순서대로 던질 수 있는 코인마다(생존 적 ≥2 면 생존 적 index 순 `target` 변형) `call` 없음 → (`callsLeft ≥ 1` 이면) `call:'H'` → `call:'T'`. 모두 `type:'toss'`(push 별칭은 나열하지 않음). 그다음 사용 가능한 소모품 슬롯 순 `{type:'useItem', slot}`(적 대상 효과가 있고 적 ≥2 면 target 변형), 사용 가능한 manual 유물(relics 순), 마지막 `{type:'cashout'}`.
 
 ### 8.5 선택 대기(pending)
 ```json
@@ -519,7 +519,8 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `retoss` | `retoss{target:"choose"}` | miss 아닌 테이블 코인 | 리토스 |
 | `discard` | `discard{select:"choose", n}` | 손 코인 | 버림. `remaining` > 0 이면 다시 pending |
 | `vanish` | `vanishCoin{from:"hand"\|"table", select:"choose", n}` | 손 / 테이블 코인 | 소멸 |
-- options 0개 → pending 없이 무효(`fizzle{reason:'noOptions'}`). `discard/vanish` 는 후보 수 ≤ 남은 수면 전부 즉시 처리. flip/retoss 는 후보 1개여도 pending(플레이어 확인).
+- options 0개 → pending 없이 무효(`fizzle{reason:'noOptions'}`). `discard/vanish` 는 후보 수 ≤ 남은 수면 전부 즉시 처리. flip/retoss 는 후보 1개여도 pending(플레이어 확인) — 단 그 1개가 효과를 낸 코인 자신이면 자동 해소(`selfOnly`).
+- `flip/retoss` 의 `choose` 대상이 **자기 자신 하나뿐**이면 pending 없이 자동 해소(`fizzle{reason:'selfOnly'}`) — UNC_blink 무한 선택 소프트락 방지.
 - pending 은 **코인 instant·소모품·manual 유물** 해결 중에만(`ctx.allowChoice`). 트리거·적 행동의 choose 는 `random`(`rng.combat` pick).
 - 해소 후 남은 효과(`queue`) → 이어서 토스 절차의 나머지(§3.3-8 `tossed` 트리거 → 9 버스트 판정 …). 이벤트 `choiceRequest{kind, options}` / `choiceMade{kind, inst}`.
 - pending 이 있는 상태도 JSON 직렬화 가능해야 한다. RULES §14 "선택 중 종료 시 선택 전으로 복원" 은 **저장 시점 규칙**: 런·클라이언트는 pending 이 null 인 전투 상태만 스냅샷한다.
@@ -586,7 +587,7 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `retoss` | `inst`, `from`, `face`, `pH`, `pE`, `r1`, `r2` | |
 | `clone` | `inst`, `from`, `face`, `tableIndex` | |
 | `vision` | `id`, `face`, `stacks` | |
-| `fizzle` | `op`, `reason:'noTarget'\|'noOptions'\|'tableFull'\|'miss'` | |
+| `fizzle` | `op`, `reason:'noTarget'\|'noOptions'\|'tableFull'\|'miss'\|'selfOnly'` | |
 | `mojo` / `luck` / `trip` / `calls` / `foresight` | `value`, `delta` | 값 변화(0 변화 생략) |
 | `consume` | `src`, `amount` | |
 | `cashoutStart` | `trip`, `hype`, `mult`, `coins` | |
@@ -603,6 +604,7 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `coinAdded` | `inst`, `id`, `to`, `temp` | |
 | `choiceRequest` | `kind`, `options` | |
 | `choiceMade` | `kind`, `inst` | |
+| `choiceSkipped` | `kind` | `choose{skip:true}` |
 | `trigger` | `owner`, `source`, `id`, `on` | |
 | `triggerDepth` | `on` | |
 | `itemUsed` / `itemGained` / `itemLost` | `slot`, `id` | |

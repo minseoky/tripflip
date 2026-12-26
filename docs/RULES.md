@@ -300,7 +300,7 @@ owner.block += max(0, b)
 `N = clamp(n + floor(src × mul / div), min, max)`(`div` 기본 1). 타수 `T = times + floor(src × mul / div)`. `consume:true` 는 계산 직후 소스를 0 으로(적용 전). 소스 목록은 DATA_SCHEMA §3.2(`trip, luck, headsOnTable, tailsOnTable, tableCount, streak, block, mojo, missingHp, strength, handSize, targetStatus:<key>, stacks`).
 
 ### 7.5 플립
-대상 코인의 `face` 를 `H→T, T→H, E→H` 로. `miss` 코인은 대상이 되지 않는다. 플립 후 새 면의 **instant 효과가 발동**한다(옛 면의 instant 는 되돌리지 않는다). 새 면이 `vision` 이면 등록된다. `bonus`·`called/hit` 는 유지(콜 적중 여부는 재판정하지 않는다). 스트릭은 §9 에 따라 **재계산**된다(보너스는 재지급·회수하지 않는다). `prev` = 테이블에서 자신 바로 앞 코인(없으면 무효, 아무 일도 없음). `choose` 는 `pending` 선택(테이블 1장 이상일 때만, 자신 포함). 플립 연쇄 깊이 상한 `MAX_TRIGGER_DEPTH=16`.
+대상 코인의 `face` 를 `H→T, T→H, E→H` 로. `miss` 코인은 대상이 되지 않는다. 플립 후 새 면의 **instant 효과가 발동**한다(옛 면의 instant 는 되돌리지 않는다). 새 면이 `vision` 이면 등록된다. `bonus`·`called/hit` 는 유지(콜 적중 여부는 재판정하지 않는다). 스트릭은 §9 에 따라 **재계산**된다(보너스는 재지급·회수하지 않는다). `prev` = 테이블에서 자신 바로 앞 코인(없으면 무효, 아무 일도 없음). `choose` 는 `pending` 선택(테이블 1장 이상일 때만, 자신 포함). 선택 대기에는 항상 건너뛰기(`choose{skip:true}`)가 합법이고, 선택지가 자기 자신뿐이면 자동 해소(효과 불발)된다(무한 연쇄 방지). 플립 연쇄 깊이 상한 `MAX_TRIGGER_DEPTH=16`.
 
 ### 7.6 복제
 `clone` 은 대상 코인과 같은 `id`, 같은 `face`, `up` 동일, `temp:true`, `called:null, bonus:0, pushed:false` 인 코인을 테이블 끝에 추가한다. **instant 효과를 발동하지 않고**(복제는 결과만 복사), 트립을 올리지 않으며, 스트릭은 재계산(보너스 지급 있음 — 복제가 스트릭을 잇는 것이 의도). 추가 직후 `cloned` 트리거(비전 → 유물 → 종족). `TABLE_MAX` 초과면 무시(트리거 없음).

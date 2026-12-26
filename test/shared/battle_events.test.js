@@ -23,6 +23,7 @@ const EXTRA_COINS = [
   coin('COM_cloner', 1, 50, { instant: [{ op: 'clone', target: 'last' }], payout: [dmg(2)] }, { payout: [dmg(2)] }),
   coin('COM_medic', 1, 50, { payout: [{ op: 'heal', n: 4 }] }, { payout: [{ op: 'gold', n: 5 }] }, { tags: ['guard'] }),
   coin('COM_stunner', 1, 50, { payout: [{ op: 'apply', status: 'stun', n: 1 }] }, { payout: [{ op: 'apply', status: 'stun', n: 1 }] }),
+  coin('UNC_selfblink', 0, 50, { instant: [{ op: 'flip', target: 'choose' }] }, { instant: [{ op: 'retoss', target: 'choose' }] }, { tags: ['trick'] }),
   coin('COM_minter', 1, 50, { instant: [{ op: 'addCoin', coin: 'BAS_penny', to: 'hand' }] }, { payout: [dmg(1)] }),
 ];
 const enemy = (id, kind, hp, moves, order) => ({
@@ -67,7 +68,7 @@ const FIELDS = {
   block: ['target', 'delta', 'value', 'inst'], blockReset: ['target', 'from', 'to'], heal: ['target', 'amount', 'hp', 'inst'],
   maxHp: ['target', 'delta', 'maxHp', 'hp'], status: ['target', 'status', 'delta', 'value'], statusBlocked: ['target', 'status', 'reason'],
   coinMoved: ['inst', 'id', 'from', 'to', 'reason'], coinAdded: ['inst', 'id', 'to', 'temp'],
-  choiceRequest: ['kind', 'options'], choiceMade: ['kind', 'inst'], trigger: ['owner', 'source', 'id', 'on'], triggerDepth: ['on'],
+  choiceRequest: ['kind', 'options'], choiceMade: ['kind', 'inst'], choiceSkipped: ['kind'], trigger: ['owner', 'source', 'id', 'on'], triggerDepth: ['on'],
   itemUsed: ISD, itemGained: ISD, itemLost: ISD, relicUsed: ['id', 'uses'], relicSealed: ['id'], rewind: ['turn'],
   intent: ['instId', 'move', 'view', 'reason'], enemyMove: ['instId', 'move', 'name'], stunned: ['instId'],
   phase: ['instId', 'phase', 'phaseId'], summon: ['instId', 'id', 'slot', 'hp', 'maxHp'], summonFailed: ['id', 'reason'],
@@ -75,7 +76,7 @@ const FIELDS = {
 };
 const ENUMS = {
   turnStart: { side: ['player', 'enemy'] }, turnEnd: { side: ['player', 'enemy'] }, drawStop: { reason: ['handFull', 'empty'] },
-  toss: { mode: ['mojo', 'push'], face: ['H', 'T', 'E'] }, fizzle: { reason: ['noTarget', 'noOptions', 'tableFull', 'miss'] },
+  toss: { mode: ['mojo', 'push'], face: ['H', 'T', 'E'] }, fizzle: { reason: ['noTarget', 'noOptions', 'tableFull', 'miss', 'selfOnly'] },
   damage: { kind: ['attack', 'nonAttack', 'spikes', 'melt', 'loseHp', 'bust'] }, statusBlocked: { reason: ['immune', 'vibeShield'] },
   coinMoved: {
     from: ['hand', 'draw', 'discard', 'vanish', 'table', 'gone'], to: ['hand', 'draw', 'discard', 'vanish', 'table', 'gone'],
@@ -583,7 +584,7 @@ describe('소모품·유물·선택 대기 이벤트 계약 §8.4·§8.5·§8.10
     assert.equal(p.pending.kind, 'flip');
     assert.deepEqual(p.pending.options, ['k1']);
     assertJsonRoundTrip(p);
-    assert.deepEqual(legalActions(C, p), [{ type: 'choose', index: 0 }]);
+    assert.deepEqual(legalActions(C, p), [{ type: 'choose', index: 0 }, { type: 'choose', skip: true }]);
     assertRejected(dispatch(C, p, { type: 'toss', inst: 'k2' }), p, 'pendingChoice');
     assertRejected(dispatch(C, p, { type: 'cashout' }), p, 'pendingChoice');
     assertRejected(dispatch(C, p, { type: 'choose', index: 3 }), p, 'badChoice');
@@ -597,6 +598,35 @@ describe('소모품·유물·선택 대기 이벤트 계약 §8.4·§8.5·§8.10
     assert.equal(r.state.pending, null);
     assert.deepEqual(r.state.queue, []);
     assert.equal(r.state.table[0].face, 'H');
+  });
+
+  test('choose{skip:true} → choiceSkipped, 테이블 불변, pending 해소 (건너뛰기는 항상 합법)', () => {
+    const s = mod(toss(deal(JABS), 'k1', T).state, (x) => { x.items = ['ITM_mirror_candy', null, null]; });
+    const p = run(s, { type: 'useItem', slot: 0 }).state;
+    const r = run(p, { type: 'choose', skip: true });
+    assert.deepEqual(firstEvent(r.events, 'choiceSkipped'), { t: 'choiceSkipped', kind: 'flip' });
+    assert.equal(r.state.pending, null);
+    assert.deepEqual(r.state.queue, []);
+    assert.equal(r.state.table[0].face, 'T');
+    assert.ok(legalActions(C, r.state).some((a) => a.type === 'cashout'));
+  });
+
+  test('회귀: 자기 자신만 선택 가능한 flip choose(UNC_blink 류)는 pending 없이 자동 해소', () => {
+    const r = toss(deal(['UNC_selfblink', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab']), 'k1', H);
+    assert.equal(r.state.pending, null);
+    like(firstEvent(r.events, 'fizzle'), { op: 'flip', reason: 'selfOnly' }, 'selfOnly');
+    // 다른 코인이 테이블에 있으면 정상적으로 선택 대기 + 건너뛰기 가능
+    const r2 = toss(r.state, 'k2', T);
+    assert.equal(r2.state.pending, null);
+  });
+
+  test('회귀: 테이블에 자신 외 코인이 있으면 pending, skip 으로 빠져나옴', () => {
+    const base = toss(deal(['BAS_jab', 'UNC_selfblink', 'BAS_jab', 'BAS_jab', 'BAS_jab']), 'k1', H);
+    const r = toss(base.state, 'k2', H);
+    assert.deepEqual(r.state.pending.options.slice().sort(), ['k1', 'k2']);
+    assert.ok(legalActions(C, r.state).some((a) => a.type === 'choose' && a.skip));
+    const out = run(r.state, { type: 'choose', skip: true });
+    assert.equal(out.state.pending, null);
   });
 
   test('pending 없을 때 choose → noPending', () => {
@@ -652,7 +682,7 @@ describe('이벤트 표 적합성 계약 §8.12 "표의 필드는 항상 존재"
     // 이 파일이 실제로 다룬 이벤트 종류(표의 대부분)
     for (const t of ['battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'bustCheck', 'bust', 'bustCancelled', 'streak',
       'flip', 'retoss', 'clone', 'vision', 'fizzle', 'mojo', 'luck', 'trip', 'calls', 'cashoutStart', 'payout', 'cashoutEnd', 'damage', 'block',
-      'blockReset', 'heal', 'status', 'statusBlocked', 'coinMoved', 'coinAdded', 'choiceRequest', 'choiceMade', 'trigger', 'itemUsed', 'relicUsed',
+      'blockReset', 'heal', 'status', 'statusBlocked', 'coinMoved', 'coinAdded', 'choiceRequest', 'choiceMade', 'choiceSkipped', 'trigger', 'itemUsed', 'relicUsed',
       'intent', 'enemyMove', 'stunned', 'phase', 'summon', 'summonFailed', 'death', 'gold', 'rejected', 'victory', 'defeat']) {
       assert.ok(seen.has(t), `이벤트 ${t} 가 한 번도 나오지 않았다`);
     }

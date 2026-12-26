@@ -1,9 +1,8 @@
 // 렌더러: 640×360 오프스크린 → 화면(정수 배율), 흔들림·플래시·페이드, 스프라이트·9-slice 헬퍼.
 import { computeViewport } from './viewport.js';
-import { fitBox } from './artsizes.js';
 import { LOGICAL_W, LOGICAL_H } from '../shared/constants.js';
 
-const BUTTON_STATES = { normal: { x: 0, y: 0, w: 24, h: 24 }, hover: { x: 24, y: 0, w: 24, h: 24 }, disabled: { x: 48, y: 0, w: 24, h: 24 } };
+const BUTTON_STATES = { normal: { x: 0, y: 0, w: 24, h: 24 }, hover: { x: 24, y: 0, w: 24, h: 24 }, disabled: { x: 48, y: 0, w: 24, h: 24 }, pressed: { x: 72, y: 0, w: 24, h: 24 } };
 const HP_FRAMES = { bg: { x: 0, y: 0, w: 8, h: 8, slice: 3 }, fill: { x: 8, y: 0, w: 8, h: 8, slice: 2 } };
 
 function defaultCanvas(doc, w, h) {
@@ -53,11 +52,13 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
     const dpr = win.devicePixelRatio || 1;
     if (lastKey !== `${win.innerWidth}x${win.innerHeight}@${dpr}|${forced}`) resize();
     const s = vp.scale;
-    sctx.imageSmoothingEnabled = false;
+    // 정수 배율이면 최근접(픽셀 선명), 소수 배율(작은 화면 축소 등)이면 보간해서 글자가 뭉개지지 않게
+    sctx.imageSmoothingEnabled = Math.abs(s - Math.round(s)) > 0.01;
+    sctx.imageSmoothingQuality = 'high';
     const ox = shakeS ? Math.round(shakeS.ox * s) : 0;
     const oy = shakeS ? Math.round(shakeS.oy * s) : 0;
     if (ox || oy) {
-      sctx.fillStyle = '#0b0a1a';
+      sctx.fillStyle = '#05030f';
       sctx.fillRect(0, 0, vp.canvasW, vp.canvasH);
     }
     sctx.drawImage(off, ox, oy, vp.canvasW, vp.canvasH);
@@ -133,13 +134,11 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
     const frame = o.frame || 0;
     const sx = (frame * fw) % Math.max(iw, 1);
     const sy = Math.floor((frame * fw) / Math.max(iw, 1)) * fh;
-    // o.box = { w, h, align }: (x,y) 가 박스 좌상단. 이미지 실제 크기에 맞춰 정수배(확대)·1/정수(축소)로 박스 안에 정렬한다(구 크기 에셋 호환).
-    const fit = o.box ? fitBox(fw, fh, o.box.w, o.box.h, o.box.align) : null;
-    const sc = fit ? fit.scale : o.scale || 1;
+    const sc = o.scale || 1;
     const dw = Math.round(fw * sc);
     const dh = Math.round(fh * sc);
-    let dx = Math.round(x) + (fit ? fit.dx : 0);
-    let dy = Math.round(y) + (fit ? fit.dy : 0);
+    let dx = Math.round(x);
+    let dy = Math.round(y);
     if (o.anchor === 'center') { dx -= dw >> 1; dy -= dh >> 1; } else if (o.anchor === 'bottom') { dx -= dw >> 1; dy -= dh; }
     const prev = gg.globalAlpha;
     if (o.alpha !== undefined && o.alpha !== 1) gg.globalAlpha = prev * o.alpha;
@@ -162,7 +161,7 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
     }
     const tintOnly = o.tint && (o.tintAlpha === undefined || o.tintAlpha >= 1);
     const prevSmooth = gg.imageSmoothingEnabled;
-    if (fit ? sc < 1 : o.smooth) gg.imageSmoothingEnabled = true; // box 의 1/2 축소는 2×2 평균(박스 필터)이 되어 점 노이즈가 없다
+    if (o.smooth) gg.imageSmoothingEnabled = true;
     if (!tintOnly) gg.drawImage(img, sx, sy, fw, fh, dx, dy, dw, dh);
     if (o.tint) {
       const t = tintedFrame(id, img, sx, sy, fw, fh, o.tint);
@@ -224,13 +223,13 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
     const r = Math.max(0, Math.min(1, ratio));
     const fw = Math.round((w - 2) * r);
     if (o.bg || o.fill) {
-      gg.fillStyle = o.bg || '#a83d4f';
+      gg.fillStyle = o.bg || '#8a2a1a';
       gg.fillRect(x, y, w, h);
-      gg.fillStyle = o.fill || '#ff4d5e';
+      gg.fillStyle = o.fill || '#ff8a3a';
       gg.fillRect(x + 1, y + 1, fw, h - 2);
       return;
     }
-    const img = assets.get('ui_hp_bar');
+    const img = assets.get('ui_bar_hp');
     nine(gg, img, HP_FRAMES.bg, HP_FRAMES.bg.slice, x, y, w, h);
     if (fw > 0) {
       gg.save();

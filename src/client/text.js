@@ -1,16 +1,21 @@
 // 텍스트: 픽셀 폰트를 안티앨리어싱 없이 그린다(글리프를 임계값 처리한 비트맵 캐시). dsr32 색 토큰 export.
 // 최상위에서 DOM 접근 없음(Node 테스트가 wrapText 를 import 할 수 있다).
 
+// trip32(ART_BIBLE §2.1) — 인덱스 = palette/trip32.hex 줄 번호. 색을 직접 쓰지 말고 C 토큰(램프 이름)·인덱스를 쓴다.
 export const PAL = Object.freeze([
-  '#0b0a1a', '#16163a', '#1f2d5c', '#2b4a8c', '#3a7bd5', '#5ec8f2', '#a8f0ff', '#0f3d3e',
-  '#1a7a6e', '#35c6a0', '#8dffc9', '#2e2e3a', '#5a5a6e', '#9a9ab0', '#d0d0dc', '#fff8e8',
-  '#ffe9b0', '#ffc27a', '#ff8a5c', '#ff4d5e', '#a83d4f', '#6b2d3f', '#3b1f2e', '#4b2a7a',
-  '#7e3fcf', '#c15eff', '#ff7bf5', '#ffe34d', '#c4e85a', '#7fbf3a', '#8b5a2b', '#c48a4a',
+  '#05030f', '#120a2a', '#1d1446', '#2a1f6b', '#3b2d8f', '#4a1a5c', '#2b0f3a', '#7a1f6e',
+  '#c92c9a', '#ff4fd8', '#ffa6ec', '#0f5a7a', '#1aa0c8', '#34f0ff', '#9af6ff', '#2a6a1f',
+  '#5fbf1e', '#a4f52a', '#d9ff85', '#7a4fe0', '#a673ff', '#cfb5ff', '#8a2a1a', '#e0501e',
+  '#ff8a3a', '#ffc48a', '#d9a01a', '#ffe03a', '#fff7b0', '#5a5478', '#9a93b8', '#f2eefa',
 ]);
 
-const NAMES = ['ink', 'deep', 'navy', 'sea', 'sky', 'cyan', 'foam', 'pine', 'teal', 'mint', 'glow', 'slate', 'gray', 'fog', 'foil', 'paper',
-  'cream', 'lamp', 'coral', 'red', 'rust', 'wine', 'plum', 'indigo', 'violet', 'neon', 'pink', 'gold', 'lime', 'sick', 'cork', 'wood'];
-export const C = Object.freeze(Object.fromEntries(NAMES.map((n, i) => [n, PAL[i]])));
+export const NAMES = Object.freeze(['void', 'midnight', 'indigo', 'deep_purple', 'ultra_dark', 'plum', 'ink_purple', 'magenta_1', 'magenta_2', 'magenta_3', 'magenta_4',
+  'cyan_1', 'cyan_2', 'cyan_3', 'cyan_4', 'lime_1', 'lime_2', 'lime_3', 'lime_4', 'violet_2', 'violet_3', 'violet_4', 'orange_1', 'orange_2', 'orange_3', 'orange_4',
+  'yellow_2', 'yellow_3', 'yellow_4', 'mauve_1', 'mauve_2', 'white']);
+const ALIAS = { ink: 0, paper: 31, text: 31, sub: 30, dim: 29, gold: 27, cyan: 13, foam: 14, cream: 28, pink: 9, neon: 20, red: 23, coral: 24, lamp: 26, fog: 30, gray: 29, slate: 3, deep: 1, panel: 1, heads: 24, tails: 13, good: 17, mojo: 20 };
+export const C = Object.freeze({ ...Object.fromEntries(NAMES.map((n, i) => [n, PAL[i]])), ...Object.fromEntries(Object.entries(ALIAS).map(([k, i]) => [k, PAL[i]])) });
+/** 팔레트 인덱스 → 색 문자열 */
+export const col = (i) => PAL[i];
 
 export const FONTS = Object.freeze({
   sm: Object.freeze({ family: 'Galmuri9', size: 10, lh: 10 }),

@@ -1,49 +1,48 @@
-// 부트스트랩: 폰트 → 에셋 매니페스트 → 렌더러·입력·오디오·씬 → 콘텐츠 → 우선 에셋 → 세이브 → 타이틀.
+// 부트스트랩: 폰트 → 매니페스트·팔레트 → 렌더러·입력·오디오·씬 → 콘텐츠·우선 에셋 → 세이브 → 타이틀.
 import { createRenderer } from './renderer.js';
 import { createInput } from './input.js';
 import { createSceneManager } from './scenemanager.js';
 import { createAudio } from './audio.js';
 import { createTweens } from './tween.js';
-import { createFx } from './fx.js';
-import { createToasts } from './ui.js';
+import { createToasts } from './gfx/widgets.js';
+import { createFxPlayer } from './gfx/fxplayer.js';
+import { initGfx } from './gfx/sprites.js';
 import { createAssets } from './assets.js';
 import { createApi } from './api.js';
 import { createSaveSync } from './savesync.js';
+import { createState } from './state.js';
 import { loadFonts } from './text.js';
-import { initCardView, setCardKeywords } from './cardview.js';
-import { createKeywordIndex } from '../shared/keywords.js';
-import { ACCOUNT_HINT } from './scenes/title.js';
+import { makeCycles, createClock, tickClock } from './palettecycle.js';
+import { stubFactory } from './scenes/stub.js';
 import { createContent } from '../shared/content.js';
-import { setFlags as storySetFlags, computeUnlocks } from '../shared/story.js';
+import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 
-const CONTENT_FILES = ['cards', 'decks', 'packs', 'enemies', 'bosses', 'relics', 'events', 'story', 'constants', 'keywords'];
-const MAP_IDS = ['MAP_hub', 'MAP_ch1', 'MAP_ch2', 'MAP_ch3', 'MAP_ch4', 'MAP_ch5'];
+const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs'];
+const BG_META = ['bg_title', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
 
-// 씬 id → [모듈, 팩토리 이름]. 파일이 있는 씬만 올린다(없는 파일을 가져오면 404 콘솔 오류가 난다).
-// 다른 화면(씬) 작성자는 자기 파일을 만든 뒤 아래 주석 줄을 풀어 등록한다.
+// 씬 id → [모듈, 팩토리 이름, 한글 이름]. 파일은 전부 존재한다(아직 구현 전인 씬은 stubFactory 스텁 파일).
+// K2·K3·K5 는 자기 씬 파일을 통째로 교체하기만 하면 된다 — 이 표는 바꾸지 않는다.
 export const SCENE_MODULES = {
-  boot: ['./scenes/boot.js', 'createBootScene'],
-  title: ['./scenes/title.js', 'createTitleScene'],
-  login: ['./scenes/login.js', 'createLoginScene'],
-  settings: ['./scenes/settings.js', 'createSettingsScene'],
-  credits: ['./scenes/credits.js', 'createCreditsScene'],
-  hub: ['./scenes/hub.js', 'createHubScene'],
-  explore: ['./scenes/explore.js', 'createExploreScene'],
-  deckSelect: ['./scenes/deckSelect.js', 'createDeckSelectScene'],
-  runMap: ['./scenes/runmap.js', 'createRunMapScene'],
-  battle: ['./scenes/battle.js', 'createBattleScene'],
-  reward: ['./scenes/reward.js', 'createRewardScene'],
-  shop: ['./scenes/shop.js', 'createShopScene'],
-  rest: ['./scenes/rest.js', 'createRestScene'],
-  event: ['./scenes/event.js', 'createEventScene'],
-  deckView: ['./scenes/deckview.js', 'createDeckViewScene'],
-  codex: ['./scenes/codex.js', 'createCodexScene'],
-  result: ['./scenes/result.js', 'createResultScene'],
-  ending: ['./scenes/ending.js', 'createEndingScene'],
-  dialog: ['./scenes/dialog.js', 'createDialogScene'],
-  chipCreate: ['./scenes/chipcreate.js', 'createChipCreateScene'],
-  archive: ['./scenes/archive.js', 'createArchiveScene'],
-  challenge: ['./scenes/challenge.js', 'createChallengeScene'],
+  boot: ['./scenes/boot.js', 'createBootScene', '부팅'],
+  title: ['./scenes/title.js', 'createTitleScene', '타이틀'],
+  login: ['./scenes/login.js', 'createLoginScene', '로그인'],
+  hub: ['./scenes/hub.js', 'createHubScene', '로비'],
+  speciesSelect: ['./scenes/speciesselect.js', 'createSpeciesSelectScene', '종족 선택'],
+  settings: ['./scenes/settings.js', 'createSettingsScene', '설정'],
+  credits: ['./scenes/credits.js', 'createCreditsScene', '크레딧'],
+  runMap: ['./scenes/runmap.js', 'createRunMapScene', '노드 맵'],
+  battle: ['./scenes/battle.js', 'createBattleScene', '전투'],
+  reward: ['./scenes/reward.js', 'createRewardScene', '보상'],
+  shop: ['./scenes/shop.js', 'createShopScene', '상점'],
+  rest: ['./scenes/rest.js', 'createRestScene', '휴식'],
+  event: ['./scenes/event.js', 'createEventScene', '이벤트'],
+  pouchView: ['./scenes/pouchview.js', 'createPouchViewScene', '코인 주머니'],
+  relicView: ['./scenes/relicview.js', 'createRelicViewScene', '유물'],
+  coinDetail: ['./scenes/coindetail.js', 'createCoinDetailScene', '코인 상세'],
+  codex: ['./scenes/codex.js', 'createCodexScene', '도감'],
+  stats: ['./scenes/stats.js', 'createStatsScene', '통계'],
+  result: ['./scenes/result.js', 'createResultScene', '결과'],
+  daily: ['./scenes/daily.js', 'createDailyScene', '일일 도전'],
 };
 
 async function fetchJson(url) {
@@ -62,13 +61,15 @@ function loadImage(url) {
 }
 
 async function registerScenes(scenes, ctx) {
-  await Promise.all(Object.entries(SCENE_MODULES).map(async ([id, [path, name]]) => {
+  await Promise.all(Object.entries(SCENE_MODULES).map(async ([id, [path, name, label]]) => {
     try {
       const mod = await import(path);
-      if (typeof mod[name] === 'function') scenes.register(id, mod[name]);
+      if (typeof mod[name] === 'function') { scenes.register(id, mod[name]); return; }
+      console.warn(`[scene ${id}] ${name} 가 없어 스텁으로 등록`);
     } catch (e) {
-      if (ctx.debug && !/Failed to fetch|Failed to load|error loading|404|Importing a module script failed/i.test(String(e.message))) console.warn(`[scene ${id}]`, e);
+      console.warn(`[scene ${id}] 불러오기 실패 → 스텁`, e);
     }
+    scenes.register(id, stubFactory(id, label));
   }));
 }
 
@@ -82,8 +83,7 @@ export async function start() {
 
   await loadFonts(doc);
 
-  // 에셋 매니페스트(작음) — 부트 씬이 로고를 쓰려면 먼저 필요
-  const manifest = await fetchJson('/data/assets_manifest.json');
+  const [manifest, ramps] = await Promise.all([fetchJson('/data/assets_manifest.json'), fetchJson('/palette/trip32_ramps.json')]);
   let assetsDone = 0;
   let assetsTotal = 0;
   const assets = createAssets(manifest, {
@@ -98,18 +98,26 @@ export async function start() {
     api,
     storage: win.localStorage,
     now: () => Date.now(),
-    // 브라우저의 setTimeout 은 window 에 묶여 있어 객체 메서드로 호출하면 Illegal invocation → 래핑
     timers: { setTimeout: (f, ms) => win.setTimeout(f, ms), clearTimeout: (id) => win.clearTimeout(id) },
   });
   const tweens = createTweens();
-  const fx = createFx();
   const toasts = createToasts();
-  initCardView({ assets, renderer });
+  const cycles = makeCycles(ramps);
+  const cycle = { clock: createClock(), stage: 0, reduceFx: false, cycles };
+  const fx = createFxPlayer({ renderer, getReduceFx: () => cycle.reduceFx });
+
+  // 배경별 사이클 메타(assets/bg/<id>.json) — 없으면 건너뜀
+  const bgMeta = {};
+  await Promise.all(BG_META.map(async (id) => {
+    try { bgMeta[id] = await fetchJson(`/assets/bg/${id}.json`); } catch { /* 메타 없음: 기본 그룹 사용 */ }
+  }));
+  initGfx({ assets, manifest, ramps, bgMeta, cycles });
 
   const ctx = {
     content: null,
     raw: null,
-    keywords: null,
+    manifest,
+    ramps,
     renderer,
     assets,
     audio,
@@ -119,6 +127,7 @@ export async function start() {
     input: null,
     tweens,
     fx,
+    cycle,
     ui: { toast: (msg, o) => toasts.push(msg, o) },
     state: null,
     debug,
@@ -126,32 +135,26 @@ export async function start() {
     now: () => Date.now(),
   };
 
-  const state = {
-    save: null,
-    story: { flags: [] },
-    run: null,
-    explore: null,
-    user: null,
-    guest: true,
-    setSave(save) {
-      saveSync.set(save);
-      state.save = saveSync.load();
-      state.story = { flags: [...state.save.flags] };
-      if (ctx.input && ctx.input.setPadMode) ctx.input.setPadMode(state.save.settings && state.save.settings.padMode);
-      return state.save;
+  const state = createState({
+    saveSync,
+    now: () => Date.now(),
+    onSettings: (s) => {
+      cycle.reduceFx = !!s.reduceFx;
+      audio.setVolume({ bgm: s.bgm, sfx: s.sfx });
+      renderer.setScale(s.scale === 2 || s.scale === 3 || s.scale === 4 ? s.scale : null);
     },
-    setFlags(flags) {
-      const r = storySetFlags(ctx.content, state.story, flags);
-      const next = { ...state.save, flags: [...r.story.flags], unlocks: computeUnlocks(ctx.content, r.story.flags) };
-      state.setSave(next);
-      return r.events;
-    },
-  };
+  });
   ctx.state = state;
 
   const scenes = createSceneManager(ctx, {
     snapshot: () => renderer.snapshot(),
-    onStep: () => { tweens.update(); fx.update(); toasts.update(); renderer.update(); },
+    onStep: () => {
+      tweens.update();
+      fx.update();
+      toasts.update();
+      renderer.update();
+      cycle.clock = tickClock(cycle.clock, cycles, { ticks: 1, stage: cycle.stage, reduceFx: cycle.reduceFx });
+    },
   });
   ctx.scenes = scenes;
 
@@ -161,8 +164,6 @@ export async function start() {
     doc,
     getViewport: () => renderer.viewport,
     dispatch: (ev) => scenes.dispatchInput(ev),
-    padRoot: doc.getElementById('pad'),
-    forcePad: q.get('pad') === '1',
     onGlobalKey: (key) => {
       if (key === 'm') {
         audio.mute(!audio.isMuted());
@@ -173,14 +174,18 @@ export async function start() {
       return false;
     },
   });
-  input.cursor = 'default';
   ctx.input = input;
   input.attach();
 
   const unlock = () => audio.unlock();
   for (const t of ['pointerdown', 'keydown', 'touchend']) win.addEventListener(t, unlock, { capture: true });
+  const flush = () => { saveSync.flush(); };
+  win.addEventListener('pagehide', flush);
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden') flush(); });
 
   await registerScenes(scenes, ctx);
+  // 부트 씬이 쓰는 최소 에셋만 먼저(없으면 플레이스홀더가 보인다)
+  await assets.load((a) => ['ui_loading_coin', 'ui_bar_mojo', 'logo_small', 'ui_button'].includes(a.id));
   scenes.go('boot');
 
   // 메인 루프
@@ -190,7 +195,7 @@ export async function start() {
     last = t;
     scenes.update(dt);
     const g = renderer.g;
-    g.fillStyle = '#0b0a1a';   // 매 프레임 비우기(배경 이미지가 화면을 다 덮지 못해도 이전 프레임이 비쳐 겹치지 않게)
+    g.fillStyle = '#05030f';
     g.fillRect(0, 0, 640, 360);
     scenes.render(g);
     fx.render(g);
@@ -204,8 +209,7 @@ export async function start() {
     const ok = assets.status('ui_cursor') === 'loaded';
     canvas.style.cursor = ok ? 'none' : '';
     if (!ok || !p.inside) return;
-    const aim = input.cursor === 'aim';
-    renderer.drawFrame(g, 'ui_cursor', aim ? 1 : 0, p.x - (aim ? 8 : 1), p.y - (aim ? 8 : 1), 16);
+    renderer.drawFrame(g, 'ui_cursor', 0, p.x - 1, p.y - 1, 16);
   }
   win.requestAnimationFrame(frame);
   if (splash) { splash.classList.add('done'); win.setTimeout(() => { splash.hidden = true; }, 300); }
@@ -215,28 +219,24 @@ export async function start() {
     // 1) 콘텐츠
     boot.label = '콘텐츠';
     const raw = {};
-    const names = [...CONTENT_FILES];
     let done = 0;
-    const total = names.length + MAP_IDS.length;
-    const tick = () => { done++; boot.progress = (done / total) * 0.3; };
-    await Promise.all(names.map(async (n) => { raw[n] = await fetchJson(`/data/${n}.json`); tick(); }));
-    raw.maps = {};
-    await Promise.all(MAP_IDS.map(async (id) => { raw.maps[id] = await fetchJson(`/data/maps/${id}.json`); tick(); }));
+    await Promise.all(DATA_FILES.map(async (n) => {
+      try { raw[n] = await fetchJson(`/data/${n}.json`); } catch (e) { if (!['achievements', 'flavor', 'lore', 'coin_glyphs', 'constants'].includes(n)) throw e; }
+      done++;
+      boot.progress = (done / DATA_FILES.length) * 0.3;
+    }));
     raw.assets_manifest = manifest;
     ctx.raw = raw;
-    ctx.keywords = createKeywordIndex(raw.keywords);
-    setCardKeywords(ctx.keywords);
     try {
       ctx.content = createContent(raw);
     } catch (e) {
-      // 콘텐츠 검증 실패는 데이터 문제 — 경고만 남기고 검증 없이 계속(부팅 불능보다 낫다)
       console.warn('[content] 검증 실패', e.errors || e);
       ctx.content = createContent(raw, { validate: false });
     }
 
-    // 2) 우선 에셋
+    // 2) 우선 에셋(UI·로고·아이콘·타이틀 배경·이펙트·코인 몸체)
     boot.label = '그림';
-    const priority = (a) => a.kind === 'ui' || a.kind === 'logo' || a.kind === 'icon' || a.id === 'bg_title';
+    const priority = (a) => a.kind === 'ui' || a.kind === 'logo' || a.kind === 'icon' || a.kind === 'fx' || a.id.startsWith('bg_title') || a.id.startsWith('coin_body');
     assetsTotal = manifest.assets.filter((a) => priority(a) && a.file).length;
     const timer = win.setInterval(() => { boot.progress = 0.3 + 0.5 * Math.min(1, assetsDone / Math.max(1, assetsTotal)); }, 50);
     await assets.load(priority);
@@ -245,7 +245,6 @@ export async function start() {
 
     // 3) 세션·세이브
     boot.label = '저장 데이터';
-    // 계정이 있었던 기기에서만 /api/me 를 부른다(게스트의 401 콘솔 오류 방지)
     let hinted = false;
     try { hinted = !!win.localStorage.getItem(ACCOUNT_HINT); } catch { hinted = false; }
     const me = hinted ? await api.me() : { ok: false, status: 401 };
@@ -259,12 +258,14 @@ export async function start() {
       state.guest = true;
       saveSync.setGuest(true);
     }
-    state.save = saveSync.load();
-    state.story = { flags: [...state.save.flags] };
-    const s = state.save.settings || {};
-    audio.setVolume({ bgm: s.bgm, sfx: s.sfx });
-    input.setPadMode(s.padMode);
-    renderer.setScale(s.scale === 2 || s.scale === 3 ? s.scale : null);
+    let fresh = false;
+    try { fresh = win.localStorage.getItem('tripflip.save') === null; } catch { fresh = false; }
+    state.loadSave();
+    // OS 의 "동작 줄이기" 가 켜져 있으면 첫 실행에서 효과 줄이기로 시작(ART §11.2)
+    try {
+      if (fresh && win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches) state.patchSettings({ reduceFx: true });
+    } catch { /* 미지원 */ }
+    state.run = state.savedRun();
     boot.progress = 1;
     boot.label = '완료';
 
@@ -277,8 +278,30 @@ export async function start() {
   }
 
   scenes.go('title');
-  win.__dsrReady = true;
-  if (debug) win.__dsr = { ctx, scenes, SCENE_MODULES };
+  win.__tfReady = true;
+  if (debug) {
+    win.__tf = {
+      ctx,
+      scenes,
+      state,
+      SCENE_MODULES,
+      GUEST_KEY,
+      /** 현재 씬의 위젯 목록(?debug=1 전용): [{label, x, y, w, h}] */
+      widgets: () => [...(ctx.debugUis || [])].filter((u) => performance.now() - u.lastUpdate < 400).flatMap((u) => u.widgets().filter((w) => !w.hidden).map((w) => ({ type: w.type, label: w.label || '', x: w.x, y: w.y, w: w.w, h: w.h, disabled: !!w.disabled }))),
+      /** 라벨로 위젯을 눌러 본다(논리 좌표 pointerdown/up). */
+      click(label) {
+        const w = this.widgets().find((i) => i.label === label && !i.disabled);
+        if (!w) return false;
+        const x = w.x + (w.w >> 1);
+        const y = w.y + (w.h >> 1);
+        scenes.dispatchInput({ type: 'pointermove', x, y, button: 0, pointerType: 'mouse' });
+        scenes.dispatchInput({ type: 'pointerdown', x, y, button: 0, pointerType: 'mouse' });
+        scenes.dispatchInput({ type: 'pointerup', x, y, button: 0, pointerType: 'mouse' });
+        return true;
+      },
+      scene: () => (scenes.current() ? scenes.current().id : null),
+    };
+  }
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {

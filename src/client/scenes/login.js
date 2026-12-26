@@ -1,5 +1,6 @@
 // 로그인·가입·복구·계정 화면. 캔버스 위에 DOM 오버레이 폼(접근성: label·role=alert·키보드, 입력 16px 이상).
-import { createBackdrop, enterGame, GUEST_KEY, ACCOUNT_HINT } from './title.js';
+import { enterGame, GUEST_KEY, ACCOUNT_HINT } from './title.js';
+import { createBackdrop } from './common.js';
 import { createSave } from '../../shared/save.js';
 
 const ERRORS = {
@@ -36,7 +37,7 @@ function errText(res) {
 }
 
 export function createLoginScene(ctx) {
-  const backdrop = createBackdrop(ctx);
+  const backdrop = createBackdrop(ctx, { dim: 0.45 });
   let root = null;
   let params = {};
   let tab = 'login';
@@ -53,10 +54,9 @@ export function createLoginScene(ctx) {
   }
 
   function finish() {
-    const next = params.next || 'title';
-    if (next === 'hub' && ctx.scenes.has('hub')) { enterGame(ctx); return; }
-    if (next === 'hub') ctx.ui.toast('허브는 아직 준비 중이에요');
-    ctx.scenes.go(next === 'hub' ? 'title' : next);
+    const next = params.next || 'hub';
+    if (next === 'hub') { enterGame(ctx); return; }
+    ctx.scenes.go(next);
   }
 
   function back() {
@@ -86,10 +86,8 @@ export function createLoginScene(ctx) {
     try { window.localStorage.removeItem(GUEST_KEY); window.localStorage.setItem(ACCOUNT_HINT, '1'); } catch { /* 저장 불가 */ }
     ctx.saveSync.setGuest(false);
     await ctx.saveSync.onLogin();
-    st.save = ctx.saveSync.load();
-    st.story = { flags: [...st.save.flags] };
-    const s = st.save.settings || {};
-    ctx.audio.setVolume({ bgm: s.bgm, sfx: s.sfx });
+    st.loadSave();
+    st.run = st.savedRun();
   }
 
   // ───────── 로그인/가입 ─────────
@@ -112,7 +110,7 @@ export function createLoginScene(ctx) {
         !reg ? h('button', { class: 'btn ghost', type: 'button', onclick: () => { sfx('sfx_ui_click'); render('recover'); } }, '비밀번호를 잊었어요') : null,
         h('button', { class: 'btn ghost', type: 'button', onclick: back }, '뒤로')));
     const tabBtn = (id, label) => h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(tab === id), onclick: () => { if (tab !== id) { sfx('sfx_ui_click'); tab = id; render('auth'); } } }, label);
-    card.append(h('h1', { id: 'dlg-title' }, '딥 스테이트 접속'), h('div', { class: 'tabs', role: 'tablist' }, tabBtn('login', '로그인'), tabBtn('register', '가입')), form);
+    card.append(h('h1', { id: 'dlg-title' }, 'TRIPFLIP 접속'), h('div', { class: 'tabs', role: 'tablist' }, tabBtn('login', '로그인'), tabBtn('register', '가입')), form);
 
     async function onSubmit(e) {
       e.preventDefault();
@@ -126,7 +124,7 @@ export function createLoginScene(ctx) {
       if (!res.ok) { setBusy(card, false, msg, errText(res)); sfx('sfx_ui_cancel'); (res.code === 'BAD_NICKNAME' || res.code === 'NICKNAME_TAKEN' ? nick : pw).focus(); return; }
       const name = (res.data && res.data.user && res.data.user.nick) || nickV;
       await afterAuth(name);
-      sfx('sfx_relic_get');
+      sfx('sfx_unlock');
       if (reg && res.data.recoveryCode) render('code', { code: res.data.recoveryCode, title: '가입 완료!', after: finish });
       else { ctx.ui.toast(`${name} 님, 어서 오세요`); finish(); }
     }
@@ -180,7 +178,7 @@ export function createLoginScene(ctx) {
       setBusy(card, true, msg, '확인 중…');
       const res = await ctx.api.recover({ nick: nick.value.trim(), recoveryCode: code.value.trim(), newPassword: pw.value });
       if (!res.ok) { setBusy(card, false, msg, errText(res)); sfx('sfx_ui_cancel'); return; }
-      sfx('sfx_relic_get');
+      sfx('sfx_unlock');
       tab = 'login';
       render('code', { code: res.data.recoveryCode, title: '비밀번호를 바꿨어요', after: () => render('auth') });
     } },
@@ -212,6 +210,7 @@ export function createLoginScene(ctx) {
           st.user = null;
           st.guest = true;
           ctx.saveSync.setGuest(true);
+          st.run = null;
           st.setSave(createSave({ now: Date.now() })); // 공용 기기 보호: 이 기기의 로컬 진행도 비운다(서버에는 그대로 있다)
           sfx('sfx_ui_cancel');
           ctx.ui.toast('로그아웃했어요');
@@ -236,6 +235,7 @@ export function createLoginScene(ctx) {
       st.user = null;
       st.guest = true;
       ctx.saveSync.setGuest(true);
+      st.run = null;
       st.setSave(createSave({ now: Date.now() }));
       try { window.localStorage.removeItem(GUEST_KEY); window.localStorage.removeItem(ACCOUNT_HINT); } catch { /* 저장 불가 */ }
       ctx.ui.toast('계정과 데이터를 모두 지웠어요');

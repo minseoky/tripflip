@@ -264,6 +264,8 @@ function main() {
     let battles = 0;
     let turns = 0;
     let score = 0;
+    let tosses = 0;
+    let busts = 0;
     let errors = 0;
     let softlocks = 0;
     for (let k = 0; k < opts.seeds; k++) {
@@ -287,13 +289,16 @@ function main() {
       battles += info.battles;
       turns += info.turns;
       score += s.score.total;
+      tosses += s.stats.tosses ?? 0;
+      busts += s.stats.busts ?? 0;
     }
     totalErrors += errors;
     totalSoftlocks += softlocks;
     rows.push({
       species: speciesId, runs: opts.seeds, winRate: `${((wins / opts.seeds) * 100).toFixed(0)}%`,
       avgFloors: (floors / opts.seeds).toFixed(1), avgAct: (acts / opts.seeds).toFixed(2),
-      avgBattleTurns: battles ? (turns / battles).toFixed(2) : '-', avgScore: Math.round(score / opts.seeds), errors, softlocks,
+      avgBattleTurns: battles ? (turns / battles).toFixed(2) : '-', avgScore: Math.round(score / opts.seeds),
+      tossPerTurn: turns ? (tosses / turns).toFixed(2) : '-', bustPerTurn: turns ? `${((busts / turns) * 100).toFixed(1)}%` : '-', errors, softlocks,
     });
   }
   console.log(`autoplay: 종족 ${species.length} × 시드 ${opts.seeds} (도즈 ${opts.dose})`);
