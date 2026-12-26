@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pixelize as px  # noqa: E402
 import score as sc  # noqa: E402
 
-PALETTE_NAME = "dsr32"
+PALETTE_NAME = "trip32"
 
 
 def find_raw(raw_dir, asset_id, seeds=None):

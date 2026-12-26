@@ -111,7 +111,7 @@ for s,(noun,app,sp,bp,pal,cols,note) in N.items():
     add("portrait_"+s,bust(noun,app,bp,cols),pal,note+" 흉상")
 json.dump(out,open("/home/agent/work/rlyeh/data/rd/chars_npc.json","w"),ensure_ascii=False,indent=1)
 
-pal32=set("#"+l.strip().lower() for l in open("/home/agent/work/rlyeh/palette/dsr32.hex") if l.strip())
+pal32=set("#"+l.strip().lower() for l in open("/home/agent/work/tripflip/palette/trip32.hex") if l.strip())
 print(len(out))
 for k,v in out.items():
     n=len(v["caption"].split())

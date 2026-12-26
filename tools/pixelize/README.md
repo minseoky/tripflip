@@ -1,6 +1,6 @@
 # pixelize — AI 생성 이미지 → 팔레트 픽셀아트 후처리
 
-Pillow + numpy 만 사용. 팔레트는 `palette/dsr32.hex`(ART_BIBLE §2 정본 32색, P00~P31, 변경 금지·전 에셋 공용). 램프(§2.1)는 `palette/dsr32_ramps.json`. 구 `rlyeh32` 는 `palette/deprecated/`.
+Pillow + numpy 만 사용. 팔레트는 `palette/trip32.hex`(ART_BIBLE §2 정본 32색, P00~P31, 변경 금지·전 에셋 공용). 램프(§2.1)는 `palette/trip32_ramps.json`. 구 `rlyeh32` 는 `palette/deprecated/`.
 
 ```
 python3 tools/pixelize/pixelize.py in.png out.png --profile enemy [--grid N] [--palette P] [--no-outline] [--margin 0.03] [--preview 4]
@@ -15,7 +15,7 @@ python3 -m unittest discover -s tools/pixelize/tests -v      # 저장소 루트�
 detail 은 면적평균으로 먼저 줄인 뒤 팔레트에 매핑해 경계 안티앨리어싱 색이 엉뚱한 팔레트 색(노랑·분홍)으로 떨어져 얼룩이 생겼다. flat 은 원본 해상도에서 색 영역을 먼저 단순화하고 **라벨 맵**을 다수결로 줄인다.
 1. 키잉(detail 과 동일 flood-fill) → 피사체 bbox 를 작업 해상도(목표의 ≤8배)로 축소. 색은 전경을 `core`(2)px 침식한 안쪽에서만 평균하고 경계 셀은 이웃 안쪽 색으로 채운다(배경색 혼합 제거).
 2. 평탄화: 메디안(5·boss 7·card 7) → Lab 양방향 평균(σ 10, 카드 14, 배경 8; 2회).
-3. K-means++(Lab, 시드 0; 캐릭터 11·boss 12·카드 14·bg/event 18) → 가까운 군집(ΔE<12) 병합 → **전이 군집 제거**(두 군집·키잉된 배경색 사이 선분 위의 얇은 띠 = 안티앨리어싱) → dsr32 최근접 매핑, 서로 이웃한 비슷한 팔레트색(ΔE<8)은 큰 쪽으로 병합. 메디안이 지운 얇은 선·점의 원본 색도 군집 후보에 넣는다.
+3. K-means++(Lab, 시드 0; 캐릭터 11·boss 12·카드 14·bg/event 18) → 가까운 군집(ΔE<12) 병합 → **전이 군집 제거**(두 군집·키잉된 배경색 사이 선분 위의 얇은 띠 = 안티앨리어싱) → trip32 최근접 매핑, 서로 이웃한 비슷한 팔레트색(ΔE<8)은 큰 쪽으로 병합. 메디안이 지운 얇은 선·점의 원본 색도 군집 후보에 넣는다.
 4. 다수결 다운샘플(정확한 면적 평균 `area_resize` — PIL BOX 는 1px 선을 놓친다). 셀 안 가장 어두운/밝은 군집이 면적 ≥20%(얼굴 영역 = 상단 40%, 초상화 70%; 몸은 30/40%)이고 명도차 ΔL>25 이면 그 라벨 우선(minority bias), 필터에 지워진 얇은 선은 10~12% 만 있어도 보존, 주변과 명도 대비가 큰 얇은 셀은 알파도 살린다.
 5. 정리(≤2px 조각 흡수, 고립 점·구멍) → 램프 최암색 선택적 아웃라인(외곽만).
 6. 카드·bg·event: 키잉 없이 같은 방식(얇은 선 보존 끔). `--checker`(bg/event): 셀의 두 최다 라벨이 35~65% 이고 가까운 색이면 체커 디더 2단.
@@ -24,7 +24,7 @@ detail 은 면적평균으로 먼저 줄인 뒤 팔레트에 매핑해 경계 �
 - 도구: `variant_sheet.py in.png out.png --profile portrait '{}' '{"median":5}'`(파라미터 변형 나란히 비교, 병렬), `tools/por_sheet.py`(원본|구 48px|새 96px 시트), `tools/t7_samples.py`·`tools/t7_shots.py`(새 크기 샘플 설치·스크린샷·복원).
 - CLI: `pixelize.py in.png out.png --profile enemy [--mode flat|detail|legacy] [--k 11] [--sigma 10] [--median 5] [--checker]`. 파라미터 기본값은 `flat.py DEFAULTS` + `profiles.json` 의 `"flat"`.
 - **초상화**: `pixelize.py master.png out.png --profile portrait --crop-head` 또는 `flat.portrait_from_master(img, 96)`. 주 피사체(가장 큰 연결 성분) bbox 상단 `head_frac`(기본 0.55; 치비는 얼굴이 ~55% 까지 내려와 지시서의 42% 는 모자만 남긴다. 머리 폭이 더 넓으면 정사각을 넓힘)을 가로 중심으로 자른다. 잘린 아래쪽엔 윤곽선을 두지 않는다.
-- **참조 팔레트**: `palette_report.py master.png -n 8` / `dominant_palette()` → 주요 dsr32 색·머리·옷·피부 추정 JSON.
+- **참조 팔레트**: `palette_report.py master.png -n 8` / `dominant_palette()` → 주요 trip32 색·머리·옷·피부 추정 JSON.
 - 도구: `flat_sheet.py`(원본|detail|flat 비교 시트), `variant_stats.py`(t4 변형 N0/N2/P0 별 통계). `collect.py` 기본 모드 flat(`--detail-pixelize`, `--legacy-pixelize`).
 - 한계: 구겨진 은박·털·잔디 같은 고주파 질감은 평탄화로도 남는다(σ·메디안을 올리면 눈·입도 약해짐). 가까운 두 색(피부/머리 연한 갈색)이 한 군집으로 합쳐질 수 있다.
 

@@ -4,7 +4,7 @@
 detail 모드는 면적평균으로 먼저 줄인 뒤 팔레트에 매핑해, 경계의 안티앨리어싱 색이 엉뚱한 팔레트 색(노랑·분홍)으로 떨어져 얼룩이 생겼다.
 1. 키잉(detail.key_background 재사용) → 피사체 bbox 를 작업 해상도(목표의 ≤8배)로 마스크 가중 축소.
 2. 평탄화: 배경·가장자리 번짐 색을 안쪽 색으로 채움(헤일로 방지) → 메디안 → 에지 보존 양방향 평균(Lab).
-3. K-means++(Lab, 고정 시드, 작은 고대비 점은 가중) → 가까운 군집 병합·전이(두 색 사이) 군집 제거 → dsr32 로 매핑·병합.
+3. K-means++(Lab, 고정 시드, 작은 고대비 점은 가중) → 가까운 군집 병합·전이(두 색 사이) 군집 제거 → trip32 로 매핑·병합.
 4. 라벨 맵 다수결 다운샘플. 눈·입(셀 안 가장 어두운/밝은 군집이 면적 ≥20%, 얼굴 영역 우선)·얇은 선은 minority bias 로 보존.
 5. 고립 점 정리 → 램프 최암색 선택적 아웃라인.
 사용: python3 tools/pixelize/pixelize.py in.png out.png --profile enemy        (기본 --mode flat)
@@ -185,7 +185,7 @@ def _drop_transition(cent, cnt, lab_img, assign, mask, thr, extra=()):
 
 
 def cluster_palette(pts, w, K, palette, p):
-    """Lab 점 (N,3)·가중치 (N,) 를 군집화 → 군집별 dsr32 인덱스. 반환 (pal_of_center (n,), centers Lab (n,3), counts)."""
+    """Lab 점 (N,3)·가중치 (N,) 를 군집화 → 군집별 trip32 인덱스. 반환 (pal_of_center (n,), centers Lab (n,3), counts)."""
     pl = px.rgb_to_lab(palette)
     pl[:, 0] *= p["lw"]
     pts = np.asarray(pts, np.float64)
@@ -215,7 +215,7 @@ def cluster_palette(pts, w, K, palette, p):
 
 
 def ref_palette_from_image(img, palette=None, n=12):
-    """기준 이미지(이미 dsr32 색) → 면적순 상위 n 개 팔레트 인덱스 목록. 투명 픽셀은 무시, 팔레트에 없는 색은 최근접으로 본다."""
+    """기준 이미지(이미 trip32 색) → 면적순 상위 n 개 팔레트 인덱스 목록. 투명 픽셀은 무시, 팔레트에 없는 색은 최근접으로 본다."""
     pal = dt._load_pal(palette)
     a = np.asarray(img.convert("RGBA"))
     px_rgb = a[a[..., 3] > 127][:, :3]

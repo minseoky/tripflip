@@ -17,8 +17,8 @@ from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-DEFAULT_PALETTE = os.path.join(ROOT, "palette", "dsr32.hex")   # ART_BIBLE §2 정본
-RAMPS_PATH = os.path.join(ROOT, "palette", "dsr32_ramps.json")
+DEFAULT_PALETTE = os.path.join(ROOT, "palette", "trip32.hex")   # ART_BIBLE §2 정본
+RAMPS_PATH = os.path.join(ROOT, "palette", "trip32_ramps.json")
 
 # 프로필 파라미터는 profiles.json (README 튜닝 표 참고). size: 출력 캔버스, grid: 1024px 원본 기준 기본 격자 폭,
 # bg: none|key|solid:#hex, outline: 바깥 1px 아웃라인, iso: 고립 제거 반복, blob: 최소 블롭 면적,
@@ -52,14 +52,14 @@ def load_palette(path=None):
 
 
 def load_ramps(path=None):
-    """palette/dsr32_ramps.json: {ramps: {이름: [최암→최명 인덱스]}, primary: {인덱스: 램프}, neon: [...]}."""
+    """palette/trip32_ramps.json: {ramps: {이름: [최암→최명 인덱스]}, primary: {인덱스: 램프}, neon: [...]}."""
     with open(path or RAMPS_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
 def outline_table(palette, ramps=None):
     """팔레트 인덱스 → 그 색이 속한 대표 램프의 최암색 인덱스(선택적 아웃라인, ART_BIBLE §3-2).
-    dsr32 가 아닌 팔레트(길이≠32)는 램프 정보가 없으므로 팔레트 최암색 하나로 대체한다."""
+    trip32 가 아닌 팔레트(길이≠32)는 램프 정보가 없으므로 팔레트 최암색 하나로 대체한다."""
     n = len(palette)
     if n != 32:
         return np.full(n, int(rgb_to_lab(palette)[:, 0].argmin()), np.int32)
@@ -895,7 +895,7 @@ def main(argv=None):
     ap.add_argument("--smooth", type=float, help="셀 양방향 평활 ΔE 임계(0=끔, 기본: 프로필)")
     ap.add_argument("--cell", choices=["mode", "mean"], help="셀 대표색 방식(기본: 프로필)")
     ap.add_argument("--no-denoise", action="store_true")
-    ap.add_argument("--ref", help="flat: 기준 이미지(dsr32 PNG)의 상위 12색을 먼저 쓰는 참조 팔레트(같은 캐릭터 = 같은 색)")
+    ap.add_argument("--ref", help="flat: 기준 이미지(trip32 PNG)의 상위 12색을 먼저 쓰는 참조 팔레트(같은 캐릭터 = 같은 색)")
     ap.add_argument("--preview", type=int, default=0, help="정수배 확대본도 저장(예: 4)")
     a = ap.parse_args(argv)
     if a.mode == "flat":

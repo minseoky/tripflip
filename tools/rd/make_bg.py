@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RD 64x64 장면 → 640x360 전투 배경 합성 (보간·블러·새 색 없음, 모든 색은 dsr32 램프 안).
+"""RD 64x64 장면 → 640x360 전투 배경 합성 (보간·블러·새 색 없음, 모든 색은 trip32 램프 안).
 
 사용: python3 tools/rd/make_bg.py [--compare out/rd_bg_compare.png] [--mock out/rd_bg_mock.png] [--no-write]
 후보: A(x5 중앙+반사 날개) / B(x6 크롭+반사 날개) / C(원경 x10 어둡게 + 중앙 x5 층 합성).

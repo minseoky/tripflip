@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""캐릭터 참조 팔레트 추출: 이미지의 주요 dsr32 색 + 머리·옷·피부 추정(JSON). 탑다운 스프라이트와 색을 비교하는 도구용.
+"""캐릭터 참조 팔레트 추출: 이미지의 주요 trip32 색 + 머리·옷·피부 추정(JSON). 탑다운 스프라이트와 색을 비교하는 도구용.
 
 사용: python3 tools/pixelize/palette_report.py master.png [-n 8]
 API : dominant_palette(png, n=8) -> {"colors": [{"index","hex","ratio","role"}...], "hair","skin","clothes"}
-키잉은 flat 모드와 같은 flood-fill(알파가 있으면 알파). 색은 Lab 최근접 dsr32.
+키잉은 flat 모드와 같은 flood-fill(알파가 있으면 알파). 색은 Lab 최근접 trip32.
 """
 import argparse
 import json

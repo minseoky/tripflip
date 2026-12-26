@@ -1,0 +1,9 @@
+# 작업 AM: 에셋 ID 표 확정 + 매니페스트 + RD 캡션 전량 (fable 아트 디렉터, 질문 금지, 커밋 금지)
+먼저 읽어라: `briefs/CONTEXT.md`, `docs/ART_BIBLE.md`(전부, 특히 §4.3 캡션 템플릿·§12), `docs/GDD.md`(§7 콘텐츠 목록·§11 에셋 목록), `docs/RD_PROMPTING.md`, `tools/rd/rd_jobs.py`·`tools/rd/rd_collect.py`·`tools/rd/pick_sheets.py`(입출력 형식), `assets_raw/rd/st_*`(스타일 시험 결과 — `out/art/style_test_aliens.png` 를 Read 로 열어 **잘 나온 캡션 문체**를 확인; 시험 캡션은 `data/rd/style_test_caps.json`), `palette/trip32.hex`.
+## 해야 할 일
+1. `docs/ART_BIBLE.md §12.4` 에 **ID 표를 모두 채운다**(파서 형식은 §12.3). GDD §7 의 코인 90·유물 60·소모품 15·적 30+12·보스 7(+위성)·종족 6·초상화(종족 6+보스 7+NPC 약 8)·이벤트 25·배경 7세트·아이콘(상태 ~16·의도 8·노드 7·면 3)·이펙트·UI·로고 전부. 콘텐츠 ID 는 GDD 에 있는 것을 정확히 쓴다.
+2. `tools/assets/build_manifest.py`(없으면 작성; 표를 읽어 `data/assets_manifest.json` 생성: `{palette:[…], assets:[{id,kind,group,size,frames,source,desc,file,status:"todo"}]}`) + 단위 테스트 `tools/assets/test_build_manifest.py`(unittest) 작성·실행·통과.
+3. **RD 생성용 캡션 전량**(`source=RD` 인 모든 에셋: 일반 적 30·정예 12·보스 7+위성·종족 6·초상화·이벤트 25): `data/rd/captions_aliens.json`, `captions_bosses.json`, `captions_species.json`, `captions_portraits.json`, `captions_events.json` — 형식은 `data/rd/style_test_caps.json` 와 같은 `{id: {"caption": "...", "palette": null, "note": "..."}}`(rd_jobs.py 가 읽는 형식 확인). 규칙: ART_BIBLE §4.3 템플릿(체형 7종·잠금 세트)·120~200단어 영어·**외형 문장 공유**(종족 전신↔초상화, 보스 본체↔위성은 같은 외형 문장)·**적마다 실루엣이 확실히 달라야 한다(42종이 서로 구별)**·적의 메커닉(GDD 의 vibe/패턴)이 외형에 암시되게(예: 행운 깎기 = 검은 고양이·깨진 거울, 글리치 = 픽셀이 깨진 몸, 저주 = 보라 후드)·귀엽고 기괴·싸이키델릭·팔레트(네온 6램프)·눈이 읽히게. 이벤트는 불투명 장면(`transparent: false`)·64×64 에서 한눈에 읽히는 단순 구도 1~2 오브젝트. 한 캡션에서 쓰는 소품 문구는 다른 캡션과 겹치지 않게.
+4. `data/rd/README.md` 에 사용법(rd_jobs → putrd → getrd → pick_sheets → rd_collect)과 에셋 카테고리별 라운드·후보 수(적 8·종족/보스 12·이벤트 8) 계획.
+## 검증
+build_manifest 테스트 통과, 캡션 JSON 전부 로드되고 id 가 매니페스트의 RD 에셋과 1:1(스크립트로 확인). 최종 응답 8줄 이내(에셋 수 표, 가장 걱정되는 실루엣 겹침).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""대표 시험 원본에 정본 프로필(dsr32)을 적용해 out/px3/ 와 시트를 만든다(눈으로 확인용).
+"""대표 시험 원본에 정본 프로필(trip32)을 적용해 out/px3/ 와 시트를 만든다(눈으로 확인용).
 
 사용: python3 tools/pixelize/sample.py [--out out/px3] [--sheet out/px3_sheet.png]
 """
