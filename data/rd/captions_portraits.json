@@ -1,0 +1,405 @@
+{
+ "portrait_slime_croupier": {
+  "caption": "A close-up bust portrait of a huge slime croupier alien looking straight at the viewer, drawn with a large head. Its slime is glossy magenta, lit pale pink on the upper left and dark magenta below, and every eye is a huge round off-white eye with a deep violet pupil. The body is one enormous dome of slime, twice as wide as tall, with two of those eyes high on it and a wide smug smile. An off-white dealer visor sits on top, an electric cyan bow tie is sunk into the front, and the right slime arm holds a long solar yellow croupier rake. The visor and bow tie frame the face. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "보스 흉상 — 1막 보스 슬라임 크루피에: 거대 돔, 바이저, 레이크(A9/D+V 행운 −10/A5×2 → S)",
+  "set": "A",
+  "seed_of": "boss_slime_croupier",
+  "seed": 8722361
+ },
+ "portrait_moon_moth": {
+  "caption": "A close-up bust portrait of a giant moth queen alien looking straight at the viewer, drawn with a large head. Its wings are ultraviolet with lavender edges, each marked with one large solar yellow crescent moon, and every eye is a huge round off-white eye with a dark pupil. Four wide rounded wings spread from a fluffy lavender body, two large above and two smaller below. The small head has two of those eyes, two long feathery gold antennae and a tiny three-pointed gold crown, and glowing cream dust dots trail from the lower wings. The upper wings rise behind the shoulders and the crown tops the head. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "보스 흉상 — 1막 보스 달나방 여왕: 날개 4, 초승달 문양, 왕관, 인분(V 징크스/A7×2/X+A → B)",
+  "set": "D",
+  "seed_of": "boss_moon_moth",
+  "seed": 447921
+ },
+ "portrait_mirage_twins": {
+  "caption": "A close-up bust portrait of a lanky desert jester alien looking straight at the viewer, drawn with a large head. Its skin is sunset orange with peach highlights, its costume is split down the middle into sunset orange and electric cyan halves, and every eye is a huge round off-white eye with a dark pupil. The long oval head has two of those eyes and a wide grin under a two-pointed jester hood in the split colours, a cream bell on each point. The thin body wears a frilled off-white collar, and one hand holds up a small acid lime framed hand mirror. The two bells frame the face and the frilled collar fills the lower edge. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "보스 흉상 — 2막 보스 신기루 쌍둥이 좌(실체): 반반 광대 의상, 두 뿔 후드(저주), 손거울(A12/D12/V 저주)",
+  "set": "E",
+  "seed_of": "boss_mirage_twins",
+  "seed": 8753191
+ },
+ "portrait_sand_dealer": {
+  "caption": "A close-up bust portrait of a four armed card dealer alien with an hourglass head looking straight at the viewer, drawn with a large head. Its glass is cream with solar yellow highlights, its sand is gold, its suit is dark red-orange with violet lapels, and every eye is a huge round off-white eye with a dark pupil. The head is a tall hourglass of that glass with sand pouring down from the upper bulb, and two of those eyes float in that upper bulb. The narrow body in that suit has four thin arms, two holding a fan of off-white cards and two resting on a hot magenta sash. The hourglass fills the frame from the neck up. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "보스 흉상 — 2막 보스 모래시계 딜러: 모래시계 머리, 팔 4, 카드, 사시(A10+X 혼미/V 저주 2/A6×3 → B/A22)",
+  "set": "F",
+  "seed_of": "boss_sand_dealer",
+  "seed": 5128181
+ },
+ "portrait_bishop_404": {
+  "caption": "A close-up bust portrait of a towering blocky bishop alien looking straight at the viewer, drawn with a large head. Its robe is lime green with pale lime trim and dark green folds, its glass is ultraviolet and lavender, and every eye is a large square off-white eye with a dark pupil. The body is a tall column of big square blocks in that robe, topped by a cracked mitre shaped like a pointed window pane of that glass. Two of those eyes sit on the block face, one block hand holds a crozier with a sunset orange spiral top, and three hem blocks are missing. The cracked window mitre fills the upper frame. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "보스 흉상 — 3막 보스 주교 404: 블록 기둥, 깨진 창 주교관, 지팡이, 빠진 블록(글리치)(reactive V/A14/X/D18 → A9×3)",
+  "set": "C",
+  "seed_of": "boss_bishop_404",
+  "seed": 4617231
+ },
+ "portrait_choir_static": {
+  "caption": "A close-up bust portrait of a tall slender soprano singer alien crackling with static looking straight at the viewer, drawn with a large head. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. The body is a very tall narrow bell shaped robe of that kind, and the small pale aqua head has two of those eyes and a round open singing mouth. Its hair stands up in a tall electric cyan flame, and two thin arms hold an open cream songbook. The flame of hair reaches the top edge. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "보스 흉상 — 3막 보스 정전기 성가대 소프라노: 아주 길쭉한 가운, 불꽃 머리, 정전기 줄(글리치), 악보(A8/V 징크스 2)",
+  "set": "B",
+  "seed_of": "boss_choir_static",
+  "seed": 2172041
+ },
+ "portrait_the_house": {
+  "caption": "A close-up bust portrait of a tall casino owner alien with a roulette wheel head looking straight at the viewer, drawn with a large head. Its suit is dark magenta with hot magenta lapels, its gold has solar yellow highlights, and every eye is a huge round off-white eye with an electric cyan pupil. The head is a large roulette wheel of hot magenta and dark magenta wedges with a gold rim, one of those eyes at its hub and a tall gold top hat on top. The long body wears that suit over a cream shirt, both hands on a thin gold cane, with a pale pink cape behind. The top hat touches the upper edge. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#3b2d8f",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "보스 흉상 — 최종 보스 하우스: 룰렛 머리(외눈), 금 실크해트, 지팡이, 망토(3단계, 확률 조작)",
+  "set": "H",
+  "seed_of": "boss_the_house",
+  "seed": 4187641
+ },
+ "portrait_glim": {
+  "caption": "A close-up bust portrait of a small star-eyed alien gambler looking straight at the viewer, drawn with a large head. The head is a big round ultraviolet ball with a lavender highlight on the upper left, and two huge eyes fill most of the face, each with an off-white eyeball and a solar yellow pupil shaped like a five-pointed star. Two thin antennae rise from the top of the head, each tipped with a small gold star. The tiny body wears a deep violet jacket with a cream collar, and a small electric cyan coin pendant hangs at the chest. The antennae reach the top of the frame and the collar fills the lower edge. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "종족 흉상 — 종족 글림: 별 동공, 별 안테나, 코인 펜던트(행운 +10, 콜 2회)",
+  "set": "D",
+  "seed_of": "species_glim",
+  "seed": 3608631
+ },
+ "portrait_moog": {
+  "caption": "A close-up bust portrait of a round mushroom alien with a wide cap looking straight at the viewer, drawn with a large head. The cap is a broad lime green dome with a pale lime highlight and dark green underside, covered in seven round ultraviolet spots. Under the cap a short cream stem makes the face and body, with two large round eyes with off-white eyeballs and dark pupils, half closed in a relaxed way, and a small calm smile. A single lavender spore puff floats beside the cap, and a small sunset orange candy wrapper is tucked under the cap rim. The cap fills the top of the frame and the stem collar fills the lower edge. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a",
+   "#fff7b0"
+  ],
+  "note": "종족 흉상 — 종족 무그: 넓은 갓, 느긋한 눈, 캔디 포장지(안전선 5)",
+  "set": "C",
+  "seed_of": "species_moog",
+  "seed": 4537221
+ },
+ "portrait_carapace": {
+  "caption": "A close-up bust portrait of a stocky crab-shelled alien looking straight at the viewer, drawn with a large head. The head and back are covered by a thick rounded shell of sunset orange with peach highlights and dark red-orange plates divided by cyan seams. Two large round eyes with off-white eyeballs and dark pupils sit on short stalks rising from the front of the shell, and a small flat mouth sits below. Two big electric cyan pincers hang at the sides. Three short pale aqua spikes line the top of the shell. The shell fills the top of the frame and the pincers rise at the lower corners. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a"
+  ],
+  "note": "종족 흉상 — 종족 카라파스: 둥근 갑각, 눈 자루, 집게, 가시 3(방어·반격)",
+  "set": "E",
+  "seed_of": "species_carapace",
+  "seed": 331511
+ },
+ "portrait_zizi": {
+  "caption": "A close-up bust portrait of a long electric eel alien looking straight at the viewer, drawn with a large head. The body is a long ribbon of cyan with a pale aqua belly and deep teal back, standing upright in a loose S curve with a thin fin running along its back. The head is round and wide with two huge round eyes with off-white eyeballs and dark pupils and a wide excited open smile. Three small electric cyan lightning sparks hop along the back, and a hot magenta zigzag stripe runs down each side. The fin rises behind the head and a spark hops beside each cheek. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "종족 흉상 — 종족 지지: 세운 S 리본 몸, 등 지느러미, 스파크, 지그재그 줄(연쇄)",
+  "set": "B",
+  "seed_of": "species_zizi",
+  "seed": 2595491
+ },
+ "portrait_null": {
+  "caption": "A close-up bust portrait of a soft shadow alien made of dark ink looking straight at the viewer, drawn with a large head. The body is a rounded shadow shape of dark purple ink with a dark grey-mauve edge highlight and a wavy bottom hem, with no visible arms. Two very large round eyes with off-white eyeballs and hot magenta pupils glow in the upper half of the body, and a thin violet crescent moon mark sits between them. A small grey-mauve coin with its dark side up is held in a wisp of ink in front of the body. The crescent mark sits at the top of the frame between the eyes. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark purple, dark grey-mauve, grey-mauve, hot magenta, violet and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#ff4fd8",
+   "#7a1f6e",
+   "#7a4fe0"
+  ],
+  "note": "종족 흉상 — 종족 눌: 잉크 그림자 몸, 마젠타 눈, 초승달 표식, 뒤집힌 코인(뒷면 특화)",
+  "set": "N",
+  "seed_of": "species_null",
+  "seed": 2982011
+ },
+ "portrait_echo": {
+  "caption": "A close-up bust portrait of a twin-headed jelly alien looking straight at the viewer, drawn with a large head. The body is a rounded magenta jelly bell with a pale pink rim band and dark magenta shadow, and two identical round heads rise side by side from its top, each with two large round eyes with off-white eyeballs and deep violet pupils and a tiny smile. Each head has a small electric cyan bell hanging from the side on a thread. Four short tentacles hang from the bottom of the bell. The two heads fill the frame side by side with the bells at the outer edges. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "종족 흉상 — 종족 에코: 머리 2 젤리, 작은 종 2(복제)",
+  "set": "A",
+  "seed_of": "species_echo",
+  "seed": 6166761
+ },
+ "portrait_octopus_dealer": {
+  "caption": "A close-up bust portrait of a smooth octopus merchant alien in a dealer visor looking straight at the viewer, drawn with a large head. The head is a big round magenta dome with a pale pink highlight and two large round eyes with off-white eyeballs and dark pupils, half lidded, above a confident sideways smile. An electric cyan dealer visor shades the eyes, and a solar yellow bow tie sits under the chin. Six tentacle tips rise into the frame around the shoulders, each holding a different small item: a coin, a card, a candy, a gem, a key and a tiny bottle. The tentacles curl up around the lower frame holding their items. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "NPC 문어 딜러(상점): 바이저, 나비넥타이, 촉수마다 상품",
+  "set": "A"
+ },
+ "portrait_street_flipper": {
+  "caption": "A close-up bust portrait of a scruffy street hustler alien looking straight at the viewer, drawn with a large head. The head is a long sunset orange oval with a peach patch over one eye and two large round eyes with off-white eyeballs and dark pupils, one squinting. A flat electric cyan newsboy cap sits tilted on the head, and a cream toothpick-sized straw sticks from the corner of a lopsided grin. The shoulders wear a patched deep purple coat with a turned-up collar, and one hand flips a spinning solar yellow coin above the shoulder. The coin spins at the upper right beside the cap brim. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "NPC 길거리 플리퍼: 기운 모자, 빨대, 패치 코트, 튕기는 코인",
+  "set": "E"
+ },
+ "portrait_tea_host": {
+  "caption": "A close-up bust portrait of a gentle elderly mushroom tea host alien looking straight at the viewer, drawn with a large head. The cap is a drooping wide lime green dome with pale lime wrinkles and dark green underside, sagging over the brow like a soft hat. The face below is cream with two small round eyes with off-white eyeballs and dark pupils, lined with lavender laugh wrinkles, and a tiny warm smile. A long thin ultraviolet beard of moss hangs from the chin. Both hands hold up a steaming round teacup in sunset orange. The cup is raised in front of the chest with three curls of steam rising. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a",
+   "#fff7b0"
+  ],
+  "note": "NPC 버섯 찻집 주인: 처진 갓, 이끼 수염, 찻잔",
+  "set": "C"
+ },
+ "portrait_lost_tourist": {
+  "caption": "A close-up bust portrait of a wide-eyed tourist alien in a sun hat looking straight at the viewer, drawn with a large head. The head is a round cyan ball with a pale aqua highlight and two enormous round eyes with off-white eyeballs and dark pupils, wide open in confusion, above a small wobbly mouth. A floppy off-white sun hat with a hot magenta band sits on the head, and a pair of round sunglasses is pushed up onto the brim. A hot magenta shirt with pale pink flower shapes covers the shoulders, and a folded paper map is held up beside the face. The map is held up at the lower left with its corners drooping. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "NPC 길 잃은 관광객: 꽃무늬 셔츠, 플로피 모자, 지도",
+  "set": "B"
+ },
+ "portrait_vending_alien": {
+  "caption": "A close-up bust portrait of a boxy vending machine alien looking straight at the viewer, drawn with a large head. The head and body are one upright gold box with a solar yellow top panel and dark red-orange sides, and a large cream glass window fills the front showing two rows of small violet and hot magenta candy packets. Two large round eyes with off-white eyeballs and dark pupils sit on the top panel above a thin coin slot that acts as a mouth. A round ultraviolet button glows on the right side, and a small delivery flap sits at the bottom edge. The window of candy fills the lower frame below the eyes. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "NPC 자판기 외계인: 상자 몸, 유리창 속 캔디, 코인 투입구 입",
+  "set": "F"
+ },
+ "portrait_tarot_slug": {
+  "caption": "A close-up bust portrait of a mystical slug alien draped in a star veil looking straight at the viewer, drawn with a large head. The head is a soft rounded ultraviolet slug face with a lavender sheen and two long eye stalks, each ending in a large round eye with an off-white eyeball and a dark pupil, gazing calmly. A translucent deep violet veil dotted with small gold stars drapes over the head and shoulders. A single solar yellow tarot card with a cream moon design is held up by a curl of the body beside the face. The eye stalks reach the top of the frame and the card stands at the lower right. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "NPC 타로 민달팽이: 눈 자루, 별 베일, 타로 카드",
+  "set": "D"
+ },
+ "portrait_pawn_broker": {
+  "caption": "A close-up bust portrait of a hunched old pawnbroker alien with a jeweller's loupe looking straight at the viewer, drawn with a large head. The head is a lumpy grey-mauve oval with dark grey-mauve wrinkles and a long drooping nose, and two large round eyes with off-white eyeballs and dark pupils, the right eye enlarged behind a round solar yellow loupe strapped to the brow. A sunset orange knitted cap with a peach pompom sits on the head. The shoulders wear a dark purple cardigan, and three solar yellow rings hang from a cord around the neck. The loupe eye is on the right and the rings hang at the lower edge. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of grey-mauve, dark grey-mauve, off-white, sunset orange, peach, solar yellow and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a"
+  ],
+  "note": "NPC 전당포 주인: 루페, 뜨개 모자, 고리 3",
+  "set": "N"
+ },
+ "portrait_coin_collector": {
+  "caption": "A close-up bust portrait of a prim coin collector alien with a monocle looking straight at the viewer, drawn with a large head. The head is a tall cream egg shape with a solar yellow top highlight and two large round eyes with off-white eyeballs and dark pupils, the left one framed by a thin gold monocle on a chain. A neat ultraviolet moustache curls under a small nose above a tight proud smile. The shoulders wear a violet waistcoat with gold buttons, and a flat display tray with six round gold coins in cream slots is held up under the chin. The coin tray fills the lower frame below the chin. The view is from the front, showing the head and shoulders only, and the head fills most of the frame. The whole bust is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "NPC 코인 수집가: 외알 안경, 콧수염, 코인 진열 쟁반",
+  "set": "F"
+ }
+}

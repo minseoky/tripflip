@@ -113,18 +113,29 @@ def parse_doc(text):
     dup = [k for k, v in seen.items() if v > 1]
     if dup:
         raise ParseError("ID 중복: %s" % dup)
+    # reuse:<id> 는 대상의 파일을 그대로 가리킨다(같은 PNG 를 두 ID 로 로드; 대상은 표에 있어야 한다)
+    by_id = {a["id"]: a for a in assets}
+    for a in assets:
+        if a["source"].startswith("reuse:"):
+            target = a["source"][6:]
+            if target not in by_id:
+                raise ParseError("reuse 대상 없음: %s → %s" % (a["id"], target))
+            if by_id[target]["source"].startswith("reuse:"):
+                raise ParseError("reuse 연쇄 금지: %s → %s" % (a["id"], target))
+            a["file"] = by_id[target]["file"]
     return assets
 
 
 def load_palette(path):
-    return ["#" + l.strip().lower() for l in open(path, encoding="utf-8") if l.strip()]
+    with open(path, encoding="utf-8") as f:
+        return ["#" + l.strip().lower() for l in f if l.strip()]
 
 
 def load_caption_ids(pattern):
     ids = set()
-    for f in sorted(glob.glob(pattern)):
-        d = json.load(open(f, encoding="utf-8"))
-        ids.update(d.keys())
+    for p in sorted(glob.glob(pattern)):
+        with open(p, encoding="utf-8") as f:
+            ids.update(json.load(f).keys())
     return ids
 
 
@@ -155,7 +166,8 @@ def main(argv=None):
     ap.add_argument("--captions", default=os.path.join(ROOT, "data", "rd", "captions_*.json"))
     ap.add_argument("--palette", default=os.path.join(ROOT, "palette", "trip32.hex"))
     a = ap.parse_args(argv)
-    text = open(a.doc, encoding="utf-8").read()
+    with open(a.doc, encoding="utf-8") as f:
+        text = f.read()
     man = build(text, load_palette(a.palette), load_caption_ids(a.captions))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:

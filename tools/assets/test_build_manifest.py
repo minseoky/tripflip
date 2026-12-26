@@ -54,6 +54,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual((jab_t["w"], jab_t["h"], jab_t["frames"]), (16, 16, 1))  # 반각 x 허용
         self.assertEqual(jab_t["desc"], "네온 잽")
         self.assertEqual(assets[3]["file"], "assets/aliens/alien_slime_slot.png")
+        self.assertEqual(assets[5]["file"], "assets/aliens/alien_slime_slot.png")  # reuse 는 대상 파일을 가리킴
 
     def test_build_status(self):
         man = bm.build(SAMPLE, ["#05030f"], {"alien_slime_slot"})
@@ -82,6 +83,9 @@ class ParseTests(unittest.TestCase):
         bad_src = SAMPLE.replace("| rd | 점액 슬롯", "| ai | 점액 슬롯")
         with self.assertRaises(bm.ParseError):
             bm.parse_doc(bad_src)
+        bad_reuse = SAMPLE.replace("reuse:alien_slime_slot", "reuse:alien_nope")
+        with self.assertRaises(bm.ParseError):
+            bm.parse_doc(bad_reuse)
         bad_header = SAMPLE.replace("| ID | kind | group | 크기 | 프레임 | source | 설명 |\n|---|---|---|---|---|---|---|\n| `coin_body`",
                                     "| ID | kind | 크기 | 프레임 | source | 설명 |\n|---|---|---|---|---|---|\n| `coin_body`")
         with self.assertRaises(bm.ParseError):
@@ -93,32 +97,41 @@ class RealDocTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.text = open(os.path.join(ROOT, "docs", "ART_BIBLE.md"), encoding="utf-8").read()
+        with open(os.path.join(ROOT, "docs", "ART_BIBLE.md"), encoding="utf-8") as f:
+            cls.text = f.read()
         cls.assets = bm.parse_doc(cls.text)
         cls.caps = {}
-        for f in sorted(glob.glob(os.path.join(ROOT, "data", "rd", "captions_*.json"))):
-            cls.caps[os.path.basename(f)] = json.load(open(f, encoding="utf-8"))
+        for p in sorted(glob.glob(os.path.join(ROOT, "data", "rd", "captions_*.json"))):
+            with open(p, encoding="utf-8") as f:
+                cls.caps[os.path.basename(p)] = json.load(f)
 
     def test_counts(self):
         by_group = {}
         for a in self.assets:
             by_group[a["group"]] = by_group.get(a["group"], 0) + 1
         self.assertEqual(by_group["coin_emblem"], 180)
-        self.assertEqual(by_group["coin_body"], 2)
         self.assertEqual(by_group["relic"], 60)
         self.assertEqual(by_group["consum"], 15)
         self.assertEqual(by_group["alien"], 30)
         self.assertEqual(by_group["elite"], 12)
         self.assertEqual(by_group["boss"], 7)
-        self.assertGreaterEqual(by_group["boss_sat"], 7)
+        self.assertEqual(by_group["boss_sat"], 14)
+        self.assertEqual(by_group["boss_entity"], 5)  # 신기루 l/r + 성가대 sop/alto/bass (l·sop 는 reuse)
         self.assertEqual(by_group["species"], 6)
         self.assertEqual(by_group["portrait"], 21)
         self.assertEqual(by_group["event"], 25)
         self.assertEqual(by_group["intent"], 8)
         self.assertEqual(by_group["node"], 7)
+        self.assertEqual(by_group["node_state"], 21)
         self.assertEqual(by_group["face"], 3)
-        self.assertGreaterEqual(by_group["status"], 16)
-        self.assertEqual(by_group["logo"], 1)
+        self.assertEqual(by_group["status"], 19)
+        self.assertEqual(by_group["bg"], 28)
+        self.assertEqual(by_group["logo"], 3)
+        self.assertEqual(by_group["coin_body"], 4)
+        rd = sum(1 for a in self.assets if a["source"] == "rd")
+        self.assertEqual(rd, 30 + 12 + 7 + 14 + 3 + 6 + 21 + 25)
+        reuse = [a["id"] for a in self.assets if a["source"].startswith("reuse:")]
+        self.assertEqual(sorted(reuse), ["boss_choir_static_sop", "boss_mirage_twins_l"])
 
     def test_ids_valid_and_unique(self):
         ids = [a["id"] for a in self.assets]
@@ -141,7 +154,7 @@ class RealDocTests(unittest.TestCase):
 
     def test_group_to_caption_file(self):
         file_of = {"alien": "captions_aliens.json", "elite": "captions_aliens.json", "boss": "captions_bosses.json",
-                   "boss_sat": "captions_bosses.json", "species": "captions_species.json",
+                   "boss_sat": "captions_bosses.json", "boss_entity": "captions_bosses.json", "species": "captions_species.json",
                    "portrait": "captions_portraits.json", "event": "captions_events.json"}
         for a in self.assets:
             if a["source"] != "rd":
@@ -154,16 +167,74 @@ class RealDocTests(unittest.TestCase):
             else:
                 self.assertIn("background is transparent", cap, a["id"])
 
+    def test_content_ids_have_assets(self):
+        """GDD/data 의 콘텐츠 ID(코인·유물·소모품·적·보스·종족·이벤트)마다 에셋 ID 가 표에 있어야 한다."""
+        ids = {a["id"] for a in self.assets}
+
+        def load(name, key):
+            return [x["id"] for x in json.load(open(os.path.join(ROOT, "data", name), encoding="utf-8"))[key]]
+
+        def rows(name, key):
+            with open(os.path.join(ROOT, "data", name), encoding="utf-8") as f:
+                return json.load(f)[key]
+
+        missing = []
+        for c in rows("coins.json", "coins"):  # art: coin_<slug> → _h/_t 엠블럼 + 슬러그 = ID 소문자
+            self.assertEqual(c["art"], "coin_" + c["id"].lower(), c["id"])
+            for side in ("h", "t"):
+                if "%s_%s" % (c["art"], side) not in ids:
+                    missing.append(c["id"])
+        for key, name, prefix in (("relics", "relics.json", "relic_"), ("items", "items.json", "consum_"),
+                                  ("enemies", "enemies.json", "alien_"), ("events", "events.json", "event_")):
+            for r in rows(name, key):
+                self.assertTrue(r["art"].startswith(prefix), (r["id"], r["art"]))
+                if r["art"] not in ids:
+                    missing.append(r["id"])
+        for b in rows("bosses.json", "bosses"):  # art + portrait + satellites[].art (party 개체 포함)
+            for art in [b["art"], b.get("portrait")] + [s["art"] for s in b.get("satellites", [])]:
+                if art and art not in ids:
+                    missing.append("%s:%s" % (b["id"], art))
+        for s in rows("species.json", "species"):
+            slug = s["id"][3:].lower()
+            if "species_" + slug not in ids or "portrait_" + slug not in ids:
+                missing.append(s["id"])
+        self.assertEqual(missing, [])
+
+    def test_code_assets_match_disk(self):
+        """source=code 항목은 assets/<dir>/<id>.png 가 있어야 하고(크기·프레임은 메타와 일치), 디스크의 PNG 는 전부 표에 있어야 한다."""
+        table = {a["id"]: a for a in self.assets if a["source"] == "code"}
+        on_disk = {}
+        for png in glob.glob(os.path.join(ROOT, "assets", "*", "*.png")):
+            on_disk[os.path.basename(png)[:-4]] = png
+        self.assertEqual(sorted(set(on_disk) - set(table)), [], "표에 없는 PNG")
+        self.assertEqual(sorted(set(table) - set(on_disk)), [], "디스크에 없는 code 에셋")
+        for aid, a in table.items():
+            self.assertEqual(os.path.relpath(on_disk[aid], ROOT), a["file"], aid)
+            mp = on_disk[aid][:-4] + ".json"
+            if not os.path.exists(mp):
+                continue
+            with open(mp, encoding="utf-8") as f:
+                m = json.load(f)
+            if m.get("size"):
+                self.assertEqual(list(m["size"]), [a["w"], a["h"]], aid)
+                self.assertEqual(m.get("frames", 1), a["frames"], aid)
+
     def test_manifest_json_written(self):
         p = os.path.join(ROOT, "data", "assets_manifest.json")
         self.assertTrue(os.path.exists(p), "python3 tools/assets/build_manifest.py 를 먼저 실행")
-        man = json.load(open(p, encoding="utf-8"))
+        with open(p, encoding="utf-8") as f:
+            man = json.load(f)
         self.assertEqual(len(man["palette"]), 32)
         self.assertEqual(len(man["assets"]), len(self.assets))
         self.assertEqual(man["summary"]["no_caption"], [])
         for a in man["assets"]:
             for k in ("id", "kind", "group", "size", "frames", "source", "desc", "file", "status"):
                 self.assertIn(k, a)
+        # 초상화 seed = 전신 seed + 1 (rd_jobs.py 가 읽는 선택 필드)
+        caps = self.caps["captions_portraits.json"]
+        for sid in ("glim", "slime_croupier"):
+            self.assertIn("seed", caps["portrait_" + sid])
+            self.assertEqual(caps["portrait_" + sid]["seed"] % 10, 1)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,108 @@
+{
+ "species_glim": {
+  "caption": "A small star-eyed alien gambler stands, drawn with a large head and a small body. The head is a big round ultraviolet ball with a lavender highlight on the upper left, and two huge eyes fill most of the face, each with an off-white eyeball and a solar yellow pupil shaped like a five-pointed star. Two thin antennae rise from the top of the head, each tipped with a small gold star. The tiny body wears a deep violet jacket with a cream collar, and a small electric cyan coin pendant hangs at the chest. It stands on two short legs with one hand raised, holding up a single gold coin. It faces three-quarters to the right. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "종족 글림: 별 동공, 별 안테나, 코인 펜던트(행운 +10, 콜 2회)",
+  "set": "D"
+ },
+ "species_moog": {
+  "caption": "A round mushroom alien with a wide cap stands, drawn with a large head and a small body. The cap is a broad lime green dome with a pale lime highlight and dark green underside, covered in seven round ultraviolet spots. Under the cap a short cream stem makes the face and body, with two large round eyes with off-white eyeballs and dark pupils, half closed in a relaxed way, and a small calm smile. A single lavender spore puff floats beside the cap, and a small sunset orange candy wrapper is tucked under the cap rim. It stands on two stubby legs with both hands folded on its belly. It faces three-quarters to the right. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a",
+   "#fff7b0"
+  ],
+  "note": "종족 무그: 넓은 갓, 느긋한 눈, 캔디 포장지(안전선 5)",
+  "set": "C"
+ },
+ "species_carapace": {
+  "caption": "A stocky crab-shelled alien stands, drawn with a large head and a small body. The head and back are covered by a thick rounded shell of sunset orange with peach highlights and dark red-orange plates divided by cyan seams. Two large round eyes with off-white eyeballs and dark pupils sit on short stalks rising from the front of the shell, and a small flat mouth sits below. Two big electric cyan pincers hang at the sides. Three short pale aqua spikes line the top of the shell. It stands on four short legs with the pincers raised halfway. It faces three-quarters to the right. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a"
+  ],
+  "note": "종족 카라파스: 둥근 갑각, 눈 자루, 집게, 가시 3(방어·반격)",
+  "set": "E"
+ },
+ "species_zizi": {
+  "caption": "A long electric eel alien rises upright, drawn with a large head and a small body. The body is a long ribbon of cyan with a pale aqua belly and deep teal back, standing upright in a loose S curve with a thin fin running along its back. The head is round and wide with two huge round eyes with off-white eyeballs and dark pupils and a wide excited open smile. Three small electric cyan lightning sparks hop along the back, and a hot magenta zigzag stripe runs down each side. The tail coils once on the ground and the head leans forward to the right. It faces three-quarters to the right. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "종족 지지: 세운 S 리본 몸, 등 지느러미, 스파크, 지그재그 줄(연쇄)",
+  "set": "B"
+ },
+ "species_null": {
+  "caption": "A soft shadow alien made of dark ink stands, drawn with a large head and a small body. The body is a rounded shadow shape of dark purple ink with a dark grey-mauve edge highlight and a wavy bottom hem, with no visible arms. Two very large round eyes with off-white eyeballs and hot magenta pupils glow in the upper half of the body, and a thin violet crescent moon mark sits between them. A small grey-mauve coin with its dark side up is held in a wisp of ink in front of the body. It stands with the ink hem pooling slightly on the ground. It faces three-quarters to the right. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark purple, dark grey-mauve, grey-mauve, hot magenta, violet and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#ff4fd8",
+   "#7a1f6e",
+   "#7a4fe0"
+  ],
+  "note": "종족 눌: 잉크 그림자 몸, 마젠타 눈, 초승달 표식, 뒤집힌 코인(뒷면 특화)",
+  "set": "N"
+ },
+ "species_echo": {
+  "caption": "A twin-headed jelly alien floats, drawn with a large head and a small body. The body is a rounded magenta jelly bell with a pale pink rim band and dark magenta shadow, and two identical round heads rise side by side from its top, each with two large round eyes with off-white eyeballs and deep violet pupils and a tiny smile. Each head has a small electric cyan bell hanging from the side on a thread. Four short tentacles hang from the bottom of the bell. It floats just above the ground with the tentacles swaying to the right. It faces three-quarters to the right. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "종족 에코: 머리 2 젤리, 작은 종 2(복제)",
+  "set": "A"
+ }
+}

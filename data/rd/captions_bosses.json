@@ -1,0 +1,457 @@
+{
+ "boss_slime_croupier": {
+  "caption": "A huge slime croupier alien sits, drawn with a large head and a small body. Its slime is glossy magenta, lit pale pink on the upper left and dark magenta below, and every eye is a huge round off-white eye with a deep violet pupil. The body is one enormous dome of slime, twice as wide as tall, with two of those eyes high on it and a wide smug smile. An off-white dealer visor sits on top, an electric cyan bow tie is sunk into the front, and the right slime arm holds a long solar yellow croupier rake. Four slime drips spread from the base and the rake sweeps left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "1막 보스 슬라임 크루피에: 거대 돔, 바이저, 레이크(A9/D+V 행운 −10/A5×2 → S)",
+  "set": "A"
+ },
+ "boss_slime_croupier_sat1": {
+  "caption": "A tall leaning stack of casino chips floats in the air beside a huge slime croupier alien, drawn large and simple. Its slime is glossy magenta, lit pale pink on the upper left and dark magenta below, and every eye is a huge round off-white eye with a deep violet pupil. The stack is seven chips tall in alternating electric cyan and off-white, half sunk in a mound of that slime, and one of those eyes peers out of the top chip. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "1막 보스 슬라임 크루피에 위성 1 칩 더미",
+  "set": "A",
+  "owner": "boss_slime_croupier"
+ },
+ "boss_slime_croupier_sat2": {
+  "caption": "A single large roulette ball floats in the air beside a huge slime croupier alien, drawn large and simple. Its slime is glossy magenta, lit pale pink on the upper left and dark magenta below, and every eye is a huge round off-white eye with a deep violet pupil. The ball is a smooth pale pink sphere with a magenta underside, wrapped in a thin ring of that slime, and one of those eyes fills its front. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "1막 보스 슬라임 크루피에 위성 2 룰렛 공(외눈)",
+  "set": "A",
+  "owner": "boss_slime_croupier"
+ },
+ "boss_moon_moth": {
+  "caption": "A giant moth queen alien hovers, drawn with a large head and a small body. Its wings are ultraviolet with lavender edges, each marked with one large solar yellow crescent moon, and every eye is a huge round off-white eye with a dark pupil. Four wide rounded wings spread from a fluffy lavender body, two large above and two smaller below. The small head has two of those eyes, two long feathery gold antennae and a tiny three-pointed gold crown, and glowing cream dust dots trail from the lower wings. It hovers with all four wings spread flat. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "1막 보스 달나방 여왕: 날개 4, 초승달 문양, 왕관, 인분(V 징크스/A7×2/X+A → B)",
+  "set": "D"
+ },
+ "boss_moon_moth_sat1": {
+  "caption": "A glowing cloud of moth dust floats in the air beside a giant moth queen alien, drawn large and simple. Its wings are ultraviolet with lavender edges, each marked with one large solar yellow crescent moon, and every eye is a huge round off-white eye with a dark pupil. The cloud is a soft rounded puff of lavender dust with ultraviolet shadow bulges and cream sparkle dots, one of those eyes floating in its middle, and a small solar yellow crescent moon glowing near its lower edge. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "1막 보스 달나방 여왕 위성 1 인분 구름(징크스)",
+  "set": "D",
+  "owner": "boss_moon_moth"
+ },
+ "boss_moon_moth_sat2": {
+  "caption": "A plump caterpillar attendant floats in the air beside a giant moth queen alien, drawn large and simple. Its wings are ultraviolet with lavender edges, each marked with one large solar yellow crescent moon, and every eye is a huge round off-white eye with a dark pupil. The attendant is a short fat caterpillar of lavender with ultraviolet segment bands, curled into a C shape, with two of those eyes on its round head, a tiny gold bow tie, and a solar yellow crescent mark on its back. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "1막 보스 달나방 여왕 위성 2 애벌레 시종",
+  "set": "D",
+  "owner": "boss_moon_moth"
+ },
+ "boss_mirage_twins": {
+  "caption": "A lanky desert jester alien stands, drawn with a large head and a small body. Its skin is sunset orange with peach highlights, its costume is split down the middle into sunset orange and electric cyan halves, and every eye is a huge round off-white eye with a dark pupil. The long oval head has two of those eyes and a wide grin under a two-pointed jester hood in the split colours, a cream bell on each point. The thin body wears a frilled off-white collar, and one hand holds up a small acid lime framed hand mirror. It stands on thin legs with one hand on its hip. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "2막 보스 신기루 쌍둥이 좌(실체): 반반 광대 의상, 두 뿔 후드(저주), 손거울(A12/D12/V 저주)",
+  "set": "E"
+ },
+ "boss_mirage_twins_sat1": {
+  "caption": "A tall standing mirror showing the jester floats in the air beside a lanky desert jester alien, drawn large and simple. Its skin is sunset orange with peach highlights, its costume is split down the middle into sunset orange and electric cyan halves, and every eye is a huge round off-white eye with a dark pupil. The mirror is a tall oval of electric cyan glass in a thin acid lime frame on a short stand, and in the glass stands a small reflection of that jester with the same split costume and one of those eyes looking out. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "2막 보스 신기루 쌍둥이 좌(실체) 위성 1 신기루 거울(좌): 실체의 반영",
+  "set": "E",
+  "owner": "boss_mirage_twins"
+ },
+ "boss_mirage_twins_sat2": {
+  "caption": "A tall standing mirror showing a fading mirage floats in the air beside a lanky desert jester alien, drawn large and simple. Its skin is sunset orange with peach highlights, its costume is split down the middle into sunset orange and electric cyan halves, and every eye is a huge round off-white eye with a dark pupil. The mirror is a tall oval of pale aqua glass in a thin acid lime frame on a short stand, and the glass shows only wavy horizontal bands of sunset orange and peach with one of those eyes floating in the middle. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "2막 보스 신기루 쌍둥이 좌(실체) 위성 2 신기루 거울(우): 허상의 반영",
+  "set": "E",
+  "owner": "boss_mirage_twins"
+ },
+ "boss_mirage_twins_r": {
+  "caption": "A second lanky desert jester alien, the mirage twin hovers, drawn with a large head and a small body. Its skin is sunset orange with peach highlights, its costume is split down the middle into sunset orange and electric cyan halves, and every eye is a huge round off-white eye with a dark pupil. It has the same long oval head with two of those eyes and the same two-pointed hood with cream bells, but below the waist it dissolves into four wavy horizontal bands fading toward the ground, and it holds up an empty acid lime mirror frame. It hovers with no feet and the bands trail to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "2막 보스 신기루 쌍둥이 좌(실체) 전투 개체 우(허상): 하반신 물결 띠, 빈 거울 틀(V 글리치/A8×2/D8)",
+  "set": "E",
+  "owner": "boss_mirage_twins"
+ },
+ "boss_sand_dealer": {
+  "caption": "A four armed card dealer alien with an hourglass head stands, drawn with a large head and a small body. Its glass is cream with solar yellow highlights, its sand is gold, its suit is dark red-orange with violet lapels, and every eye is a huge round off-white eye with a dark pupil. The head is a tall hourglass of that glass with sand pouring down from the upper bulb, and two of those eyes float in that upper bulb. The narrow body in that suit has four thin arms, two holding a fan of off-white cards and two resting on a hot magenta sash. It stands on slim legs. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "2막 보스 모래시계 딜러: 모래시계 머리, 팔 4, 카드, 사시(A10+X 혼미/V 저주 2/A6×3 → B/A22)",
+  "set": "F"
+ },
+ "boss_sand_dealer_sat1": {
+  "caption": "A large floating hourglass floats in the air beside a four armed card dealer alien with an hourglass head, drawn large and simple. Its glass is cream with solar yellow highlights, its sand is gold, its suit is dark red-orange with violet lapels, and every eye is a huge round off-white eye with a dark pupil. The hourglass is a tall shape of that glass with gold sand filling the lower bulb and a trickle falling from the top, framed by two ultraviolet end caps, and one of those eyes drifts among the falling grains. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "2막 보스 모래시계 딜러 위성 1 떠다니는 모래시계",
+  "set": "F",
+  "owner": "boss_sand_dealer"
+ },
+ "boss_sand_dealer_sat2": {
+  "caption": "A wide fan of oversized playing cards floats in the air beside a four armed card dealer alien with an hourglass head, drawn large and simple. Its glass is cream with solar yellow highlights, its sand is gold, its suit is dark red-orange with violet lapels, and every eye is a huge round off-white eye with a dark pupil. Five off-white cards spread in a fan with gold backs on the outer two, each face marked with a single hot magenta diamond, and one of those eyes looks out from the middle card. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "2막 보스 모래시계 딜러 위성 2 카드 더미",
+  "set": "F",
+  "owner": "boss_sand_dealer"
+ },
+ "boss_bishop_404": {
+  "caption": "A towering blocky bishop alien stands, drawn with a large head and a small body. Its robe is lime green with pale lime trim and dark green folds, its glass is ultraviolet and lavender, and every eye is a large square off-white eye with a dark pupil. The body is a tall column of big square blocks in that robe, topped by a cracked mitre shaped like a pointed window pane of that glass. Two of those eyes sit on the block face, one block hand holds a crozier with a sunset orange spiral top, and three hem blocks are missing. It stands on a wide block base with the crozier planted. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "3막 보스 주교 404: 블록 기둥, 깨진 창 주교관, 지팡이, 빠진 블록(글리치)(reactive V/A14/X/D18 → A9×3)",
+  "set": "C"
+ },
+ "boss_bishop_404_sat1": {
+  "caption": "A tall cracked chalice floats in the air beside a towering blocky bishop alien, drawn large and simple. Its robe is lime green with pale lime trim and dark green folds, its glass is ultraviolet and lavender, and every eye is a large square off-white eye with a dark pupil. The chalice is a tall lime green cup with a pale lime rim and a wide dark green foot, a jagged crack running down its bowl, three ultraviolet glass shards floating above it, and one of those eyes set on the front of the bowl. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "3막 보스 주교 404 위성 1 깨진 성배",
+  "set": "C",
+  "owner": "boss_bishop_404"
+ },
+ "boss_bishop_404_sat2": {
+  "caption": "A thick closed holy book floats in the air beside a towering blocky bishop alien, drawn large and simple. Its robe is lime green with pale lime trim and dark green folds, its glass is ultraviolet and lavender, and every eye is a large square off-white eye with a dark pupil. The book is a thick closed volume bound in lime green with pale lime page edges, a large sunset orange square stamped on its cover where a symbol is missing, three loose ultraviolet blocks drifting off its corner, and one of those eyes staring from the cover. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "3막 보스 주교 404 위성 2 404 성경(빠진 기호)",
+  "set": "C",
+  "owner": "boss_bishop_404"
+ },
+ "boss_choir_static": {
+  "caption": "A tall slender soprano singer alien crackling with static stands singing, drawn with a large head and a small body. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. The body is a very tall narrow bell shaped robe of that kind, and the small pale aqua head has two of those eyes and a round open singing mouth. Its hair stands up in a tall electric cyan flame, and two thin arms hold an open cream songbook. It stands straight with the songbook held up. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "3막 보스 정전기 성가대 소프라노: 아주 길쭉한 가운, 불꽃 머리, 정전기 줄(글리치), 악보(A8/V 징크스 2)",
+  "set": "B"
+ },
+ "boss_choir_static_sat1": {
+  "caption": "A crackling music note floats in the air beside a tall slender soprano singer alien crackling with static, drawn large and simple. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. The note is a tall solar yellow quaver with a round head and a straight stem, cut by two hot magenta static lines that shift the stem sideways, with that robe's cyan glow around it and one of those eyes inside the round head. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "3막 보스 정전기 성가대 소프라노 위성 1 지직거리는 음표",
+  "set": "B",
+  "owner": "boss_choir_static"
+ },
+ "boss_choir_static_sat2": {
+  "caption": "A broken stand microphone floats in the air beside a tall slender soprano singer alien crackling with static, drawn large and simple. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. The microphone has a round pale aqua mesh head on a tall deep teal pole with a flat base, the mesh cracked open on one side with hot magenta static sparks leaking out, and one of those eyes set in the centre of the mesh. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "3막 보스 정전기 성가대 소프라노 위성 2 깨진 마이크",
+  "set": "B",
+  "owner": "boss_choir_static"
+ },
+ "boss_choir_static_alto": {
+  "caption": "A short round alto singer alien crackling with static stands singing, drawn with a large head and a small body. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. Its robe is of that kind but short and round like a ball, the round head has two of those eyes and a wide open singing mouth, its hair is two small electric cyan tufts, and both arms are raised. It stands on two tiny feet with the arms up. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "3막 보스 정전기 성가대 소프라노 전투 개체 알토: 둥글고 짧음(D10/A10)",
+  "set": "B",
+  "owner": "boss_choir_static"
+ },
+ "boss_choir_static_bass": {
+  "caption": "A very wide square bass singer alien crackling with static stands singing, drawn with a large head and a small body. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. Its robe is of that kind but low and very wide like a block, the broad head has two of those eyes and a small open mouth, its hair is a flat electric cyan line, and two stubby arms rest on its belly. It stands flat on the ground with its weight to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "3막 보스 정전기 성가대 소프라노 전투 개체 베이스: 넓고 납작(V 틸트/A12/B)",
+  "set": "B",
+  "owner": "boss_choir_static"
+ },
+ "boss_the_house": {
+  "caption": "A tall casino owner alien with a roulette wheel head stands, drawn with a large head and a small body. Its suit is dark magenta with hot magenta lapels, its gold has solar yellow highlights, and every eye is a huge round off-white eye with an electric cyan pupil. The head is a large roulette wheel of hot magenta and dark magenta wedges with a gold rim, one of those eyes at its hub and a tall gold top hat on top. The long body wears that suit over a cream shirt, both hands on a thin gold cane, with a pale pink cape behind. It stands tall, hands folded on the cane. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#3b2d8f",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "최종 보스 하우스: 룰렛 머리(외눈), 금 실크해트, 지팡이, 망토(3단계, 확률 조작)",
+  "set": "H"
+ },
+ "boss_the_house_sat1": {
+  "caption": "A tilted roulette table wheel floats in the air beside a tall casino owner alien with a roulette wheel head, drawn large and simple. Its suit is dark magenta with hot magenta lapels, its gold has solar yellow highlights, and every eye is a huge round off-white eye with an electric cyan pupil. The wheel is a wide oval roulette wheel seen from above and tilted toward the viewer, its rim gold and its pockets alternating hot magenta and dark magenta, a small off-white ball resting in one pocket, and one of those eyes filling the centre hub. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#3b2d8f",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "최종 보스 하우스 위성 1 룰렛 휠",
+  "set": "H",
+  "owner": "boss_the_house"
+ },
+ "boss_the_house_sat2": {
+  "caption": "A twisting tower of starlight chips floats in the air beside a tall casino owner alien with a roulette wheel head, drawn large and simple. Its suit is dark magenta with hot magenta lapels, its gold has solar yellow highlights, and every eye is a huge round off-white eye with an electric cyan pupil. The tower is a tall column of nine casino chips alternating hot magenta and gold with pale pink edge highlights, each chip turned a little further than the one below so the stack twists, small solar yellow stars sparkling around its top, and one of those eyes peering out of the top chip. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#3b2d8f",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "최종 보스 하우스 위성 2 별빛 칩 탑",
+  "set": "H",
+  "owner": "boss_the_house"
+ }
+}

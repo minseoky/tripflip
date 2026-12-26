@@ -1177,6 +1177,8 @@ E67: `{kills:10, hp:50, gold:100, victory:true, timeSec:1800, dose:2}` → parts
 | `TURN_BANNER_TICKS` | 20 |
 - 순수·결정론: 난수 없음(코스메틱 흔들림은 렌더러 몫). 같은 입력 → 같은 Timeline.
 
+> [메모] Q6(2026-12-27): 위 구간 정의의 "L = 37 + N" 은 오기 — 블러 17~(16+N)·감속 5프레임×2틱·`length = L+50 (1×→97)`·ART §10 착지 47·`nextTossStart` 46 이 모두 **L = 27 + N** 을 가리킨다(1× 47, 1.5× 39, 2× 35). `Frame.shadow` 의 `{x, y}` 는 착지점 중심 `(to.x, to.y)`. `test/client/tosscinema.test.js` 가 이 해석으로 시험한다.
+
 ### 18.4 `palettecycle.js`(순수, 신규) — ART §6.4
 | 함수/상수 | 정의 |
 |---|---|
@@ -1201,6 +1203,8 @@ E67: `{kills:10, hp:50, gold:100, victory:true, timeSec:1800, dose:2}` → parts
 | `coinDrawList(view, { x, y, frame = 0, scale = 1, selected = false, disabled = false, spinning = false, rainbowPhase = 0 }) → DrawOp[]` | `view` = CoinView(+`up`). 순서: ① 몸체 `{kind:'sprite', asset, frame, x, y: y − (selected?2:0), w:32×scale, h:32×scale, recolor: disabled ? 'mauve' : null}` ② 엠블럼(frameSide 가 H/T 이고 emblemRect 있음): `{kind:'sprite', asset: emblemAssetId(view.faces[side].from, side), x: x+rx×scale, y, w, h}`(squash 는 세로만 줄임, dot 는 `{kind:'dot'}`) ③ 그 면이 강화면 `{kind:'emblemRing', face}` ④ selected → `{kind:'ring', color:'yellow_3'}` ⑤ `!spinning` 이고 `up.H` → `{kind:'sprite', asset:'ui_coin_plus', x: x−3, y: y−3}`, `up.T` → `{… x: x+28, y: y−3}` |
 | `shadowSize(h)` | §18.3 과 같음 |
 | `assetIdFor(kind, id) → string` | 콘텐츠 `art` 가 없을 때의 규칙형: coin → `coin_<lower>`, species → `species_<id 에서 SP_ 뗀 것>`, portrait → `portrait_<…>`, enemy(`EN_`/`EL_`) → `alien_<접두 뗀 것>`, boss → `boss_<…>`, relic → `relic_<…>`, item → `consum_<…>`(ART §12.1, 실제 data/items.json 과 같음), event → `event_<…>`, status → `icon_status_<key>`, intent → `icon_intent_<attack\|defend\|buff\|debuff\|rig(vibe)\|summon\|unknown\|special(stun)>`, node → `icon_node_<battle(combat)\|elite\|event\|shop\|rest\|boss>`, face → `icon_face_<heads\|tails\|edge>` |
+
+> [메모] Q6(2026-12-27): `assetIdFor` 의 intent·face 는 **실제 에셋**(assets/icons, data/assets_manifest.json)을 따른다 — `vibe → icon_intent_vibe`, `stun → icon_intent_stun`(번개 아이콘), face `H/T/E → icon_face_h/t/e`(ART §5.1 메모 ⑦). 위 표의 `rig`·`special`·`heads/tails/edge` 는 존재하지 않는 ID 라 §20#37 의 아이콘 매핑 부분을 대체한다(노드 `combat → battle` 은 그대로). `test/client/coinrender.test.js` 가 파일 존재까지 확인한다.
 
 ### 18.6 기타 클라이언트 모듈(재사용·소폭 변경)
 - `viewport.js`: rlyeh 그대로(`computeViewport, toLogical, toClient`, 640×360 정수 배율).

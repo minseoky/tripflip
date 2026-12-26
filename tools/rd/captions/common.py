@@ -83,7 +83,7 @@ def bust(noun, app, bpose, words):
 
 def satellite(sat_noun, owner, core, sat_desc, words):
     """보스 위성: 본체와 같은 외형 문장(core) 을 글자 그대로 공유 + 위성 고유 형태."""
-    return ("%s floats in the air, a companion that belongs to %s, drawn large and simple. %s %s It floats facing three-quarters to the left. %s %s"
+    return ("%s floats in the air beside %s, drawn large and simple. %s %s It floats facing three-quarters to the left. %s %s"
             % (_cap(sat_noun), owner, core, sat_desc, SAT_VIEW, render(words)))
 
 

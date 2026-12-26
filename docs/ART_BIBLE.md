@@ -194,7 +194,7 @@ JSON 의 `primary`(인덱스→램프)는 선택적 아웃라인·배경 램프 
 | 6 수집 | `assets/<dir>/<id>.png` + `<id>.json`(seed·round·candidate·colors·off_palette·eyes·bands) | `rd_collect.py` | 64×64 확인, 팔레트 외 색 0 확인, **눈 상자 자동 검출**(§9.6)·애니메이션 띠 경계 `bands`(§9.1, 체형 기본값) 기록 |
 | 7 블라인드 인식 | `out/rd_blind/<group>.md` | §4.6.3 | 통과 못 한 것은 라운드 +1 |
 
-> [메모] `tools/rd/rd_jobs.py`·`rd_collect.py` 는 `palette/dsr32.hex` 를 읽는다. 에셋 제작 작업에서 `trip32.hex` 로 바꾸고, `captions.json` 의 선택 필드 `seed`(초상화가 전신과 같은 시드 계열을 쓰기 위함)를 지원하도록 고친다. `pick_sheets.py` 에 `--blind`(행 라벨 생략) 옵션을 추가한다.
+> [메모] (해소, 2026-12-27 AM) `rd_jobs.py`·`rd_collect.py` 는 `palette/trip32.hex` 를 읽고, `rd_jobs.py` 는 캡션의 선택 필드 `seed`(초상화 = 전신 시드 + 1, `gen_captions.py` 가 기록)를 지원하며, `pick_sheets.py --blind` 가 행 라벨을 `#n` 으로 가린다. 사용 순서는 `data/rd/README.md`.
 
 ### 4.3 캡션 템플릿
 
@@ -652,20 +652,23 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | 일반 적 | 30 | 30 | RD | 라운드 2 × 6장 = 360장 생성 |
 | 정예 | 12 | 12 | RD | |
 | 보스 본체 | 7(막당 2 × 3 + 최종) | 7 | RD | 라운드 3 |
-| 보스 위성 | 7~14 | 14 | RD | 본체당 1~2 |
+| 보스 위성 | 14 | 14 | RD | 본체당 2(`data/bosses.json` `satellites[].name` 이 이름 정본) |
+| 다개체 전투 개체 | 5(신기루 좌/우, 성가대 소프라노/알토/베이스) | 3 RD + 2 reuse | RD | 좌·소프라노는 본체 그림 reuse |
 | 종족 전신 | 6(4 + 해금 2) | 6 | RD | 라운드 3 |
-| 초상화 | 6 종족 + 7 보스 + ~8 NPC = 21 | 21 | RD | |
+| 초상화 | 6 종족 + 7 보스 + 8 NPC = 21 | 21 | RD | |
 | 이벤트 | 25 | 25 | RD(`--opaque`) | |
-| 배경 | 7 세트 | ~20 레이어 | 코드 | |
-| 상태 아이콘 | ~16 | 16 | 코드 | RULES 상태 표 확정 후 |
-| 의도 아이콘 | 8 | 8 | 코드 | |
-| 노드 아이콘 | 7 | 7 | 코드 | |
-| 면 아이콘 | 3 | 3 | 코드 | ☀ ☾ ◆ |
-| 이펙트 시트 | 7 | 7 | 코드 | 글리치·색수차는 절차(파일 없음) |
-| UI | 24 | 24 | 코드 | 프레임 5·버튼·게이지 3·커서·코인 카드 4·배지·포스터 프레임·이모트 7·빈 칸 |
-| 로고 | 1 | 1 | 코드 | |
-| **합계** | | **≈ 460 파일**(RD 확정 ≈ 115 / 생성 원본 ≈ 115 × 2~3 라운드 × 6~8장 ≈ 1,800장) | | 용량 ≈ 0.6 MB(PNG-8) |
+| 배경 | 11 세트(전투 4·타이틀·맵 4·실내 2) | 28 레이어 | 코드 | A3 완료 |
+| 상태 아이콘 | 19 | 19 | 코드 | RULES §5 |
+| 의도 아이콘 | 8 + 보조 7 | 15 | 코드 | RULES §10.1 + 강공격·vibe 세부 5·특수 |
+| 노드 아이콘 | 7 × 4 상태 | 28 | 코드 | start·battle·elite·event·shop·rest·boss |
+| 면·표정·자원 아이콘 | 3 + 7 + 8 | 18 | 코드 | ☀ ☾ ◆ / 표정 7 / 자원·키워드 8 |
+| 이펙트 시트 | 26 | 26 | 코드 | 글리치·색수차는 절차(파일 없음) |
+| UI | 55 | 55 | 코드 | 프레임 8·버튼·게이지 5·트립 게이지 7·커서·코인 카드 4·슬롯 4·배지 3·말풍선 2·탭·토스트·체크박스·슬라이더 2·스크롤 2·모닥불·로딩·포스터·이모트 7·빈 칸·주머니 |
+| 로고 | 3 | 3 | 코드 | main·sub·small |
+| **합계** | | **571 항목**(코드 451 = 디스크와 1:1 / RD 118 / reuse 2; 생성 원본 ≈ 118 × 2~3 라운드 × 8~12장 ≈ 2,800장) | | 용량 ≈ 0.7 MB(PNG-8) |
 
+> [메모] 2026-12-27 AM(재실행, 표 확정 2차): ① §12.4 의 code 항목은 `assets/**/*.png` 실물과 1:1 이다(`tools/assets/inventory.py` 로 대조, `test_build_manifest.py::test_code_assets_match_disk` 가 지킨다). 이전 초안과 달라진 것: 면 아이콘 ID `icon_face_h/t/e`, 노드 `treasure` 폐기·`start` 추가 + 상태 변형 21, 의도 보조 7, 표정 7, 자원 8, 코인 몸체 4(curse·off 추가, edge 는 13프레임 × 6행), 버튼 4상태, 커서 3, 코인 카드 `uncommon`(legend 폐기), 프레임 8, fx 26, ui 55, 로고 3. ② 보스 ID·위성 이름은 `data/bosses.json` 의 `art`·`satellites[].name`·`party` 가 정본: 위성 14 + 다개체 전투 개체 `boss_mirage_twins_l/r`, `boss_choir_static_sop/alto/bass`(좌·소프라노는 `reuse:` 본체). 이전 표의 "위성 = 전투 개체" 안은 폐기. ③ 캡션 전량(118) `data/rd/captions_*.json`, 생성·검사 `tools/rd/gen_captions.py`, 사용법 `data/rd/README.md`. `rd_jobs.py` 는 `trip32.hex` 와 선택 필드 `seed` 를 읽고(초상화 = 전신 + 1), `pick_sheets.py --blind` 추가됨(§4.2 메모 해소). ④ **클라이언트 메모**: `scenes/title.js` 가 `bg_title` 한 장을 찾지만 배경은 레이어 ID(`bg_title_far/_mid` + `assets/bg/bg_title.json`)로만 존재한다 — 배경 로더가 `bg_<slug>.json` 레이어를 합성하도록 맞춰야 한다(클라이언트 작업).
+>
 > [메모] 2026-12-26 AM(ID 표 확정): ① 슬러그는 DATA_SCHEMA §1 규칙(콘텐츠 ID 전체 소문자, 적만 `EN_`/`EL_` 접두 생략: `coin_bas_jab_h`, `relic_insurance`, `alien_slime_slot`, `alien_mush_shaman`, `boss_the_house`, `event_coin_well`). ② 소모품 접두는 이 문서의 `consum_`(DATA_SCHEMA·GDD §11 의 `item_` 은 이 표로 갱신 바람). ③ GDD §11 의 `npc_` 전신 3·`badge_` 32 는 이 표에 없다(NPC 는 초상화만, 업적 배지는 아이콘 추가 작업에서 `icon_badge_*` 로 — 보류). ④ 이벤트 일러스트는 64×64 불투명 ×3(GDD §11 의 320×100 은 폐기). ⑤ 의도 키는 RULES §10.1 (`vibe`, `stun`) 로 맞췄다(이전 초안 `rig`, `special` 폐기).
 
 ### 12.3 ID 표 자리(`tools/assets/build_manifest.py` 가 읽는 형식)
@@ -685,7 +688,9 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
 | `coin_body` | coin | coin_body | 32×32 | 13 | code | 공유 몸체(회전 12 + 세움) |
-| `coin_body_edge` | coin | coin_body | 32×32 | 78 | code | 에지 무지개 몸체(13프레임 × 위상 6) |
+| `coin_body_edge` | coin | coin_body | 32×32 | 13 | code | 에지 무지개 몸체(13프레임 × 위상 6행 = 416×192, 메타 `rows: 6`) |
+| `coin_body_curse` | coin | coin_body | 32×32 | 13 | code | 저주 코인 몸체(앞뒤 공통 마젠타/바이올렛) |
+| `coin_body_off` | coin | coin_body | 32×32 | 13 | code | 비활성(던질 수 없음) mauve 몸체 |
 | `coin_bas_jab_h` `coin_bas_jab_t` | coin | coin_emblem | 16×16 | 1 | code | 네온 잽(`BAS_jab`) |
 | `coin_bas_shell_h` `coin_bas_shell_t` | coin | coin_emblem | 16×16 | 1 | code | 껍질 방패(`BAS_shell`) |
 | `coin_bas_penny_h` `coin_bas_penny_t` | coin | coin_emblem | 16×16 | 1 | code | 행운 페니(`BAS_penny`) |
@@ -902,29 +907,35 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `alien_glitch_seraph` | alien | elite | 64×64 | 1 | rd | 정예 3막 글리치 세라핌(`EL_glitch_seraph`) |
 | `alien_pit_boss` | alien | elite | 64×64 | 1 | rd | 정예 3·최종막 핏 보스(`EL_pit_boss`) |
 
-#### 12.4.4 보스 (`boss`) — GDD §7.11 보스 7 + 위성 13. 다개체 보스(신기루 쌍둥이·정전기 성가대)는 위성 슬롯이 곧 전투 개체다. 캡션 `data/rd/captions_bosses.json`
+#### 12.4.4 보스 (`boss`) — GDD §7.11 보스 7 + 위성 14 + 다개체 전투 개체(`data/bosses.json` 의 `party`: 신기루 좌/우, 성가대 소프라노/알토/베이스). ID·위성 이름은 `data/bosses.json` 의 `art`·`satellites[].name` 정본. 캡션 `data/rd/captions_bosses.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
 | `boss_slime_croupier` | boss | boss | 64×64 | 1 | rd | 1막 슬라임 크루피에(`BOSS_slime_croupier`), 체형 blob, 세트 A |
-| `boss_slime_croupier_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 칩 탑(점액에 반쯤 잠김) |
-| `boss_slime_croupier_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 룰렛 공(눈 하나) |
-| `boss_moon_moth` | boss | boss | 64×64 | 1 | rd | 1막 달나방 여왕(`BOSS_moon_moth`), 체형 jelly 변형(나방), 세트 D |
-| `boss_moon_moth_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 초승달 등불 |
-| `boss_moon_moth_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 실 고치 |
-| `boss_mirage_twins` | boss | boss | 64×64 | 1 | rd | 2막 신기루 쌍둥이 좌(실체)(`BOSS_mirage_twins`), 체형 crystal 변형(광대), 세트 E |
-| `boss_mirage_twins_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 우(허상) — 별도 전투 개체, 하반신이 물결로 풀림 |
-| `boss_sand_dealer` | boss | boss | 64×64 | 1 | rd | 2막 모래시계 딜러(`BOSS_sand_dealer`), 체형 bug, 세트 F |
-| `boss_sand_dealer_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 모래시계(떠 있음) |
-| `boss_sand_dealer_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 카드 부채 |
+| `boss_slime_croupier_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 칩 더미(점액에 반쯤 잠김, 눈 하나) |
+| `boss_slime_croupier_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 룰렛 공(눈 하나) |
+| `boss_moon_moth` | boss | boss | 64×64 | 1 | rd | 1막 달나방 여왕(`BOSS_moon_moth`), 체형 jelly 변형(나방 날개 4), 세트 D |
+| `boss_moon_moth_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 인분 구름(징크스; 눈 하나 + 초승달) |
+| `boss_moon_moth_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 애벌레 시종(C 자, 눈 둘) |
+| `boss_mirage_twins` | boss | boss | 64×64 | 1 | rd | 2막 신기루 쌍둥이 — 좌(실체) 본체 그림(`BOSS_mirage_twins`), 체형 crystal 변형(광대), 세트 E |
+| `boss_mirage_twins_l` | boss | boss_entity | 64×64 | 1 | reuse:boss_mirage_twins | 전투 개체 좌(실체)(`BOSS_mirage_twins_l`) = 본체 그림 재사용 |
+| `boss_mirage_twins_r` | boss | boss_entity | 64×64 | 1 | rd | 전투 개체 우(허상)(`BOSS_mirage_twins_r`): 같은 외형, 하반신이 물결 띠로 풀림, 빈 거울 틀 |
+| `boss_mirage_twins_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 신기루 거울(좌): 실체가 비침 |
+| `boss_mirage_twins_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 신기루 거울(우): 물결 띠만 비침 |
+| `boss_sand_dealer` | boss | boss | 64×64 | 1 | rd | 2막 모래시계 딜러(`BOSS_sand_dealer`), 체형 bug(팔 4), 세트 F |
+| `boss_sand_dealer_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 떠다니는 모래시계 |
+| `boss_sand_dealer_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 카드 더미(부채꼴 5장) |
 | `boss_bishop_404` | boss | boss | 64×64 | 1 | rd | 3막 주교 404(`BOSS_bishop_404`), 체형 crystal 변형(블록 주교), 세트 C |
-| `boss_bishop_404_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 깨진 스테인드글라스 창 |
-| `boss_bishop_404_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 금 간 종 |
-| `boss_choir_static` | boss | boss | 64×64 | 1 | rd | 3막 정전기 성가대 소프라노(`BOSS_choir_static`), 체형 cosmic 변형(가운), 세트 B |
-| `boss_choir_static_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 알토 — 별도 전투 개체 |
-| `boss_choir_static_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 베이스 — 별도 전투 개체 |
-| `boss_the_house` | boss | boss | 64×64 | 1 | rd | 최종 하우스(`BOSS_the_house`), 체형 cosmic 변형(룰렛 머리), 세트 H(마젠타+옐로) |
-| `boss_the_house_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 눈 달린 거대 카드 |
-| `boss_the_house_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 눈 달린 거대 금화 |
+| `boss_bishop_404_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 깨진 성배 |
+| `boss_bishop_404_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 404 성경(기호 빠진 책) |
+| `boss_choir_static` | boss | boss | 64×64 | 1 | rd | 3막 정전기 성가대 — 소프라노 본체 그림(`BOSS_choir_static`), 체형 cosmic 변형(가운), 세트 B |
+| `boss_choir_static_sop` | boss | boss_entity | 64×64 | 1 | reuse:boss_choir_static | 전투 개체 소프라노(`BOSS_choir_static_sop`) = 본체 그림 재사용 |
+| `boss_choir_static_alto` | boss | boss_entity | 64×64 | 1 | rd | 전투 개체 알토(`BOSS_choir_static_alto`): 둥글고 짧은 가운 |
+| `boss_choir_static_bass` | boss | boss_entity | 64×64 | 1 | rd | 전투 개체 베이스(`BOSS_choir_static_bass`): 넓고 납작한 가운 |
+| `boss_choir_static_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 지직거리는 음표 |
+| `boss_choir_static_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 깨진 마이크 |
+| `boss_the_house` | boss | boss | 64×64 | 1 | rd | 최종 하우스(`BOSS_the_house`), 체형 cosmic 변형(룰렛 머리 + 실크해트), 세트 H(마젠타+옐로) |
+| `boss_the_house_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 룰렛 휠(기울어진 타원, 공) |
+| `boss_the_house_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 별빛 칩 탑(나선으로 비틀린 칩 9) |
 
 #### 12.4.5 종족·초상화 (`species`, `portrait`) — GDD §2.2 종족 6 + 초상화 21(종족 6·보스 7·NPC 8). 캡션 `captions_species.json`·`captions_portraits.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
@@ -998,14 +1009,18 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `bg_booth_far` `bg_booth_mid` `bg_booth_near` | bg | bg | 640×360 | 1 | code | 상점·이벤트 실내(문어 딜러 부스) |
 | `bg_lounge_far` `bg_lounge_mid` `bg_lounge_near` | bg | bg | 640×360 | 1 | code | 휴식 실내(별창이 있는 방) |
 
-#### 12.4.8 아이콘 (`icon`) — 키는 RULES §5(상태 19)·§10.1(의도 8) 정본
+#### 12.4.8 아이콘 (`icon`) — 키는 RULES §5(상태 19)·§10.1(의도 8) 정본. 생성 스크립트 `tools/sprites/icons.py`·`ui_fx.py`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `icon_face_heads` | icon | face | 12×12 | 1 | code | ☀ 앞면 |
-| `icon_face_tails` | icon | face | 12×12 | 1 | code | ☾ 뒷면 |
-| `icon_face_edge` | icon | face | 12×12 | 1 | code | ◆ 에지 |
+| `icon_face_h` | icon | face | 12×12 | 1 | code | ☀ 앞면(§2.4; ID 는 A1 구현 `icon_face_h/t/e`) |
+| `icon_face_t` | icon | face | 12×12 | 1 | code | ☾ 뒷면 |
+| `icon_face_e` | icon | face | 12×12 | 1 | code | ◆ 에지 |
+| `icon_face_smile` `icon_face_shock` `icon_face_cry` `icon_face_angry` `icon_face_eye` `icon_face_glitch` `icon_face_sleep` | icon | face_expr | 12×12 | 1 | code | 표정 아이콘 7종(대화·결과 텍스트 인라인; 이모트 `ui_emote_*` 와 별개) |
 | `icon_intent_attack` `icon_intent_defend` `icon_intent_buff` `icon_intent_debuff` `icon_intent_vibe` `icon_intent_summon` `icon_intent_unknown` `icon_intent_stun` | icon | intent | 16×16 | 1 | code | 의도 8종(RULES §10.1 키: vibe = 확률 간섭 소용돌이 눈, stun = 지그재그) |
-| `icon_node_battle` `icon_node_elite` `icon_node_event` `icon_node_shop` `icon_node_rest` `icon_node_boss` `icon_node_treasure` | icon | node | 16×16 | 1 | code | 노드 7종(treasure 는 예비) |
+| `icon_intent_attack_heavy` `icon_intent_luck_down` `icon_intent_jinx` `icon_intent_hex` `icon_intent_glitch` `icon_intent_tilt` `icon_intent_special` | icon | intent_sub | 16×16 | 1 | code | 의도 보조 7종: 강공격(≥ 15), vibe 세부(행운 ↓·징크스·저주·글리치·틸트), 특수 ◆ — 툴팁·복합 의도의 보조 칸 |
+| `icon_node_start` `icon_node_battle` `icon_node_elite` `icon_node_event` `icon_node_shop` `icon_node_rest` `icon_node_boss` | icon | node | 16×16 | 1 | code | 노드 7종(start = 막 시작점; treasure 는 폐기) |
+| `icon_node_start_visited` `icon_node_start_current` `icon_node_start_locked` `icon_node_battle_visited` `icon_node_battle_current` `icon_node_battle_locked` `icon_node_elite_visited` `icon_node_elite_current` `icon_node_elite_locked` `icon_node_event_visited` `icon_node_event_current` `icon_node_event_locked` `icon_node_shop_visited` `icon_node_shop_current` `icon_node_shop_locked` `icon_node_rest_visited` `icon_node_rest_current` `icon_node_rest_locked` `icon_node_boss_visited` `icon_node_boss_current` `icon_node_boss_locked` | icon | node_state | 16×16 | 1 | code | 노드 상태 변형 7×3(visited = 어둡게, current = yellow_3 링, locked = mauve) |
+| `icon_res_shard` `icon_res_mojo` `icon_res_luck` `icon_res_trip` `icon_res_call` `icon_res_pouch` `icon_res_discard` `icon_res_exhaust` | icon | res | 12×12 | 1 | code | 자원·키워드 아이콘 8종(별빛 조각(골드)·모조·행운·트립·콜·주머니·버림·소멸) — 텍스트 인라인 |
 | `icon_status_strength` | icon | status | 12×12 | 1 | code | 힘 ↑주먹(RULES §5 `strength`) |
 | `icon_status_dexterity` | icon | status | 12×12 | 1 | code | 민첩 ↑깃털(RULES §5 `dexterity`) |
 | `icon_status_weak` | icon | status | 12×12 | 1 | code | 약화 처진 팔(RULES §5 `weak`) |
@@ -1036,20 +1051,59 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `fx_burst_kaleido` | fx | fx | 96×96 | 8 | code | 만화경 버스트 |
 | `fx_coin_trail` | fx | fx | 16×16 | 4 | code | 코인 궤적 |
 | `fx_number_bg` | fx | fx | 8×8 | 1 | code | 숫자 띠 9-slice |
+| `fx_num_dmg` `fx_num_heal` `fx_num_block` `fx_num_luck` | fx | fx | 6×8 | 14 | code | 팝업 숫자 글리프 시트(0~9 + 기호 4; 피해 orange_2·회복 lime_3·방어 cyan_3·행운 yellow_3) |
+| `fx_toss_spark` | fx | fx | 8×8 | 6 | code | 던지기 스파크(손패 출발) |
+| `fx_toss_dust` | fx | fx | 24×12 | 6 | code | 착지 먼지(테이블) |
+| `fx_toss_lucky` | fx | fx | 16×16 | 6 | code | 행운 반짝(축복·행운 적중) |
+| `fx_toss_edge` | fx | fx | 48×48 | 8 | code | 에지 결과(세움 코인 주변 무지개 스파크) |
+| `fx_coin_shadow` | fx | fx | 32×8 | 8 | code | 코인 그림자 높이 8단(§5.3 폭 28→16) |
+| `fx_guard` | fx | fx | 48×48 | 6 | code | 방어도 획득(육각 방패 링) |
+| `fx_heal` | fx | fx | 32×32 | 6 | code | 회복(상승 하트·점) |
+| `fx_glitch_shards` | fx | fx | 48×48 | 6 | code | 글리치 파편(V 글리치·보스 등장) |
+| `fx_aura_trip1` `fx_aura_trip2` `fx_aura_trip3` | fx | fx | 64×64 | 6 | code | 트립 단계 1~3 오라(플레이어 뒤, 루프) |
+| `fx_badtrip` | fx | fx | 96×96 | 8 | code | 배드 트립 진입 버스트(§11 한도 내) |
+| `fx_dissolve_mask` | fx | fx | 64×64 | 12 | code | 사망 분해 마스크 12단(§9.2 픽셀 흩어짐의 "효과 줄이기" 대체) |
+| `fx_portal` | fx | fx | 48×48 | 8 | code | 노드 이동·보스 등장 포털 |
+| `fx_wipe_swirl` | fx | fx | 160×90 | 16 | code | 소용돌이 화면 전환 와이프(×4 = 640×360, 0 투명 → 15 완전 덮음) |
 
 #### 12.4.10 UI·로고 (`ui`, `logo`)
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
 | `ui_frame_panel` `ui_frame_neon` `ui_frame_warm` `ui_frame_cool` `ui_frame_danger` | ui | ui | 24×24 | 1 | code | 9-slice 프레임 5종(§7.1) |
-| `ui_button` | ui | ui | 24×24 | 3 | code | normal/hover/disabled |
-| `ui_bar_hp` `ui_bar_trip` `ui_bar_mojo` | ui | ui | 8×8 | 2 | code | 바탕/채움 9-slice |
-| `ui_cursor` | ui | ui | 16×16 | 2 | code | 기본/던지는 손 |
-| `ui_coin_card_common` `ui_coin_card_rare` `ui_coin_card_legend` `ui_coin_card_curse` | ui | ui | 48×64 | 1 | code | 코인 카드 프레임(§7.2) |
+| `ui_frame_dark` `ui_frame_popup` `ui_frame_tooltip` | ui | ui | 24×24 | 1 | code | 9-slice 프레임 추가 3종: 어두운 오버레이(HUD 띠)·팝업(3중 테두리)·툴팁(최암 바탕) |
+| `ui_button` | ui | ui | 24×24 | 4 | code | normal/hover/disabled/pressed(눌림은 라벨 1px 아래) |
+| `ui_bar_hp` `ui_bar_trip` `ui_bar_mojo` `ui_bar_block` `ui_bar_luck` | ui | ui | 8×8 | 2 | code | 바탕/채움 9-slice(slice 3/2): 체력·트립 보조·모조·방어도·행운 |
+| `ui_trip_gauge_bg_s4` `ui_trip_gauge_bg_s5` | ui | ui | 24×116 | 1 | code | 세로 트립 게이지 바탕(12칸, 안전선 4 / 5) |
+| `ui_trip_cells` | ui | ui | 10×8 | 8 | code | 트립 칸 채움 8종(안전 4단 + 위험 4단) |
+| `ui_trip_gauge_stage0` `ui_trip_gauge_stage1` `ui_trip_gauge_stage2` `ui_trip_gauge_stage3` | ui | ui | 24×116 | 1 | code | 트립 게이지 단계 예시 4장(검수용, 런타임은 bg + cells 합성) |
+| `ui_cursor` | ui | ui | 16×16 | 3 | code | 기본/던지는 손/금지 |
+| `ui_coin_card_common` `ui_coin_card_uncommon` `ui_coin_card_rare` `ui_coin_card_curse` | ui | ui | 48×64 | 1 | code | 코인 카드 프레임(§7.2; 희귀도 키 = `data/coins.json` rarity) |
 | `ui_coin_plus` | ui | ui | 7×7 | 1 | code | 강화 배지 |
-| `ui_poster_frame` | ui | ui | 24×24 | 1 | code | 이벤트 액자 9-slice |
-| `ui_emote_alert` `ui_emote_question` `ui_emote_heart` `ui_emote_angry` `ui_emote_sleep` `ui_emote_sweat` `ui_emote_star` | ui | ui | 16×16 | 1 | code | 이모트 7종(§9.6) |
 | `ui_coin_slot` | ui | ui | 32×32 | 1 | code | 손패 빈 칸 점선 |
+| `ui_poster_frame` | ui | ui | 24×24 | 1 | code | 이벤트 액자 9-slice(가운데 투명) |
+| `ui_emote_alert` `ui_emote_question` `ui_emote_heart` `ui_emote_angry` `ui_emote_sleep` `ui_emote_sweat` `ui_emote_star` | ui | ui | 16×16 | 1 | code | 이모트 7종(§9.6) |
+| `ui_slot_relic` | ui | ui | 26×26 | 3 | code | 유물 슬롯(HUD 26px 간격) ×3 상태 |
+| `ui_slot_consum` | ui | ui | 28×28 | 3 | code | 소모품 슬롯(오렌지 테두리) ×3 상태 |
+| `ui_slot_empty` | ui | ui | 40×40 | 1 | code | 빈 칸(주머니 그리드·보상 자리) |
+| `ui_slot_node` | ui | ui | 24×24 | 4 | code | 노드 링 오버레이 ×4 상태 |
+| `ui_icon_pouch` | ui | ui | 24×24 | 1 | code | HUD 코인 주머니 버튼 아이콘 |
+| `ui_badge_new` | ui | ui | 19×9 | 1 | code | NEW 배지 |
+| `ui_badge_pill` | ui | ui | 16×16 | 2 | code | 알약 배지 9-slice ×2 |
+| `ui_badge_round` | ui | ui | 12×12 | 3 | code | 원형 배지(개수·알림 점) ×3 |
+| `ui_bubble` | ui | ui | 24×24 | 1 | code | 말풍선 몸통 9-slice |
+| `ui_bubble_tail` | ui | ui | 10×6 | 2 | code | 말풍선 꼬리 좌/우 |
+| `ui_tab` | ui | ui | 24×16 | 3 | code | 탭 ×3 상태(9-slice 5) |
+| `ui_toast` | ui | ui | 24×24 | 3 | code | 토스트 9-slice ×3(cyan·lime·orange) |
+| `ui_checkbox` | ui | ui | 12×12 | 4 | code | 체크박스 ×4 상태 |
+| `ui_slider_track` | ui | ui | 8×8 | 2 | code | 슬라이더 트랙 바탕/채움 |
+| `ui_slider_knob` | ui | ui | 10×14 | 2 | code | 슬라이더 손잡이(코인 모양) ×2 |
+| `ui_scroll_track` | ui | ui | 8×24 | 1 | code | 스크롤바 트랙(세로 9-slice 3) |
+| `ui_scroll_thumb` | ui | ui | 8×24 | 2 | code | 스크롤바 손잡이 ×2 |
+| `ui_campfire` | ui | ui | 32×48 | 3 | code | 휴식 모닥불 = 녹는 네온 촛불 ×3 프레임(6fps) |
+| `ui_loading_coin` | ui | ui | 24×24 | 5 | code | 부팅 로딩 코인 ×5(핑퐁 10fps) |
 | `logo_main` | logo | logo | 320×96 | 1 | code | 타이틀 로고(§8) |
+| `logo_sub` | logo | logo | 222×23 | 1 | code | 부제 비트맵(neodgm 16px) |
+| `logo_small` | logo | logo | 80×16 | 1 | code | 작은 로고(HUD·로딩·크레딧) |
 
 ---
 

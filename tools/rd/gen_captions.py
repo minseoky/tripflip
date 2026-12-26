@@ -7,6 +7,7 @@ python3 tools/rd/gen_captions.py [--check-only]
 import json
 import os
 import sys
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -22,6 +23,19 @@ OUT = os.path.join(cm.ROOT, "data", "rd")
 
 def words_of(e):
     return e.get("words") or cm.SET_WORDS[e["set"]]
+
+
+def base_seed(aid):
+    """rd_jobs.py 의 기본 시드(라운드 0)와 같은 식."""
+    return (zlib.crc32(aid.encode()) % 900000) * 10
+
+
+def link_seeds(files):
+    """초상화 seed = 전신(seed_of) 시드 + 1 (ART_BIBLE §4.3.5). rd_jobs.py 가 "seed" 를 읽는다."""
+    for d in files.values():
+        for v in d.values():
+            if v.get("seed_of"):
+                v["seed"] = base_seed(v["seed_of"]) + 1
 
 
 def build():
@@ -44,6 +58,9 @@ def build():
         for k, (sat_noun, sat_desc, sat_note) in enumerate(b["sats"], 1):
             sid = "boss_%s_sat%d" % (b["id"], k)
             bosses[sid] = cm.entry(cm.satellite(sat_noun, b["noun"], b["core"], sat_desc, w), pal, b["note"].split(":")[0] + " " + sat_note, set=b["set"], owner="boss_" + b["id"])
+        for suffix, e_noun, e_verb, e_desc, e_pose, e_note in b.get("ents", ()):
+            eid = "boss_%s_%s" % (b["id"], suffix)
+            bosses[eid] = cm.entry(cm.sprite(e_noun, e_verb, b["core"] + " " + e_desc, e_pose, "left", w), pal, b["note"].split(":")[0] + " " + e_note, set=b["set"], owner="boss_" + b["id"])
         portraits["portrait_" + b["id"]] = cm.entry(cm.bust(b["noun"], app, b["bpose"], w), pal, "보스 흉상 — " + b["note"], set=b["set"], seed_of="boss_" + b["id"])
     for s in SPECIES:
         pal = cm.palette_of(s["set"], s.get("extra", ()))
@@ -57,7 +74,9 @@ def build():
         props["portrait_" + n["id"]] = n["prop"]
     for v in EVENTS:
         events["event_" + v["id"]] = cm.entry(cm.scene(v["what"], v["desc"], v["framing"], v["words"]), None, v["note"], opaque=True)
-    return {"aliens": aliens, "bosses": bosses, "species": species, "portraits": portraits, "events": events}, props
+    files = {"aliens": aliens, "bosses": bosses, "species": species, "portraits": portraits, "events": events}
+    link_seeds(files)
+    return files, props
 
 
 def validate(files, props):

@@ -1,0 +1,799 @@
+{
+ "alien_slime_slot": {
+  "caption": "A round slime blob alien shaped like a small slot machine sits, drawn with a large head and a small body. The body is one glossy dome of magenta slime, lit pale pink on the upper left and shading to dark magenta below. Two huge round eyes with off-white eyeballs and deep violet pupils sit high on the dome. A short electric cyan lever with a round yellow knob sticks out of the right side of the head. Three tiny square windows sit in a row on the belly, each showing a single yellow dot. Two short slime drips spread from the base onto the ground. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "점액 슬롯: 블롭+레버+릴 창 3개(A7/D5)",
+  "body": "blob",
+  "set": "A"
+ },
+ "alien_spore_puff": {
+  "caption": "A plump puffball mushroom alien stands, drawn with a large head and a small body. The whole upper body is one big round ultraviolet puffball with no stem, dotted with seven small cream spots. Two drooping half-closed eyes with off-white eyeballs and dark pupils sit low on the front of the ball, giving a sleepy look. A ragged cloud of tiny lavender spore dots puffs out of a small hole on top. A small cracked horseshoe in gold hangs on a thread around the middle. Two stubby deep violet feet poke out below. It leans slightly to the left as the spores drift away. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "포자 퍼프: 자루 없는 퍼프볼, 깨진 편자(행운 −5)",
+  "body": "cap",
+  "set": "D"
+ },
+ "alien_moon_snail": {
+  "caption": "A slow snail alien carrying a crescent moon shell crawls, drawn with a large head and a small body. The shell on its back is a large crescent moon shape in solar yellow with a cream highlight along the outer curve and gold shadow inside the curve, its two horns pointing up. The soft body below is lavender with a violet underside, long and flat. Two eye stalks rise from the head, each ending in a big round eye with an off-white eyeball and a dark pupil. A small flat smile sits under the stalks. Its flat foot spreads along the ground and its head stretches forward to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "달 달팽이: 초승달 껍데기(D8/A6)",
+  "body": "blob",
+  "set": "F"
+ },
+ "alien_gloop_twins": {
+  "caption": "Two small lime slime blobs joined at the hip sit side by side, drawn with a large head and a small body. Each blob is a soft rounded mound of lime green slime with a pale lime top highlight and dark green base, and a thin bridge of slime connects them in the middle. The left blob has one huge round eye with an off-white eyeball and a deep violet pupil, and the right blob has two small round eyes. Both wear tiny matching ultraviolet bow ties. The left blob grins and the right blob looks worried. The pair squats low with their bases merging into one wide puddle. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "글룹 쌍둥이: 붙은 두 블롭, 눈 1+2(14×2)",
+  "body": "blob",
+  "set": "C"
+ },
+ "alien_cap_dancer": {
+  "caption": "A tall dancing mushroom alien with a frilled skirt cap poses on one leg, drawn with a large head and a small body. The cap is a wide sunset orange dome with a wavy frilled rim like a ruffled skirt, dotted with five peach spots. Under the cap a slim cream stem makes the face and body, with two large round eyes with off-white eyeballs and dark pupils and a tiny open smile. Two thin arms are raised high, each hand shaking a small electric cyan maraca. One short leg is lifted and bent, the other foot stands on the ground. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "갓 댄서: 프릴 갓, 마라카스, 한 다리(A6/X 약화)",
+  "body": "cap",
+  "set": "E"
+ },
+ "alien_drip_bat": {
+  "caption": "A teardrop shaped water drop alien with bat wings hovers, drawn with a large head and a small body. The body is a single fat upside-down teardrop of cyan water, its pointed tip at the top, with a pale aqua highlight on the upper left and a deep teal base. Two wide bat wings in deep teal with ragged scalloped edges spread from the sides. One very large round eye with an off-white eyeball and a dark pupil fills the middle of the drop, and a small cracked round mirror on a cord hangs below it. It floats in the air with its wings spread wide. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "물방울 박쥐: 역방울+박쥐 날개, 외눈, 깨진 거울(징크스)(A3×2/V 징크스)",
+  "body": "jelly",
+  "set": "B"
+ },
+ "alien_mush_knight": {
+  "caption": "A stout mushroom knight alien in dented armour stands guard, drawn with a large head and a small body. The cap is a round grey-mauve helmet dome with a lavender rim and a narrow eye slit, and inside the slit two big round eyes with off-white eyeballs and dark pupils peer out. The short body wears a grey-mauve breastplate with a violet tunic beneath. The left arm holds a round bottle-cap shield in ultraviolet with a solar yellow rim, and the right arm holds a short blunt lance. It stands squarely on two short armoured legs with the shield raised in front. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of grey-mauve, dark grey-mauve, off-white, ultraviolet, lavender, solar yellow and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff"
+  ],
+  "note": "버섯 기사: 투구 갓, 병뚜껑 방패, 뭉툭한 창(D6+A5/A9)",
+  "body": "cap",
+  "set": "N"
+ },
+ "alien_neon_tadpole": {
+  "caption": "A round headed tadpole alien with a long wavy tail wriggles, drawn with a large head and a small body. The head is a big round ball of acid lime with a pale lime highlight, nearly the whole body, with two enormous round eyes with off-white eyeballs and deep violet pupils set wide apart. A long flat tail in lime green curls out behind the head to the right in a wide S curve, ending in a thin ultraviolet fin. Two tiny stub legs are just budding under the head. The head tilts forward to the left while the tail sweeps high behind it. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "네온 올챙이: 공 머리+S 꼬리(A3/B/A3)",
+  "body": "blob",
+  "set": "C"
+ },
+ "alien_puddle_mime": {
+  "caption": "A flat puddle alien dressed as a mime crouches, drawn with a large head and a small body. The body is a low wide puddle of ultraviolet goo with a lavender shine, and from its middle rises a short torso wearing a striped shirt of deep violet and off-white horizontal bands. The face is an off-white oval with two big round eyes with dark pupils and a single gold tear painted under the left eye. A deep violet hooded cowl covers the top of the head. Both gloved hands press flat against an invisible wall in front of it. The torso leans left into the unseen wall while the puddle spreads on the ground. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "웅덩이 마임: 줄무늬 셔츠, 보라 후드(저주), 보이지 않는 벽(V 저주/A7)",
+  "body": "blob",
+  "set": "D"
+ },
+ "alien_lantern_jelly": {
+  "caption": "A paper lantern shaped jellyfish alien drifts, drawn with a large head and a small body. The bell is a tall rounded paper lantern in sunset orange with peach vertical ribs and a glowing cream candle flame visible through the front. Two large oval eyes with off-white eyeballs and dark pupils sit on the lantern face above a tiny straight mouth. Five long thin tentacles in cyan and electric cyan hang from the bottom rim, and the end of one tentacle holds a small cyan coin. It floats with its tentacles trailing down and slightly to the right. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "등불 해파리: 종이등 몸, 촛불, 촉수 5(X 취약+A4/D6)",
+  "body": "jelly",
+  "set": "E"
+ },
+ "alien_mirror_cactus": {
+  "caption": "A tall cactus alien made of mirror shards stands, drawn with a large head and a small body. The body is a tall angular column of pale aqua mirror glass with flat facets in cyan and deep teal, and two thick angled arms of the same glass raised on each side like a cactus. Short electric cyan needles stick out along every edge. One single huge eye with an off-white eyeball and a dark pupil sits in the middle of the column, and three small reflected copies of that eye show on the facets. It stands rooted on a flat base with both arms angled up. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "거울 선인장: 각진 거울 기둥, 가시, 외눈+반사 눈(가시, D10/A12)",
+  "body": "crystal",
+  "set": "B"
+ },
+ "alien_sand_scorp": {
+  "caption": "A chubby desert scorpion alien scuttles, drawn with a large head and a small body. The round body is sunset orange with peach horizontal stripes across the back and a dark red-orange underside. Two big round eyes with off-white eyeballs and dark pupils sit on the front of the head above two small pincers raised like boxing gloves. A fat segmented tail curls up and over the back, ending in a rounded stinger that drips a single acid lime drop. It stands on six short legs with the tail arched high above the head. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a"
+  ],
+  "note": "모래 전갈: 줄무늬 등, 권투 집게, 산 방울 꼬리(A5×2+X 용해/D8)",
+  "body": "bug",
+  "set": "E"
+ },
+ "alien_prism_hawk": {
+  "caption": "A hawk alien whose body is a glass prism perches, drawn with a large head and a small body. The body is a tall triangular prism of lavender glass with ultraviolet facets, and a small hooked gold beak and two large round eyes with off-white eyeballs and dark pupils sit near the top point. The left wing is a smooth fan of deep violet feathers, while the right wing is broken into square blocks that are shifted out of place, with a fan of solar yellow, electric cyan and lavender light rays spreading from the prism's base as a tail. It perches upright with its wings half open. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "프리즘 매: 삼각 프리즘 몸, 한쪽 날개 블록 어긋남(글리치), 빛 부채 꼬리",
+  "body": "cosmic",
+  "set": "D"
+ },
+ "alien_mirage_fox": {
+  "caption": "A three-tailed desert fox alien that fades into a mirage sits, drawn with a large head and a small body. The head is solar yellow with tall pointed ears tipped in ultraviolet and a cream muzzle, with two large almond eyes with off-white eyeballs and dark pupils and a sly closed smile. Three bushy gold tails fan out behind it, each tipped in cream. Below the chest the body dissolves into four wavy horizontal bands of lavender and violet that grow thinner toward the ground, with no visible legs. It sits upright with the tails spread wide behind. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "신기루 여우: 꼬리 3, 하반신이 물결 띠로 사라짐(A8/V 행운 −10/U)",
+  "body": "cosmic",
+  "set": "F"
+ },
+ "alien_dune_worm": {
+  "caption": "A thick pink desert worm alien rising straight up out of the sand rears up, drawn with a large head and a small body. The body is a fat segmented tube of magenta with pale pink highlight bands and dark magenta creases, standing straight up out of a low round heap of dark magenta sand. The round face at the top has a puckered pale pink mouth ring and five small round eyes with off-white eyeballs and dark pupils in an arc above it. A pair of electric cyan goggles is pushed up on its forehead. The tube stands tall and tilts its face forward to the left above the heap. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "모래 언덕 벌레: 수직 분절 튜브(코일 없음 — 스캔라인 뱀과 실루엣 분리), 눈 5, 고글(D12/A13/B)",
+  "body": "blob",
+  "set": "A"
+ },
+ "alien_glass_beetle": {
+  "caption": "A round beetle alien with a glass dome shell stands, drawn with a large head and a small body. The back is a tall round dome of pale lime glass with an acid lime highlight on the upper left, and through the glass three small ultraviolet gears are visible inside. A small lime green head pokes out from under the front of the dome with two large compound eyes patterned with a tiny grid, each with a dark pupil, and two short antennae ending in violet balls. Six short dark green legs stand beneath the dome. It stands squarely on its legs with the head lowered to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "유리 딱정벌레: 투명 돔 속 톱니, 겹눈(A6+D6/A10)",
+  "body": "bug",
+  "set": "C"
+ },
+ "alien_fractal_lizard": {
+  "caption": "A lizard alien whose tail branches into smaller tails crouches, drawn with a large head and a small body. The body is a low lavender lizard with a flat triangular head and a row of ultraviolet triangle markings down the back. Two large round eyes with off-white eyeballs and dark pupils bulge from the top of the head. The tail splits into two tails, and each of those splits into two smaller tails, making a branching fan of gold tipped tails behind the body. Four short legs end in wide toes. It crouches low to the ground with its head raised to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "프랙탈 도마뱀: 가지 치는 꼬리(A4×3/X 허약)",
+  "body": "crystal",
+  "set": "D"
+ },
+ "alien_kaleido_moth": {
+  "caption": "A wide winged moth alien with mandala wings hovers, drawn with a large head and a small body. Two huge rounded wings spread from a small fuzzy body, each wing patterned with concentric rings of hot magenta, dark magenta, electric cyan and pale pink like a mirrored mandala, and each wing carries one big round eye spot with an off-white eyeball and a dark pupil. The small head has two true eyes of the same kind and two feathery antennae that curl into tight spirals. The body is pale pink and fluffy. It hovers with the wings fully spread and flat. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "만화경 나방: 만다라 날개+눈점, 나선 더듬이(V 징크스/A9/V 틸트)",
+  "body": "jelly",
+  "set": "A"
+ },
+ "alien_oasis_frog": {
+  "caption": "A squat frog alien carrying a tiny oasis on its back squats, drawn with a large head and a small body. The body is a wide lime green frog with a pale lime belly and dark green blotches on the back. Two huge round eyes with off-white eyeballs and dark pupils bulge from the top of the head over a broad closed smile. On its back sits a shallow pool of electric cyan water with a single small ultraviolet palm sprout growing from the middle. Its throat is puffed into a round pale lime bubble. It squats low with its webbed feet spread on the ground. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a",
+   "#34f0ff"
+  ],
+  "note": "오아시스 개구리: 등 위 웅덩이+야자 싹, 부푼 목(B 회복/A10)",
+  "body": "blob",
+  "set": "C"
+ },
+ "alien_sand_dealer_jr": {
+  "caption": "A small hooded trainee card dealer alien stands, drawn with a large head and a small body. A deep violet hood too large for its head hangs over a small grey-mauve face, and under the hood two big round eyes with off-white eyeballs and dark pupils glow. It wears a tiny off-white dealer vest with a solar yellow bow tie and a lavender visor cap that has slipped sideways under the hood. Four thin arms hold a fan of oversized off-white cards in front of the chest. It stands on two short legs with the card fan held up. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of grey-mauve, dark grey-mauve, off-white, ultraviolet, lavender, solar yellow and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff"
+  ],
+  "note": "모래 딜러 수습: 큰 보라 후드(저주), 카드 부채, 팔 4(V 저주 2/A8/X 혼미)",
+  "body": "bug",
+  "set": "N"
+ },
+ "alien_pixel_monk": {
+  "caption": "A blocky monk alien built from large square blocks kneels, drawn with a large head and a small body. The whole body is made of big square blocks with stepped edges, a cube head above a wider cube torso wrapped in a grey-mauve robe with a dark grey-mauve hood thrown back. Two large square eyes with off-white eyeballs and dark pupils sit on the front of the cube head above a tiny flat mouth. A string of cyan square prayer beads hangs from the clasped block hands, and a single solar yellow block floats above the head like a halo. It kneels upright with both hands pressed together in front of the chest. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of grey-mauve, dark grey-mauve, off-white, cyan, electric cyan, solar yellow and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff"
+  ],
+  "note": "픽셀 수도승: 정육면체 블록 몸, 염주, 블록 후광(D14/A13/X 약화)",
+  "body": "crystal",
+  "set": "N"
+ },
+ "alien_static_choir_boy": {
+  "caption": "A small choir singer alien crackling with static stands singing, drawn with a large head and a small body. The body is a short cyan robe shaped like a bell with a wide off-white collar, and the face is pale aqua with two large round eyes with off-white eyeballs and dark pupils and a round open mouth shaped like a letter O. Its short hair stands straight up in stiff electric cyan spikes as if charged, and thin horizontal lines of hot magenta static cut across the robe in three places, shifting the robe slightly sideways where they cross. It stands straight with its hands clasped under the collar. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "정전기 성가대원: 종 모양 가운, 곤두선 머리, 정전기 줄(A6×2/V 글리치 2)",
+  "body": "cosmic",
+  "set": "B"
+ },
+ "alien_stained_ghost": {
+  "caption": "A hooded ghost alien made of stained glass panes drifts, drawn with a large head and a small body. The body is a tall rounded ghost shape divided by thick deep violet lead lines into panes of ultraviolet, lavender, gold and solar yellow glass, with a wavy lower hem of three glass tongues. A deep violet hood with a pointed peak covers the head, and inside the hood two big round eyes with off-white eyeballs and dark pupils glow. Two stubby glass arms stick out of the sides with no hands. It floats just above the ground, leaning to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "스테인드 유령: 납선 유리 판, 뾰족 보라 후드(저주)(V 저주 2+A8/A14)",
+  "body": "jelly",
+  "set": "D"
+ },
+ "alien_error_gargoyle": {
+  "caption": "A crouching stone gargoyle alien with a warning sign face crouches, drawn with a large head and a small body. The body is a squat grey-mauve stone beast with dark grey-mauve shadows, thick folded square wings on its back and heavy clawed forepaws. Its head is a flat solar yellow triangle like a warning sign, with a dark red-orange border, and on it sit two large round eyes with off-white eyeballs and dark pupils above a small sunset orange exclamation mark. A short stone tail curls around its feet. It crouches on all fours on a small stone ledge with its wings folded. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of grey-mauve, dark grey-mauve, off-white, sunset orange, peach, solar yellow and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a"
+  ],
+  "note": "에러 가고일: 돌 몸, 경고 삼각 얼굴, 네모 날개(D15/A17/B)",
+  "body": "crystal",
+  "set": "N"
+ },
+ "alien_scanline_snake": {
+  "caption": "A coiled snake alien drawn in shifted horizontal bands rises, drawn with a large head and a small body. The body is a thick snake coiled in three loops at the base and rising into an upright neck, and the whole body is striped in horizontal bands of lime green and dark green where every other band is shifted a few steps sideways like a broken scanline. The flat head has two large round eyes with off-white eyeballs and ultraviolet pupils and a forked acid lime tongue. A small violet rattle tips the tail. The neck rises up and leans forward to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "스캔라인 뱀: 가로 띠 어긋남, 코일, 방울 꼬리(A5×3/X 용해 4)",
+  "body": "jelly",
+  "set": "C"
+ },
+ "alien_glitch_cherub": {
+  "caption": "A chubby baby angel alien breaking into glitch blocks floats, drawn with a large head and a small body. The body is a round plump baby in peach with a cream belly, two small ultraviolet wings on its back and a gold halo ring that hangs crooked over one side of the head. The face has two huge round eyes with off-white eyeballs and dark pupils and a tiny puffed cheek smile. The lower right quarter of the body is shattered into loose square blocks of solar yellow and violet that drift away from the hip. It floats with its arms spread and one leg dissolving into blocks. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8",
+   "#ffc48a"
+  ],
+  "note": "글리치 아기천사: 기운 후광(틸트), 하체 블록 분해(글리치)(A10/V 틸트/V 징크스)",
+  "body": "cosmic",
+  "set": "F"
+ },
+ "alien_404_acolyte": {
+  "caption": "A robed acolyte alien whose face is a blank screen stands, drawn with a large head and a small body. The body is a long sunset orange robe with peach trim that reaches the ground and hides the feet, with wide sleeves. Instead of a head it has a flat upright rectangle of deep purple glass like a dead screen, and on the screen two large round eyes with off-white eyeballs and dark pupils glow above a single small off-white dash. One hand holds up a tall cream candle with an electric cyan flame. It stands still with the candle raised beside the screen head. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "404 복사: 검은 화면 머리, 긴 로브, 시안 불꽃 초(A12+X 취약/D10)",
+  "body": "cosmic",
+  "set": "E"
+ },
+ "alien_chroma_wisp": {
+  "caption": "A floating flame wisp alien split into three colour copies hovers, drawn with a large head and a small body. The body is a tall teardrop flame with a round base and a wavy pointed tip, drawn three times overlapping: a hot magenta copy shifted to the left, an electric cyan copy shifted to the right, and a pale pink centre copy on top. Two huge round eyes with off-white eyeballs and deep violet pupils sit in the centre flame, and the side flames carry faint matching eye copies. A tiny dark purple cat shaped shadow floats below it. It hovers in the air with the three flames leaning left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "색수차 도깨비불: 마젠타/시안 분리 복제, 검은 고양이 그림자(행운 −20)(V/A11/A11)",
+  "body": "cosmic",
+  "set": "A"
+ },
+ "alien_bell_golem": {
+  "caption": "A heavy bell shaped golem alien stands, drawn with a large head and a small body. The body is a large church bell in gold with a solar yellow highlight band and dark red-orange shadow, its wide rim at the bottom and a round crown knob at the top. A single wide horizontal eye slit cut into the front of the bell holds two round eyes with off-white eyeballs and dark pupils. Two thick stone arms in ultraviolet hang from the sides, and a round cream clapper peeks out beneath the rim between two short block feet. It stands squarely with the arms hanging and fists closed. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "종 골렘: 종 몸, 눈 틈, 추(D20/A15/U A22)",
+  "body": "crystal",
+  "set": "F"
+ },
+ "alien_corrupted_jelly": {
+  "caption": "A jellyfish alien whose left side is corrupted into blocks drifts, drawn with a large head and a small body. The bell is a wide rounded cyan dome with a pale aqua rim band, and its whole left third is replaced by jagged square blocks of hot magenta and deep teal that stick out of place. Two large round eyes with off-white eyeballs and dark pupils sit on the right side of the dome, one of them a square block eye. Six thin tentacles hang below, and three of them end in tiny round tadpole heads with single dots for eyes. It floats with the tentacles swaying to the right. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "손상된 젤리: 왼쪽 블록 손상, 촉수 끝 올챙이(소환)(A9/S/A9)",
+  "body": "jelly",
+  "set": "B"
+ },
+ "alien_mush_shaman": {
+  "caption": "A mushroom shaman alien with a tall bent cap stands, drawn with a large head and a small body. The cap is a tall ultraviolet cone that bends over at the tip like a wizard hat, dotted with gold rings. Under it a round lavender face has two big round eyes with off-white eyeballs and dark pupils and three solar yellow paint stripes across each cheek. It wears a necklace of small cream upside-down horseshoes. One hand holds a crooked staff topped with a glowing electric cyan spore ball, and a fringe of violet moss hangs from its shoulders. It stands on two short legs with the staff planted beside it. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "정예 버섯 주술사: 구부러진 갓, 얼굴 줄무늬, 뒤집힌 편자 목걸이(징크스)(V/A10/D10/A6×2)",
+  "body": "cap",
+  "set": "D",
+  "elite": true
+ },
+ "alien_slot_golem": {
+  "caption": "A bulky slot machine golem alien stands, drawn with a large head and a small body. The body is a tall boxy slot machine in gold with a solar yellow top arch and dark red-orange side panels, and it has three round reel windows across the face, each window holding one big round eye with an off-white eyeball and a dark pupil so the three reels are its eyes. A long ultraviolet lever arm with a hot magenta ball rises from its right shoulder. Two heavy block arms and two wide block feet in violet support it, and a cream coin tray juts out below the eyes. It stands squarely with the lever arm raised. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "정예 슬롯 골렘: 릴 창 3 = 눈 3, 레버 팔(U 충전/A16/D12)",
+  "body": "crystal",
+  "set": "F",
+  "elite": true
+ },
+ "alien_moon_rabbit": {
+  "caption": "A dark furred moon rabbit alien pounding a mortar stands, drawn with a large head and a small body. The rabbit is covered in dark grey-mauve fur with a grey-mauve belly, and its two very long ears curve up and back into crescent moon shapes tipped in cream. Two huge round eyes with off-white eyeballs and ultraviolet pupils sit on the round face above a tiny off-white muzzle. It holds a tall wooden pestle in gold with both paws over a round cream mortar at its feet, and a small dark purple cat charm hangs from its neck. It stands upright on its hind legs with the pestle raised. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark grey-mauve, grey-mauve, off-white, gold, solar yellow, cream, ultraviolet and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#d9a01a",
+   "#fff7b0",
+   "#a673ff"
+  ],
+  "note": "정예 달 토끼: 초승달 귀, 절구·공이, 검은 고양이 부적(행운 −15)(A8/V/A8/B)",
+  "body": "cosmic",
+  "set": "N",
+  "elite": true
+ },
+ "alien_gloop_mother": {
+  "caption": "A huge slime mother alien covered in budding babies sits, drawn with a large head and a small body. The body is a very large wide mound of lime green slime with a pale lime top highlight and dark green base, and across its surface six small round baby slime buds bulge out, each bud with a single tiny dot eye. The mother has two huge round eyes with off-white eyeballs and deep violet pupils high on the mound and a wide gentle smile. A frilled ultraviolet bonnet sits on top of the mound tied under the chin. The mound spreads wide across the ground. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark green, lime green, acid lime, pale lime, ultraviolet, sunset orange and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#2a6a1f",
+   "#5fbf1e",
+   "#a4f52a",
+   "#d9ff85",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ff8a3a"
+  ],
+  "note": "정예 글룹 어미: 거대 마운드, 새끼 봉오리 6, 보닛(S/A9/D8)",
+  "body": "blob",
+  "set": "C",
+  "elite": true
+ },
+ "alien_mirror_knight": {
+  "caption": "A tall knight alien armoured in angular mirror plates stands, drawn with a large head and a small body. The whole body is built from sharp angular plates of pale aqua mirror glass with facets in cyan and deep teal, a pointed helmet with a narrow horizontal visor slit and wide pointed shoulder plates. Inside the slit one single long eye with an off-white eyeball and a dark pupil glows. The right hand holds a long jagged shard sword of electric cyan glass taller than the knight, and a hot magenta plume rises from the helmet. Short spikes line the shoulder plates. It stands tall with the sword planted point down beside it. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "정예 거울 기사: 각진 거울 판, 가시 어깨, 파편 검(가시 3, D15/A14/X 허약)",
+  "body": "crystal",
+  "set": "B",
+  "elite": true
+ },
+ "alien_sand_sphinx": {
+  "caption": "A lion bodied sphinx alien made of sand lies, drawn with a large head and a small body. The body is a crouching lion of sunset orange sand with a peach belly and dark red-orange shading, and the forepaws stretch out in front. The head wears a striped headdress of electric cyan and cream bands, and its right side is scattering away into loose square sand blocks. The face has two large almond eyes with off-white eyeballs and dark pupils and a calm straight mouth, with a small acid lime gem set in the forehead. It lies on its belly with the forepaws forward and the head turned to the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark red-orange, orange, sunset orange, peach, electric cyan, acid lime and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#e0501e",
+   "#ff8a3a",
+   "#ffc48a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#a4f52a",
+   "#fff7b0"
+  ],
+  "note": "정예 모래 스핑크스: 사자 몸, 줄무늬 머리 장식이 블록으로 흩어짐(글리치)(reactive)",
+  "body": "bug",
+  "set": "E",
+  "elite": true
+ },
+ "alien_kaleido_queen": {
+  "caption": "A floating queen alien whose head is a huge kaleidoscope disc floats, drawn with a large head and a small body. The head is a giant flat disc patterned in mirrored wedges of hot magenta, dark magenta, electric cyan and pale pink, and seven round eyes with off-white eyeballs and deep violet pupils are arranged in a ring around its centre, all looking left. A small spiked solar yellow crown sits tilted on the top edge of the disc. Below hangs a tiny body wrapped in a flowing deep violet hooded cape that spreads like a skirt with no legs visible. It floats with the cape trailing down and to the right. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "정예 만화경 여왕: 거대 만화경 원 머리, 눈 7 고리, 기운 왕관(틸트), 보라 후드 망토(저주)(V 저주/A15/V 틸트/D10)",
+  "body": "orb",
+  "set": "A",
+  "elite": true
+ },
+ "alien_dune_colossus": {
+  "caption": "A giant blocky sand colossus alien with a tiny head stands, drawn with a large head and a small body. The body is a massive squared torso of gold sandstone with solar yellow top highlights and dark red-orange cracks, and two enormous block fists hang almost to the ground. The head is a very small cube set deep between the shoulders, with two large round eyes with off-white eyeballs and dark pupils filling most of it. Streams of cream sand pour from the shoulders, and a violet loincloth hangs between two pillar legs. It stands with its legs wide apart and its fists lowered. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "정예 모래 거상: 거대 몸통, 아주 작은 머리, 흘러내리는 모래(A18/D20/B)",
+  "body": "crystal",
+  "set": "F",
+  "elite": true
+ },
+ "alien_bishop_shadow": {
+  "caption": "A tall thin flat shadow alien wearing a bishop's mitre looms, drawn with a large head and a small body. The body is a long flat silhouette of deep violet with no depth and a wavy bottom edge, tall and narrow like a stretched shadow. On its head sits a tall pointed mitre in ultraviolet with a lavender band, split by a vertical gold stripe. The only features are two large round eyes with off-white eyeballs and solar yellow pupils set high in the shape. Thin horizontal electric cyan streaks cut across the body in two places, slicing the silhouette sideways. It leans forward over the ground like a shadow cast toward the left. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep violet, ultraviolet, lavender, gold, solar yellow, electric cyan and off-white.",
+  "palette": [
+   "#2b0f3a",
+   "#3b2d8f",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#f2eefa",
+   "#34f0ff"
+  ],
+  "note": "정예 주교의 그림자: 납작 실루엣, 주교관, 시안 글리치 줄(V 글리치 3/A16/X+D15)",
+  "body": "cosmic",
+  "set": "D",
+  "elite": true
+ },
+ "alien_choir_master": {
+  "caption": "A strict choir conductor alien with a towering wig stands conducting, drawn with a large head and a small body. A tall curled off-white wig three times the height of the face rises from its head, with a hot magenta ribbon at the back. The face is grey-mauve with two large round eyes with off-white eyeballs and dark pupils and a stern straight mouth. It wears a dark purple tailcoat with magenta lapels over an off-white shirt. Four thin arms are spread wide, the upper right hand holding a thin solar yellow baton. It stands on two slim legs with all four arms raised mid-beat. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of grey-mauve, dark grey-mauve, off-white, magenta, hot magenta, solar yellow and dark purple.",
+  "palette": [
+   "#2b0f3a",
+   "#5a5478",
+   "#9a93b8",
+   "#f2eefa",
+   "#8a2a1a",
+   "#ffe03a",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec"
+  ],
+  "note": "정예 성가대 지휘자(×2): 거대 가발, 연미복, 지휘봉, 팔 4(A10/V 징크스 2)",
+  "body": "bug",
+  "set": "N",
+  "elite": true
+ },
+ "alien_glitch_seraph": {
+  "caption": "A six winged seraph alien dissolving into blocks floats, drawn with a large head and a small body. Six long gold wings spread from a small central body in a star pattern, three on each side, each wing edged in solar yellow and carrying one large round eye with an off-white eyeball and a dark pupil along its length. The small head between the upper wings has a cream face with two more eyes of the same kind and a thin ultraviolet ring above it. Below the lower wings the body breaks into drifting square blocks of violet and gold instead of legs. It floats with all six wings spread in a wide star. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of gold, solar yellow, cream, dark red-orange, ultraviolet, hot magenta and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#8a2a1a",
+   "#d9a01a",
+   "#ffe03a",
+   "#fff7b0",
+   "#7a4fe0",
+   "#a673ff",
+   "#cfb5ff",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ff4fd8"
+  ],
+  "note": "정예 글리치 세라핌: 날개 6 별 배치, 날개 눈 6+2, 하체 블록(A12×2/D18/V+X)",
+  "body": "cosmic",
+  "set": "F",
+  "elite": true
+ },
+ "alien_pit_boss": {
+  "caption": "A wide squat casino pit boss alien in a pinstripe suit stands, drawn with a large head and a small body. The body is short and very wide in a dark magenta pinstripe suit with thin pale pink stripes, a hot magenta shirt and an electric cyan tie. The round head has four large round eyes with off-white eyeballs and deep violet pupils arranged in two rows behind a single wide pair of dark sunglasses pushed down to show the eyes. Two thick arms are crossed over the chest, and a solar yellow chain hangs around the neck with a round medallion. It stands with its short legs apart and arms folded. It faces three-quarters to the left. The view is from the front at a slight three-quarter angle, with the figure centred and filling most of the frame height. The whole figure is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of dark magenta, hot magenta, pale pink, electric cyan, deep teal, solar yellow and off-white.",
+  "palette": [
+   "#4a1a5c",
+   "#7a1f6e",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#3b2d8f",
+   "#f2eefa",
+   "#ffe03a"
+  ],
+  "note": "정예 핏 보스: 넓은 핀스트라이프 정장, 눈 4, 선글라스, 금 사슬(reactive)",
+  "body": "bug",
+  "set": "A",
+  "elite": true
+ }
+}
