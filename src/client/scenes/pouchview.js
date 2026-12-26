@@ -6,6 +6,7 @@ import { drawCoin } from '../gfx/coins.js';
 import { drawNumber } from '../gfx/sprites.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
+import { tagLabel } from '../tags.js';
 import {
   cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, upgradePreview, mergePreview,
 } from '../runscreens/model.js';
@@ -68,7 +69,7 @@ export function createPouchViewScene(ctx) {
     list.items = chunkRows(shown, COLS);
     list.setScroll(0);
     filterBtns.rarity.label = RARITIES.find((r) => r[0] === filt.rarity)[1];
-    filterBtns.tag.label = filt.tag === 'all' ? '태그: 전체' : `태그: #${filt.tag}`;
+    filterBtns.tag.label = filt.tag === 'all' ? '태그: 전체' : `태그: #${tagLabel(filt.tag)}`;
     filterBtns.up.label = filt.upgraded ? '강화만 ✓' : '강화만';
     filterBtns.sort.label = `정렬: ${SORT_MODES.find((s) => s[0] === filt.sort)[1]}`;
   }
@@ -262,13 +263,13 @@ export function createPouchViewScene(ctx) {
     },
     render(g) {
       if (!ui) return;
-      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.98 });
+      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.9 });
       const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑기 더미', discard: '버림 더미', exhaust: '소멸 더미' }[tab];
       drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
       if (spec && spec.price) drawText(g, `비용 ${spec.price}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });
       if (!tabs) drawText(g, `${shown.length}/${entries.length}장`, 28, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });
-      drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.9 });
+      drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.62 });
       if (!shown.length) drawText(g, entries.length ? '조건에 맞는 코인이 없어요' : '비어 있어요', 320, 190, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       ui.render(g);
       infoPanel(g);

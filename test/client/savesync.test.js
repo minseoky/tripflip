@@ -144,11 +144,28 @@ describe('계약 §18.6 load() — 로컬 세이브 읽기', () => {
     assert.equal(s.updatedAt, 55);
   });
 
-  test('§18.6 / §16 load: JSON 은 맞지만 validateSave 실패(잘못된 코인 ID) → 새 세이브', () => {
-    const bad = makeSave({ updatedAt: 10, codex: { ...EMPTY_CODEX, coins: ['not an id'] } });
-    const s = setup({ storage: makeStorage({ [KEY]: JSON.stringify(bad) }), start: 66 }).sync.load();
-    assert.equal(s.updatedAt, 66);
-    assert.deepStrictEqual(s.codex, EMPTY_CODEX);
+  test('§18.6 / §16 load: JSON 은 맞지만 validateSave 실패(잘못된 코인 ID) → 깨진 원소만 걸러 복구(원본은 .bak)', () => {
+    const bad = makeSave({ updatedAt: 10, codex: { ...EMPTY_CODEX, coins: ['not an id', 'BAS_jab'] }, achievements: { ACH_first_flip: 5 } });
+    const storage = makeStorage({ [KEY]: JSON.stringify(bad) });
+    const { sync } = setup({ storage, start: 66 });
+    const s = sync.load();
+    assert.equal(s.updatedAt, 10);
+    assert.deepStrictEqual(s.codex, { ...EMPTY_CODEX, coins: ['BAS_jab'] });
+    assert.deepStrictEqual(s.achievements, { ACH_first_flip: 5 });
+    assert.equal(sync.loadNote(), 'repaired');
+    assert.equal(storage.getItem(`${KEY}.bak`), JSON.stringify(bad));
+    assert.deepStrictEqual(storage.json(), s, '복구본이 로컬에 다시 저장된다');
+  });
+
+  test('§18.6 load: 깨진 JSON → 새 세이브 + 원본 .bak + loadNote=corrupt, 정상 세이브는 loadNote=null', () => {
+    const storage = makeStorage({ [KEY]: '{"version":1,' });
+    const { sync } = setup({ storage, start: 55 });
+    sync.load();
+    assert.equal(sync.loadNote(), 'corrupt');
+    assert.equal(storage.getItem(`${KEY}.bak`), '{"version":1,');
+    const ok = setup({ storage: makeStorage({ [KEY]: JSON.stringify(makeSave({ updatedAt: 3 })) }), start: 9 }).sync;
+    ok.load();
+    assert.equal(ok.loadNote(), null);
   });
 
   test('§18.6 / §16 load: version 없는 v0 블롭 → migrateSave 로 v1(누락 키 기본값), 기존 값 유지', () => {

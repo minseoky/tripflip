@@ -7,6 +7,7 @@ import { drawText, wrapText, C, PAL } from '../text.js';
 import { headsChance, edgeChance, faceOdds } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { upgradePreview } from '../runscreens/model.js';
+import { tagText } from '../tags.js';
 
 const ROT_FRAMES = 12;
 
@@ -125,7 +126,7 @@ export function createCoinDetailScene(ctx) {
       }
       // 태그·플레이버
       const coin = ctx.content.getCoin(card.id);
-      if (view.tags && view.tags.length) drawText(g, view.tags.map((x) => `#${x}`).join(' '), X, 280, { font: 'sm', color: C.violet_3, shadow: true });
+      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X, 280, { font: 'sm', color: C.violet_3, shadow: true });
       if (coin.flavor) drawText(g, coin.flavor, X, 294, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 270 });
       ui.render(g);
     },

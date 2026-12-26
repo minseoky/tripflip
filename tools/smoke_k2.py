@@ -156,6 +156,7 @@ def main():
             check('메뉴 모달 버튼(설정·런 포기·계속하기)', '설정' in labels and '런 포기' in labels and '계속하기' in labels, str(labels))
             page.evaluate("() => window.__tf.click('설정')")
             check('설정 push', wait_scene(k, 'settings', 4))
+            time.sleep(0.4)  # 첫 update 뒤에야 위젯이 조회된다
             page.evaluate("() => window.__tf.click('닫기')")
             check('설정 닫으면 전투로 복귀', wait_scene(k, 'battle', 4))
             # 더미 보기

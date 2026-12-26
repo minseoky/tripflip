@@ -82,6 +82,21 @@ test('splitRelicText: 이득/대가 분리', () => {
   assert.deepEqual(splitRelicText('전투 시작 시 축복 1.'), { gain: ['전투 시작 시 축복 1'], cost: [] });
 });
 
+test('splitRelicText: 문장 구분·피해 감소(이득)·가격 인상(대가)·괄호 안 구두점', () => {
+  assert.deepEqual(splitRelicText('적 공격 피해 −2(최소 1). 상점 가격 +20%.'), { gain: ['적 공격 피해 −2(최소 1)'], cost: ['상점 가격 +20%'] });
+  assert.deepEqual(splitRelicText('트립 배수 분자 +3. 정산할 때마다 체력 2 잃음.'), { gain: ['트립 배수 분자 +3'], cost: ['정산할 때마다 체력 2 잃음'] });
+  const t = splitRelicText('전투마다 1회: 이번 턴을 되돌린다(테이블·손·자원. 굴림 결과는 되돌리지 않음).');
+  assert.equal(t.gain.length, 1);
+  assert.equal(t.cost.length, 0);
+});
+
+test('tagText: 영문 태그를 한글로', async () => {
+  const { tagText, tagLabel } = await import('../../src/client/tags.js');
+  assert.equal(tagText(['strike', 'luck']), '#타격 #행운');
+  assert.equal(tagLabel('unknown_tag'), 'unknown_tag');
+  assert.equal(tagText(undefined), '');
+});
+
 test('requireText: 이벤트 조건 문구', () => {
   assert.match(requireText({ var: 'gold', op: '>=', value: 20 }, content, () => 12), /별빛 조각 20 이상 필요\(지금 12\)/);
   assert.match(requireText({ var: 'hasRelic:REL_lucky_antenna', op: '==', value: 0 }, content), /이미/);

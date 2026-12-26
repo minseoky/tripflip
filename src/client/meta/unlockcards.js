@@ -42,7 +42,7 @@ export function cardIcon(g, ctx, c, x, y, t) {
     drawAsset(g, 'ui_slot_relic', x + 3, y + 3, { frame: 0 });
     drawIcon(g, ctx.content.getRelic(c.id).art, x + 4, y + 4);
   } else if (c.type === 'species') {
-    drawAsset(g, ctx.content.getSpecies(c.id).sprite, x, y, { w: 32, h: 32 });
+    drawAsset(g, ctx.content.getSpecies(c.id).sprite, x, y, { w: 32, h: 32, rim: true });
   } else if (c.type === 'ach') {
     drawAchBadge(g, x + 4, y + 4, { done: true, t, reduceFx: ctx.cycle.reduceFx });
   } else if (c.type === 'codex') {

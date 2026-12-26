@@ -166,7 +166,7 @@ export function createSpeciesSelectScene(ctx) {
       const d = dose ? ctx.content.getDose(dose) : null;
       const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
       drawText(g, doseText, 290, 296, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
-      if (save().unlocks.doseMax === 0) drawText(g, '승리하면 다음 도즈가 열려요', 184, 326, { font: 'sm', color: C.mauve_1, shadow: true });
+      if (save().unlocks.doseMax === 0) drawText(g, '승리하면 다음 도즈가 열려요', 184, 326, { font: 'sm', color: C.mauve_2, shadow: true });
       ui.render(g);
     },
     onInput(ev) {

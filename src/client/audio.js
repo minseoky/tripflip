@@ -15,6 +15,7 @@ const MAX_VOICES = 24; // 동시 SFX 상한
 const MAX_PER_NAME = 4; // 같은 소리 동시 상한
 const PITCH_JITTER = 0.35; // 반음 단위 ±(미세 랜덤 피치)
 const BUFFER_CACHE = 3; // 렌더된 BGM 보관 개수(LRU)
+const MAX_RAW = 4; // 렌더만 끝나고 아직 재생 안 한 원본 샘플 보관 상한(미리 렌더 제한)
 const STAGE_TC = 0.4; // 적응형 스템 게인 시정수(초)
 
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -282,7 +283,13 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
       startWanted();
     },
     /** 미리 렌더(예: 타이틀 재생 중 허브 곡). */
-    preloadBgm(ids) { for (const id of [].concat(ids)) if (BGM_IDS.includes(id) && !built.has(id)) renderRaw(id); },
+    preloadBgm(ids) {
+      for (const id of [].concat(ids)) {
+        if (!BGM_IDS.includes(id) || !TRACKS[id] || built.has(id) || raws.has(id)) continue;
+        if (raws.size >= MAX_RAW) break; // 원본 샘플(곡당 ~18MB)이 쌓이지 않게 상한
+        renderRaw(id);
+      }
+    },
     stopBgm({ fade = DEFAULT_FADE } = {}) {
       want = null;
       if (cur && ac) { retire(cur, ac.currentTime, fade); cur = null; }

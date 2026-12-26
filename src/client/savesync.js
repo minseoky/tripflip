@@ -1,5 +1,5 @@
 // 계약 §18.6 — 로컬 우선 세이브 동기화(디바운스·오프라인 재시도·409 병합·401 게스트 전환).
-import { createSave, migrateSave, validateSave, mergeSaves } from '../shared/save.js';
+import { createSave, migrateSave, validateSave, mergeSaves, repairSave } from '../shared/save.js';
 
 const DEBOUNCE_MS = 2000;
 const RETRY_MS = 30000;
@@ -14,7 +14,35 @@ function deepEqual(a, b) {
   return ka.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));
 }
 
-export function createSaveSync({ api, storage, now, timers = { setTimeout, clearTimeout }, key = 'tripflip.save' }) {
+/**
+ * localStorage 가 없거나(사생활 보호 모드) 꽉 차서 setItem 이 던져도 게임이 멈추지 않게 메모리로 폴백하는 저장소 래퍼.
+ * onFail(kind) 는 처음 실패했을 때 한 번 호출된다.
+ */
+export function safeStorage(raw, onFail = () => {}) {
+  const mem = new Map();
+  let failed = false;
+  const fail = (kind) => { if (!failed) { failed = true; onFail(kind); } };
+  return {
+    getItem(k) {
+      if (mem.has(k)) return mem.get(k);
+      try { return raw ? raw.getItem(k) : null; } catch { fail('read'); return null; }
+    },
+    setItem(k, v) {
+      try {
+        if (!raw) throw new Error('no storage');
+        raw.setItem(k, v);
+        mem.delete(k);
+      } catch { mem.set(k, String(v)); fail('write'); }
+    },
+    removeItem(k) {
+      mem.delete(k);
+      try { if (raw) raw.removeItem(k); } catch { /* 무시 */ }
+    },
+    get failed() { return failed; },
+  };
+}
+
+export function createSaveSync({ api, storage, now, timers = { setTimeout, clearTimeout }, key = 'tripflip.save', onEvent = () => {} }) {
   let guest = false;
   let status = 'synced';
   let timer = null;
@@ -33,21 +61,38 @@ export function createSaveSync({ api, storage, now, timers = { setTimeout, clear
     }, ms);
   };
 
-  function readLocal() {
+  let loadNote = null; // 마지막 load() 에서 일어난 일: 'repaired'(일부 복구) | 'corrupt'(새로 시작) | null
+
+  function backup(raw) {
+    try { storage.setItem(`${key}.bak`, raw); } catch { /* 저장 공간 부족 등: 백업은 최선 */ }
+  }
+
+  /** 로컬 세이브 읽기. 정상 → 그대로, 일부 손상 → 살릴 수 있는 만큼 복구(원본은 .bak 에 보관), 못 읽으면 null. */
+  function readLocal(report = false) {
+    let raw = null;
+    try { raw = storage.getItem(key); } catch { return null; }
+    if (raw === null || raw === undefined) return null;
     try {
-      const raw = storage.getItem(key);
-      if (raw === null || raw === undefined) return null;
       const save = migrateSave(JSON.parse(raw));
-      return validateSave(save).ok ? save : null;
-    } catch {
-      return null; // 깨진 JSON·미래 버전 → 새 세이브로 대체
+      if (validateSave(save).ok) return save;
+    } catch { /* 아래에서 복구 시도 */ }
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch { parsed = null; }
+    const fixed = parsed ? repairSave(parsed, now()) : null;
+    backup(raw);
+    if (report) loadNote = fixed ? 'repaired' : 'corrupt';
+    if (fixed) {
+      try { storage.setItem(key, JSON.stringify(fixed.save)); } catch { /* 다음 저장 때 다시 */ }
+      return fixed.save;
     }
+    return null; // 깨진 JSON·미래 버전 → 새 세이브로 대체(원본은 .bak)
   }
 
   const writeLocal = (save) => storage.setItem(key, JSON.stringify(save));
 
   function load() {
-    return readLocal() ?? createSave({ now: now() });
+    loadNote = null;
+    return readLocal(true) ?? createSave({ now: now() });
   }
 
   // 현재 storage 의 블롭을 서버로 보낸다. 409 는 병합 후 즉시 재전송(연속 최대 3회).
@@ -63,6 +108,7 @@ export function createSaveSync({ api, storage, now, timers = { setTimeout, clear
     } else if (res.status === 401) {
       guest = true;
       status = 'guest';
+      onEvent('expired'); // 로그인 만료: 이후는 이 기기에만 저장
     } else if (res.status === 409 && res.data && res.data.save) {
       if (conflicts >= MAX_CONFLICT_RETRIES) {
         status = 'pending';
@@ -73,6 +119,7 @@ export function createSaveSync({ api, storage, now, timers = { setTimeout, clear
       writeLocal(merged);
       await send(conflicts + 1);
     } else {
+      if (status !== 'offline') onEvent('offline');
       status = 'offline';
       // 네트워크·5xx 만 재시도. 그 밖의 4xx 는 같은 블롭을 다시 보내도 소용없다
       if (res.status === 0 || res.status >= 500) schedule(RETRY_MS);
@@ -132,5 +179,5 @@ export function createSaveSync({ api, storage, now, timers = { setTimeout, clear
     }
   }
 
-  return { load, set, flush, onLogin, status: () => status, setGuest };
+  return { load, set, flush, onLogin, status: () => status, setGuest, loadNote: () => loadNote };
 }

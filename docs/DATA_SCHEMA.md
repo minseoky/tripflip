@@ -389,6 +389,8 @@ interface Asset { id: string; kind: "coin"|"species"|"portrait"|"alien"|"boss"|"
   "settings": { "bgm": 0.6, "sfx": 0.8, "fastAnim": false, "reduceFx": false, "fullscreen": false, "scale": "auto", "colorAssist": false, "showProb": true }
 }
 ```
+> [메모 QA2] `settings` 에 **선택 키** `tutorialDone`(불리언)이 추가됐다. 없으면 `false`(첫 전투 튜토리얼 미완료)로 간주하며, 위 필수 키 목록과 `DEFAULT_SETTINGS` 는 바뀌지 않는다(옛 세이브·서버 호환).
+
 규칙(`src/shared/save.js` 계약): `records` 키 = 종족 ID → 도즈("0"~"10") → 레코드. 병합은 합집합·최대·최소(시간). 단조성 검사: `unlocks`·`codex`·`achievements`·`records.wins/bestScore`·`stats` 누적 항목은 줄어들 수 없다(서버 409). `run` 은 기준(updatedAt 큰 쪽) 채택.
 
 ### 11.1 진행 중 런 스냅샷(`run`)

@@ -133,12 +133,12 @@ export function createCodexScene(ctx) {
     const e = sel;
     const x = DET.x + 10;
     const w = DET.w - 20;
-    if (!e) { drawText(g, '표시할 항목이 없어요', DET.x + (DET.w >> 1), DET.y + 110, { font: 'md', align: 'center', color: C.mauve_1 }); return; }
+    if (!e) { drawText(g, '표시할 항목이 없어요', DET.x + (DET.w >> 1), DET.y + 110, { font: 'md', align: 'center', color: C.mauve_2 }); return; }
     if (!e.discovered) {
       drawEntryIcon(g, ctx, e, DET.x + ((DET.w - 64) >> 1), DET.y + 12, 64, { discovered: false });
       drawText(g, '???', DET.x + (DET.w >> 1), DET.y + 84, { font: 'lg', align: 'center', color: C.mauve_1, shadow: true });
       let y = lines(g, e.locked ? e.lockText : '아직 발견하지 못했어요.', x, DET.y + 112, w, e.locked ? C.orange_3 : C.mauve_2);
-      if (!e.locked) lines(g, tab === 'enemies' ? '싸워서 만나 보세요.' : tab === 'species' ? '종족을 열어 보세요.' : '런을 진행하다 보면 만나게 돼요.', x, y + 6, w, C.mauve_1);
+      if (!e.locked) lines(g, tab === 'enemies' ? '싸워서 만나 보세요.' : tab === 'species' ? '종족을 열어 보세요.' : '런을 진행하다 보면 만나게 돼요.', x, y + 6, w, C.mauve_2);
       return;
     }
     const r = e.ref;

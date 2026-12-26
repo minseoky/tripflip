@@ -9,7 +9,7 @@ import { createFxPlayer } from './gfx/fxplayer.js';
 import { initGfx } from './gfx/sprites.js';
 import { createAssets } from './assets.js';
 import { createApi } from './api.js';
-import { createSaveSync } from './savesync.js';
+import { createSaveSync, safeStorage } from './savesync.js';
 import { createState } from './state.js';
 import { loadFonts } from './text.js';
 import { makeCycles, createClock, tickClock } from './palettecycle.js';
@@ -17,6 +17,7 @@ import { stubFactory } from './scenes/stub.js';
 import { createContent } from '../shared/content.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
+import { bgmPlan } from './bgm_plan.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs'];
 const BG_META = ['bg_title', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
@@ -45,6 +46,7 @@ export const SCENE_MODULES = {
   result: ['./scenes/result.js', 'createResultScene', '결과'],
   daily: ['./scenes/daily.js', 'createDailyScene', '일일 도전'],
   account: ['./scenes/account.js', 'createAccountScene', '계정'],
+  help: ['./scenes/help.js', 'createHelpScene', '도움말'],
 };
 
 async function fetchJson(url) {
@@ -96,14 +98,28 @@ export async function start() {
   const renderer = createRenderer({ canvas, assets, win, doc });
   const audio = createAudio({ win, doc });
   const api = createApi({ fetch: win.fetch.bind(win) });
+  let toastRef = null; // toasts 는 아래에서 만든다
+  let lastOfflineToast = -1e9;
+  let rawLs = null;
+  try { rawLs = win.localStorage; } catch { rawLs = null; } // 쿠키·저장소 차단 환경
+  const store = safeStorage(rawLs, () => toastRef && toastRef.push('이 브라우저에는 저장할 수 없어요. 탭을 닫으면 진행이 사라져요', { tone: 'warn', frames: 260 }));
   const saveSync = createSaveSync({
     api,
-    storage: win.localStorage,
+    storage: store,
     now: () => Date.now(),
     timers: { setTimeout: (f, ms) => win.setTimeout(f, ms), clearTimeout: (id) => win.clearTimeout(id) },
+    onEvent: (kind) => {
+      if (!toastRef) return;
+      if (kind === 'expired') toastRef.push('로그인이 만료됐어요. 다시 로그인하기 전까지는 이 기기에만 저장돼요', { tone: 'warn', frames: 260 });
+      else if (kind === 'offline' && Date.now() - lastOfflineToast > 60000) {
+        lastOfflineToast = Date.now();
+        toastRef.push('서버에 연결할 수 없어요. 이 기기에는 계속 저장돼요', { tone: 'warn', frames: 200 });
+      }
+    },
   });
   const tweens = createTweens();
   const toasts = createToasts();
+  toastRef = toasts;
   const cycles = makeCycles(ramps);
   const cycle = { clock: createClock(), stage: 0, reduceFx: false, cycles };
   const fx = createFxPlayer({ renderer, getReduceFx: () => cycle.reduceFx });
@@ -192,10 +208,18 @@ export async function start() {
 
   // 메인 루프
   let last = win.performance.now();
+  let lastSceneId = null;
   function frame(t) {
     const dt = (t - last) / 1000;
     last = t;
     scenes.update(dt);
+    const cur = scenes.current();
+    if (cur && cur.id !== lastSceneId) {
+      lastSceneId = cur.id;
+      // 곧 쓸 BGM 을 한 화면 앞서 렌더(렌더 2~5초 → 곡이 바뀔 때 끊김 방지)
+      const sid = cur.id;
+      win.setTimeout(() => { if (scenes.current() && scenes.current().id === sid) audio.preloadBgm(bgmPlan(sid, state.run)); }, 900);
+    }
     const g = renderer.g;
     g.fillStyle = '#05030f';
     g.fillRect(0, 0, 640, 360);
@@ -263,6 +287,9 @@ export async function start() {
     let fresh = false;
     try { fresh = win.localStorage.getItem('tripflip.save') === null; } catch { fresh = false; }
     state.loadSave();
+    const note = saveSync.loadNote();
+    if (note === 'repaired') ctx.ui.toast('저장 데이터 일부가 손상돼 복구했어요', { tone: 'warn', frames: 220 });
+    else if (note === 'corrupt') ctx.ui.toast('저장 데이터가 손상돼 새로 시작해요', { tone: 'warn', frames: 220 });
     // OS 의 "동작 줄이기" 가 켜져 있으면 첫 실행에서 효과 줄이기로 시작(ART §11.2)
     try {
       if (fresh && win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches) state.patchSettings({ reduceFx: true });

@@ -228,7 +228,7 @@ export function createResultScene(ctx) {
         if (best.floor && !best.score) extras.push('최고 층');
         if (extras.length) drawText(g, extras.join(' · '), tx, 176, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
         drawText(g, `도즈 ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-        drawText(g, '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_1, shadow: true });
+        drawText(g, '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
       // 스탯 띠
       drawPanel(g, 'ui_frame_dark', 12, 240, 616, 32);
@@ -260,7 +260,7 @@ export function createResultScene(ctx) {
           drawText(g, c.label, x + 38, y + 19, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: CARD.w - 42 });
           if (c.fresh && since >= 10) drawAsset(g, 'ui_badge_new', x + CARD.w - 21, y - 4);
         });
-        if (cards.length > CARD.per) drawText(g, `${page + 1}/${Math.ceil(cards.length / CARD.per)}`, 24, 304, { font: 'sm', color: C.mauve_1, shadow: true });
+        if (cards.length > CARD.per) drawText(g, `${page + 1}/${Math.ceil(cards.length / CARD.per)}`, 24, 304, { font: 'sm', color: C.mauve_2, shadow: true });
       }
       if (!victory()) { // 멈춘 테이프: 주사선 + 깜빡이는 정지 표시
         g.fillStyle = PAL[0]; g.globalAlpha = 0.16;
@@ -270,10 +270,11 @@ export function createResultScene(ctx) {
       }
       // 코인 비(앞)
       for (const c of rain) {
+        if (c.y > 222) continue; // 스탯 띠·해금 카드 글자를 가리지 않게 위쪽에서만 보인다
         drawCoin(g, rainViews[c.v], { x: Math.round(c.x), y: Math.round(c.y), frame: (Math.floor(c.life / 3) + c.ph) % 12, scale: 1, clock: ctx.cycle.clock });
       }
       ui.render(g);
-      if (t < ROWS_DONE + TOTAL_FRAMES) drawText(g, '눌러서 건너뛰기', 394, 338, { font: 'sm', align: 'center', color: C.mauve_1, shadow: true });
+      if (t < ROWS_DONE + TOTAL_FRAMES) drawText(g, '눌러서 건너뛰기', 394, 338, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
     },
     onInput(ev) {
       if (!summary) return;

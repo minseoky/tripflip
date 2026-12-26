@@ -79,12 +79,12 @@ export function createStatsScene(ctx) {
         pixelBar(g, 88, y, 158, 16, (r.rate / 100) * ease, SP_COLOR[i % SP_COLOR.length]);
         drawText(g, r.runs ? `${Math.round(r.rate * ease)}%` : '-', 254, y + 2, { font: 'md', color: r.runs ? C.white : C.mauve_1, shadow: true });
         drawText(g, `${r.wins}/${r.runs}`, 306, y + 3, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
-        drawText(g, r.bestScore ? `최고 ${fmtNum(r.bestScore)}점` : '기록 없음', 88, y + 19, { font: 'sm', color: C.mauve_1, shadow: true });
+        drawText(g, r.bestScore ? `최고 ${fmtNum(r.bestScore)}점` : '기록 없음', 88, y + 19, { font: 'sm', color: C.mauve_2, shadow: true });
       });
       // 앞면률 게이지
       drawPanel(g, 'ui_frame_dark', 328, 96, 300, 84);
       drawText(g, '앞면률', 340, 103, { font: 'md', color: C.yellow_3, shadow: true });
-      drawText(g, sum.tosses ? `토스 ${fmtNum(sum.tosses)}회 · 가운데 선 = 50%` : '아직 던진 코인이 없어요', 616, 106, { font: 'sm', align: 'right', color: C.mauve_1, shadow: true });
+      drawText(g, sum.tosses ? `토스 ${fmtNum(sum.tosses)}회 · 가운데 선 = 50%` : '아직 던진 코인이 없어요', 616, 106, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
       const gx = 340;
       const gw = 276;
       pixelBar(g, gx, 122, gw, 14, 0, 24);

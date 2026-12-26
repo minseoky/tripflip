@@ -99,8 +99,8 @@ export function createRelicViewScene(ctx) {
     update() { if (ui) { t++; ui.update(); } },
     render(g) {
       if (!ui) return;
-      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.98 });
-      drawPanel(g, 'ui_frame_dark', 20, 60, 212, 240, { alpha: 0.9 });
+      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.9 });
+      drawPanel(g, 'ui_frame_dark', 20, 60, 212, 240, { alpha: 0.62 });
       drawDetail(g);
       ui.render(g);
     },

@@ -141,12 +141,39 @@ export function mergePreview(content, card) {
 }
 
 // ───────── 유물 ─────────
-/** 유물 설명을 이득/대가로 나눈다. '−'(U+2212 또는 '-') 가 들어간 조각 = 대가. */
+/** 괄호 밖의 쉼표·마침표(뒤에 공백)로 조각을 나눈다. */
+function splitClauses(text) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  const s = String(text || '').trim();
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === ',' || (ch === '.' && (i === s.length - 1 || /\s/.test(s[i + 1]))))) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+// 숫자가 줄어드는 것이 이득인 조각("적 공격 피해 −2")과 부호 없이도 손해인 조각("체력 2 잃음", "가격 +20%").
+const GOOD_MINUS = /(받는 )?(적 )?공격 피해\s*[−-]/;
+const BAD_WORDS = /잃|자해|가격\s*\+|비싸/;
+
+/** 유물 설명을 이득/대가로 나눈다. '−'(U+2212 또는 '-') 가 붙은 수치 조각 = 대가(피해 감소 제외), 손해 표현도 대가. */
 export function splitRelicText(text) {
-  const parts = String(text || '').replace(/\.$/, '').split(/,\s*/).filter(Boolean);
   const gain = [];
   const cost = [];
-  for (const p of parts) (/[−-]\s*\d/.test(p) ? cost : gain).push(p);
+  for (const p of splitClauses(text)) {
+    const bad = (/[−-]\s*\d/.test(p) && !GOOD_MINUS.test(p)) || BAD_WORDS.test(p);
+    (bad ? cost : gain).push(p);
+  }
   return { gain, cost };
 }
 

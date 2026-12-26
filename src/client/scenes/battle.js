@@ -13,6 +13,7 @@ import { handKeyIndex, dragState } from '../battle/model.js';
 import { tableSlot, TABLE_HIT, CALL, CASHOUT, MENU, inRect, INFO_Y, PENDING_Y, touchRect } from '../battle/geom.js';
 import { strokeRect } from '../battle/draw.js';
 import { installDebug } from '../battle/debug.js';
+import { createTutorial, shouldStart } from '../battle/tutorial.js';
 
 const NEED_ART = (content, run) => {
   const ids = new Set([content.getSpecies(run.speciesId).sprite]);
@@ -42,6 +43,8 @@ export function createBattleScene(ctx) {
   let t = 0;
   let leaving = false;
   let V = null;
+  let tut = null; // 첫 전투 튜토리얼(tutorialDone 이 아니면)
+  let tutReady = false;
 
   const keyOf = (p) => {
     if (!p) return null;
@@ -323,7 +326,7 @@ export function createBattleScene(ctx) {
       if (S.callSel) drawText(g, `콜: ${S.callSel === 'H' ? '앞면' : '뒷면'} — 맞으면 ×1.5, 틀리면 무효`, 320, INFO_Y + 11, { font: 'sm', align: 'center', color: S.callSel === 'H' ? C.orange_3 : C.cyan_3, outline: PAL[0] });
       else if (S.sel) drawText(g, '위로 끌어 던지거나, 테이블을 눌러 던지세요', 320, INFO_Y + 11, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (S.resolving && S.dir.busy && !S.ending) {
-      drawText(g, '탭하면 연출을 건너뛰어요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_1, outline: PAL[0] });
+      drawText(g, '탭하면 연출을 건너뛰어요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (d.hand.length && !S.locked() && d.table.length === 0) {
       drawText(g, '코인을 위로 끌어 던지세요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     }
@@ -384,6 +387,9 @@ export function createBattleScene(ctx) {
         ctx.fx.resetCounters();
         ctx.audio.playBgm(S.style.bgm, { stage: 0 });
         loading = false;
+        tut = shouldStart(S.settings()) && !(params && params.noTutorial) ? createTutorial(ctx, S) : null;
+        tutReady = false;
+        if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tutReady && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebug(ctx, S, scene, { pick: () => hot, hand: () => S.disp.hand.map((c, i) => handRect(i)) });
       };
       if (need.length) { const ids2 = new Set(need.map((a) => a.id)); ctx.assets.load((a) => ids2.has(a.id)).then(go); } else go();
@@ -405,6 +411,11 @@ export function createBattleScene(ctx) {
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
       if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
       if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) leave(); }
+      if (tut) {
+        if (!tutReady && S.canThrow() && !S.dir.busy) tutReady = true;
+        if (tutReady && !ui.hasModal()) tut.update();
+        if (!tut.active) tut = null;
+      }
     },
     render(g) {
       if (loading || !S) {
@@ -436,6 +447,7 @@ export function createBattleScene(ctx) {
       S.ht.drawHand(g, V);
       drawTopBar(g, V, hot);
       S.overlay.draw(g);
+      if (tut && tutReady && !ui.hasModal()) tut.draw(g);
       // 드래그 안내(던질 수 있는 거리)
       if (drag && drag.active) {
         if (!S.reduce()) {
@@ -454,6 +466,10 @@ export function createBattleScene(ctx) {
     onInput(ev) {
       if (loading) return;
       if (ui.hasModal()) { ui.onInput(ev); return; }
+      if (tut && tutReady && tut.onInput(ev)) {
+        if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
+        return;
+      }
       switch (ev.type) {
         case 'pointermove':
           mouse = { x: ev.x, y: ev.y, type: ev.pointerType };

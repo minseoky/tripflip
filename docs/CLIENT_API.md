@@ -182,3 +182,16 @@ state.savedRun() / state.loadSave()
 - **QA 훅(`?debug=1`)**: `__tf.k2 = { S, rects(), state(), force({face,bust}), freeze()/step(n)/thaw()/render(), throwCoin(), skip() }` — `force` 는 다음 토스의 면(H/T/E)·배드 트립 판정을 RNG 상태로 고정. `__tf.autoWin()` = 합법 행동만으로 전투를 끝까지 진행하고 다음 화면으로 이동(K3 스모크용). `window.__k2FreezeOnEnter = true` 로 씬 진입 즉시 시간 정지.
 - **도구**: `tools/smoke_k2.py`(UI 봇 전체 플레이+시나리오) · `toss_seq_k2.py`(던지기 틱 시트) · `scen_k2.py <bust|edge|call|flip|retoss|intro|bossintro|houseintro|phase>`(틱 필름) · `film_k2.py`(정산·적 턴) · `zoom_k2.py`·`tips_k2.py`·`mobile_k2.py`·`perf_k2.py`. 공통은 `k2_lib.py`·`k2_bot.py`. 성능: 평균 프레임 16.7ms(60fps), `scenes.update` 0.15ms·`render` 0.95ms.
 - `main.js` 에 한 줄: `ctx.cursorFrame`(0 기본·1 던지는 손·2 금지)을 커서 프레임으로 쓴다(전투가 드래그 중 설정).
+
+---
+## 9. QA2 추가분 (통합 점검·폴리시)
+- **튜토리얼**(`battle/tutorial.js`): 설정 `tutorialDone` 이 `true` 가 아니면 전투 씬이 말풍선 6단계(던지기→앞/뒷면→정산→트립 게이지·배드 트립→콜→턴 종료)를 띄운다. "건너뛰기"·마지막 정산·"다음"으로 끝나면 `tutorialDone=true` 저장. 설정 → "튜토리얼 다시" 가 `false` 로 되돌린다. 말풍선은 비모달(단추·말풍선 영역만 입력을 가로챔). 순수 부분 `STEPS`·`advanceStep`·`shouldStart`·`bubbleLayout`·`arrowPoints` 는 `test/client/tutorial.test.js`. QA 훅 `__tf.tutorial()` → `{index,id,need,next,skip,box}` | null. `?debug=1` 스모크는 `K2.boot()`/`Q.quiet()` 가 `tutorialDone:true` 로 시작한다.
+- **도움말**(`scenes/help.js`, push `help`): 허브 "도움말"·설정 "도움말" → 규칙 카드 6장(코인·아이콘·노드 에셋으로 그린 예시 그림). `HELP_CARDS`·`cardRect` export.
+- **림라이트**(`gfx/sprites.js`): `rimMask`(순수)·`rimCanvas(id)`·`needsRim(id)`·`lumaOf`(평균 밝기 < `DARK_LUMA` 0.30 = 어두운 스프라이트). `AlienActor` 는 어두운 스프라이트에 자동으로 바깥 1px(violet_3) + 글로우 1겹(violet_2, 45%) 림을 몸체 뒤에 깐다(`rim: true|false` 로 강제/끔). `drawAsset(..., {rim: true})` 는 어두울 때만(`'force'` 면 항상). 눌이 3막·최종 막 배경에서 묻히던 문제 해결.
+- **태그 한글화**(`tags.js`): `tagLabel`·`tagText` — 툴팁·상점·코인 상세·주머니 필터의 `#strike` 가 `#타격` 등으로 보인다(데이터의 영문 ID 는 그대로).
+- **숫자 폰트 폴백**: `drawNumber` 에 숫자 폰트에 없는 글자(소수점 등)가 섞이면(`hasUnsupportedGlyph`) 글자가 사라지지 않고 일반 텍스트로 그린다.
+- **BGM 미리 렌더**(`bgm_plan.js`): `bgmPlan(sceneId, run)` 이 곧 쓸 곡을 돌려주고, `main.js` 가 씬이 바뀐 0.9초 뒤 `audio.preloadBgm(plan)` 을 부른다(허브·종족 선택=1막 곡, 맵 6노드 이상=보스곡·다음 막 곡, 전투=승패 곡). `preloadBgm` 은 렌더만 끝난 원본 샘플이 `MAX_RAW`(4) 개를 넘지 않게 한다. 새 곡이 준비되기 전에는 이전 곡이 계속 나온다(무음 구간 없음).
+- **세이브 견고성**: `savesync.readLocal` 이 깨진 세이브를 만나면 `shared/save.repairSave` 로 살릴 수 있는 만큼 복구(깨진 ID 원소만 제거, 섹션·하위 키 단위 채택)하고 원본을 `tripflip.save.bak` 에 보관, `saveSync.loadNote()` 가 `'repaired'|'corrupt'|null` → `main.js` 가 토스트. `safeStorage(raw)` 가 localStorage 접근·쓰기 실패 시 메모리로 폴백(탭을 닫으면 사라진다는 토스트). `createSaveSync({onEvent})` → `'expired'`(401, 게스트 전환) · `'offline'`(상태 전환 시 1회; 토스트는 60초에 한 번). `restoreRun` 은 `hp/maxHp/gold/act` 정수·범위 검사를 추가했다.
+- **설정 키**: `settings.tutorialDone`(선택 불리언; 없으면 false). `validateSave` 는 없어도 유효·있으면 불리언만 허용, `setSettings` 허용. `DEFAULT_SETTINGS` 는 그대로(옛 세이브·서버 호환).
+- **오버레이**: `scenemanager` 의 push 오버레이 딤을 0.6 → 0.42 로 낮췄고, 설정·크레딧의 `exit()` 가 `tweens.clear()` 를 부르지 않는다(아래 씬의 트윈 보호).
+- **도구**: `tools/smoke_full.py`(풀 플레이 e2e) · `shots_qa2.py`(전 씬×3뷰포트 캡처) · `perf_qa2.py`(프레임·메모리·탭·리사이즈·4K·오디오) · `qa2_lib.py`/`qa2_flow.py`(공용) · `pw.sh`(도커 래퍼: `sh tools/pw.sh <script> KEY=VALUE…`).

@@ -1,7 +1,7 @@
 // 외계인 연출(ART_BIBLE §9.1·§9.2): 단일 프레임 스프라이트에 정수 슬라이스 변형만 적용한다(회전·비정수 스케일 금지).
 // idle(보빙·스쿼시/스트레치·깜빡임·촉수 흔들림) · 피격 · 공격 돌진 · 방어 도약 · 소환 등장 · 사망 분해.
 // 순수 부분: analyzeSprite · idleOffsets · hitFrame · attackOffset · blinkSchedule (테스트).
-import { drawAsset, drawIcon, spriteIndices, assetInfo, shiftLut } from './sprites.js';
+import { drawAsset, drawIcon, spriteIndices, assetInfo, shiftLut, rimCanvas, needsRim } from './sprites.js';
 import { makeBlocks, stepBlock, mulberry32 } from './dissolve.js';
 import { PAL } from '../text.js';
 import { isFloatingId } from './bodies.js';
@@ -197,6 +197,7 @@ export class AlienActor {
     this.tint = null;
     this.onEvent = opts.onEvent || null;
     this.sway = opts.sway !== false;
+    this.rim = opts.rim; // undefined = 어두운 스프라이트면 자동 림라이트(눌 등)
   }
 
   get analysis() {
@@ -351,7 +352,7 @@ export class AlienActor {
     const baseX = this.sway ? off.baseX : 0;
     const topX = this.sway ? off.topX : 0;
     const f = this.flipH;
-    const put = (sy0, sy1, ox, oy, extra) => {
+    const put = (img, sy0, sy1, ox, oy, extra) => {
       const sh = Math.min(H, sy1 + extra) - sy0;
       if (sh <= 0) return;
       const dxp = x0 + ox * s;
@@ -360,19 +361,26 @@ export class AlienActor {
         g.save();
         g.translate(dxp + 64 * s, dyp);
         g.scale(-1, 1);
-        g.drawImage(src, 0, sy0, 64, sh, 0, 0, 64 * s, sh * s);
+        g.drawImage(img, 0, sy0, 64, sh, 0, 0, 64 * s, sh * s);
         g.restore();
-      } else g.drawImage(src, 0, sy0, 64, sh, dxp, dyp, 64 * s, sh * s);
+      } else g.drawImage(img, 0, sy0, 64, sh, dxp, dyp, 64 * s, sh * s);
     };
-    if (an.floating) {
-      put(yMid, H, baseX * (f ? -1 : 1), off.bob, 0);
-      put(yTop, yMid, 0, off.bob, 2);
-      put(0, yTop, topX * (f ? -1 : 1), off.bob, 2);
-    } else {
-      put(yMid, H, baseX * (f ? -1 : 1), 0, 0);
-      put(yTop, yMid, 0, off.bob, 2);
-      put(0, yTop, topX * (f ? -1 : 1), off.bob + off.topExtra, 2);
+    const pass = (img) => {
+      if (an.floating) {
+        put(img, yMid, H, baseX * (f ? -1 : 1), off.bob, 0);
+        put(img, yTop, yMid, 0, off.bob, 2);
+        put(img, 0, yTop, topX * (f ? -1 : 1), off.bob, 2);
+      } else {
+        put(img, yMid, H, baseX * (f ? -1 : 1), 0, 0);
+        put(img, yTop, yMid, 0, off.bob, 2);
+        put(img, 0, yTop, topX * (f ? -1 : 1), off.bob + off.topExtra, 2);
+      }
+    };
+    if (this.rim === true || (this.rim === undefined && needsRim(this.id))) {
+      const rc = rimCanvas(this.id);
+      if (rc) pass(rc);
     }
+    pass(src);
   }
 
   _drawDeath(g, x0, y0, fx) {

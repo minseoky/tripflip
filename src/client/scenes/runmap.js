@@ -167,7 +167,7 @@ export function createRunMapScene(ctx) {
     g.globalAlpha = 0.5;
     g.fillRect(x - 8, (move || !r.nodeId ? p.y : p.y - 17) + 12, 16, 2);
     g.globalAlpha = 1;
-    drawAsset(g, sp.sprite, x, tokenY + 12 + hopY, { anchor: 'bottom', w: 32, h: 32, flipH: move ? move.to.x < move.from.x : false });
+    drawAsset(g, sp.sprite, x, tokenY + 12 + hopY, { anchor: 'bottom', w: 32, h: 32, rim: true, flipH: move ? move.to.x < move.from.x : false });
   }
 
   function drawLeftPanel(g) {

@@ -777,6 +777,10 @@ export function restoreRun(content, data) {
   if (!run.rng || typeof run.rng !== 'object' || Object.keys(run.rng).length !== STREAMS.length
     || !STREAMS.every((s) => Number.isInteger(run.rng[s]))) throw bad('rng');
   if (!Number.isInteger(run.dose) || run.dose < 0 || run.dose > 10) throw bad('dose');
+  // 변조·손상 방어: 수치 필드는 유한한 정수여야 한다(NaN·문자열·소수가 화면 계산을 깨뜨리지 않게)
+  for (const k of ['hp', 'maxHp', 'gold']) if (!Number.isInteger(run[k]) || run[k] < 0) throw bad(k);
+  if (!Number.isInteger(run.act) || run.act < 1 || run.act > 4) throw bad('act');
+  if (run.maxHp < 1 || run.hp > run.maxHp + 500) throw bad('hp 범위');
   if (!run.map || !Array.isArray(run.map.nodes) || !run.pouch || !Array.isArray(run.pouch.cards)) throw bad('map/pouch');
   if (!Array.isArray(run.relics) || !Array.isArray(run.items) || !Array.isArray(run.runMods) || !Array.isArray(run.flags)) throw bad('배열 필드');
   // ID 존재(UNKNOWN_ID)

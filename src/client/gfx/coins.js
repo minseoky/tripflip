@@ -4,6 +4,7 @@ import { coinDrawList, COIN_FRAMES, shadowSize } from '../coinrender.js';
 import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites.js';
 import { drawText, measureText, wrapText, C, col } from '../text.js';
 import { faceOdds } from '../../shared/toss.js';
+import { tagText } from '../tags.js';
 
 const RARITY_COLOR = { basic: 30, common: 31, uncommon: 13, rare: 27, curse: 9 };
 const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
@@ -122,7 +123,7 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
     y += 10 * lines.length + 5;
   }
   if (view.tags && view.tags.length && !compact) {
-    rows.push({ y, kind: 'tags', text: view.tags.map((t) => `#${t}`).join(' ') });
+    rows.push({ y, kind: 'tags', text: tagText(view.tags) });
     y += 11;
   }
   return { w: TIP_W, h: y + 4, rows };

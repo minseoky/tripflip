@@ -1,7 +1,7 @@
 // 스프라이트·9-slice·숫자 폰트·아이콘·팔레트 사이클링 배경. 모든 좌표는 640×360 논리 정수.
 // 순수 부분(frameRect·rampLut·bgCycleLut·numberRuns·nearestIndex)은 DOM 없이 import·테스트된다.
 // 사용: main.js 가 initGfx() 를 한 번 부르면 다른 gfx 모듈·씬은 import 만으로 쓴다.
-import { PAL } from '../text.js';
+import { PAL, C, drawText } from '../text.js';
 import { cycleLut } from '../palettecycle.js';
 
 // ───────── 순수 ─────────
@@ -93,6 +93,15 @@ export function wobbleDx(w, y, ticks) {
 
 /** 숫자 폰트 배치: 문자열 → [{ch, frame, x}] 와 전체 폭. 글자 폭 6(글리프 5 + 간격 1), 공백 3. */
 export const NUM_CHARSET = '0123456789+-×%';
+/** 숫자 폰트(NUM_CHARSET + x/X + 공백)에 없는 글자가 있는가. */
+export function hasUnsupportedGlyph(text) {
+  for (const ch of String(text)) {
+    if (ch === ' ' || ch === 'x' || ch === 'X') continue;
+    if (NUM_CHARSET.indexOf(ch) < 0) return true;
+  }
+  return false;
+}
+
 export function numberRuns(text, { scale = 1, gap = 0 } = {}) {
   const runs = [];
   let x = 0;
@@ -106,12 +115,48 @@ export function numberRuns(text, { scale = 1, gap = 0 } = {}) {
   return { runs, width: Math.max(0, x - gap - scale) };
 }
 
+
+/** 인덱스 스프라이트의 평균 밝기(0~1, 불투명 픽셀 기준). 어두운 종족 림라이트 판정용. */
+export function lumaOf(idx) {
+  let sum = 0; let n = 0;
+  for (let i = 0; i < idx.length; i++) {
+    const v = idx[i];
+    if (v === 255) continue;
+    const c = HEX[v];
+    sum += 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    n++;
+  }
+  return n ? sum / n / 255 : 1;
+}
+export const DARK_LUMA = 0.3;
+
+/** 림라이트 마스크: 불투명 픽셀에 4-이웃으로 닿은 투명 픽셀 = 1(바깥 1px 테두리), 그 바깥 한 겹 = 2(은은한 글로우). */
+export function rimMask(idx, w, h) {
+  const out = new Uint8Array(w * h);
+  const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && idx[y * w + x] !== 255;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (idx[y * w + x] !== 255) continue;
+      if (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1)) out[y * w + x] = 1;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (idx[y * w + x] !== 255 || out[y * w + x]) continue;
+      const nb = (xx, yy) => xx >= 0 && yy >= 0 && xx < w && yy < h && out[yy * w + xx] === 1;
+      if (nb(x - 1, y) || nb(x + 1, y) || nb(x, y - 1) || nb(x, y + 1)) out[y * w + x] = 2;
+    }
+  }
+  return out;
+}
+
 // ───────── 상태(initGfx) ─────────
 const G = { assets: null, byId: new Map(), ramps: null, bgMeta: {}, mk: null, cycles: null };
 const sheetIdx = new Map(); // id → { w, h, idx: Uint8Array(255 = 투명) }
 const lutCache = new Map(); // key → canvas (LRU)
 const silCache = new Map();
 const LUT_CACHE_MAX = 28;
+const SHEET_IDX_MAX = 120;
 
 function defaultMk(w, h) {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
@@ -131,6 +176,7 @@ export function initGfx({ assets, manifest, ramps, bgMeta = {}, cycles = null, c
   sheetIdx.clear();
   lutCache.clear();
   silCache.clear();
+  rimCache.clear();
   rampCache.clear();
 }
 export const gfxReady = () => !!G.assets;
@@ -160,6 +206,7 @@ function indexed(id, img) {
   for (let i = 0, p = 0; i < idx.length; i++, p += 4) idx[i] = d[p + 3] < 128 ? 255 : nearestIndex(d[p], d[p + 1], d[p + 2]);
   e = { w, h, idx, src: img };
   sheetIdx.set(id, e);
+  if (sheetIdx.size > SHEET_IDX_MAX) sheetIdx.delete(sheetIdx.keys().next().value); // 오래된 인덱스부터 버린다(필요하면 다시 계산)
   return e;
 }
 
@@ -211,6 +258,36 @@ export function spriteIndices(id) {
   return indexed(id, G.assets.get(id));
 }
 
+
+const rimCache = new Map();
+/** 어두운 스프라이트용 림라이트 캔버스(첫 프레임 크기). 바깥 1px = rim 색, 그 바깥 한 겹 = glow 색(반투명). 없으면 null. */
+export function rimCanvas(id, rim = PAL[20], glow = PAL[19]) {
+  const img = G.assets.get(id);
+  if (G.assets.status(id) !== 'loaded') return null;
+  const k = `${id}|${rim}|${glow}`;
+  const hit = rimCache.get(k);
+  if (hit && hit.src === img) return hit.c;
+  const e = indexed(id, img);
+  const m = rimMask(e.idx, e.w, e.h);
+  const c = G.mk(e.w, e.h);
+  const x = c.getContext('2d');
+  x.fillStyle = glow;
+  x.globalAlpha = 0.45;
+  for (let i = 0; i < m.length; i++) if (m[i] === 2) x.fillRect(i % e.w, (i / e.w) | 0, 1, 1);
+  x.globalAlpha = 1;
+  x.fillStyle = rim;
+  for (let i = 0; i < m.length; i++) if (m[i] === 1) x.fillRect(i % e.w, (i / e.w) | 0, 1, 1);
+  lruSet(rimCache, k, { c, src: img, dark: lumaOf(e.idx) < DARK_LUMA }, 120);
+  return c;
+}
+/** 이 스프라이트가 어두워서 림라이트가 필요한가(로드 전이면 false). */
+export function needsRim(id) {
+  if (G.assets.status(id) !== 'loaded') return false;
+  const e = indexed(id, G.assets.get(id));
+  if (e.dark === undefined) e.dark = lumaOf(e.idx) < DARK_LUMA;
+  return e.dark;
+}
+
 /** 실루엣(단색) 캔버스 — 흰 플래시·외곽 링·색수차에 쓴다. 프레임 단위 캐시. */
 export function silhouette(id, color, frame = 0) {
   const img = G.assets.get(id);
@@ -233,7 +310,7 @@ export function silhouette(id, color, frame = 0) {
 /**
  * 에셋 한 프레임을 그린다. (x,y) = 좌상단(anchor 'center' 면 중심, 'bottom' 이면 바닥 중앙).
  * opts: frame, scale(정수), flipH, alpha, anchor, recolor('mauve'|'cyan'|…), lut + lutKey,
- *       tint(단색 실루엣 색) + tintAlpha(기본 1 = 완전 덮기), w/h(강제 크기; 엠블럼 압축용)
+ *       rim(true = 어두운 스프라이트면 림라이트, 'force' = 항상), tint(단색 실루엣 색) + tintAlpha(기본 1 = 완전 덮기), w/h(강제 크기; 엠블럼 압축용)
  */
 export function drawAsset(g, id, x, y, o = {}) {
   const info = assetInfo(id);
@@ -261,6 +338,7 @@ export function drawAsset(g, id, x, y, o = {}) {
     } else g.drawImage(img, sx, sy, r.sw, r.sh, dx, dy, dw, dh);
   };
   const full = o.tint && (o.tintAlpha === undefined || o.tintAlpha >= 1);
+  if (o.rim && info.loaded && (o.rim === true ? needsRim(id) : true)) { const rc = rimCanvas(id); if (rc) draw(rc, r.sx, r.sy); }
   if (!full) draw(src, r.sx, r.sy);
   if (o.tint) {
     const sil = silhouette(id, o.tint, o.frame || 0);
@@ -318,6 +396,12 @@ export function drawPanel(g, id, x, y, w, h, o = {}) {
 export function drawNumber(g, value, x, y, o = {}) {
   const sheet = o.sheet || 'fx_num_dmg';
   const sc = o.scale || 1;
+  // 숫자 폰트에 없는 글자(소수점 등)가 섞이면 글자가 조용히 사라지지 않게 일반 텍스트로 대신 그린다
+  if (hasUnsupportedGlyph(value)) {
+    const color = { fx_num_heal: C.lime_3, fx_num_block: C.cyan_3, fx_num_luck: C.yellow_3 }[sheet] || C.orange_3;
+    drawText(g, String(value), x, y, { font: sc >= 2 ? 'lg' : 'md', align: o.align === 'center' ? 'center' : o.align === 'right' ? 'right' : 'left', color, alpha: o.alpha, shadow: C.void, outline: C.ink_purple });
+    return { w: String(value).length * 6 * sc, h: 8 * sc };
+  }
   const { runs, width } = numberRuns(String(value), { scale: sc, gap: o.gap || 0 });
   const dx = Math.round(o.align === 'center' ? x - (width >> 1) : o.align === 'right' ? x - width : x);
   const prev = g.globalAlpha;

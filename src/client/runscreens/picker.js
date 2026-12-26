@@ -219,7 +219,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     let ty = c.y + 22;
     if (e.kind === 'relic') {
       const gain = v.gain.join(', ');
-      const gl = wrapText(gain || v.rel.text, tw, 'sm');
+      const gl = wrapText(gain || (v.cost.length ? '' : v.rel.text), tw, 'sm');
       drawText(g, gl.slice(0, 3).join('\n'), tx, ty, { font: 'sm', color: C.white, shadow: true });
       ty += Math.min(3, gl.length) * 10 + 2;
       if (v.cost.length) {

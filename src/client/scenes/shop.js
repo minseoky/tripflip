@@ -8,6 +8,7 @@ import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect } from '../runscreens/cards.js';
 import { splitRelicText } from '../runscreens/model.js';
+import { tagText } from '../tags.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할수록 다음엔 더 비싸져요. (이번 상점에서는 한 번만)'] },
@@ -189,7 +190,7 @@ export function createShopScene(ctx) {
     if (d.kind === 'coin') {
       const v = d.view;
       drawText(g, v.name, 176, 268, { font: 'md', color: rarityColor(v.rarity), shadow: true });
-      drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost} · 앞면 ${v.heads}%${v.tags.length ? ` · ${v.tags.map((x) => `#${x}`).join(' ')}` : ''}`, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+      drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost} · 앞면 ${v.heads}%${v.tags.length ? ` · ${tagText(v.tags)}` : ''}`, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       drawFaceLines(g, v, 176, 286, 344, { faces: ['H', 'T', 'E'], gap: 2 });
     } else if (d.kind === 'relic') {
       const { gain, cost } = splitRelicText(d.def.text);

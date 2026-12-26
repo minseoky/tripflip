@@ -87,6 +87,8 @@ export function createHubScene(ctx) {
       ry += 40;
       ui.button({ x: R, y: ry, w: 168, h: 30, label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'hub' }) });
       ry += 40;
+      ui.button({ x: R, y: ry, w: 168, h: 30, label: '도움말', onClick: () => ctx.scenes.push('help') });
+      ry += 40;
       ui.button({ x: R, y: ry, w: 168, h: 30, label: ctx.state.user ? '계정' : '계정 · 로그인', onClick: () => ctx.scenes.push('account') });
       ctx.audio.playBgm('bgm_hub');
     },

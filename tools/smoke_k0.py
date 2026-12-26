@@ -1,4 +1,4 @@
-"""K0 스모크: 타이틀 → 게스트 → 허브 → 종족 선택 → 출발(맵 스텁) → 허브 복귀 → 이어하기, 콘솔 에러 0.
+"""K0 스모크: 타이틀 → 게스트 → 허브 → 종족 선택 → 출발(맵) → 허브 복귀 → 이어하기, 콘솔 에러 0.
 사용: STORE_DIR=out/qa_store_k0 PORT=8231 COOKIE_SECURE=false node src/server/server.js &
       docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_k0.py [BASE_URL]
 BGM 파일(assets/audio/bgm/*.mp3)은 K4 산출물이라 404 는 허용한다."""
@@ -59,13 +59,14 @@ def run_flow(page, tag):
     check(f'{tag} 허브 새 런 → 종족 선택', click(page, '새 런') and wait_scene(page, 'speciesSelect'))
     time.sleep(0.6)
     page.screenshot(path=f'{OUT}/smoke_species_{tag}.png')
-    check(f'{tag} 출발 → 맵(스텁)', click(page, '출발') and wait_scene(page, 'runMap'))
+    check(f'{tag} 출발 → 맵', click(page, '출발') and wait_scene(page, 'runMap'))
     run = page.evaluate('() => { const r = window.__tf.state.run; return r && { screen: r.screen, sp: r.speciesId, hp: r.hp }; }')
     check(f'{tag} 런 생성(screen=map)', run and run['screen'] == 'map', str(run))
     saved = page.evaluate('() => { const r = window.__tf.state.save.run; return !!r && r.screen; }')
     check(f'{tag} 세이브에 런 저장', saved == 'map', str(saved))
     page.screenshot(path=f'{OUT}/smoke_runmap_{tag}.png')
-    check(f'{tag} 스텁 허브로', click(page, '허브로') and wait_scene(page, 'hub'))
+    page.evaluate("() => window.__tf.scenes.go('hub')")  # 맵은 실제 씬(허브 버튼 없음) — 허브로 직접 이동해 이어하기를 확인
+    check(f'{tag} 허브로 복귀', wait_scene(page, 'hub'))
     time.sleep(0.5)
     has_cont = page.evaluate("() => window.__tf.widgets().some(w => w.label === '이어하기')")
     check(f'{tag} 허브에 이어하기 표시', has_cont)

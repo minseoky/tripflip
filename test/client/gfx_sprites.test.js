@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { frameRect, nearestIndex, rampLut, rampShiftLut, bgCycleLut, wobbleDx, numberRuns, ringLut, IDENTITY_LUT } from '../../src/client/gfx/sprites.js';
+import { frameRect, nearestIndex, rampLut, rampShiftLut, bgCycleLut, wobbleDx, numberRuns, hasUnsupportedGlyph, lumaOf, rimMask, DARK_LUMA, ringLut, IDENTITY_LUT } from '../../src/client/gfx/sprites.js';
 import { PAL } from '../../src/client/text.js';
 
 const ramps = JSON.parse(readFileSync(new URL('../../palette/trip32_ramps.json', import.meta.url), 'utf8'));
@@ -97,4 +97,31 @@ test('ringLut: 6단계/초, 한 바퀴 후 항등, reduceFx 항등', () => {
   assert.equal(l[10], 18);
   assert.deepEqual(ringLut(rings, 120), [...IDENTITY_LUT]); // 12 step = lcm(6,4)
   assert.deepEqual(ringLut(rings, 55, { reduceFx: true }), [...IDENTITY_LUT]);
+});
+
+test('hasUnsupportedGlyph: 소수점·문자가 섞이면 true(텍스트 폴백), 숫자·+-×%·x·공백은 false', () => {
+  assert.equal(hasUnsupportedGlyph('1.5'), true);
+  assert.equal(hasUnsupportedGlyph('x1.5'), true);
+  assert.equal(hasUnsupportedGlyph('+12 x3 -4% ×2'), false);
+  assert.equal(hasUnsupportedGlyph(30), false);
+  assert.equal(hasUnsupportedGlyph('A'), true);
+});
+
+test('lumaOf: 어두운 스프라이트(눌 계열)는 DARK_LUMA 미만, 밝은 색은 이상', () => {
+  assert.ok(lumaOf(new Uint8Array([6, 4, 3, 255, 5])) < DARK_LUMA);
+  assert.ok(lumaOf(new Uint8Array([31, 28, 13, 255])) > DARK_LUMA);
+  assert.equal(lumaOf(new Uint8Array([255, 255])), 1);
+});
+
+test('rimMask: 불투명 픽셀에 닿은 투명 픽셀 = 1, 그 바깥 한 겹 = 2, 안쪽·먼 곳은 0', () => {
+  // 5×5, 가운데 한 칸만 불투명
+  const idx = new Uint8Array(25).fill(255);
+  idx[12] = 3;
+  const m = rimMask(idx, 5, 5);
+  const at = (x, y) => m[y * 5 + x];
+  assert.equal(at(2, 2), 0, '본체 자리');
+  for (const [x, y] of [[1, 2], [3, 2], [2, 1], [2, 3]]) assert.equal(at(x, y), 1);
+  for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 3]]) assert.equal(at(x, y), 2);
+  assert.equal(at(0, 0), 0);
+  assert.equal(at(4, 4), 0);
 });

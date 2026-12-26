@@ -44,7 +44,7 @@ class K2:
         p.goto(f'{BASE}/?debug=1')
         p.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(0.8)
-        p.evaluate("() => { const s = window.__tf.state; s.patchSettings({ bgm: 0, sfx: 0 }); }")
+        p.evaluate("() => { const s = window.__tf.state; s.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true }); }")
         # 게스트로 시작해 세이브를 만든다
         p.evaluate("() => window.__tf.scenes.go('login')")
         time.sleep(0.4)

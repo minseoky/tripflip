@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_UNLOCKS, STAT_KEYS, createSave, validateSave, saveSize, migrateSave, mergeSaves, checkMonotonic,
-  withRun, clearRun, touch, addCodex, setSettings,
+  withRun, clearRun, touch, addCodex, setSettings, repairSave,
 } from '../../src/shared/save.js';
 import { SAVE_STAT_KEYS, MAX_SAVE_BYTES } from '../../src/shared/constants.js';
 import { assertNotMutated, assertJsonRoundTrip } from '../helpers/index.js';
@@ -513,4 +513,41 @@ test('계약 §16 setSettings: 패치 병합, updatedAt = now, 입력 불변', (
 
 test('계약 §16 setSettings: 모르는 키 → BAD_ARG', () => {
   assert.throws(() => setSettings(createSave(), { volume: 1 }, 1), { code: 'BAD_ARG' });
+});
+
+test('repairSave: 부분 손상 → 살릴 수 있는 섹션은 유지하고 유효한 세이브를 돌려준다', () => {
+  const s = richSave(500);
+  const bad = JSON.parse(JSON.stringify(s));
+  bad.stats.runs = 'x';
+  bad.codex.coins = ['BAS_jab', '???', 'BAS_jab'];
+  bad.settings.bgm = 7;
+  bad.unlocks.species = ['SP_glim', 'SP_moog', 'not an id'];
+  const r = repairSave(bad, 999);
+  assert.ok(r);
+  assert.equal(validateSave(r.save).ok, true);
+  assert.equal(r.save.updatedAt, 500);
+  assert.deepEqual(r.save.codex.coins, ['BAS_jab']);
+  assert.deepEqual(r.save.unlocks.species, ['SP_glim', 'SP_moog']);
+  assert.equal(r.save.settings.bgm, DEFAULT_SETTINGS.bgm, '범위를 벗어난 설정은 기본값');
+  assert.equal(r.save.stats.runs, 0);
+  assert.equal(r.save.unlocks.doseMax, 2, '멀쩡한 필드는 그대로');
+  assert.ok(r.dropped.includes('stats.runs') && r.dropped.includes('settings.bgm'));
+});
+
+test('repairSave: 객체가 아니거나 미래 버전은 null, 정상 세이브는 그대로(dropped 없음)', () => {
+  assert.equal(repairSave(null), null);
+  assert.equal(repairSave('abc'), null);
+  assert.equal(repairSave([]), null);
+  assert.equal(repairSave({ version: 999 }), null);
+  const s = richSave(7);
+  const r = repairSave(s, 1);
+  assert.deepEqual(r.save, s);
+  assert.deepEqual(r.dropped, []);
+});
+
+test('repairSave: v0(버전 없음)·필드 누락도 복구, 입력 불변', () => {
+  const v0 = { updatedAt: 321, codex: { coins: ['BAS_jab'] } };
+  const r = assertNotMutated(v0, (x) => repairSave(x, 5));
+  assert.equal(validateSave(r.save).ok, true);
+  assert.deepEqual(r.save.codex.coins, ['BAS_jab']);
 });

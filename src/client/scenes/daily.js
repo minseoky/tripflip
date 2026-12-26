@@ -106,7 +106,7 @@ export function createDailyScene(ctx) {
         drawText(g, `${h.floor}층`, 388, y, { font: 'sm', color: C.mauve_2, shadow: true });
         drawText(g, `${fmtNum(h.score)}점`, 616, y, { font: 'sm', align: 'right', color: C.cyan_3, shadow: true });
       });
-      if (!hist.length) drawText(g, '도전하면 여기에 남아요(랭킹은 없어요).', 264, 228, { font: 'sm', color: C.mauve_1, shadow: true });
+      if (!hist.length) drawText(g, '도전하면 여기에 남아요(랭킹은 없어요).', 264, 228, { font: 'sm', color: C.mauve_2, shadow: true });
       if (!can.ok && !status.attempted) drawText(g, REASON[can.reason], 252, 310, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 136 });
       ui.render(g);
     },

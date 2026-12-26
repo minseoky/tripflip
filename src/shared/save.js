@@ -29,6 +29,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   bgm: 0.6, sfx: 0.8, fastAnim: false, animSpeed: 1, reduceFx: false, fullscreen: false, scale: 'auto', colorAssist: false, showProb: true,
 });
 const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'showProb'];
+// 선택 키: 없어도 유효(옛 세이브 호환). 없으면 false 로 간주 — tutorialDone = 첫 전투 튜토리얼을 끝냈거나 건너뜀.
+const OPTIONAL_SETTING_BOOLS = ['tutorialDone'];
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -180,7 +182,8 @@ export function validateSave(blob) {
     if (!isObj(s)) add('settings', 'BAD_TYPE');
     else {
       for (const k of Object.keys(DEFAULT_SETTINGS)) if (!(k in s)) add(`settings.${k}`, 'MISSING_KEY');
-      for (const k of Object.keys(s)) if (!(k in DEFAULT_SETTINGS)) add(`settings.${k}`, 'UNKNOWN_KEY');
+      for (const k of Object.keys(s)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_BOOLS.includes(k)) add(`settings.${k}`, 'UNKNOWN_KEY');
+      for (const k of OPTIONAL_SETTING_BOOLS) if (k in s && typeof s[k] !== 'boolean') add(`settings.${k}`, 'BAD_VALUE');
       for (const k of ['bgm', 'sfx']) {
         if (k in s && !(typeof s[k] === 'number' && s[k] >= 0 && s[k] <= 1)) add(`settings.${k}`, 'BAD_VALUE');
       }
@@ -326,9 +329,48 @@ export function addCodex(save, add = {}) {
 }
 
 export function setSettings(save, patch, now) {
-  for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
+  for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_BOOLS.includes(k)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
   const out = clone(save);
   out.settings = { ...out.settings, ...patch };
   out.updatedAt = now;
   return out;
+}
+
+/**
+ * 부분적으로 깨진 세이브를 가능한 만큼 살려 유효한 블롭으로 만든다(손상·옛 버전·수동 편집 복구용).
+ * 기본값에서 시작해 최상위 섹션 → (객체면) 하위 키 순으로, 그 값을 넣어도 validateSave 가 통과할 때만 채택한다.
+ * 객체가 아니거나 미래 버전이면 null(호출 쪽이 새 세이브로 대체). 반환 { save, dropped:[경로] } | null.
+ */
+export function repairSave(blob, now = 0) {
+  if (!isObj(blob)) return null;
+  let src;
+  try { src = migrateSave(blob); } catch { return null; }
+  const stamp = isUInt(src.updatedAt) ? src.updatedAt : now;
+  let cur = defaults(stamp, '', false);
+  const dropped = [];
+  const tryPut = (path, setter) => {
+    const next = clone(cur);
+    try { setter(next); } catch { dropped.push(path); return false; }
+    if (validateSave(next).ok) { cur = next; return true; }
+    dropped.push(path);
+    return false;
+  };
+  for (const k of TOP_KEYS) {
+    if (k === 'version' || k === 'updatedAt' || !(k in src)) continue;
+    const v = clone(src[k]);
+    const before = dropped.length;
+    if (tryPut(k, (n) => { n[k] = v; })) continue;
+    dropped.length = before; // 섹션 통째로는 안 되니 하위 키 단위로 다시 시도
+    if (!isObj(v)) { dropped.push(k); continue; }
+    for (const sub of Object.keys(v)) {
+      if (k === 'records' && isObj(v[sub])) {
+        for (const d of Object.keys(v[sub])) tryPut(`${k}.${sub}.${d}`, (n) => { n[k][sub] ??= {}; n[k][sub][d] = v[sub][d]; });
+      } else {
+        // ID 목록은 깨진 원소만 걸러 낸다(해금·도감을 통째로 잃지 않게)
+        const val = Array.isArray(v[sub]) ? [...new Set(v[sub].filter((id) => typeof id === 'string' && ID_RE.test(id)))] : v[sub];
+        tryPut(`${k}.${sub}`, (n) => { n[k][sub] = val; });
+      }
+    }
+  }
+  return { save: cur, dropped };
 }

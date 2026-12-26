@@ -74,7 +74,7 @@ export function createEventScene(ctx) {
     const frame = !c.enabled ? 2 : st.pressed ? 3 : st.hover || st.focus ? 1 : 0;
     const dy = c.enabled && st.hover ? -1 : 0;
     drawPanel(g, 'ui_button', r.x, r.y + dy, r.w, r.h, { frame });
-    const textColor = c.enabled ? C.white : C.mauve_1;
+    const textColor = c.enabled ? C.white : C.mauve_2;
     let tx = r.x + 12;
     if (c.chance && c.enabled) {
       drawIcon(g, 'icon_face_h', tx, r.y + dy + 8);
@@ -307,7 +307,7 @@ export function createEventScene(ctx) {
       drawEffects(g);
       hud.render(g);
       ui.render(g);
-      if (phase === 'choose' && typed < totalChars) drawText(g, '탭하면 빨리 읽어요', 320, CH_Y + 36, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      if (phase === 'choose' && typed < totalChars) drawText(g, '탭하면 빨리 읽어요', 320, CH_Y - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       pending.render(g);
     },
     onInput(ev) {

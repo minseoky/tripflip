@@ -83,6 +83,6 @@ export function createCreditsScene(ctx) {
       if (ev.type === 'keydown' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { scroll += ev.key === 'ArrowDown' ? 30 : -30; auto = false; return; }
       ui.onInput(ev);
     },
-    exit() { ctx.tweens.clear(); },
+    exit() { /* push 오버레이: 아래 씬의 트윈을 건드리지 않는다 */ },
   };
 }
