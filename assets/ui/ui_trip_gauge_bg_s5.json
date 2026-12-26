@@ -1,0 +1,21 @@
+{
+ "id": "ui_trip_gauge_bg_s5",
+ "kind": "ui",
+ "size": [
+  24,
+  116
+ ],
+ "frames": 1,
+ "desc": "트립 게이지 바탕(안전선 5 종족용)",
+ "cells": 12,
+ "safe": 5,
+ "cell": [
+  9,
+  5,
+  10,
+  8
+ ],
+ "pitch": 9,
+ "bottom_up": true,
+ "safe_line_y": 67
+}

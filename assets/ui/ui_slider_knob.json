@@ -1,0 +1,18 @@
+{
+ "id": "ui_slider_knob",
+ "kind": "ui",
+ "size": [
+  10,
+  14
+ ],
+ "frames": 2,
+ "states": [
+  "normal",
+  "hover"
+ ],
+ "desc": "슬라이더 손잡이 10×14 ×2(코인 모양)",
+ "hotspot": [
+  5,
+  7
+ ]
+}

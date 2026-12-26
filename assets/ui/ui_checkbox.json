@@ -1,0 +1,16 @@
+{
+ "id": "ui_checkbox",
+ "kind": "ui",
+ "size": [
+  12,
+  12
+ ],
+ "frames": 4,
+ "states": [
+  "off",
+  "on",
+  "hover",
+  "disabled"
+ ],
+ "desc": "체크박스 12×12 ×4"
+}

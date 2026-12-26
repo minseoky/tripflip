@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_tooltip",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "툴팁(가장 어두운 바탕, 텍스트 대비 최대)"
+}

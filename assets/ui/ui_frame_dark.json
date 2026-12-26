@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_dark",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "어두운 오버레이 패널(HUD 띠·더미 목록)"
+}

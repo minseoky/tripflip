@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_danger",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "배드 트립 경고·저주(코너 해저드 무늬)"
+}

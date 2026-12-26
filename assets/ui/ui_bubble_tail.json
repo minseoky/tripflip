@@ -1,0 +1,14 @@
+{
+ "id": "ui_bubble_tail",
+ "kind": "ui",
+ "size": [
+  10,
+  6
+ ],
+ "frames": 2,
+ "states": [
+  "left",
+  "right"
+ ],
+ "desc": "말풍선 꼬리 10×8 ×2(왼쪽/오른쪽), 몸통 아랫변에 겹쳐 그린다"
+}

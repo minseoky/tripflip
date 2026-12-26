@@ -1,0 +1,16 @@
+{
+ "id": "ui_toast",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 3,
+ "slice": 8,
+ "states": [
+  "info",
+  "good",
+  "warn"
+ ],
+ "desc": "토스트 9-slice 24×24 ×3(cyan·lime·orange)"
+}

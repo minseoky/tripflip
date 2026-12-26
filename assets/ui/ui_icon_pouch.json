@@ -1,0 +1,10 @@
+{
+ "id": "ui_icon_pouch",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "desc": "코인 주머니 아이콘 24×24(HUD 주머니 버튼)"
+}

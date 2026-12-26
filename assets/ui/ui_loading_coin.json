@@ -1,0 +1,12 @@
+{
+ "id": "ui_loading_coin",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 5,
+ "fps": 10,
+ "loop": "pingpong",
+ "desc": "부팅 화면 로딩 코인 24×24 ×5프레임(앞→3/4→에지→3/4 뒤→뒤, 핑퐁 10fps)"
+}

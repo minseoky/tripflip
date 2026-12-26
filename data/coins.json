@@ -1,0 +1,7085 @@
+{
+  "coins": [
+    {
+      "id": "BAS_jab",
+      "name": "네온 잽",
+      "rarity": "basic",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "피해 9"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        }
+      },
+      "art": "coin_bas_jab",
+      "flavor": "가장 짧은 거리는 주먹이다. 네온이면 더 짧다."
+    },
+    {
+      "id": "BAS_shell",
+      "name": "껍질 방패",
+      "rarity": "basic",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 9
+            }
+          ],
+          "text": "방어 9"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        }
+      },
+      "art": "coin_bas_shell",
+      "flavor": "누군가의 등껍질이었다. 묻지 않는 게 예의다."
+    },
+    {
+      "id": "BAS_penny",
+      "name": "행운 페니",
+      "rarity": "basic",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +10·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "text": "행운 +5"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 15
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +15·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "text": "행운 +10"
+        }
+      },
+      "art": "coin_bas_penny",
+      "flavor": "주운 사람에게 행운을. 떨어뜨린 사람에겐 교훈을."
+    },
+    {
+      "id": "CUR_lead_slug",
+      "name": "납 조각",
+      "rarity": "curse",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "text": "없음"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 1
+            },
+            {
+              "op": "luck",
+              "n": -5
+            }
+          ],
+          "text": "트립 +1·행운 −5"
+        }
+      },
+      "art": "coin_cur_lead_slug",
+      "flavor": "무겁다. 그게 전부다. 그게 문제다."
+    },
+    {
+      "id": "CUR_bad_vibe",
+      "name": "배드 바이브",
+      "rarity": "curse",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "dazed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "혼미 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "징크스 1"
+        }
+      },
+      "art": "coin_cur_bad_vibe",
+      "flavor": "카지노가 당신 주머니에 몰래 넣은 기분."
+    },
+    {
+      "id": "GLM_star_chart",
+      "name": "별자리표",
+      "rarity": "common",
+      "species": "SP_glim",
+      "cost": 0,
+      "heads": 60,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 15
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +15·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "text": "행운 +5"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 20
+            },
+            {
+              "op": "draw",
+              "n": 1
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "행운 +20·드로우 1·콜 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 20
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +20·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "text": "행운 +10"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 25
+            },
+            {
+              "op": "draw",
+              "n": 2
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "행운 +25·드로우 2·콜 +1"
+        }
+      },
+      "art": "coin_glm_star_chart",
+      "flavor": "별은 거짓말을 안 한다. 해석하는 쪽이 문제지."
+    },
+    {
+      "id": "GLM_fortune_dart",
+      "name": "운세 다트",
+      "rarity": "common",
+      "species": "SP_glim",
+      "cost": 1,
+      "heads": 60,
+      "tags": [
+        "strike",
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2
+            }
+          ],
+          "text": "피해 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "피해 9·콜 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 13
+            }
+          ],
+          "text": "피해 13·콜 +1"
+        }
+      },
+      "art": "coin_glm_fortune_dart",
+      "flavor": "오늘의 운세: 날아가는 것에 주의하세요."
+    },
+    {
+      "id": "GLM_oracle_eye",
+      "name": "신탁의 눈",
+      "rarity": "common",
+      "species": "SP_glim",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 2
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "예지 2·콜 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 1
+            }
+          ],
+          "text": "예지 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 3
+            },
+            {
+              "op": "calls",
+              "n": 2
+            },
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "text": "예지 3·콜 +2·행운 +10"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 3
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "예지 3·콜 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 2
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "예지 2·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 4
+            },
+            {
+              "op": "calls",
+              "n": 2
+            },
+            {
+              "op": "luck",
+              "n": 15
+            }
+          ],
+          "text": "예지 4·콜 +2·행운 +15"
+        }
+      },
+      "art": "coin_glm_oracle_eye",
+      "flavor": "다음 굴림을 보여 준다. 그 다음은 돈을 더 내야 한다."
+    },
+    {
+      "id": "GLM_wish_bell",
+      "name": "소원 종",
+      "rarity": "common",
+      "species": "SP_glim",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard",
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5·행운 +5"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "방어 4·축복 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8·행운 +5"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6·축복 1"
+        }
+      },
+      "art": "coin_glm_wish_bell",
+      "flavor": "울릴 때마다 소원이 하나 이뤄진다. 누구의 소원인지는 모른다."
+    },
+    {
+      "id": "MOG_spore_bomb",
+      "name": "포자 폭탄",
+      "rarity": "common",
+      "species": "SP_moog",
+      "cost": 1,
+      "heads": 40,
+      "tags": [
+        "strike",
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 11
+            }
+          ],
+          "text": "피해 11·트립 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2
+            }
+          ],
+          "text": "피해 2·트립 −1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 15
+            }
+          ],
+          "text": "피해 15·트립 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4·트립 −1"
+        }
+      },
+      "art": "coin_mog_spore_bomb",
+      "flavor": "터지면 모두가 조금 더 멀리 간다."
+    },
+    {
+      "id": "MOG_mushroom_drum",
+      "name": "버섯 북",
+      "rarity": "common",
+      "species": "SP_moog",
+      "cost": 2,
+      "heads": 50,
+      "trip": 2,
+      "tags": [
+        "strike",
+        "guard",
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "times": 3
+            }
+          ],
+          "text": "피해 4×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "times": 3
+            },
+            {
+              "op": "block",
+              "n": 5
+            },
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "피해 4×3·방어 5·과열 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "times": 3
+            }
+          ],
+          "text": "피해 5×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "times": 3
+            },
+            {
+              "op": "block",
+              "n": 8
+            },
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "피해 5×3·방어 8·과열 1"
+        }
+      },
+      "art": "coin_mog_mushroom_drum",
+      "flavor": "둥. 둥. 울릴 때마다 트립이 두 칸. 갓이 울리면 포자가 춤춘다."
+    },
+    {
+      "id": "MOG_chill_spore",
+      "name": "진정 포자",
+      "rarity": "common",
+      "species": "SP_moog",
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "냉정 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -2
+            }
+          ],
+          "text": "트립 −2"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "냉정 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -3
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "트립 −3·드로우 1"
+        }
+      },
+      "art": "coin_mog_chill_spore",
+      "flavor": "깊게 들이마셔. 아니, 그만. 그 정도면 됐어."
+    },
+    {
+      "id": "MOG_cap_shield",
+      "name": "갓 방패",
+      "rarity": "common",
+      "species": "SP_moog",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard",
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            }
+          ],
+          "text": "방어 7"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "방어 3·과열 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 10
+            }
+          ],
+          "text": "방어 10"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5·과열 1"
+        }
+      },
+      "art": "coin_mog_cap_shield",
+      "flavor": "버섯 갓은 비도 막고 이성도 막는다."
+    },
+    {
+      "id": "CAR_shell_slam",
+      "name": "껍질 박치기",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "scale": {
+                "by": "block",
+                "mul": 1,
+                "div": 2
+              }
+            }
+          ],
+          "text": "피해 5 + 방어÷2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7,
+              "scale": {
+                "by": "block",
+                "mul": 1,
+                "div": 2
+              }
+            }
+          ],
+          "text": "피해 7 + 방어÷2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        }
+      },
+      "art": "coin_car_shell_slam",
+      "flavor": "방어가 최선의 공격이라는 말을 문자 그대로 받아들였다."
+    },
+    {
+      "id": "CAR_spike_curl",
+      "name": "가시 말기",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "가시 2·방어 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 1,
+              "target": "self"
+            },
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "가시 1·방어 6"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 3,
+              "target": "self"
+            },
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "가시 3·방어 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "block",
+              "n": 9
+            }
+          ],
+          "text": "가시 2·방어 9"
+        }
+      },
+      "art": "coin_car_spike_curl",
+      "flavor": "동그랗게 말면 만지는 쪽이 아프다. 물리학이다."
+    },
+    {
+      "id": "CAR_tide_pool",
+      "name": "조수 웅덩이",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "cost": 1,
+      "heads": 40,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 10
+            }
+          ],
+          "text": "방어 10"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            },
+            {
+              "op": "apply",
+              "status": "regen",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "방어 5·재생 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 14
+            }
+          ],
+          "text": "방어 14"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            },
+            {
+              "op": "apply",
+              "status": "regen",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "방어 7·재생 2"
+        }
+      },
+      "art": "coin_car_tide_pool",
+      "flavor": "밀물이면 숨고, 썰물이면 조금 낫는다."
+    },
+    {
+      "id": "CAR_claw",
+      "name": "집게",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 6·적 약화 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 4·적 취약 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 9·적 약화 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 6·적 취약 2"
+        }
+      },
+      "art": "coin_car_claw",
+      "flavor": "집으면 놓지 않는다. 놓는 법을 안 배웠다."
+    },
+    {
+      "id": "ZIZ_spark_chain",
+      "name": "스파크 체인",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "streakAt",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 3 + 착지 공명×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "streakAt",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 2 + 착지 공명×2"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "streakAt",
+                "mul": 4
+              }
+            }
+          ],
+          "text": "피해 4 + 착지 공명×4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "streakAt",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 3 + 착지 공명×3"
+        }
+      },
+      "art": "coin_ziz_spark_chain",
+      "flavor": "하나가 튀면 둘이 튄다. 셋째는 이미 튀고 있다."
+    },
+    {
+      "id": "ZIZ_eel_tail",
+      "name": "뱀장어 꼬리",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trick",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "드로우 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 3
+            },
+            {
+              "op": "mojo",
+              "n": 1
+            }
+          ],
+          "text": "드로우 3·모조 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 3
+            }
+          ],
+          "text": "드로우 3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "드로우 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 4
+            },
+            {
+              "op": "mojo",
+              "n": 1
+            }
+          ],
+          "text": "드로우 4·모조 +1"
+        }
+      },
+      "art": "coin_ziz_eel_tail",
+      "flavor": "잡으면 미끄러지고, 미끄러지면 코인이 더 나온다."
+    },
+    {
+      "id": "ZIZ_pulse",
+      "name": "전기 펄스",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "streakAt",
+                "op": ">=",
+                "value": 2
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 10
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 5
+                }
+              ]
+            }
+          ],
+          "text": "피해 5 (HH 공명: 10)"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "pattern": "TT"
+              },
+              "then": [
+                {
+                  "op": "draw",
+                  "n": 2
+                }
+              ]
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3 (TT 공명: 드로우 2)"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "streakAt",
+                "op": ">=",
+                "value": 2
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 14
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 7
+                }
+              ]
+            }
+          ],
+          "text": "피해 7 (HH 공명: 14)"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "pattern": "TT"
+              },
+              "then": [
+                {
+                  "op": "draw",
+                  "n": 3
+                }
+              ]
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4 (TT 공명: 드로우 3)"
+        }
+      },
+      "art": "coin_ziz_pulse",
+      "flavor": "같은 면이 두 번이면 전류가 흐른다. 세 번이면 머리카락이 선다."
+    },
+    {
+      "id": "ZIZ_current",
+      "name": "전류 코인",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trick",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 복제"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "방어 4·앞 코인 리토스"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞 코인 복제·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6·앞 코인 리토스"
+        }
+      },
+      "art": "coin_ziz_current",
+      "flavor": "전류는 앞에 있는 것을 따라 흐른다. 앞이 좋은 거면 좋겠다."
+    },
+    {
+      "id": "NUL_shade_blade",
+      "name": "그림자 칼날",
+      "rarity": "common",
+      "species": "SP_null",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2
+            }
+          ],
+          "text": "피해 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            }
+          ],
+          "text": "피해 8"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -10
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10·행운 −10"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 12
+            }
+          ],
+          "text": "피해 12"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -10
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 15
+            }
+          ],
+          "text": "피해 15·행운 −10"
+        }
+      },
+      "art": "coin_nul_shade_blade",
+      "flavor": "빛이 닿는 쪽은 무디다. 다행히 눌은 빛을 안 쓴다."
+    },
+    {
+      "id": "NUL_inverse_coin",
+      "name": "역행 코인",
+      "rarity": "common",
+      "species": "SP_null",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -10
+            }
+          ],
+          "text": "행운 −10"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -10
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 −10·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -15
+            }
+          ],
+          "text": "행운 −15"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -15
+            },
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "행운 −15·드로우 2"
+        }
+      },
+      "art": "coin_nul_inverse_coin",
+      "flavor": "어느 면이든 운이 거꾸로 간다. 눌에게는 그게 앞으로다."
+    },
+    {
+      "id": "NUL_void_drum",
+      "name": "공허 북",
+      "rarity": "common",
+      "species": "SP_null",
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "pattern": "TTT"
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 12,
+                  "target": "allEnemies"
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 4
+                }
+              ]
+            }
+          ],
+          "text": "피해 4 (TTT: 모두 12)"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "pattern": "TTT"
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 16,
+                  "target": "allEnemies"
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 6
+                }
+              ]
+            }
+          ],
+          "text": "피해 6 (TTT: 모두 16)"
+        }
+      },
+      "art": "coin_nul_void_drum",
+      "flavor": "두드리면 아무 소리도 안 난다. 그게 소리다."
+    },
+    {
+      "id": "NUL_shadow_mirror",
+      "name": "그림자 거울",
+      "rarity": "common",
+      "species": "SP_null",
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 뒤집기"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allHeads"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞면 전부 뒷면·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "드로우 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "choose"
+            }
+          ],
+          "text": "선택 코인 뒤집기"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allHeads"
+            },
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "앞면 전부 뒷면·드로우 2"
+        }
+      },
+      "art": "coin_nul_shadow_mirror",
+      "flavor": "거울인데 비추지 않는다. 뒤집기만 한다."
+    },
+    {
+      "id": "ECH_twin_coin",
+      "name": "쌍둥이 코인",
+      "rarity": "common",
+      "species": "SP_echo",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3·자신 복제"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last",
+              "n": 2
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7·자신 복제 2"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5·자신 복제"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last",
+              "n": 2
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 12
+            }
+          ],
+          "text": "피해 12·자신 복제 2"
+        }
+      },
+      "art": "coin_ech_twin_coin",
+      "flavor": "둘 중 어느 쪽이 진짜냐고? 둘 다 당신을 때린다."
+    },
+    {
+      "id": "ECH_jelly_wall",
+      "name": "젤리 벽",
+      "rarity": "common",
+      "species": "SP_echo",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "방어 4·자신 복제"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6·자신 복제"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        }
+      },
+      "art": "coin_ech_jelly_wall",
+      "flavor": "벽이 흔들린다. 벽이 두 개가 된다. 벽이 웃는다."
+    },
+    {
+      "id": "ECH_echo_bell",
+      "name": "메아리 종",
+      "rarity": "common",
+      "species": "SP_echo",
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 복제"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 리토스"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            },
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 복제·앞 코인 리토스"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev",
+              "n": 2
+            }
+          ],
+          "text": "앞 코인 복제 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞 코인 리토스·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev",
+              "n": 2
+            },
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 복제 2·앞 코인 리토스"
+        }
+      },
+      "art": "coin_ech_echo_bell",
+      "flavor": "종소리가 돌아올 때까지 세어 봐. 하나, 하나, 하나."
+    },
+    {
+      "id": "ECH_resonator",
+      "name": "공명기",
+      "rarity": "common",
+      "species": "SP_echo",
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "tableCount",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 2 + 테이블 코인×2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "headsOnTable",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 2 + 앞면 수×2"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "tableCount",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 3 + 테이블 코인×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "headsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 3 + 앞면 수×3"
+        }
+      },
+      "art": "coin_ech_resonator",
+      "flavor": "테이블이 붐빌수록 크게 운다. 파티 동물이다."
+    },
+    {
+      "id": "COM_laser_lollipop",
+      "name": "레이저 롤리팝",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "피해 9"
+        },
+        "T": {
+          "text": "없음"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 18
+            }
+          ],
+          "text": "피해 18"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 13
+            }
+          ],
+          "text": "피해 13"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2
+            }
+          ],
+          "text": "피해 2"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 26
+            }
+          ],
+          "text": "피해 26"
+        }
+      },
+      "art": "coin_com_laser_lollipop",
+      "flavor": "핥으면 안 된다. 쏘는 거다. 핥은 사람이 있었다."
+    },
+    {
+      "id": "COM_bubble_shield",
+      "name": "거품 방패",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            }
+          ],
+          "text": "방어 7"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "방어 4"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 11
+            }
+          ],
+          "text": "방어 11·냉정 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 10
+            }
+          ],
+          "text": "방어 10"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 16
+            }
+          ],
+          "text": "방어 16·냉정 1"
+        }
+      },
+      "art": "coin_com_bubble_shield",
+      "flavor": "터지기 전까지는 세상에서 제일 튼튼하다."
+    },
+    {
+      "id": "COM_streak_hammer",
+      "name": "연타 망치",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "guard",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "streak",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 4 + 공명×2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 3,
+              "scale": {
+                "by": "streak",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "방어 3 + 공명"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "streak",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 6 + 공명×2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5,
+              "scale": {
+                "by": "streak",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "방어 5 + 공명"
+        }
+      },
+      "art": "coin_com_streak_hammer",
+      "flavor": "정산 때 테이블 끝이 같은 면으로 길수록 세게 친다. 마무리용."
+    },
+    {
+      "id": "COM_lucky_clover",
+      "name": "행운 클로버",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 15
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "행운 +15·방어 3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "행운 +5·방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 20
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "행운 +20·방어 4"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "행운 +10·방어 4"
+        }
+      },
+      "art": "coin_com_lucky_clover",
+      "flavor": "잎이 네 개. 다섯 번째는 뜯어서 방패로 썼다."
+    },
+    {
+      "id": "COM_double_dip",
+      "name": "더블 딥",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "times": 2
+            }
+          ],
+          "text": "피해 3×2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "times": 2
+            }
+          ],
+          "text": "피해 2×2"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "times": 4
+            }
+          ],
+          "text": "피해 3×4"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "times": 2
+            }
+          ],
+          "text": "피해 4×2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "times": 2
+            }
+          ],
+          "text": "피해 3×2"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "times": 4
+            }
+          ],
+          "text": "피해 4×4"
+        }
+      },
+      "art": "coin_com_double_dip",
+      "flavor": "한 번 찍고 또 찍는다. 소스는 공용이다. 미안."
+    },
+    {
+      "id": "COM_glow_worm",
+      "name": "발광 벌레",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 용해 3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 용해 2"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 4,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 용해 4"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 5,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 용해 5"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 용해 3"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 6,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 용해 6"
+        }
+      },
+      "art": "coin_com_glow_worm",
+      "flavor": "빛나는 이유는 소화 중이기 때문이다. 상대를."
+    },
+    {
+      "id": "COM_neon_dart",
+      "name": "네온 다트",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 1
+            }
+          ],
+          "text": "피해 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2
+            }
+          ],
+          "text": "피해 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            }
+          ],
+          "text": "피해 8·드로우 1"
+        }
+      },
+      "art": "coin_com_neon_dart",
+      "flavor": "공짜다. 공짜는 가볍고, 가벼우면 멀리 안 간다."
+    },
+    {
+      "id": "COM_slime_sling",
+      "name": "점액 새총",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 6·적 약화 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 8·적 약화 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 2"
+        }
+      },
+      "art": "coin_com_slime_sling",
+      "flavor": "맞으면 끈적하고, 끈적하면 힘이 안 들어간다."
+    },
+    {
+      "id": "COM_mushroom_tea",
+      "name": "버섯차",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 4
+            }
+          ],
+          "text": "회복 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 4
+            },
+            {
+              "op": "block",
+              "n": 5
+            },
+            {
+              "op": "apply",
+              "status": "regen",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "회복 4·방어 5·재생 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 6
+            }
+          ],
+          "text": "회복 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 6
+            },
+            {
+              "op": "block",
+              "n": 8
+            },
+            {
+              "op": "apply",
+              "status": "regen",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "회복 6·방어 8·재생 1"
+        }
+      },
+      "art": "coin_com_mushroom_tea",
+      "flavor": "따뜻하다. 색이 바뀐다. 컵이 당신을 본다."
+    },
+    {
+      "id": "COM_wobble",
+      "name": "흔들 코인",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 리토스"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "allTails"
+            }
+          ],
+          "text": "뒷면 전부 리토스"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞 코인 리토스·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "드로우 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "allTails"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "뒷면 전부 리토스·드로우 1"
+        }
+      },
+      "art": "coin_com_wobble",
+      "flavor": "가만히 못 있는다. 옆 코인까지 흔든다."
+    },
+    {
+      "id": "COM_flipflop",
+      "name": "플립플롭",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 뒤집기"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 뒤집기"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "all"
+            }
+          ],
+          "text": "테이블 전부 뒤집기"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞 코인 뒤집기·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞 코인 뒤집기·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "all"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "테이블 전부 뒤집기·드로우 1"
+        }
+      },
+      "art": "coin_com_flipflop",
+      "flavor": "어느 면이든 같은 일을 한다. 그래서 믿음직하고, 그래서 지루하다."
+    },
+    {
+      "id": "COM_mojo_bean",
+      "name": "모조 콩",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 2
+            }
+          ],
+          "text": "모조 +2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 1
+            }
+          ],
+          "text": "모조 +1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 3
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "모조 +3·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 2
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "모조 +2·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 1
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "모조 +1·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 3
+            },
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "모조 +3·드로우 2"
+        }
+      },
+      "art": "coin_com_mojo_bean",
+      "flavor": "심으면 자란다. 먹으면 던진다. 둘 다 하면 안 된다."
+    },
+    {
+      "id": "COM_cool_breeze",
+      "name": "시원한 바람",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -2
+            }
+          ],
+          "text": "트립 −2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "text": "트립 −1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -3
+            },
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "트립 −3·냉정 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -3
+            }
+          ],
+          "text": "트립 −3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -2
+            }
+          ],
+          "text": "트립 −2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -4
+            },
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "트립 −4·냉정 1"
+        }
+      },
+      "art": "coin_com_cool_breeze",
+      "flavor": "어디서 부는지 모른다. 카지노에 창문은 없다."
+    },
+    {
+      "id": "COM_hype_horn",
+      "name": "과열 나팔",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "과열 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 1,
+              "target": "self"
+            },
+            {
+              "op": "trip",
+              "n": 1
+            }
+          ],
+          "text": "과열 1·트립 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 3,
+              "target": "self"
+            }
+          ],
+          "text": "과열 3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "trip",
+              "n": 1
+            }
+          ],
+          "text": "과열 2·트립 +1"
+        }
+      },
+      "art": "coin_com_hype_horn",
+      "flavor": "불면 모두가 흥분한다. 당신 포함. 적 포함."
+    },
+    {
+      "id": "COM_tail_tack",
+      "name": "뒷면 압정",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 40,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            },
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 7·적 표적 1"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            },
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 10·적 표적 3"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            },
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 10·적 표적 2"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 14
+            },
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 4,
+              "target": "enemy"
+            }
+          ],
+          "text": "피해 14·적 표적 4"
+        }
+      },
+      "art": "coin_com_tail_tack",
+      "flavor": "뾰족한 쪽이 아래다. 늘 아래다. 그래서 뒷면이다."
+    },
+    {
+      "id": "COM_heads_hammer",
+      "name": "앞면 망치",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 60,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2
+            }
+          ],
+          "text": "피해 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10·축복 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 14
+            }
+          ],
+          "text": "피해 14·축복 1"
+        }
+      },
+      "art": "coin_com_heads_hammer",
+      "flavor": "머리가 무거워서 머리로 떨어진다. 망치의 숙명."
+    },
+    {
+      "id": "COM_rubber_wall",
+      "name": "고무 벽",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            },
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "방어 5·가시 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            },
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "방어 7·가시 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        }
+      },
+      "art": "coin_com_rubber_wall",
+      "flavor": "맞으면 튕긴다. 때린 쪽이."
+    },
+    {
+      "id": "COM_glitter_bomb",
+      "name": "글리터 폭탄",
+      "rarity": "common",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 7"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 3"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 10"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 5"
+        }
+      },
+      "art": "coin_com_glitter_bomb",
+      "flavor": "반짝이는 건 영원히 안 떨어진다. 피해도 그랬으면."
+    },
+    {
+      "id": "COM_call_card",
+      "name": "콜 카드",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "콜 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 1
+            },
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "text": "콜 +1·행운 +5"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 1
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "콜 +1·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 1
+            },
+            {
+              "op": "luck",
+              "n": 5
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "콜 +1·행운 +5·드로우 1"
+        }
+      },
+      "art": "coin_com_call_card",
+      "flavor": "\"앞!\" 하고 외칠 권리 한 장. 환불 불가."
+    },
+    {
+      "id": "COM_dizzy_disc",
+      "name": "어지럼 원반",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 취약 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 2"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 2,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "stun",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 취약 2·약화 2·기절 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 취약 3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 3"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 3,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 3,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "stun",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 취약 3·약화 3·기절 1"
+        }
+      },
+      "art": "coin_com_dizzy_disc",
+      "flavor": "빙글빙글. 적이 어느 쪽이 위인지 잊는다."
+    },
+    {
+      "id": "COM_pocket_sun",
+      "name": "주머니 태양",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 70,
+      "tags": [
+        "strike",
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5·행운 +5"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10·행운 +10"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 5
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7·행운 +5"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 14
+            }
+          ],
+          "text": "피해 14·행운 +10"
+        }
+      },
+      "art": "coin_com_pocket_sun",
+      "flavor": "주머니 안이 따뜻하다. 주머니가 없어지고 있다."
+    },
+    {
+      "id": "COM_pocket_moon",
+      "name": "주머니 달",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 30,
+      "tags": [
+        "guard",
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            }
+          ],
+          "text": "방어 7·행운 −5"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 12
+            },
+            {
+              "op": "apply",
+              "status": "regen",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "방어 12·행운 −5·재생 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            }
+          ],
+          "text": "방어 7"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 10
+            }
+          ],
+          "text": "방어 10·행운 −5"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -5
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 17
+            },
+            {
+              "op": "apply",
+              "status": "regen",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "방어 17·행운 −5·재생 1"
+        }
+      },
+      "art": "coin_com_pocket_moon",
+      "flavor": "달은 뒷면을 안 보여 준다. 이 달은 거의 뒷면만 보여 준다."
+    },
+    {
+      "id": "COM_sticky_gum",
+      "name": "끈끈 껌",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 2·취약 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 2·취약 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 약화 2"
+        }
+      },
+      "art": "coin_com_sticky_gum",
+      "flavor": "누가 테이블 밑에 붙여 놨다. 이제 적 발바닥에 있다."
+    },
+    {
+      "id": "COM_vanish_star",
+      "name": "소멸 별",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            }
+          ],
+          "text": "피해 8"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 11
+            }
+          ],
+          "text": "피해 11"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 11
+            }
+          ],
+          "text": "방어 11"
+        }
+      },
+      "vanish": true,
+      "art": "coin_com_vanish_star",
+      "flavor": "한 번 빛나고 사라진다. 별도, 이 코인도, 당신의 계획도."
+    },
+    {
+      "id": "COM_echo_drop",
+      "name": "메아리 방울",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trick",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 복제"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 2
+            }
+          ],
+          "text": "앞 코인 복제·방어 2"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6"
+        }
+      },
+      "art": "coin_com_echo_drop",
+      "flavor": "똑. 똑. 똑. 세 번째 똑은 당신이 던진 적 없다."
+    },
+    {
+      "id": "COM_peek_lens",
+      "name": "엿보기 렌즈",
+      "rarity": "common",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 1
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "예지 1·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 1
+            }
+          ],
+          "text": "예지 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 2
+            },
+            {
+              "op": "draw",
+              "n": 1
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "예지 2·드로우 1·콜 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 2
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "예지 2·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 2
+            }
+          ],
+          "text": "예지 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 3
+            },
+            {
+              "op": "draw",
+              "n": 1
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "예지 3·드로우 1·콜 +1"
+        }
+      },
+      "art": "coin_com_peek_lens",
+      "flavor": "다음 굴림이 보인다. 보인다고 바뀌진 않는다. 아직은."
+    },
+    {
+      "id": "COM_bless_bead",
+      "name": "축복 구슬",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "축복 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "축복 1·방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 3,
+              "target": "self"
+            }
+          ],
+          "text": "축복 3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "축복 2·방어 4"
+        }
+      },
+      "art": "coin_com_bless_bead",
+      "flavor": "굴리면 앞면이 조금 더 좋아한다. 내일까지."
+    },
+    {
+      "id": "COM_edge_file",
+      "name": "가장자리 줄칼",
+      "rarity": "common",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "edge": 10,
+      "tags": [
+        "edge",
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "피해 3"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 15
+            }
+          ],
+          "text": "피해 15·행운 +10"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 20
+            }
+          ],
+          "text": "피해 20·행운 +10"
+        }
+      },
+      "art": "coin_com_edge_file",
+      "flavor": "가장자리를 갈아서 세웠다. 설 확률 10%. 서면 15."
+    },
+    {
+      "id": "UNC_mirror",
+      "name": "거울 코인",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 뒤집기"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 리토스"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allTails"
+            }
+          ],
+          "text": "뒷면 전부 앞면"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "choose"
+            }
+          ],
+          "text": "선택 코인 뒤집기"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "prev"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "앞 코인 리토스·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allTails"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "뒷면 전부 앞면·드로우 1"
+        }
+      },
+      "art": "coin_unc_mirror",
+      "flavor": "앞면이 나오면 옆 코인을 뒤집고, 뒷면이 나오면 다시 던지게 한다. 거울은 늘 남 탓이다."
+    },
+    {
+      "id": "UNC_loaded_die",
+      "name": "조작된 주사위",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 80,
+      "tags": [
+        "strike",
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6·징크스 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 12
+            }
+          ],
+          "text": "피해 12·축복 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "피해 9"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "피해 9·징크스 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 18
+            }
+          ],
+          "text": "피해 18·축복 1"
+        }
+      },
+      "art": "coin_unc_loaded_die",
+      "flavor": "앞면 80%. 뒷면이 나오면 주사위가 당신을 의심한다."
+    },
+    {
+      "id": "UNC_triple_threat",
+      "name": "삼연타",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "times": 3
+            }
+          ],
+          "text": "피해 5×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7,
+              "times": 3
+            }
+          ],
+          "text": "피해 7×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        }
+      },
+      "art": "coin_unc_triple_threat",
+      "flavor": "하나, 둘, 셋. 뒷면이면 하나."
+    },
+    {
+      "id": "UNC_bank_vault",
+      "name": "금고",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard",
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 12
+            }
+          ],
+          "text": "방어 12"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6·냉정 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 16
+            }
+          ],
+          "text": "방어 16"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8·냉정 1"
+        }
+      },
+      "art": "coin_unc_bank_vault",
+      "flavor": "안에 뭐가 들었는지는 아무도 모른다. 아마 더 작은 금고."
+    },
+    {
+      "id": "UNC_hot_streak",
+      "name": "핫 스트릭",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "streak",
+                "op": ">=",
+                "value": 3
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 12
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 2
+                }
+              ]
+            }
+          ],
+          "text": "피해 2 (공명 3+: 12)"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "streak",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 2 + 공명×2"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "streak",
+                "op": ">=",
+                "value": 3
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 17
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 3
+                }
+              ]
+            }
+          ],
+          "text": "피해 3 (공명 3+: 17)"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "streak",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 3 + 공명×3"
+        }
+      },
+      "art": "coin_unc_hot_streak",
+      "flavor": "정산 때 테이블 끝 공명을 본다. 식으면 2, 뜨거우면 12."
+    },
+    {
+      "id": "UNC_jackpot_lever",
+      "name": "잭팟 레버",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "trip",
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "trip",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 4 + 트립×2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 2
+            }
+          ],
+          "text": "트립 +2"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "trip",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "피해 6 + 트립×2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 2
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "트립 +2·드로우 1"
+        }
+      },
+      "art": "coin_unc_jackpot_lever",
+      "flavor": "당기면 숫자가 돈다. 멈추는 건 당신 몫이 아니다."
+    },
+    {
+      "id": "UNC_insurance_chip",
+      "name": "보험 칩",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "vision",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "afterBust",
+                  "effects": [
+                    {
+                      "op": "heal",
+                      "n": 4
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 배드 트립 후 회복 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "afterBust",
+                  "effects": [
+                    {
+                      "op": "heal",
+                      "n": 4
+                    },
+                    {
+                      "op": "draw",
+                      "n": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 배드 트립 후 회복 4·드로우 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 9
+            }
+          ],
+          "text": "방어 9"
+        }
+      },
+      "art": "coin_unc_insurance_chip",
+      "flavor": "약관 17조: 버스트는 보장합니다. 자존심은 보장하지 않습니다."
+    },
+    {
+      "id": "UNC_fortune_cookie",
+      "name": "포춘 쿠키",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 20
+            }
+          ],
+          "text": "행운 +20"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 10
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +10·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 25
+            }
+          ],
+          "text": "행운 +25"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 15
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +15·드로우 1"
+        }
+      },
+      "art": "coin_unc_fortune_cookie",
+      "flavor": "\"오늘 당신은 코인을 던질 것입니다.\" 맞았다."
+    },
+    {
+      "id": "UNC_tails_tax",
+      "name": "뒷면 세금",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "tailsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 4 + 뒷면 수×3"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allHeads"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "tailsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "앞면 전부 뒷면·피해 4 + 뒷면 수×3"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "tailsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 6 + 뒷면 수×3"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allHeads"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "tailsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "앞면 전부 뒷면·피해 6 + 뒷면 수×3"
+        }
+      },
+      "art": "coin_unc_tails_tax",
+      "flavor": "뒷면 한 장당 3. 세무서는 테이블을 센다."
+    },
+    {
+      "id": "UNC_heads_up",
+      "name": "헤즈 업",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "headsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 4 + 앞면 수×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "피해 4"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allTails"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "headsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "뒷면 전부 앞면·피해 4 + 앞면 수×3"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "headsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "피해 6 + 앞면 수×3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allTails"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "headsOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "뒷면 전부 앞면·피해 6 + 앞면 수×3"
+        }
+      },
+      "art": "coin_unc_heads_up",
+      "flavor": "고개 들어. 테이블에 앞면이 몇 장인지 세어 봐."
+    },
+    {
+      "id": "UNC_blink",
+      "name": "블링크",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "choose"
+            }
+          ],
+          "text": "선택 코인 뒤집기"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "choose"
+            }
+          ],
+          "text": "선택 코인 리토스"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "choose"
+            },
+            {
+              "op": "retoss",
+              "target": "choose"
+            }
+          ],
+          "text": "선택 코인 뒤집기·선택 코인 리토스"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "choose"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "선택 코인 뒤집기·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "retoss",
+              "target": "choose"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "선택 코인 리토스·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "choose"
+            },
+            {
+              "op": "retoss",
+              "target": "choose"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "선택 뒤집기·선택 리토스·드로우 1"
+        }
+      },
+      "art": "coin_unc_blink",
+      "flavor": "눈 깜빡할 사이에 코인이 바뀌어 있다. 당신이 바꿨다."
+    },
+    {
+      "id": "UNC_duplicator",
+      "name": "복제기",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev",
+              "n": 2
+            }
+          ],
+          "text": "앞 코인 복제 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "text": "앞 코인 복제"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev",
+              "n": 3
+            }
+          ],
+          "text": "앞 코인 복제 3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev",
+              "n": 2
+            }
+          ],
+          "text": "앞 코인 복제 2"
+        }
+      },
+      "art": "coin_unc_duplicator",
+      "flavor": "복제기를 복제하면 어떻게 되냐고? 아무 일도. 앞 코인만 복제한다."
+    },
+    {
+      "id": "UNC_spike_shell",
+      "name": "가시 껍질",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 3,
+              "target": "self"
+            }
+          ],
+          "text": "가시 3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "block",
+              "n": 4
+            }
+          ],
+          "text": "가시 2·방어 4"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 4,
+              "target": "self"
+            }
+          ],
+          "text": "가시 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 3,
+              "target": "self"
+            },
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "가시 3·방어 6"
+        }
+      },
+      "art": "coin_unc_spike_shell",
+      "flavor": "안아 주고 싶게 생겼다. 안아 주면 안 된다."
+    },
+    {
+      "id": "UNC_acid_rain",
+      "name": "산성비",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 4,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 용해 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 2,
+              "target": "allEnemies"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 용해 2·약화 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 6,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 용해 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 3,
+              "target": "allEnemies"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 용해 3·약화 1"
+        }
+      },
+      "art": "coin_unc_acid_rain",
+      "flavor": "우산은 소용없다. 우산도 녹는다."
+    },
+    {
+      "id": "UNC_void_coin",
+      "name": "공허 코인",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            },
+            {
+              "op": "apply",
+              "status": "dazed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "피해 10·자신 혼미 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 15
+            }
+          ],
+          "text": "피해 15"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 14
+            },
+            {
+              "op": "apply",
+              "status": "dazed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "피해 14·자신 혼미 1"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 21
+            }
+          ],
+          "text": "피해 21"
+        }
+      },
+      "art": "coin_unc_void_coin",
+      "flavor": "들여다보면 들여다본다. 다음 턴에 손이 한 장 빈다."
+    },
+    {
+      "id": "UNC_time_warp",
+      "name": "시간 왜곡",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trick",
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 3
+            },
+            {
+              "op": "trip",
+              "n": 1
+            }
+          ],
+          "text": "드로우 3·트립 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "드로우 2"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 4
+            },
+            {
+              "op": "trip",
+              "n": 1
+            }
+          ],
+          "text": "드로우 4·트립 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 3
+            }
+          ],
+          "text": "드로우 3"
+        }
+      },
+      "art": "coin_unc_time_warp",
+      "flavor": "시간을 접으면 코인이 더 들어간다. 트립도 더 들어간다."
+    },
+    {
+      "id": "UNC_glitch_coin",
+      "name": "글리치 코인",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "edge": 10,
+      "tags": [
+        "edge",
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            }
+          ],
+          "text": "피해 8"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            }
+          ],
+          "text": "피해 8"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 24
+            }
+          ],
+          "text": "피해 24"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 11
+            }
+          ],
+          "text": "피해 11"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 11
+            }
+          ],
+          "text": "피해 11"
+        },
+        "E": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 30
+            }
+          ],
+          "text": "피해 30"
+        }
+      },
+      "art": "coin_unc_glitch_coin",
+      "flavor": "앞뒤가 같다. 렌더링 오류다. 가장자리는 세 배로 오류다."
+    },
+    {
+      "id": "UNC_chill_pill",
+      "name": "진정제",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "냉정 2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            },
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "text": "냉정 1·트립 −1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 3,
+              "target": "self"
+            }
+          ],
+          "text": "냉정 3"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "text": "냉정 2·트립 −1"
+        }
+      },
+      "art": "coin_unc_chill_pill",
+      "flavor": "한 알이면 다음 토스가 트립을 안 올린다. 두 알이면 두 번."
+    },
+    {
+      "id": "UNC_rally_cry",
+      "name": "집결 함성",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "strength",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "힘 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "dexterity",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "민첩 +1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "strength",
+              "n": 1,
+              "target": "self"
+            },
+            {
+              "op": "apply",
+              "status": "dexterity",
+              "n": 1,
+              "target": "self"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "힘 +1·민첩 +1·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "strength",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "힘 +2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "dexterity",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "민첩 +2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "strength",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "apply",
+              "status": "dexterity",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "힘 +2·민첩 +2·드로우 1"
+        }
+      },
+      "art": "coin_unc_rally_cry",
+      "flavor": "혼자 외쳐도 함성이다. 외계인 사전에 그렇게 적혀 있다."
+    },
+    {
+      "id": "UNC_marked_card",
+      "name": "표시된 카드",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 표적 3"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 2,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 표적 2·취약 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 4,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 표적 4"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "apply",
+              "status": "marked",
+              "n": 3,
+              "target": "enemy"
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "적 표적 3·취약 1"
+        }
+      },
+      "art": "coin_unc_marked_card",
+      "flavor": "뒷면에 작은 흠집. 딜러는 모른다. 적도 모른다. 당신만 안다."
+    },
+    {
+      "id": "UNC_safety_net",
+      "name": "안전망",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "vision",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "afterBust",
+                  "effects": [
+                    {
+                      "op": "block",
+                      "n": 10
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 배드 트립 후 방어 10"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5·트립 −1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "afterBust",
+                  "effects": [
+                    {
+                      "op": "block",
+                      "n": 15
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 배드 트립 후 방어 15"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": -1
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            }
+          ],
+          "text": "방어 7·트립 −1"
+        }
+      },
+      "art": "coin_unc_safety_net",
+      "flavor": "떨어질 때만 보인다. 그 전엔 그냥 줄이다."
+    },
+    {
+      "id": "UNC_prophecy",
+      "name": "예언",
+      "rarity": "uncommon",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 3
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "예지 3·콜 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 2
+            }
+          ],
+          "text": "예지 2"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 5
+            },
+            {
+              "op": "calls",
+              "n": 1
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "예지 5·콜 +1·축복 1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 4
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "예지 4·콜 +1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 3
+            }
+          ],
+          "text": "예지 3"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "foresee",
+              "n": 6
+            },
+            {
+              "op": "calls",
+              "n": 1
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "예지 6·콜 +1·축복 1"
+        }
+      },
+      "art": "coin_unc_prophecy",
+      "flavor": "\"앞면이 나올 것이다.\" 언제인지는 안 적혀 있다."
+    },
+    {
+      "id": "RAR_third_eye",
+      "name": "세 번째 눈",
+      "rarity": "rare",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "vision"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "tossed",
+                  "effects": [
+                    {
+                      "op": "luck",
+                      "n": 5
+                    }
+                  ],
+                  "filter": {
+                    "face": "H"
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "비전: 앞면마다 행운 +5"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "tossed",
+                  "effects": [
+                    {
+                      "op": "trip",
+                      "n": -1
+                    }
+                  ],
+                  "filter": {
+                    "face": "T"
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "비전: 뒷면마다 트립 −1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "tossed",
+                  "effects": [
+                    {
+                      "op": "luck",
+                      "n": 8
+                    }
+                  ],
+                  "filter": {
+                    "face": "H"
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "비전: 앞면마다 행운 +8"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "tossed",
+                  "effects": [
+                    {
+                      "op": "trip",
+                      "n": -1
+                    }
+                  ],
+                  "filter": {
+                    "face": "T"
+                  }
+                },
+                {
+                  "on": "turnStart",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "n": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 뒷면마다 트립 −1·턴 드로우 1"
+        }
+      },
+      "art": "coin_rar_third_eye",
+      "flavor": "두 눈은 코인을 본다. 세 번째 눈은 확률을 본다."
+    },
+    {
+      "id": "RAR_golden_edge",
+      "name": "황금 가장자리",
+      "rarity": "rare",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "edge": 20,
+      "tags": [
+        "edge",
+        "strike",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6
+            }
+          ],
+          "text": "피해 6"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 12
+            },
+            {
+              "op": "block",
+              "n": 12
+            }
+          ],
+          "text": "피해 12·방어 12·모조 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "피해 9"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 9
+            }
+          ],
+          "text": "방어 9"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "mojo",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 18
+            },
+            {
+              "op": "block",
+              "n": 18
+            }
+          ],
+          "text": "피해 18·방어 18·모조 +1"
+        }
+      },
+      "unlock": {
+        "ach": "ACH_edge_10"
+      },
+      "art": "coin_rar_golden_edge",
+      "flavor": "다섯 번에 한 번 선다. 서면 모두가 박수친다. 하우스만 빼고."
+    },
+    {
+      "id": "RAR_infinity_coin",
+      "name": "무한 코인",
+      "rarity": "rare",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "피해 7·자신 복제"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10
+            }
+          ],
+          "text": "피해 10·자신 복제"
+        }
+      },
+      "retain": true,
+      "art": "coin_rar_infinity_coin",
+      "flavor": "턴이 끝나도 손에 남는다. 떠날 줄을 모른다."
+    },
+    {
+      "id": "RAR_house_key",
+      "name": "하우스 열쇠",
+      "rarity": "rare",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "vision",
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "beforeCashout",
+                  "effects": [
+                    {
+                      "op": "if",
+                      "cond": {
+                        "var": "trip",
+                        "op": ">=",
+                        "value": 5
+                      },
+                      "then": [
+                        {
+                          "op": "damage",
+                          "n": 15,
+                          "target": "allEnemies"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 트립 5+ 정산, 모두 피해 15"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 3
+            }
+          ],
+          "text": "트립 +3"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "beforeCashout",
+                  "effects": [
+                    {
+                      "op": "if",
+                      "cond": {
+                        "var": "trip",
+                        "op": ">=",
+                        "value": 5
+                      },
+                      "then": [
+                        {
+                          "op": "damage",
+                          "n": 20,
+                          "target": "allEnemies"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "text": "비전: 트립 5+ 정산, 모두 피해 20"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "trip",
+              "n": 3
+            },
+            {
+              "op": "apply",
+              "status": "chill",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "트립 +3·냉정 1"
+        }
+      },
+      "unlock": {
+        "ach": "ACH_no_bust_run"
+      },
+      "art": "coin_rar_house_key",
+      "flavor": "하우스 뒷문 열쇠. 트립 5 이상으로 정산할 때마다 하우스가 손해를 본다."
+    },
+    {
+      "id": "RAR_fate_dial",
+      "name": "운명 다이얼",
+      "rarity": "rare",
+      "species": null,
+      "cost": 0,
+      "heads": 50,
+      "tags": [
+        "luck"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 30
+            }
+          ],
+          "text": "행운 +30"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -30
+            }
+          ],
+          "text": "행운 −30"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 30
+            },
+            {
+              "op": "calls",
+              "n": 1
+            }
+          ],
+          "text": "행운 +30·콜 +1"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 40
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +40·드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": -40
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 −40·드로우 1"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "luck",
+              "n": 40
+            },
+            {
+              "op": "calls",
+              "n": 1
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "행운 +40·콜 +1·드로우 1"
+        }
+      },
+      "art": "coin_rar_fate_dial",
+      "flavor": "한쪽으로 끝까지 돌린다. 어느 쪽인지는 돌려 봐야 안다."
+    },
+    {
+      "id": "RAR_chain_lightning",
+      "name": "연쇄 번개",
+      "rarity": "rare",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "combo"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "times": 0,
+              "timesScale": {
+                "by": "streakAt",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "피해 3 × 착지 공명 회"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "times": 2
+            }
+          ],
+          "text": "피해 3×2"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "times": 0,
+              "timesScale": {
+                "by": "streakAt",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "피해 4 × 착지 공명 회"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "times": 2
+            }
+          ],
+          "text": "피해 4×2"
+        }
+      },
+      "art": "coin_rar_chain_lightning",
+      "flavor": "착지한 순간의 공명 수만큼 친다. 다섯 번째가 제일 아프다."
+    },
+    {
+      "id": "RAR_wild_coin",
+      "name": "와일드 코인",
+      "rarity": "rare",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "edge": 50,
+      "tags": [
+        "edge",
+        "strike",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "피해 5"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            },
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "피해 5·방어 5·드로우 1"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            }
+          ],
+          "text": "피해 8"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        },
+        "E": {
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 8
+            },
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "피해 8·방어 8·드로우 1"
+        }
+      },
+      "art": "coin_rar_wild_coin",
+      "flavor": "절반은 가장자리로 선다. 나머지 절반은 눕는 척한다."
+    },
+    {
+      "id": "RAR_phoenix",
+      "name": "불사조 코인",
+      "rarity": "rare",
+      "species": null,
+      "cost": 2,
+      "heads": 50,
+      "tags": [
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 12
+            },
+            {
+              "op": "cleanse",
+              "status": "debuffs"
+            }
+          ],
+          "text": "회복 12·디버프 제거"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 6
+            }
+          ],
+          "text": "회복 6"
+        }
+      },
+      "up": {
+        "H": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 16
+            },
+            {
+              "op": "cleanse",
+              "status": "debuffs"
+            }
+          ],
+          "text": "회복 16·디버프 제거"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "heal",
+              "n": 9
+            }
+          ],
+          "text": "회복 9"
+        }
+      },
+      "vanish": true,
+      "art": "coin_rar_phoenix",
+      "flavor": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다."
+    },
+    {
+      "id": "RAR_dealer_glove",
+      "name": "딜러 장갑",
+      "rarity": "rare",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "luck",
+        "vision"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "turnStart",
+                  "effects": [
+                    {
+                      "op": "calls",
+                      "n": 1
+                    }
+                  ]
+                },
+                {
+                  "on": "call",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "n": 1
+                    }
+                  ],
+                  "filter": {
+                    "hit": true
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "비전: 턴 콜 +1·적중 시 드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 2
+            }
+          ],
+          "text": "콜 +2"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "vision",
+              "triggers": [
+                {
+                  "on": "turnStart",
+                  "effects": [
+                    {
+                      "op": "calls",
+                      "n": 2
+                    }
+                  ]
+                },
+                {
+                  "on": "call",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "n": 1
+                    }
+                  ],
+                  "filter": {
+                    "hit": true
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "비전: 턴 콜 +2·적중 시 드로우 1"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "calls",
+              "n": 3
+            }
+          ],
+          "text": "콜 +3"
+        }
+      },
+      "unlock": {
+        "ach": "ACH_call_10"
+      },
+      "art": "coin_rar_dealer_glove",
+      "flavor": "딜러의 손은 눈보다 빠르다. 장갑은 손보다 빠르다."
+    },
+    {
+      "id": "RAR_overdose",
+      "name": "오버도즈",
+      "rarity": "rare",
+      "species": null,
+      "cost": 1,
+      "heads": 50,
+      "tags": [
+        "trip"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 4,
+              "target": "self"
+            },
+            {
+              "op": "trip",
+              "n": 2
+            }
+          ],
+          "text": "과열 4·트립 +2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "과열 2"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 5,
+              "target": "self"
+            },
+            {
+              "op": "trip",
+              "n": 2
+            }
+          ],
+          "text": "과열 5·트립 +2"
+        },
+        "T": {
+          "instant": [
+            {
+              "op": "apply",
+              "status": "hype",
+              "n": 3,
+              "target": "self"
+            }
+          ],
+          "text": "과열 3"
+        }
+      },
+      "unlock": {
+        "ach": "ACH_trip_12"
+      },
+      "art": "coin_rar_overdose",
+      "flavor": "권장량의 네 배. 권장한 사람은 없었다."
+    },
+    {
+      "id": "RAR_singularity",
+      "name": "특이점",
+      "rarity": "rare",
+      "species": null,
+      "cost": 3,
+      "heads": 50,
+      "tags": [
+        "strike",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allTails"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 20,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 20·뒷면 전부 앞면"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 10,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 10"
+        }
+      },
+      "up": {
+        "H": {
+          "instant": [
+            {
+              "op": "flip",
+              "target": "allTails"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 26,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 26·뒷면 전부 앞면"
+        },
+        "T": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 14,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "모든 적 피해 14"
+        }
+      },
+      "unlock": {
+        "ach": "ACH_one_turn_boss"
+      },
+      "art": "coin_rar_singularity",
+      "flavor": "모든 코인이 한 점으로 빨려 들어간다. 앞면으로."
+    }
+  ]
+}

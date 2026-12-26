@@ -1,0 +1,15 @@
+{
+ "id": "ui_scroll_thumb",
+ "kind": "ui",
+ "size": [
+  8,
+  24
+ ],
+ "frames": 2,
+ "slice": 3,
+ "states": [
+  "normal",
+  "hover"
+ ],
+ "desc": "스크롤바 손잡이 8×24 ×2(세로 9-slice 3)"
+}

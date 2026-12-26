@@ -1,4 +1,5 @@
-// 콘텐츠 로더 (Node 전용, 계약서 §17). data/*.json 을 RawContent(계약서 §4.1) 모양으로 읽는다.
+// 콘텐츠 로더 (Node 전용, 계약서 §19). data/*.json 을 RawContent(계약서 §4.1) 모양으로 읽는다.
+// src 는 동적 import 만 한다(content.js 가 아직 없어도 이 모듈은 로드된다).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -6,44 +7,44 @@ import { fixtureRaw } from './fixtures.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DATA_DIR = join(ROOT, 'data');
-const REQUIRED = ['cards', 'decks', 'packs', 'enemies', 'bosses', 'relics'];
-const OPTIONAL = ['events', 'story', 'assets_manifest', 'constants'];
+export const REQUIRED_FILES = Object.freeze(['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts']);
 
-function noContent(missing) {
-  const e = new Error(`실제 콘텐츠 없음: ${missing.map((k) => `data/${k}.json`).join(', ')} 이(가) 없다. 콘텐츠 작업(data/*.json)이 끝난 뒤 실행하거나 hasRealContent() 로 skip 할 것.`);
-  e.code = 'NO_REAL_CONTENT';
+function err(code, msg) {
+  const e = new Error(msg);
+  e.code = code;
   return e;
 }
 
 function readJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
-  } catch (err) {
-    const e = new Error(`JSON 읽기 실패: ${file}: ${err.message}`);
-    e.code = 'BAD_JSON';
-    throw e;
+  } catch (cause) {
+    throw err('BAD_JSON', `JSON 읽기 실패: ${file}: ${cause.message}`);
   }
+}
+
+export function missingRealFiles() {
+  return REQUIRED_FILES.filter((k) => !existsSync(join(DATA_DIR, `${k}.json`)));
 }
 
 export function hasRealContent() {
-  return REQUIRED.every((k) => existsSync(join(DATA_DIR, `${k}.json`)));
+  return missingRealFiles().length === 0;
 }
 
+// data/ 최상위 *.json 전부(필수 8개 + achievements·assets_manifest·constants·flavor·lore 등)를 파일 이름 키로.
 export function loadRealRaw() {
-  const missing = REQUIRED.filter((k) => !existsSync(join(DATA_DIR, `${k}.json`)));
-  if (missing.length) throw noContent(missing);
-  const raw = {};
-  for (const k of [...REQUIRED, ...OPTIONAL]) {
-    const f = join(DATA_DIR, `${k}.json`);
-    if (existsSync(f)) raw[k] = readJson(f);
+  const missing = missingRealFiles();
+  if (missing.length) {
+    throw err(
+      'NO_REAL_CONTENT',
+      `실제 콘텐츠 없음: ${missing.map((k) => `data/${k}.json`).join(', ')} 이(가) 없다. ` +
+        '콘텐츠 작업(data/*.json)이 끝난 뒤 실행하거나 hasRealContent() 로 skip 할 것.',
+    );
   }
-  const mapsDir = join(DATA_DIR, 'maps');
-  if (existsSync(mapsDir)) {
-    raw.maps = {};
-    for (const name of readdirSync(mapsDir).sort()) {
-      if (!name.endsWith('.json')) continue;
-      raw.maps[name.slice(0, -5)] = readJson(join(mapsDir, name));
-    }
+  const raw = {};
+  for (const name of readdirSync(DATA_DIR).sort()) {
+    if (!name.endsWith('.json')) continue;
+    raw[name.slice(0, -5)] = readJson(join(DATA_DIR, name));
   }
   return raw;
 }
@@ -51,13 +52,11 @@ export function loadRealRaw() {
 async function importContentModule() {
   try {
     return await import('../../src/shared/content.js');
-  } catch (err) {
-    if (err && err.code === 'ERR_MODULE_NOT_FOUND') {
-      const e = new Error('src/shared/content.js 가 아직 없다(구현 전).');
-      e.code = 'NOT_IMPLEMENTED';
-      throw e;
+  } catch (cause) {
+    if (cause && cause.code === 'ERR_MODULE_NOT_FOUND' && String(cause.message).includes('content.js')) {
+      throw err('NOT_IMPLEMENTED_YET', 'src/shared/content.js 가 아직 없다(구현 전).');
     }
-    throw err;
+    throw cause;
   }
 }
 

@@ -1,0 +1,542 @@
+{
+ "BAS_jab": {
+  "h": "burst",
+  "t": "burst",
+  "h_style": "burst/magenta_3",
+  "t_style": "burst/violet_3/f"
+ },
+ "BAS_shell": {
+  "h": "shell",
+  "t": "shell",
+  "h_style": "shell/cyan_3",
+  "t_style": "shell/violet_4/f"
+ },
+ "BAS_penny": {
+  "h": "coin",
+  "t": "coin",
+  "h_style": "coin/lime_3/s",
+  "t_style": "coin/yellow_3/i"
+ },
+ "CUR_lead_slug": {
+  "h": "null",
+  "t": "anvil",
+  "h_style": "null/violet_3/i",
+  "t_style": "anvil/magenta_3/i"
+ },
+ "CUR_bad_vibe": {
+  "h": "swirl",
+  "t": "crack",
+  "h_style": "swirl/lime_3/i",
+  "t_style": "crack/magenta_3"
+ },
+ "GLM_star_chart": {
+  "h": "constellation",
+  "t": "moon",
+  "h_style": "constellation/lime_3",
+  "t_style": "moon/yellow_3"
+ },
+ "GLM_fortune_dart": {
+  "h": "dart",
+  "t": "target",
+  "h_style": "dart/magenta_3",
+  "t_style": "target/yellow_3"
+ },
+ "GLM_oracle_eye": {
+  "h": "eye",
+  "t": "eye",
+  "h_style": "eye/violet_3",
+  "t_style": "eye/magenta_3/i"
+ },
+ "GLM_wish_bell": {
+  "h": "bell",
+  "t": "bead",
+  "h_style": "bell/cyan_3",
+  "t_style": "bead/yellow_3/s"
+ },
+ "MOG_spore_bomb": {
+  "h": "bomb",
+  "t": "spore",
+  "h_style": "bomb/violet_3/s",
+  "t_style": "spore/lime_3"
+ },
+ "MOG_mushroom_drum": {
+  "h": "drum",
+  "t": "mushroom",
+  "h_style": "drum/magenta_3",
+  "t_style": "mushroom/lime_3"
+ },
+ "MOG_chill_spore": {
+  "h": "snowflake",
+  "t": "spore",
+  "h_style": "snowflake/cyan_3",
+  "t_style": "spore/violet_4/i"
+ },
+ "MOG_cap_shield": {
+  "h": "mushroom",
+  "t": "shield",
+  "h_style": "mushroom/magenta_3/f",
+  "t_style": "shield/violet_4"
+ },
+ "CAR_shell_slam": {
+  "h": "shell",
+  "t": "wall",
+  "h_style": "shell/magenta_3/s",
+  "t_style": "wall/violet_4/d"
+ },
+ "CAR_spike_curl": {
+  "h": "thorn",
+  "t": "shell",
+  "h_style": "thorn/magenta_3",
+  "t_style": "shell/lime_3/i"
+ },
+ "CAR_tide_pool": {
+  "h": "wave",
+  "t": "bubble",
+  "h_style": "wave/cyan_3",
+  "t_style": "bubble/lime_3/f"
+ },
+ "CAR_claw": {
+  "h": "slashes",
+  "t": "slashes",
+  "h_style": "slashes/magenta_3",
+  "t_style": "slashes/violet_3/fi"
+ },
+ "ZIZ_spark_chain": {
+  "h": "chain",
+  "t": "bolt",
+  "h_style": "chain/magenta_3/s",
+  "t_style": "bolt/yellow_3/f"
+ },
+ "ZIZ_eel_tail": {
+  "h": "snake",
+  "t": "worm",
+  "h_style": "snake/lime_3",
+  "t_style": "worm/lime_3/f"
+ },
+ "ZIZ_pulse": {
+  "h": "bolt",
+  "t": "sparkle",
+  "h_style": "bolt/magenta_3",
+  "t_style": "sparkle/lime_3/f"
+ },
+ "ZIZ_current": {
+  "h": "twin",
+  "t": "cycle",
+  "h_style": "twin/cyan_3/f",
+  "t_style": "cycle/yellow_3"
+ },
+ "NUL_shade_blade": {
+  "h": "blade",
+  "t": "blade",
+  "h_style": "blade/violet_3",
+  "t_style": "blade/magenta_3/fis"
+ },
+ "NUL_inverse_coin": {
+  "h": "arrow_down",
+  "t": "cycle",
+  "h_style": "arrow_down/violet_3",
+  "t_style": "cycle/violet_4/fi"
+ },
+ "NUL_void_drum": {
+  "h": "shield",
+  "t": "drum",
+  "h_style": "shield/violet_3/i",
+  "t_style": "drum/violet_3/i"
+ },
+ "NUL_shadow_mirror": {
+  "h": "mirror",
+  "t": "flip",
+  "h_style": "mirror/violet_3",
+  "t_style": "flip/violet_4/i"
+ },
+ "ECH_twin_coin": {
+  "h": "twin",
+  "t": "dart",
+  "h_style": "twin/lime_3",
+  "t_style": "dart/lime_3/f"
+ },
+ "ECH_jelly_wall": {
+  "h": "gum",
+  "t": "wall",
+  "h_style": "gum/cyan_3",
+  "t_style": "wall/lime_3"
+ },
+ "ECH_echo_bell": {
+  "h": "bell",
+  "t": "cycle",
+  "h_style": "bell/lime_3/s",
+  "t_style": "cycle/lime_3/f"
+ },
+ "ECH_resonator": {
+  "h": "gear",
+  "t": "ripple",
+  "h_style": "gear/magenta_3",
+  "t_style": "ripple/magenta_3/i"
+ },
+ "COM_laser_lollipop": {
+  "h": "lollipop",
+  "t": "null",
+  "h_style": "lollipop/violet_3",
+  "t_style": "null/magenta_3"
+ },
+ "COM_bubble_shield": {
+  "h": "bubble",
+  "t": "bubble",
+  "h_style": "bubble/cyan_3",
+  "t_style": "bubble/violet_4/f"
+ },
+ "COM_streak_hammer": {
+  "h": "hammer",
+  "t": "chain",
+  "h_style": "hammer/magenta_3",
+  "t_style": "chain/violet_4/f"
+ },
+ "COM_lucky_clover": {
+  "h": "clover",
+  "t": "clover",
+  "h_style": "clover/lime_3/s",
+  "t_style": "clover/yellow_3/f"
+ },
+ "COM_double_dip": {
+  "h": "slashes",
+  "t": "slashes",
+  "h_style": "slashes/magenta_3/d",
+  "t_style": "slashes/magenta_2/f"
+ },
+ "COM_glow_worm": {
+  "h": "worm",
+  "t": "worm",
+  "h_style": "worm/lime_3",
+  "t_style": "worm/violet_3/f"
+ },
+ "COM_neon_dart": {
+  "h": "dart",
+  "t": "dart",
+  "h_style": "dart/lime_3/f",
+  "t_style": "dart/magenta_3/i"
+ },
+ "COM_slime_sling": {
+  "h": "gum",
+  "t": "gum",
+  "h_style": "gum/lime_3/s",
+  "t_style": "gum/violet_3/f"
+ },
+ "COM_mushroom_tea": {
+  "h": "cup",
+  "t": "mushroom",
+  "h_style": "cup/lime_3",
+  "t_style": "mushroom/violet_3"
+ },
+ "COM_wobble": {
+  "h": "cycle",
+  "t": "arrow_up",
+  "h_style": "cycle/magenta_3/f",
+  "t_style": "arrow_up/lime_3"
+ },
+ "COM_flipflop": {
+  "h": "flip",
+  "t": "flip",
+  "h_style": "flip/cyan_3",
+  "t_style": "flip/lime_3/f"
+ },
+ "COM_mojo_bean": {
+  "h": "bean",
+  "t": "seed",
+  "h_style": "bean/lime_3",
+  "t_style": "seed/lime_3"
+ },
+ "COM_cool_breeze": {
+  "h": "wind",
+  "t": "wind",
+  "h_style": "wind/cyan_3",
+  "t_style": "wind/violet_4/f"
+ },
+ "COM_hype_horn": {
+  "h": "horn",
+  "t": "horn",
+  "h_style": "horn/magenta_3",
+  "t_style": "horn/magenta_3/fs"
+ },
+ "COM_tail_tack": {
+  "h": "thorn",
+  "t": "target",
+  "h_style": "thorn/magenta_3/f",
+  "t_style": "target/magenta_3"
+ },
+ "COM_heads_hammer": {
+  "h": "hammer",
+  "t": "burst",
+  "h_style": "hammer/lime_3/s",
+  "t_style": "burst/lime_3/f"
+ },
+ "COM_rubber_wall": {
+  "h": "wall",
+  "t": "wall",
+  "h_style": "wall/magenta_3",
+  "t_style": "wall/lime_3/fi"
+ },
+ "COM_glitter_bomb": {
+  "h": "bomb",
+  "t": "sparkle",
+  "h_style": "bomb/lime_3/s",
+  "t_style": "sparkle/magenta_3/f"
+ },
+ "COM_call_card": {
+  "h": "card",
+  "t": "card",
+  "h_style": "card/lime_3",
+  "t_style": "card/violet_4/f"
+ },
+ "COM_dizzy_disc": {
+  "h": "swirl",
+  "t": "record",
+  "h_style": "swirl/magenta_3",
+  "t_style": "record/lime_3"
+ },
+ "COM_pocket_sun": {
+  "h": "sun",
+  "t": "sun",
+  "h_style": "sun/magenta_3",
+  "t_style": "sun/violet_3/fs"
+ },
+ "COM_pocket_moon": {
+  "h": "moon",
+  "t": "moon",
+  "h_style": "moon/lime_3",
+  "t_style": "moon/yellow_3/f"
+ },
+ "COM_sticky_gum": {
+  "h": "gum",
+  "t": "gum",
+  "h_style": "gum/magenta_3",
+  "t_style": "gum/lime_3/fi"
+ },
+ "COM_vanish_star": {
+  "h": "star",
+  "t": "shield",
+  "h_style": "star/violet_3/s",
+  "t_style": "shield/yellow_3/s"
+ },
+ "COM_echo_drop": {
+  "h": "twin",
+  "t": "tear",
+  "h_style": "twin/violet_3",
+  "t_style": "tear/violet_4"
+ },
+ "COM_peek_lens": {
+  "h": "lens",
+  "t": "eye",
+  "h_style": "lens/magenta_3",
+  "t_style": "eye/lime_3"
+ },
+ "COM_bless_bead": {
+  "h": "bead",
+  "t": "bead",
+  "h_style": "bead/lime_3",
+  "t_style": "bead/yellow_3/fd"
+ },
+ "COM_edge_file": {
+  "h": "blade",
+  "t": "prism",
+  "h_style": "blade/cyan_3/f",
+  "t_style": "prism/magenta_3"
+ },
+ "UNC_mirror": {
+  "h": "mirror",
+  "t": "cycle",
+  "h_style": "mirror/cyan_3",
+  "t_style": "cycle/violet_3/i"
+ },
+ "UNC_loaded_die": {
+  "h": "dice",
+  "t": "dice",
+  "h_style": "dice/magenta_3",
+  "t_style": "dice/violet_4/i"
+ },
+ "UNC_triple_threat": {
+  "h": "blade",
+  "t": "burst",
+  "h_style": "blade/lime_3/s",
+  "t_style": "burst/yellow_3/f"
+ },
+ "UNC_bank_vault": {
+  "h": "vault",
+  "t": "lock",
+  "h_style": "vault/cyan_3",
+  "t_style": "lock/yellow_3"
+ },
+ "UNC_hot_streak": {
+  "h": "flame",
+  "t": "chain",
+  "h_style": "flame/magenta_3/s",
+  "t_style": "chain/lime_3/i"
+ },
+ "UNC_jackpot_lever": {
+  "h": "lever",
+  "t": "swirl",
+  "h_style": "lever/magenta_3",
+  "t_style": "swirl/yellow_3"
+ },
+ "UNC_insurance_chip": {
+  "h": "coin",
+  "t": "shield",
+  "h_style": "coin/cyan_3",
+  "t_style": "shield/lime_3/c"
+ },
+ "UNC_fortune_cookie": {
+  "h": "cookie",
+  "t": "cookie",
+  "h_style": "cookie/lime_3",
+  "t_style": "cookie/magenta_3/f"
+ },
+ "UNC_tails_tax": {
+  "h": "dart",
+  "t": "coin",
+  "h_style": "dart/violet_3",
+  "t_style": "coin/magenta_3/fd"
+ },
+ "UNC_heads_up": {
+  "h": "sun",
+  "t": "dart",
+  "h_style": "sun/lime_3/s",
+  "t_style": "dart/violet_4"
+ },
+ "UNC_blink": {
+  "h": "butterfly",
+  "t": "flip",
+  "h_style": "butterfly/magenta_3",
+  "t_style": "flip/yellow_3/is"
+ },
+ "UNC_duplicator": {
+  "h": "twin",
+  "t": "twin",
+  "h_style": "twin/magenta_3/s",
+  "t_style": "twin/yellow_3/f"
+ },
+ "UNC_spike_shell": {
+  "h": "thorn",
+  "t": "shell",
+  "h_style": "thorn/lime_3/i",
+  "t_style": "shell/violet_4/fi"
+ },
+ "UNC_acid_rain": {
+  "h": "rain",
+  "t": "tear",
+  "h_style": "rain/lime_3",
+  "t_style": "tear/lime_3/f"
+ },
+ "UNC_void_coin": {
+  "h": "void",
+  "t": "void",
+  "h_style": "void/lime_3/s",
+  "t_style": "void/magenta_3/i"
+ },
+ "UNC_time_warp": {
+  "h": "hourglass",
+  "t": "clock",
+  "h_style": "hourglass/magenta_3",
+  "t_style": "clock/lime_3"
+ },
+ "UNC_glitch_coin": {
+  "h": "glitch",
+  "t": "glitch",
+  "h_style": "glitch/cyan_3",
+  "t_style": "glitch/violet_3/f"
+ },
+ "UNC_chill_pill": {
+  "h": "pill",
+  "t": "snowflake",
+  "h_style": "pill/cyan_3",
+  "t_style": "snowflake/violet_4/f"
+ },
+ "UNC_rally_cry": {
+  "h": "horn",
+  "t": "arrow_up",
+  "h_style": "horn/lime_3",
+  "t_style": "arrow_up/yellow_3/f"
+ },
+ "UNC_marked_card": {
+  "h": "target",
+  "t": "card",
+  "h_style": "target/lime_3",
+  "t_style": "card/magenta_3"
+ },
+ "UNC_safety_net": {
+  "h": "net",
+  "t": "shield",
+  "h_style": "net/magenta_3",
+  "t_style": "shield/lime_3/s"
+ },
+ "UNC_prophecy": {
+  "h": "comet",
+  "t": "moon",
+  "h_style": "comet/lime_3",
+  "t_style": "moon/violet_3/s"
+ },
+ "RAR_third_eye": {
+  "h": "third_eye",
+  "t": "third_eye",
+  "h_style": "third_eye/lime_3",
+  "t_style": "third_eye/violet_3/f"
+ },
+ "RAR_golden_edge": {
+  "h": "crown",
+  "t": "kaleido",
+  "h_style": "crown/cyan_3/u",
+  "t_style": "kaleido/yellow_3"
+ },
+ "RAR_infinity_coin": {
+  "h": "infinity",
+  "t": "infinity",
+  "h_style": "infinity/magenta_3",
+  "t_style": "infinity/lime_3/f"
+ },
+ "RAR_house_key": {
+  "h": "key",
+  "t": "lock",
+  "h_style": "key/magenta_3",
+  "t_style": "lock/magenta_3/fi"
+ },
+ "RAR_fate_dial": {
+  "h": "dial",
+  "t": "dial",
+  "h_style": "dial/lime_3",
+  "t_style": "dial/magenta_3/f"
+ },
+ "RAR_chain_lightning": {
+  "h": "bolt",
+  "t": "bolt",
+  "h_style": "bolt/lime_3/s",
+  "t_style": "bolt/magenta_3/fi"
+ },
+ "RAR_wild_coin": {
+  "h": "kaleido",
+  "t": "prism",
+  "h_style": "kaleido/cyan_3",
+  "t_style": "prism/yellow_3/f"
+ },
+ "RAR_phoenix": {
+  "h": "phoenix",
+  "t": "feather",
+  "h_style": "phoenix/violet_3",
+  "t_style": "feather/magenta_3"
+ },
+ "RAR_dealer_glove": {
+  "h": "glove",
+  "t": "card",
+  "h_style": "glove/cyan_3",
+  "t_style": "card/yellow_3/f"
+ },
+ "RAR_overdose": {
+  "h": "pill",
+  "t": "flame",
+  "h_style": "pill/magenta_3/s",
+  "t_style": "flame/violet_3/f"
+ },
+ "RAR_singularity": {
+  "h": "void",
+  "t": "ufo",
+  "h_style": "void/cyan_3/c",
+  "t_style": "ufo/yellow_3"
+ }
+}

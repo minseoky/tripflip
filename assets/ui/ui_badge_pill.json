@@ -1,0 +1,15 @@
+{
+ "id": "ui_badge_pill",
+ "kind": "ui",
+ "size": [
+  16,
+  16
+ ],
+ "frames": 2,
+ "slice": 5,
+ "states": [
+  "normal",
+  "alert"
+ ],
+ "desc": "알약 배지 9-slice 16×16 ×2('한 번 더?' 배지 바탕, 알림은 orange)"
+}

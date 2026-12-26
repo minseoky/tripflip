@@ -1,0 +1,16 @@
+{
+ "id": "ui_tab",
+ "kind": "ui",
+ "size": [
+  24,
+  16
+ ],
+ "frames": 3,
+ "slice": 5,
+ "states": [
+  "inactive",
+  "active",
+  "hover"
+ ],
+ "desc": "탭 24×16 ×3(9-slice 5), 활성 탭은 패널 바탕과 이어짐"
+}

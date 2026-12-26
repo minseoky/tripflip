@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_warm",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "앞면·골드·상점"
+}

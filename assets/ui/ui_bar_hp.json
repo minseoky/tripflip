@@ -1,0 +1,14 @@
+{
+ "id": "ui_bar_hp",
+ "kind": "ui",
+ "size": [
+  8,
+  8
+ ],
+ "frames": 2,
+ "slice": [
+  3,
+  2
+ ],
+ "desc": "체력(orange_2 계열) — 바탕 slice 3 / 채움 slice 2, 채움은 (x+1,y+1,w-2,h-2)"
+}

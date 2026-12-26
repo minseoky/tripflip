@@ -1,0 +1,21 @@
+{
+ "id": "ui_trip_gauge_bg_s4",
+ "kind": "ui",
+ "size": [
+  24,
+  116
+ ],
+ "frames": 1,
+ "desc": "트립 게이지 바탕(세로 12칸, 안전선 4: 시안 선+포인터, 위쪽은 위험 구간 해저드·글리치)",
+ "cells": 12,
+ "safe": 4,
+ "cell": [
+  9,
+  5,
+  10,
+  8
+ ],
+ "pitch": 9,
+ "bottom_up": true,
+ "safe_line_y": 76
+}

@@ -1,0 +1,10 @@
+{
+ "id": "ui_badge_new",
+ "kind": "ui",
+ "size": [
+  19,
+  9
+ ],
+ "frames": 1,
+ "desc": "NEW 배지 19×9(미발견·신규 해금)"
+}

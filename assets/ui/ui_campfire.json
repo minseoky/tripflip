@@ -1,0 +1,12 @@
+{
+ "id": "ui_campfire",
+ "kind": "ui",
+ "size": [
+  32,
+  48
+ ],
+ "frames": 3,
+ "fps": 6,
+ "kind_note": "melting neon candle",
+ "desc": "모닥불 = 녹아내리는 네온 촛불 32×48 ×3프레임(6fps 루프)"
+}

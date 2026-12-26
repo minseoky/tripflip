@@ -1,0 +1,17 @@
+{
+ "id": "ui_button",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 4,
+ "slice": 8,
+ "states": [
+  "normal",
+  "hover",
+  "disabled",
+  "pressed"
+ ],
+ "desc": "9-slice 버튼 4상태(normal·hover·disabled·pressed). 눌림은 라벨을 1px 아래로"
+}

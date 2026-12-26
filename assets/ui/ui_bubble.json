@@ -1,0 +1,11 @@
+{
+ "id": "ui_bubble",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "말풍선 몸통 9-slice(흰 테두리로 패널과 구분)"
+}

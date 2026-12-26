@@ -1,0 +1,34 @@
+{
+ "id": "logo_small",
+ "kind": "logo",
+ "size": [
+  80,
+  16
+ ],
+ "frames": 1,
+ "cycle": {
+  "rainbow": [
+   9,
+   24,
+   27,
+   17,
+   13,
+   20
+  ],
+  "glow_core": [
+   10,
+   21,
+   14,
+   18
+  ],
+  "glow_halo": [
+   8,
+   19,
+   12,
+   16
+  ]
+ },
+ "cycle_fps": 6,
+ "cycle_note": "LUT[list[i]] = list[(i+phase)%n] 로 순환. 정지(reduceFx)는 phase 0",
+ "desc": "작은 로고(HUD·로딩·크레딧)"
+}

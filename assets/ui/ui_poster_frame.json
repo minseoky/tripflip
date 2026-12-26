@@ -1,0 +1,11 @@
+{
+ "id": "ui_poster_frame",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "이벤트 일러스트 액자 9-slice(가운데 투명, 192px 일러스트 위에 덮음)"
+}

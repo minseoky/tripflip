@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_cool",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "뒷면·방어"
+}

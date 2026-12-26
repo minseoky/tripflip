@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_neon",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "강조·선택된 패널"
+}

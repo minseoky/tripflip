@@ -1,0 +1,37 @@
+{
+ "id": "logo_main",
+ "kind": "logo",
+ "size": [
+  320,
+  96
+ ],
+ "frames": 1,
+ "style": "A",
+ "cycle": {
+  "rainbow": [
+   9,
+   24,
+   27,
+   17,
+   13,
+   20
+  ],
+  "glow_core": [
+   10,
+   21,
+   14,
+   18
+  ],
+  "glow_halo": [
+   8,
+   19,
+   12,
+   16
+  ]
+ },
+ "cycle_fps": 6,
+ "cycle_note": "LUT[list[i]] = list[(i+phase)%n] 로 순환. 정지(reduceFx)는 phase 0",
+ "desc": "타이틀 로고 TRIPFLIP(시안 A 채택: 세로 줄무늬 버블)",
+ "anchor": "중앙 상단 y=48",
+ "glitch": "런타임(§8·§9.4)"
+}

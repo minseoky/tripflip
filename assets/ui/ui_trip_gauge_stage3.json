@@ -1,0 +1,11 @@
+{
+ "id": "ui_trip_gauge_stage3",
+ "kind": "ui",
+ "size": [
+  24,
+  116
+ ],
+ "frames": 1,
+ "desc": "트립 게이지 단계 3 예시(안전선 4, 값 12). 실제 UI 는 bg + ui_trip_cells 조합",
+ "example_value": 12
+}

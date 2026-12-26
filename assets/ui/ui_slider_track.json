@@ -1,0 +1,14 @@
+{
+ "id": "ui_slider_track",
+ "kind": "ui",
+ "size": [
+  8,
+  8
+ ],
+ "frames": 2,
+ "slice": [
+  3,
+  2
+ ],
+ "desc": "슬라이더 트랙(바탕/채움)"
+}

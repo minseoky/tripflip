@@ -1,0 +1,425 @@
+{
+  "bosses": [
+    {
+      "id": "BOSS_slime_croupier",
+      "name": "슬라임 크루피에",
+      "kind": "boss",
+      "act": 1,
+      "hp": 110,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "luck", "text": "행운 −10" },
+      "mechanic": "판 깔기(방어 8 + 행운 −10) 다음 턴은 뒷면 코인 턴. HP 절반에 점액 슬롯을 소환하고 힘 +1 — 소환물은 모든 적 피해로 처리하고 본체에 집중.",
+      "moves": {
+        "chip": { "name": "칩 던지기", "effects": [{"op": "damage", "n": 9, "target": "player"}] },
+        "board": { "name": "판 깔기", "effects": [{"op": "block", "n": 8, "target": "self"}, {"op": "luck", "n": -10}] },
+        "double": { "name": "더블 다운", "effects": [{"op": "damage", "n": 5, "times": 2, "target": "player"}] }
+      },
+      "ai": {
+        "type": "phased",
+        "phases": [
+          {
+            "id": "p1",
+            "until": { "var": "hpPct", "op": "<=", "value": 50 },
+            "ai": { "type": "sequence", "moves": ["chip", "board", "double"], "loop": true }
+          },
+          {
+            "id": "p2",
+            "onEnter": [
+              { "op": "summon", "enemy": "EN_slime_slot", "n": 1 },
+              { "op": "apply", "status": "strength", "n": 1, "target": "self" }
+            ],
+            "ai": { "type": "sequence", "moves": ["chip", "double", "board"], "loop": true }
+          }
+        ]
+      },
+      "art": "boss_slime_croupier",
+      "portrait": "portrait_slime_croupier",
+      "satellites": [{"art": "boss_slime_croupier_sat1", "name": "칩 더미"}, {"art": "boss_slime_croupier_sat2", "name": "룰렛 공"}],
+      "quote": "자, 자, 판 깔립니다. 하우스가 한 번 봐 드리죠.",
+      "lines": { "intro": "자, 자, 판 깔립니다. 하우스가 한 번 봐 드리죠.", "phase2": "쪼개진다고 약해지는 게 아니야. 딜러가 둘이 되는 거지.", "death": "하우스에… 보고… 해야…" },
+      "flavor": "용해하는 버섯 달의 딜러. 몸이 반쯤 녹아 있고 그 안에서 칩이 떠다닌다. HP 절반에 분열."
+    },
+    {
+      "id": "BOSS_moon_moth",
+      "name": "달나방 여왕",
+      "kind": "boss",
+      "act": 1,
+      "hp": 100,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "jinx", "text": "징크스 2 → 탈피 후 3" },
+      "mechanic": "징크스(앞면 −10/−15) 턴 다음이 7×2 — 징크스 턴엔 행운을 쌓거나 뒷면 코인, 날개 턴엔 방어 또는 가시. 탈피(방어 15·힘 +2) 직후 턴은 피해를 아낀다.",
+      "moves": {
+        "dust": { "name": "인분 뿌리기", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] },
+        "wings": { "name": "날개 치기", "effects": [{"op": "damage", "n": 7, "times": 2, "target": "player"}] },
+        "lure": {
+          "name": "빛 유혹",
+          "effects": [{"op": "apply", "status": "dazed", "n": 1, "target": "player"}, {"op": "damage", "n": 6, "target": "player"}]
+        },
+        "dust3": { "name": "인분 뿌리기", "effects": [{"op": "apply", "status": "jinx", "n": 3, "target": "player"}] }
+      },
+      "ai": {
+        "type": "phased",
+        "phases": [
+          {
+            "id": "p1",
+            "until": { "var": "hpPct", "op": "<=", "value": 50 },
+            "ai": { "type": "sequence", "moves": ["dust", "wings", "lure"], "loop": true }
+          },
+          {
+            "id": "p2",
+            "onEnter": [{"op": "block", "n": 15, "target": "self"}, {"op": "apply", "status": "strength", "n": 2, "target": "self"}],
+            "ai": { "type": "sequence", "moves": ["wings", "dust3", "lure"], "loop": true }
+          }
+        ]
+      },
+      "art": "boss_moon_moth",
+      "portrait": "portrait_moon_moth",
+      "satellites": [{"art": "boss_moon_moth_sat1", "name": "인분 구름"}, {"art": "boss_moon_moth_sat2", "name": "애벌레 시종"}],
+      "quote": "불빛으로 와. 운이 조금 무거워지겠지만.",
+      "lines": { "intro": "불빛으로 와. 운이 조금 무거워지겠지만.", "phase2": "탈피. 예쁘지? 이제 진짜야.", "death": "빛이… 꺼지네…" },
+      "flavor": "달나방 여왕. 날개 인분은 징크스, 빛은 혼미. 탈피하면 방어 15 와 힘 +2."
+    },
+    {
+      "id": "BOSS_mirage_twins",
+      "name": "신기루 쌍둥이",
+      "kind": "boss",
+      "act": 2,
+      "hp": 140,
+      "size": "boss",
+      "party": ["BOSS_mirage_twins_l", "BOSS_mirage_twins_r"],
+      "immune": ["stun"],
+      "vibe": { "type": "mixed", "text": "저주 1(실체) / 글리치 1(허상)" },
+      "mechanic": "허상(우)은 받는 피해 절반, 실체(좌)가 죽으면 허상 힘 +3 — 실체를 먼저 치되, 죽이는 턴에 허상도 끝낼 피해를 남기거나 허상(실질 HP 140)을 먼저 천천히 깎는 선택.",
+      "moves": {  },
+      "ai": { "type": "sequence", "moves": [], "loop": true },
+      "art": "boss_mirage_twins",
+      "portrait": "portrait_mirage_twins",
+      "satellites": [
+        { "art": "boss_mirage_twins_sat1", "name": "신기루 거울(좌)" },
+        { "art": "boss_mirage_twins_sat2", "name": "신기루 거울(우)" }
+      ],
+      "quote": "\"어느 쪽이 진짜게?\" \"둘 다 진짜야.\" \"아니거든.\"",
+      "lines": { "intro": "\"어느 쪽이 진짜게?\" \"둘 다 진짜야.\" \"아니거든.\"", "ally": "……형이 사라졌다. 이제 봐주지 않아.", "death": "신기루는… 다시… 떠오를…" },
+      "flavor": "하나는 실체(좌), 하나는 허상(우, 받는 피해 절반). 실체가 죽으면 허상이 분노한다."
+    },
+    {
+      "id": "BOSS_mirage_twins_l",
+      "name": "신기루 쌍둥이(실체)",
+      "kind": "boss",
+      "act": 2,
+      "hp": 70,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "hex", "text": "저주 1" },
+      "mechanic": "실체 — 12 / 방어 12 / 저주 1 순환. 죽으면 허상 힘 +3.",
+      "moves": {
+        "strike": { "name": "진짜 주먹", "effects": [{"op": "damage", "n": 12, "target": "player"}] },
+        "guard": { "name": "진짜 방패", "effects": [{"op": "block", "n": 12, "target": "self"}] },
+        "hex": { "name": "진짜 저주", "effects": [{"op": "apply", "status": "hex", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["strike", "guard", "hex"], "loop": true },
+      "triggers": [
+        { "on": "death", "effects": [{"op": "apply", "status": "strength", "n": 3, "target": "allAllies"}] }
+      ],
+      "art": "boss_mirage_twins_l",
+      "quote": "내가 진짜야. 아픈 쪽이 진짜지.",
+      "flavor": "쌍둥이 중 만질 수 있는 쪽. 그래서 더 아프다."
+    },
+    {
+      "id": "BOSS_mirage_twins_r",
+      "name": "신기루 쌍둥이(허상)",
+      "kind": "boss",
+      "act": 2,
+      "hp": 70,
+      "size": "boss",
+      "immune": ["stun"],
+      "modifiers": { "damageTakenPct": 50 },
+      "vibe": { "type": "glitch", "text": "글리치 1" },
+      "mechanic": "허상 — 받는 피해 절반(floor). 글리치 1 / 8×2 / 방어 8 순환.",
+      "moves": {
+        "shimmer": { "name": "아른거림", "effects": [{"op": "apply", "status": "glitch", "n": 1, "target": "player"}] },
+        "twin": { "name": "허상 연타", "effects": [{"op": "damage", "n": 8, "times": 2, "target": "player"}] },
+        "fade": { "name": "흐려지기", "effects": [{"op": "block", "n": 8, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["shimmer", "twin", "fade"], "loop": true },
+      "art": "boss_mirage_twins_r",
+      "quote": "내가 진짜야. 안 맞는 쪽이 진짜지.",
+      "flavor": "쌍둥이 중 반쯤 투명한 쪽. 맞아도 절반만 느낀다. 본인 주장으로는 전혀 안 느낀다."
+    },
+    {
+      "id": "BOSS_sand_dealer",
+      "name": "모래시계 딜러",
+      "kind": "boss",
+      "act": 2,
+      "hp": 160,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "mixed", "text": "저주 2 / 틸트 2" },
+      "mechanic": "시간 뒤집기(저주 2 + 방어 10) 턴엔 뒷면 코인 두 장 먼저. HP 절반에 힘 +2·틸트 2 — 그 턴 안전선 2 에서 푸시 금지. 올인(22)은 ? 충전 다음 턴, 방어 필수.",
+      "moves": {
+        "deal": {
+          "name": "패 돌리기",
+          "effects": [{"op": "damage", "n": 10, "target": "player"}, {"op": "apply", "status": "dazed", "n": 1, "target": "player"}]
+        },
+        "flip": {
+          "name": "시간 뒤집기",
+          "effects": [{"op": "apply", "status": "hex", "n": 2, "target": "player"}, {"op": "block", "n": 10, "target": "self"}]
+        },
+        "storm": { "name": "모래 폭풍", "effects": [{"op": "damage", "n": 6, "times": 3, "target": "player"}] },
+        "charge": { "name": "올인(충전)", "effects": [{"op": "block", "n": 8, "target": "self"}], "hidden": true },
+        "allin": { "name": "올인", "effects": [{"op": "damage", "n": 22, "target": "player"}] }
+      },
+      "ai": {
+        "type": "phased",
+        "phases": [
+          {
+            "id": "p1",
+            "until": { "var": "hpPct", "op": "<=", "value": 50 },
+            "ai": { "type": "sequence", "moves": ["deal", "flip", "storm"], "loop": true }
+          },
+          {
+            "id": "p2",
+            "onEnter": [
+              { "op": "apply", "status": "strength", "n": 2, "target": "self" },
+              { "op": "apply", "status": "tilt", "n": 2, "target": "player" }
+            ],
+            "ai": { "type": "sequence", "moves": ["flip", "charge", "allin", "storm"], "loop": true }
+          }
+        ]
+      },
+      "art": "boss_sand_dealer",
+      "portrait": "portrait_sand_dealer",
+      "satellites": [{"art": "boss_sand_dealer_sat1", "name": "떠다니는 모래시계"}, {"art": "boss_sand_dealer_sat2", "name": "카드 더미"}],
+      "quote": "시간은 내 편이야. 모래는 언제든 뒤집을 수 있거든.",
+      "lines": { "intro": "시간은 내 편이야. 모래는 언제든 뒤집을 수 있거든.", "phase2": "마지막 모래다. 올인.", "death": "시간이… 멈추는 건… 처음이군…" },
+      "flavor": "모래시계 몸통의 딜러. 혼미·저주·틸트를 다루고, 절반이 깎이면 올인(22)을 충전한다."
+    },
+    {
+      "id": "BOSS_bishop_404",
+      "name": "주교 404",
+      "kind": "boss",
+      "act": 3,
+      "hp": 210,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "glitch", "text": "행운 20↑ 로 턴 종료 시 글리치 2" },
+      "mechanic": "행운 20 이상으로 턴을 끝내면 교리(글리치 2) — 행운은 턴 안에 다 쓴다. 설교(약화 2·취약 2) 다음 턴은 방어, HP 절반 패치(회복 25·힘 +2) 뒤 9×3 은 가시·방어로.",
+      "moves": {
+        "doctrine": { "name": "교리 낭독", "effects": [{"op": "apply", "status": "glitch", "n": 2, "target": "player"}] },
+        "water": { "name": "성수 뿌리기", "effects": [{"op": "damage", "n": 14, "target": "player"}] },
+        "sermon": {
+          "name": "설교",
+          "effects": [
+            { "op": "apply", "status": "weak", "n": 2, "target": "player" },
+            { "op": "apply", "status": "vulnerable", "n": 2, "target": "player" }
+          ]
+        },
+        "bell": { "name": "종소리", "effects": [{"op": "block", "n": 18, "target": "self"}] },
+        "burst": { "name": "오류 폭발", "effects": [{"op": "damage", "n": 9, "times": 3, "target": "player"}] }
+      },
+      "ai": {
+        "type": "reactive",
+        "rules": [
+          { "when": {"var": "playerLuck", "op": ">=", "value": 20}, "move": "doctrine" }
+        ],
+        "fallback": {
+          "type": "phased",
+          "phases": [
+            {
+              "id": "p1",
+              "until": { "var": "hpPct", "op": "<=", "value": 50 },
+              "ai": { "type": "sequence", "moves": ["water", "sermon", "bell"], "loop": true }
+            },
+            {
+              "id": "p2",
+              "onEnter": [{"op": "heal", "n": 25, "target": "self"}, {"op": "apply", "status": "strength", "n": 2, "target": "self"}],
+              "ai": { "type": "sequence", "moves": ["burst", "doctrine", "bell", "water"], "loop": true }
+            }
+          ]
+        }
+      },
+      "art": "boss_bishop_404",
+      "portrait": "portrait_bishop_404",
+      "satellites": [{"art": "boss_bishop_404_sat1", "name": "깨진 성배"}, {"art": "boss_bishop_404_sat2", "name": "404 성경"}],
+      "quote": "운은 이단이다. 회개하고 50% 를 받아들여라.",
+      "lines": { "intro": "운은 이단이다. 회개하고 50% 를 받아들여라.", "phase2": "패치 적용 중… 완료. 이제 오류는 네 쪽이다.", "death": "404… 신을… 찾을 수… 없…" },
+      "flavor": "글리치 성당의 주교. 행운 20 이상이면 교리(글리치 2). 절반에 패치: 회복 25, 힘 +2, 그 뒤 오류 폭발 9×3."
+    },
+    {
+      "id": "BOSS_choir_static",
+      "name": "정전기 성가대",
+      "kind": "boss",
+      "act": 3,
+      "hp": 180,
+      "size": "boss",
+      "party": ["BOSS_choir_static_sop", "BOSS_choir_static_alto", "BOSS_choir_static_bass"],
+      "immune": ["stun"],
+      "vibe": { "type": "mixed", "text": "징크스 2(소프라노) / 틸트 1(베이스)" },
+      "mechanic": "3개체 — 하나가 쓰러지면 남은 둘이 힘 +2·방어 8. 모든 적 피해로 고르게 깎아 같은 턴에 둘 이상을 보내거나, 틸트를 거는 베이스를 먼저 끊는다.",
+      "moves": {  },
+      "ai": { "type": "sequence", "moves": [], "loop": true },
+      "art": "boss_choir_static",
+      "portrait": "portrait_choir_static",
+      "satellites": [
+        { "art": "boss_choir_static_sat1", "name": "지직거리는 음표" },
+        { "art": "boss_choir_static_sat2", "name": "깨진 마이크" }
+      ],
+      "quote": "(세 성부가 동시에 지지직거린다)",
+      "lines": { "intro": "(세 성부가 동시에 지지직거린다)", "ally": "(남은 성부가 음량을 올린다)", "death": "(정적)" },
+      "flavor": "소프라노·알토·베이스 셋. 하나가 쓰러지면 남은 둘이 힘 +2·방어 8. 동시에 쓰러뜨리는 게 답."
+    },
+    {
+      "id": "BOSS_choir_static_sop",
+      "name": "정전기 소프라노",
+      "kind": "boss",
+      "act": 3,
+      "hp": 60,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "jinx", "text": "징크스 2" },
+      "mechanic": "소프라노 — 8 / 징크스 2 순환. 앞면 빌드의 천적.",
+      "moves": {
+        "high": { "name": "고음", "effects": [{"op": "damage", "n": 8, "target": "player"}] },
+        "jinx": { "name": "삑사리", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["high", "jinx"], "loop": true },
+      "triggers": [
+        {
+          "on": "allyKilled",
+          "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}, {"op": "block", "n": 8, "target": "self"}]
+        }
+      ],
+      "art": "boss_choir_static_sop",
+      "quote": "라—————(삑)",
+      "flavor": "가장 높은 음, 가장 낮은 운."
+    },
+    {
+      "id": "BOSS_choir_static_alto",
+      "name": "정전기 알토",
+      "kind": "boss",
+      "act": 3,
+      "hp": 60,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": null,
+      "mechanic": "알토 — 방어 10 / 10 순환. 간섭이 없는 대신 꾸준히 때린다.",
+      "moves": {
+        "hold": { "name": "화음 유지", "effects": [{"op": "block", "n": 10, "target": "self"}] },
+        "mid": { "name": "중음", "effects": [{"op": "damage", "n": 10, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["hold", "mid"], "loop": true },
+      "triggers": [
+        {
+          "on": "allyKilled",
+          "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}, {"op": "block", "n": 8, "target": "self"}]
+        }
+      ],
+      "art": "boss_choir_static_alto",
+      "quote": "(안정적으로 지직)",
+      "flavor": "셋 중 유일하게 음정이 맞는다. 아무도 칭찬하지 않는다."
+    },
+    {
+      "id": "BOSS_choir_static_bass",
+      "name": "정전기 베이스",
+      "kind": "boss",
+      "act": 3,
+      "hp": 60,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "tilt", "text": "틸트 1" },
+      "mechanic": "베이스 — 틸트 1 / 12 / 모두 힘 +1 순환. 틸트 턴엔 푸시 금지. 오래 두면 셋 다 강해지니 우선 처치 후보.",
+      "moves": {
+        "low": { "name": "저음 진동", "effects": [{"op": "apply", "status": "tilt", "n": 1, "target": "player"}] },
+        "drop": { "name": "드롭", "effects": [{"op": "damage", "n": 12, "target": "player"}] },
+        "amp": { "name": "증폭", "effects": [{"op": "apply", "status": "strength", "n": 1, "target": "allAllies"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["low", "drop", "amp"], "loop": true },
+      "triggers": [
+        {
+          "on": "allyKilled",
+          "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}, {"op": "block", "n": 8, "target": "self"}]
+        }
+      ],
+      "art": "boss_choir_static_bass",
+      "quote": "(바닥이 울린다)",
+      "flavor": "저음이 안전선을 흔든다. 본인은 그냥 노래하는 중."
+    },
+    {
+      "id": "BOSS_the_house",
+      "name": "하우스",
+      "kind": "boss",
+      "act": 4,
+      "hp": 320,
+      "size": "boss",
+      "immune": ["stun"],
+      "vibe": { "type": "mixed", "text": "저주 2·행운 −15 / 글리치 2 / 틸트 2" },
+      "mechanic": "3단계 확률 조작자 — 배드 트립을 하면 다음 턴 9×3, 행운 20 이상으로 턴을 끝내면 하우스 룰(글리치 2·방어 15), 가장자리가 나오면 5 피해. 안전선 안에서, 행운은 턴 안에 다 쓰고, 틸트 턴엔 두 장만.",
+      "moves": {
+        "rake": { "name": "판돈 회수", "effects": [{"op": "damage", "n": 14, "target": "player"}] },
+        "rig": { "name": "조작된 동전", "effects": [{"op": "apply", "status": "hex", "n": 2, "target": "player"}, {"op": "luck", "n": -15}] },
+        "rules": {
+          "name": "하우스 룰",
+          "effects": [{"op": "apply", "status": "glitch", "n": 2, "target": "player"}, {"op": "block", "n": 15, "target": "self"}]
+        },
+        "tilt": {
+          "name": "틸트 유도",
+          "effects": [{"op": "apply", "status": "tilt", "n": 2, "target": "player"}, {"op": "damage", "n": 8, "target": "player"}]
+        },
+        "punish": { "name": "탐욕의 대가", "effects": [{"op": "damage", "n": 9, "times": 3, "target": "player"}] },
+        "deal": {
+          "name": "새 판",
+          "effects": [{"op": "heal", "n": 20, "target": "self"}, {"op": "apply", "status": "strength", "n": 2, "target": "self"}],
+          "hidden": true
+        },
+        "rake2": { "name": "판돈 회수", "effects": [{"op": "damage", "n": 18, "target": "player"}] }
+      },
+      "ai": {
+        "type": "reactive",
+        "rules": [
+          { "when": {"var": "lastTurnBusts", "op": ">=", "value": 1}, "move": "punish" },
+          { "when": {"var": "playerLuck", "op": ">=", "value": 20}, "move": "rules" }
+        ],
+        "fallback": {
+          "type": "phased",
+          "phases": [
+            {
+              "id": "p1",
+              "until": { "var": "hpPct", "op": "<=", "value": 50 },
+              "ai": { "type": "sequence", "moves": ["rig", "rake", "tilt"], "loop": true }
+            },
+            {
+              "id": "p2",
+              "until": { "var": "hpPct", "op": "<=", "value": 18 },
+              "ai": { "type": "sequence", "moves": ["deal", "punish", "rig", "rake"], "loop": true }
+            },
+            {
+              "id": "p3",
+              "onEnter": [
+                { "op": "apply", "status": "strength", "n": 3, "target": "self" },
+                { "op": "apply", "status": "tilt", "n": 2, "target": "player" }
+              ],
+              "ai": { "type": "sequence", "moves": ["rake2", "rules"], "loop": true }
+            }
+          ]
+        }
+      },
+      "triggers": [
+        { "on": "playerEdge", "effects": [{"op": "damage", "n": 5, "nonAttack": true, "target": "player"}] }
+      ],
+      "art": "boss_the_house",
+      "portrait": "portrait_the_house",
+      "satellites": [{"art": "boss_the_house_sat1", "name": "룰렛 휠"}, {"art": "boss_the_house_sat2", "name": "별빛 칩 탑"}],
+      "quote": "어서 와. 네 운, 처음부터 내 거였어.",
+      "lines": {
+        "intro": "어서 와. 네 운, 처음부터 내 거였어.",
+        "phase2": "새 판. 규칙은 내가 정해.",
+        "phase3": "올인. 하우스는 지지 않아— 그게 규칙이니까.",
+        "edge": "가장자리? 하우스는 그걸 싫어해.",
+        "death": "…규칙이… 바뀌었군. 가져가. 네 확률."
+      },
+      "flavor": "공허 카지노의 주인. 3단계. 배드 트립을 보면 벌하고, 행운 20 이상이면 하우스 룰. 가장자리를 보면 5 피해로 화풀이."
+    }
+  ]
+}

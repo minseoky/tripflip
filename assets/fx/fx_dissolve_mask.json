@@ -1,0 +1,1 @@
+{"id": "fx_dissolve_mask", "kind": "fx", "size": [64, 64], "frames": 12, "ticks": 1, "note": "흰색(T31)=남는 픽셀. 프레임 k 는 스프라이트에 apply_mask 로 적용. 코드: tools/sprites/dissolve.py"}

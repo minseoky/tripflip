@@ -1,0 +1,1087 @@
+{
+  "enemies": [
+    {
+      "id": "EN_slime_slot",
+      "name": "점액 슬롯",
+      "kind": "normal",
+      "act": 1,
+      "hp": 24,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "공격/방어 교대 리듬 — 공격(7) 예고 턴엔 방어 코인, 방어(5) 턴엔 그 방어를 뚫을 피해를 몰아넣는다.",
+      "moves": {
+        "pull": { "name": "레버 당기기", "effects": [{"op": "damage", "n": 7, "target": "player"}] },
+        "set": { "name": "젤리 굳히기", "effects": [{"op": "block", "n": 5, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["pull", "set"], "loop": true },
+      "art": "alien_slime_slot",
+      "quote": "레버를 당기면… 또 나야.",
+      "flavor": "슬롯머신에 점액이 스며들어 태어났다. 릴은 세 개, 당첨 그림은 전부 자기 얼굴."
+    },
+    {
+      "id": "EN_spore_puff",
+      "name": "포자 퍼프",
+      "kind": "normal",
+      "act": 1,
+      "hp": 18,
+      "size": "normal",
+      "vibe": { "type": "luck", "text": "행운 −5" },
+      "mechanic": "행운 깎기 — 포자를 맞은 다음 턴 앞면 확률 −5. 행운 코인으로 메우거나 뒷면 코인으로 무시한다.",
+      "moves": {
+        "puff": { "name": "포자 뿜기", "effects": [{"op": "damage", "n": 4, "target": "player"}, {"op": "luck", "n": -5}] },
+        "bump": { "name": "들이받기", "effects": [{"op": "damage", "n": 5, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["puff", "bump"], "loop": true },
+      "art": "alien_spore_puff",
+      "quote": "에취! …미안, 네 운에 알레르기가 있어.",
+      "flavor": "재채기 한 번에 누군가의 앞면 확률이 5 떨어진다. 본인은 꽃가루 탓이라 믿는다."
+    },
+    {
+      "id": "EN_moon_snail",
+      "name": "달 달팽이",
+      "kind": "normal",
+      "act": 1,
+      "hp": 30,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "두꺼운 방어 8 — 방어 턴 다음엔 8 을 뚫어야 한다. 용해(발광 벌레)·방어 무시가 빛나고, 방어 턴엔 행운을 쌓아 공격 턴에 터뜨린다.",
+      "moves": {
+        "shell": { "name": "껍질 속으로", "effects": [{"op": "block", "n": 8, "target": "self"}] },
+        "lick": { "name": "소금 핥기", "effects": [{"op": "damage", "n": 6, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["shell", "lick"], "loop": true },
+      "art": "alien_moon_snail",
+      "quote": "느린 게 아냐. 운이 올 때까지 기다리는 거야.",
+      "flavor": "달의 뒷면에서 왔다고 주장하지만 아무도 확인해 주지 않았다. 껍질 안은 의외로 넓다."
+    },
+    {
+      "id": "EN_gloop_twins",
+      "name": "글룹 쌍둥이",
+      "kind": "normal",
+      "act": 1,
+      "hp": 14,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "둘 중 하나가 죽으면 남은 쪽 힘 +2 — 모든 적 피해(글리터 폭탄)로 함께 보내거나 둘 다 반쯤 깎아 한 턴에 마무리한다.",
+      "moves": {
+        "slap": { "name": "찰싹", "effects": [{"op": "damage", "n": 4, "target": "player"}] },
+        "hug": { "name": "서로 껴안기", "effects": [{"op": "block", "n": 3, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["slap", "hug"], "loop": true },
+      "triggers": [
+        { "on": "allyKilled", "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}] }
+      ],
+      "art": "alien_gloop_twins",
+      "quote": "\"쟤가 형이야.\" — 둘 다 그렇게 말한다.",
+      "flavor": "한 덩어리가 둘로 갈라진 뒤 서로를 형이라 부른다. 한쪽이 사라지면 남은 쪽이 갑자기 어른이 된다."
+    },
+    {
+      "id": "EN_cap_dancer",
+      "name": "갓 댄서",
+      "kind": "normal",
+      "act": 1,
+      "hp": 22,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "약화(피해 ×3/4) — 약화가 걸린 턴엔 방어·조작 코인을 쓰고, 큰 피해는 약화가 풀린 다음 턴에.",
+      "moves": {
+        "tap": { "name": "탭댄스", "effects": [{"op": "damage", "n": 6, "target": "player"}] },
+        "step": { "name": "현란한 스텝", "effects": [{"op": "apply", "status": "weak", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "weighted", "moves": [{"id": "tap", "w": 3, "maxRepeat": 2}, {"id": "step", "w": 2, "maxRepeat": 1}] },
+      "art": "alien_cap_dancer",
+      "quote": "운은 리듬이야. 넌 박자를 놓쳤고.",
+      "flavor": "갓을 모자처럼 쓰고 탭댄스를 춘다. 스텝이 현란할수록 보는 쪽 팔에 힘이 빠진다."
+    },
+    {
+      "id": "EN_drip_bat",
+      "name": "물방울 박쥐",
+      "kind": "normal",
+      "act": 1,
+      "hp": 16,
+      "size": "normal",
+      "vibe": { "type": "jinx", "text": "징크스 1" },
+      "mechanic": "다단 공격(3×2) — 가시(가시 말기·고무 벽)가 두 배로 일한다. 징크스 1 은 다음 턴 앞면 −5.",
+      "moves": {
+        "bite": { "name": "두 번 물기", "effects": [{"op": "damage", "n": 3, "times": 2, "target": "player"}] },
+        "screech": { "name": "불운 초음파", "effects": [{"op": "apply", "status": "jinx", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["bite", "screech"], "loop": true },
+      "art": "alien_drip_bat",
+      "quote": "끼익— 그거 앞면 아니었어?",
+      "flavor": "점액 방울이 거꾸로 매달리다 날개를 달았다. 초음파에 불운 주파수가 섞여 있다."
+    },
+    {
+      "id": "EN_mush_knight",
+      "name": "버섯 기사",
+      "kind": "normal",
+      "act": 1,
+      "hp": 34,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "큰 공격(9) 예고 — 1막 최대 단타. 돌격 턴엔 방어 6 이상을 세우고, 방패 턴(방어 6)엔 피해를 아낀다.",
+      "moves": {
+        "guard": { "name": "방패 들기", "effects": [{"op": "block", "n": 6, "target": "self"}, {"op": "damage", "n": 5, "target": "player"}] },
+        "charge": { "name": "돌격", "effects": [{"op": "damage", "n": 9, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["guard", "charge"], "loop": true },
+      "art": "alien_mush_knight",
+      "quote": "기사도란 상대가 던지기 전에 방패를 드는 것.",
+      "flavor": "버섯 달 유일의 기사. 갑옷은 말린 갓, 창은 줄기. 돌격 전엔 꼭 헛기침을 한다."
+    },
+    {
+      "id": "EN_neon_tadpole",
+      "name": "네온 올챙이",
+      "kind": "normal",
+      "act": 1,
+      "hp": 12,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "3마리 조합 — 모든 적 피해 코인 한 장이 세 배 가치. 오래 두면 힘이 쌓이니 2턴 안에 정리.",
+      "moves": {
+        "nibble": { "name": "깨물기", "effects": [{"op": "damage", "n": 3, "target": "player"}] },
+        "grow": { "name": "성장", "effects": [{"op": "apply", "status": "strength", "n": 1, "target": "self"}] },
+        "nibble2": { "name": "깨물기", "effects": [{"op": "damage", "n": 3, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["nibble", "grow", "nibble2"], "loop": true },
+      "art": "alien_neon_tadpole",
+      "quote": "삐빅. 삐빅. 삐빅.",
+      "flavor": "셋이 모이면 뭐라도 된다고 믿는다. 아직 뭐가 되진 못했다. 꼬리가 네온사인처럼 깜빡인다."
+    },
+    {
+      "id": "EN_puddle_mime",
+      "name": "웅덩이 마임",
+      "kind": "normal",
+      "act": 1,
+      "hp": 26,
+      "size": "normal",
+      "vibe": { "type": "hex", "text": "저주 1" },
+      "mechanic": "저주 1: 다음 토스 1회는 굴리지 않고 뒷면 — 뒷면이 좋은 코인(껍질 방패 T·그림자 칼날)을 먼저 던져 저주를 소모한다.",
+      "moves": {
+        "wall": { "name": "보이지 않는 뒷면", "effects": [{"op": "apply", "status": "hex", "n": 1, "target": "player"}] },
+        "slap": { "name": "소리 없는 따귀", "effects": [{"op": "damage", "n": 7, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["wall", "slap"], "loop": true },
+      "art": "alien_puddle_mime",
+      "quote": "……(앞면을 가리키더니 손바닥으로 덮는다)",
+      "flavor": "말이 없다. 대신 보이지 않는 손으로 코인을 뒤집어 놓는다. 웅덩이에 비친 얼굴은 항상 뒷면."
+    },
+    {
+      "id": "EN_lantern_jelly",
+      "name": "등불 해파리",
+      "kind": "normal",
+      "act": 1,
+      "hp": 20,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "취약 1(받는 피해 ×1.5) — 자기 다음 턴은 방어라 혼자선 무해하지만, 조합 상대(박쥐 등)의 공격이 1.5배가 된다. 취약 턴엔 방어 우선.",
+      "moves": {
+        "shine": {
+          "name": "눈부신 빛",
+          "effects": [
+            { "op": "apply", "status": "vulnerable", "n": 1, "target": "player" },
+            { "op": "damage", "n": 4, "target": "player" }
+          ]
+        },
+        "dim": { "name": "불 끄기", "effects": [{"op": "block", "n": 6, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["shine", "dim"], "loop": true },
+      "art": "alien_lantern_jelly",
+      "quote": "불빛을 봐. 더 가까이. 더.",
+      "flavor": "등불처럼 빛나는 해파리. 빛을 본 이는 눈이 부셔 피해를 1.5배로 느낀다. 본인은 조명 담당이라 생각한다."
+    },
+    {
+      "id": "EN_mirror_cactus",
+      "name": "거울 선인장",
+      "kind": "normal",
+      "act": 2,
+      "hp": 48,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "가시 2 — 다단 공격(더블 딥·삼연타)마다 2 씩 되돌아온다. 큰 단타로 치거나 약화(집게)를 건다.",
+      "moves": {
+        "harden": { "name": "유리 가시 세우기", "effects": [{"op": "block", "n": 10, "target": "self"}] },
+        "lash": { "name": "가시 채찍", "effects": [{"op": "damage", "n": 12, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["harden", "lash"], "loop": true },
+      "triggers": [
+        { "on": "combatStart", "effects": [{"op": "apply", "status": "spikes", "n": 2, "target": "self"}] }
+      ],
+      "art": "alien_mirror_cactus",
+      "quote": "안아 보시든가.",
+      "flavor": "만화경 사막에서 거울 조각을 가시로 삼은 선인장. 때릴수록 네 손이 더 아프다."
+    },
+    {
+      "id": "EN_sand_scorp",
+      "name": "모래 전갈",
+      "kind": "normal",
+      "act": 2,
+      "hp": 40,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "용해 2 — 턴 시작에 2, 다음 턴 1 (방어 무시, 총 3). 방어로 못 막으니 빨리 죽이거나 회복(버섯차)·해독제.",
+      "moves": {
+        "sting": {
+          "name": "모래시계 독침",
+          "effects": [
+            { "op": "damage", "n": 5, "times": 2, "target": "player" },
+            { "op": "apply", "status": "melt", "n": 2, "target": "player" }
+          ]
+        },
+        "burrow": { "name": "모래 속으로", "effects": [{"op": "block", "n": 8, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["sting", "burrow"], "loop": true },
+      "art": "alien_sand_scorp",
+      "quote": "독은 천천히 듣는 게 예의지.",
+      "flavor": "모래시계 유리로 만든 꼬리. 독침이 아니라 시간을 주입한다. 방어도는 시간을 못 막는다."
+    },
+    {
+      "id": "EN_prism_hawk",
+      "name": "프리즘 매",
+      "kind": "normal",
+      "act": 2,
+      "hp": 36,
+      "size": "normal",
+      "vibe": { "type": "glitch", "text": "글리치 1" },
+      "mechanic": "글리치 1: 다음 턴 행운·축복·징크스 무시(코인 기본 확률만) — 그 턴은 콜을 쉬고 기본 60·70 코인(앞면 망치·주머니 태양)을 던진다.",
+      "moves": {
+        "dive": { "name": "급강하", "effects": [{"op": "damage", "n": 9, "target": "player"}] },
+        "flash": { "name": "프리즘 섬광", "effects": [{"op": "apply", "status": "glitch", "n": 1, "target": "player"}] },
+        "dive2": { "name": "급강하", "effects": [{"op": "damage", "n": 11, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["dive", "flash", "dive2"], "loop": true },
+      "art": "alien_prism_hawk",
+      "quote": "네 행운? 굴절시켜 버렸어.",
+      "flavor": "프리즘 깃털이 햇빛을 쪼개듯 확률 보정을 쪼개 버린다. 섬광 뒤엔 코인 본연의 확률만 남는다."
+    },
+    {
+      "id": "EN_mirage_fox",
+      "name": "신기루 여우",
+      "kind": "normal",
+      "act": 2,
+      "hp": 32,
+      "size": "normal",
+      "vibe": { "type": "luck", "text": "행운 −10" },
+      "mechanic": "숨김 의도(?) — 모를 땐 14 가 온다고 가정하고 방어. 행운 −10 은 콜 빌드에 치명적이니 그 턴 콜은 쉰다.",
+      "moves": {
+        "bite": { "name": "물기", "effects": [{"op": "damage", "n": 8, "target": "player"}] },
+        "steal": { "name": "운 훔치기", "effects": [{"op": "luck", "n": -10}] },
+        "mirage": { "name": "신기루", "effects": [{"op": "damage", "n": 14, "target": "player"}], "hidden": true }
+      },
+      "ai": {
+        "type": "weighted",
+        "moves": [
+          { "id": "bite", "w": 3, "maxRepeat": 2 },
+          { "id": "steal", "w": 2, "maxRepeat": 1 },
+          { "id": "mirage", "w": 1, "maxRepeat": 1 }
+        ]
+      },
+      "art": "alien_mirage_fox",
+      "quote": "방금 그거 진짜였을까?",
+      "flavor": "꼬리가 아홉… 처럼 보이지만 세어 보면 두 개다. 의도를 숨기는 게 취미, 운을 훔치는 게 직업."
+    },
+    {
+      "id": "EN_dune_worm",
+      "name": "모래 언덕 벌레",
+      "kind": "normal",
+      "act": 2,
+      "hp": 55,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "턴마다 강해지는 장기전 적 — 힘 +2 는 영구. 3턴 안에 끝내라. 방어 12 턴엔 용해·행운 쌓기.",
+      "moves": {
+        "coil": { "name": "똬리", "effects": [{"op": "block", "n": 12, "target": "self"}] },
+        "chomp": { "name": "삼키기", "effects": [{"op": "damage", "n": 13, "target": "player"}] },
+        "swell": { "name": "비대", "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["coil", "chomp", "swell"], "loop": true },
+      "art": "alien_dune_worm",
+      "quote": "……(모래가 솟아오른다)",
+      "flavor": "사막 밑에서 자란다. 턴마다 자라는 게 아니라 끝낼 생각이 없는 상대를 먹고 자란다."
+    },
+    {
+      "id": "EN_glass_beetle",
+      "name": "유리 딱정벌레",
+      "kind": "normal",
+      "act": 2,
+      "hp": 38,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "공격+방어 복합 — 두 턴에 한 번 방어 6 을 깎아야 하는 소모전. 표적(뒷면 압정·표시된 카드)으로 효율을 올린다.",
+      "moves": {
+        "brace": { "name": "등껍질 치기", "effects": [{"op": "damage", "n": 6, "target": "player"}, {"op": "block", "n": 6, "target": "self"}] },
+        "ram": { "name": "돌진", "effects": [{"op": "damage", "n": 10, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["brace", "ram"], "loop": true },
+      "art": "alien_glass_beetle",
+      "quote": "깨지기 쉬워 보이지? 그게 노림수야.",
+      "flavor": "투명한 등껍질 속으로 사막 하늘이 비친다. 공격과 방어를 한 턴에 해서 늘 바쁘다."
+    },
+    {
+      "id": "EN_fractal_lizard",
+      "name": "프랙탈 도마뱀",
+      "kind": "normal",
+      "act": 2,
+      "hp": 30,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "허약(방어 ×3/4) + 3단 공격 — 가시(가시 껍질)의 최고 먹잇감. 허약 턴엔 방어 대신 피해로 끝낸다.",
+      "moves": {
+        "tail": { "name": "삼중 꼬리", "effects": [{"op": "damage", "n": 4, "times": 3, "target": "player"}] },
+        "shed": { "name": "비늘 뿌리기", "effects": [{"op": "apply", "status": "frail", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["tail", "shed"], "loop": true },
+      "art": "alien_fractal_lizard",
+      "quote": "꼬리는 자르면 셋이 된다.",
+      "flavor": "꼬리가 프랙탈 구조다. 한 번 휘두르면 세 번 맞고, 떨어진 비늘을 밟으면 방패가 무뎌진다."
+    },
+    {
+      "id": "EN_kaleido_moth",
+      "name": "만화경 나방",
+      "kind": "normal",
+      "act": 2,
+      "hp": 34,
+      "size": "normal",
+      "vibe": { "type": "mixed", "text": "징크스 2 / 틸트 1" },
+      "mechanic": "틸트 1: 다음 턴 안전선 4→3 — 모조 토스 3회로 이미 트립 3, 네 번째부터 배드 트립 20%. 그 턴은 푸시 금지, 냉정(진정 포자)이 답.",
+      "moves": {
+        "dust": { "name": "인분 뿌리기", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] },
+        "wing": { "name": "날개 치기", "effects": [{"op": "damage", "n": 9, "target": "player"}] },
+        "pattern": { "name": "어지럼 무늬", "effects": [{"op": "apply", "status": "tilt", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["dust", "wing", "pattern"], "loop": true },
+      "art": "alien_kaleido_moth",
+      "quote": "조금만 더 던져 봐. 예쁘잖아.",
+      "flavor": "날개 무늬를 오래 보면 안전선이 어디였는지 헷갈린다. 사막 최고의 탐욕 조장범."
+    },
+    {
+      "id": "EN_oasis_frog",
+      "name": "오아시스 개구리",
+      "kind": "normal",
+      "act": 2,
+      "hp": 44,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "회복 8 — 찔끔 깎으면 되돌린다. 한 턴에 몰아치거나 용해(산성비)로 턴 시작마다 깎아 회복을 상쇄한다.",
+      "moves": {
+        "drink": { "name": "오아시스 한 모금", "effects": [{"op": "heal", "n": 8, "target": "self"}] },
+        "croak": { "name": "울음 폭발", "effects": [{"op": "damage", "n": 10, "target": "player"}] },
+        "croak2": { "name": "울음 폭발", "effects": [{"op": "damage", "n": 10, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["drink", "croak", "croak2"], "loop": true },
+      "art": "alien_oasis_frog",
+      "quote": "꿀꺽. 처음부터 다시 할까?",
+      "flavor": "오아시스를 통째로 마시는 개구리. 상처를 물로 씻어내는데, 그 물이 오아시스 전부다."
+    },
+    {
+      "id": "EN_sand_dealer_jr",
+      "name": "모래 딜러 수습",
+      "kind": "normal",
+      "act": 2,
+      "hp": 42,
+      "size": "normal",
+      "vibe": { "type": "hex", "text": "저주 2" },
+      "mechanic": "저주 2 + 혼미 1 — 다음 턴 두 토스는 뒷면 확정, 그 다음 턴 드로우 −1. 뒷면 payout 이 좋은 코인 두 장을 먼저 던져 저주를 소비한다.",
+      "moves": {
+        "deal": { "name": "패 조작", "effects": [{"op": "apply", "status": "hex", "n": 2, "target": "player"}] },
+        "cut": { "name": "카드 던지기", "effects": [{"op": "damage", "n": 8, "target": "player"}] },
+        "sand": { "name": "모래 뿌리기", "effects": [{"op": "apply", "status": "dazed", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["deal", "cut", "sand"], "loop": true },
+      "art": "alien_sand_dealer_jr",
+      "quote": "수습이라고 봐주면 안 돼. 패는 이미 섞었거든.",
+      "flavor": "모래시계 딜러의 견습생. 아직 시간은 못 뒤집지만 코인 두 장쯤은 뒷면으로 눕힐 수 있다."
+    },
+    {
+      "id": "EN_pixel_monk",
+      "name": "픽셀 수도승",
+      "kind": "normal",
+      "act": 3,
+      "hp": 60,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "약화 2(두 턴, 피해 ×3/4) + 방어 14 — 약화 턴엔 용해·가시·비공격 피해(폭죽)로 때우고, 공격 13 턴엔 방어.",
+      "moves": {
+        "sit": { "name": "좌선", "effects": [{"op": "block", "n": 14, "target": "self"}] },
+        "strike": { "name": "죽비", "effects": [{"op": "damage", "n": 13, "target": "player"}] },
+        "sermon": { "name": "무소유 설교", "effects": [{"op": "apply", "status": "weak", "n": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["sit", "strike", "sermon"], "loop": true },
+      "art": "alien_pixel_monk",
+      "quote": "집착을 버리면 피해도 줄어든다. 네 쪽만.",
+      "flavor": "깨진 픽셀로 짠 가사를 입은 수도승. 설교를 들으면 팔 힘이 빠진다(두 턴)."
+    },
+    {
+      "id": "EN_static_choir_boy",
+      "name": "정전기 성가대원",
+      "kind": "normal",
+      "act": 3,
+      "hp": 45,
+      "size": "normal",
+      "vibe": { "type": "glitch", "text": "글리치 2" },
+      "mechanic": "2마리 조합 — 같은 턴에 글리치 2 씩 겹쳐(4턴) 전투 내내 행운이 꺼진다. 코인 기본 확률로 이기는 주머니인지 점검. 6×2 는 가시 먹이.",
+      "moves": {
+        "shriek": { "name": "비명 화음", "effects": [{"op": "damage", "n": 6, "times": 2, "target": "player"}] },
+        "hum": { "name": "잡음", "effects": [{"op": "apply", "status": "glitch", "n": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["shriek", "hum"], "loop": true },
+      "art": "alien_static_choir_boy",
+      "quote": "라———(지지직)———",
+      "flavor": "정전기 성가대의 어린 단원. 음정 대신 잡음을 내고, 그 잡음이 확률 보정을 전부 지운다."
+    },
+    {
+      "id": "EN_stained_ghost",
+      "name": "스테인드 유령",
+      "kind": "normal",
+      "act": 3,
+      "hp": 52,
+      "size": "normal",
+      "vibe": { "type": "hex", "text": "저주 2" },
+      "mechanic": "저주 2 와 공격 8 동시 → 다음 턴 두 토스 뒷면 확정, 그 다음 턴 14. 뒷면 빌드(눌)엔 선물, 앞면 빌드엔 뒷면 코인 두 장을 먼저 던지는 턴.",
+      "moves": {
+        "curse": {
+          "name": "유리 저주",
+          "effects": [{"op": "apply", "status": "hex", "n": 2, "target": "player"}, {"op": "damage", "n": 8, "target": "player"}]
+        },
+        "wail": { "name": "통곡", "effects": [{"op": "damage", "n": 14, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["curse", "wail"], "loop": true },
+      "art": "alien_stained_ghost",
+      "quote": "유리에 비친 네 코인, 전부 뒷면이던데.",
+      "flavor": "깨진 스테인드글라스 사이에 끼어 사는 유령. 지나가는 코인을 두 장씩 뒤집어 눕힌다."
+    },
+    {
+      "id": "EN_error_gargoyle",
+      "name": "에러 가고일",
+      "kind": "normal",
+      "act": 3,
+      "hp": 75,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "3막 일반 최대 HP·단타 17 — 힘 +2 가 쌓이기 전(3턴 주기) 끝내거나 취약·표적으로 효율을 올린다.",
+      "moves": {
+        "stone": { "name": "석화", "effects": [{"op": "block", "n": 15, "target": "self"}] },
+        "crush": { "name": "내려찍기", "effects": [{"op": "damage", "n": 17, "target": "player"}] },
+        "overflow": { "name": "오버플로", "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["stone", "crush", "overflow"], "loop": true },
+      "art": "alien_error_gargoyle",
+      "quote": "ERROR: 자비를 찾을 수 없습니다.",
+      "flavor": "성당 처마의 가고일이 오버플로를 일으켰다. 턴마다 수치가 넘쳐서 힘이 된다."
+    },
+    {
+      "id": "EN_scanline_snake",
+      "name": "스캔라인 뱀",
+      "kind": "normal",
+      "act": 3,
+      "hp": 50,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "용해 4 = 4+3+2+1 = 10 피해(방어 무시) — 해독제·불사조로 지우거나 빨리 죽인다. 5×3 은 가시 먹이.",
+      "moves": {
+        "scan": { "name": "주사선 삼연격", "effects": [{"op": "damage", "n": 5, "times": 3, "target": "player"}] },
+        "burn": { "name": "잔상 화상", "effects": [{"op": "apply", "status": "melt", "n": 4, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["scan", "burn"], "loop": true },
+      "art": "alien_scanline_snake",
+      "quote": "줄 하나, 줄 둘, 줄 셋… 타는 냄새 나지?",
+      "flavor": "브라운관 주사선이 뱀이 됐다. 세 번 물고, 물린 자리는 턴마다 타들어 간다(방어 무시)."
+    },
+    {
+      "id": "EN_glitch_cherub",
+      "name": "글리치 아기천사",
+      "kind": "normal",
+      "act": 3,
+      "hp": 40,
+      "size": "normal",
+      "vibe": { "type": "mixed", "text": "틸트 1 / 징크스 2" },
+      "mechanic": "무작위 간섭 — 의도를 매 턴 읽는다. 틸트 턴엔 푸시 금지, 징크스 턴엔 뒷면 코인, 화살 10 턴엔 방어.",
+      "moves": {
+        "arrow": { "name": "깨진 화살", "effects": [{"op": "damage", "n": 10, "target": "player"}] },
+        "tilt": { "name": "날개 글리치", "effects": [{"op": "apply", "status": "tilt", "n": 1, "target": "player"}] },
+        "jinx": { "name": "역축복", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] }
+      },
+      "ai": {
+        "type": "weighted",
+        "moves": [
+          { "id": "arrow", "w": 3, "maxRepeat": 2 },
+          { "id": "tilt", "w": 2, "maxRepeat": 1 },
+          { "id": "jinx", "w": 2, "maxRepeat": 1 }
+        ]
+      },
+      "art": "alien_glitch_cherub",
+      "quote": "축복… 아니 저주… 아니 뭐더라?",
+      "flavor": "날개 한쪽이 렌더링되지 않은 아기 천사. 틸트인지 징크스인지 본인도 던져 봐야 안다."
+    },
+    {
+      "id": "EN_404_acolyte",
+      "name": "404 복사",
+      "kind": "normal",
+      "act": 3,
+      "hp": 58,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "취약 2(두 턴, 받는 피해 ×1.5) — 혼자면 다음 턴이 방어라 무해하지만 조합 상대(유령 14→21)가 위험. 취약 턴엔 방어를 두껍게.",
+      "moves": {
+        "notfound": {
+          "name": "찾을 수 없음",
+          "effects": [
+            { "op": "damage", "n": 12, "target": "player" },
+            { "op": "apply", "status": "vulnerable", "n": 2, "target": "player" }
+          ]
+        },
+        "cache": { "name": "캐시 방벽", "effects": [{"op": "block", "n": 10, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["notfound", "cache"], "loop": true },
+      "art": "alien_404_acolyte",
+      "quote": "찾을 수 없음. 네 방어도 말이야.",
+      "flavor": "성당 복사. 향로에서 \"찾을 수 없음\" 페이지가 피어오른다. 맞으면 두 턴 동안 모든 피해가 1.5배."
+    },
+    {
+      "id": "EN_chroma_wisp",
+      "name": "색수차 도깨비불",
+      "kind": "normal",
+      "act": 3,
+      "hp": 36,
+      "size": "normal",
+      "vibe": { "type": "luck", "text": "행운 −20" },
+      "mechanic": "행운 −20 — 글림(+10)도 음수로. 그 턴은 뒷면 코인·방어로 넘기고 두 턴의 11 을 막는다. HP 36 은 2막 수준: 가장 먼저 죽인다.",
+      "moves": {
+        "shift": { "name": "색수차", "effects": [{"op": "luck", "n": -20}] },
+        "flare": { "name": "도깨비불", "effects": [{"op": "damage", "n": 11, "target": "player"}] },
+        "flare2": { "name": "도깨비불", "effects": [{"op": "damage", "n": 11, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["shift", "flare", "flare2"], "loop": true },
+      "art": "alien_chroma_wisp",
+      "quote": "빨강은 조금 왼쪽, 파랑은 조금 오른쪽, 네 운은 저—기.",
+      "flavor": "색수차가 뭉쳐 불이 됐다. 행운 20 을 한 번에 빼앗고 두 턴 불을 던진다. 몸은 약하다."
+    },
+    {
+      "id": "EN_bell_golem",
+      "name": "종 골렘",
+      "kind": "normal",
+      "act": 3,
+      "hp": 70,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "숨김 의도(?) 다음은 22 — 3막 일반 최대 단타. ? 가 보이면 그 턴에 죽이거나 다음 턴 방어 12 이상.",
+      "moves": {
+        "brace": { "name": "종탑 버티기", "effects": [{"op": "block", "n": 20, "target": "self"}] },
+        "ring": { "name": "타종", "effects": [{"op": "damage", "n": 15, "target": "player"}] },
+        "wind": { "name": "태엽 감기", "effects": [{"op": "block", "n": 6, "target": "self"}], "hidden": true },
+        "toll": { "name": "대종", "effects": [{"op": "damage", "n": 22, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["brace", "ring", "wind", "toll"], "loop": true },
+      "art": "alien_bell_golem",
+      "quote": "뎅——(태엽 감는 소리)",
+      "flavor": "성당 종탑이 걸어 나왔다. 태엽을 감는 턴(?)이 보이면 다음은 22. 종은 반드시 울린다."
+    },
+    {
+      "id": "EN_corrupted_jelly",
+      "name": "손상된 젤리",
+      "kind": "normal",
+      "act": 3,
+      "hp": 48,
+      "size": "normal",
+      "vibe": null,
+      "mechanic": "소환 — 올챙이(12)가 힘을 키우기 전에 모든 적 피해로 정리. 올챙이가 살아 있는 동안은 9 공격만 하고, 죽으면 다시 소환한다. 젤리를 먼저 죽이면 소환은 멈춘다.",
+      "moves": {
+        "slam": { "name": "젤리 철퍽", "effects": [{"op": "damage", "n": 9, "target": "player"}] },
+        "spawn": { "name": "분열 복구", "effects": [{"op": "summon", "enemy": "EN_neon_tadpole", "n": 1}] },
+        "slam2": { "name": "젤리 철퍽", "effects": [{"op": "damage", "n": 9, "target": "player"}] }
+      },
+      "ai": {
+        "type": "reactive",
+        "rules": [
+          { "when": {"var": "enemyCount", "op": ">=", "value": 2}, "move": "slam" }
+        ],
+        "fallback": { "type": "sequence", "moves": ["slam", "spawn", "slam2"], "loop": true }
+      },
+      "art": "alien_corrupted_jelly",
+      "quote": "파일 손상… 복구… 복구… 복구…",
+      "flavor": "젤리 한 덩이가 손상된 데이터로 변했다. 자기 조각을 올챙이로 복제해 내보낸다."
+    },
+    {
+      "id": "EL_mush_shaman",
+      "name": "버섯 주술사",
+      "kind": "elite",
+      "act": 1,
+      "hp": 65,
+      "size": "elite",
+      "vibe": { "type": "jinx", "text": "징크스 2" },
+      "mechanic": "첫 턴 징크스 2(앞면 −10, 턴마다 −1 감소) — 행운 코인을 먼저 쌓아 상쇄하거나 뒷면 코인으로 그 턴을 넘긴다. 4턴 주기.",
+      "moves": {
+        "dance": { "name": "징크스 춤", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] },
+        "bolt": { "name": "포자 번개", "effects": [{"op": "damage", "n": 10, "target": "player"}] },
+        "ward": { "name": "버섯 결계", "effects": [{"op": "block", "n": 10, "target": "self"}] },
+        "sticks": { "name": "북채 난타", "effects": [{"op": "damage", "n": 6, "times": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["dance", "bolt", "ward", "sticks"], "loop": true },
+      "art": "alien_mush_shaman",
+      "quote": "네 코인에 주문을 걸었다. 앞면이 무거워질 거야.",
+      "flavor": "버섯 달의 주술사. 북을 치며 징크스를 뿌린다. 4박자 춤: 징크스, 번개, 결계, 북채."
+    },
+    {
+      "id": "EL_slot_golem",
+      "name": "슬롯 골렘",
+      "kind": "elite",
+      "act": 1,
+      "hp": 70,
+      "size": "elite",
+      "vibe": null,
+      "mechanic": "배드 트립을 본 다음 턴 잭팟 24 — 이 전투에서 푸시는 사치. 안전선 안에서만 정산(기본 16 / 12 방어 주기).",
+      "moves": {
+        "spin": { "name": "릴 회전", "effects": [{"op": "block", "n": 4, "target": "self"}], "hidden": true },
+        "slam": { "name": "레버 내리치기", "effects": [{"op": "damage", "n": 16, "target": "player"}] },
+        "guard": { "name": "코인 투입구 닫기", "effects": [{"op": "block", "n": 12, "target": "self"}] },
+        "jackpot": { "name": "잭팟", "effects": [{"op": "damage", "n": 24, "target": "player"}] }
+      },
+      "ai": {
+        "type": "reactive",
+        "rules": [
+          { "when": {"var": "lastTurnBusts", "op": ">=", "value": 1}, "move": "jackpot" }
+        ],
+        "fallback": { "type": "sequence", "moves": ["spin", "slam", "guard"], "loop": true }
+      },
+      "art": "alien_slot_golem",
+      "quote": "잭팟은 하우스 것이지만, 배드 트립은 네 것이지.",
+      "flavor": "슬롯머신 세 대가 합체했다. 플레이어가 배드 트립을 하면 릴이 777 에 멈추고 24 가 떨어진다."
+    },
+    {
+      "id": "EL_moon_rabbit",
+      "name": "달 토끼",
+      "kind": "elite",
+      "act": 1,
+      "hp": 60,
+      "size": "elite",
+      "vibe": { "type": "luck", "text": "행운 −15" },
+      "mechanic": "행운 −15 턴 — 콜 금지, 뒷면 코인으로. 4턴마다 힘 +2 라 6턴을 넘기면 위험.",
+      "moves": {
+        "kick": { "name": "뒷발차기", "effects": [{"op": "damage", "n": 8, "target": "player"}] },
+        "steal": { "name": "운 떡 훔치기", "effects": [{"op": "luck", "n": -15}] },
+        "kick2": { "name": "뒷발차기", "effects": [{"op": "damage", "n": 8, "target": "player"}] },
+        "pound": { "name": "절구질", "effects": [{"op": "apply", "status": "strength", "n": 2, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["kick", "steal", "kick2", "pound"], "loop": true },
+      "art": "alien_moon_rabbit",
+      "quote": "떡은 내가 찧고, 운은 네가 잃고.",
+      "flavor": "달에서 떡 대신 행운을 찧는다. 한 번에 15 를 가져가고, 절구질마다 팔이 굵어진다."
+    },
+    {
+      "id": "EL_gloop_mother",
+      "name": "글룹 어미",
+      "kind": "elite",
+      "act": 1,
+      "hp": 55,
+      "size": "elite",
+      "vibe": null,
+      "mechanic": "소환 — 자식(14)이 죽으면 남은 자식 힘 +2(쌍둥이 트리거). 어미만 치면 자식이 늘어난다(최대 3마리). 모든 적 피해로 자식들을 한 턴에.",
+      "moves": {
+        "birth": { "name": "분열 출산", "effects": [{"op": "summon", "enemy": "EN_gloop_twins", "n": 1}] },
+        "smack": { "name": "젤리 손바닥", "effects": [{"op": "damage", "n": 9, "target": "player"}] },
+        "wobble": { "name": "출렁임", "effects": [{"op": "block", "n": 8, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["birth", "smack", "wobble"], "loop": true },
+      "art": "alien_gloop_mother",
+      "quote": "아가들아, 저 사람 운을 나눠 먹으렴.",
+      "flavor": "글룹 쌍둥이의 어미. 자식을 계속 낳는다. 자식 하나가 사라지면 남은 자식이 갑자기 형이 된다."
+    },
+    {
+      "id": "EL_mirror_knight",
+      "name": "거울 기사",
+      "kind": "elite",
+      "act": 2,
+      "hp": 100,
+      "size": "elite",
+      "vibe": null,
+      "mechanic": "가시 3 + 허약 2 — 다단 공격은 금물(타마다 3 반사), 방어도 ×3/4. 큰 단타(포자 폭탄·콜 적중)로 적게 여러 번 말고 크게 한 번.",
+      "moves": {
+        "wall": { "name": "거울 방벽", "effects": [{"op": "block", "n": 15, "target": "self"}] },
+        "cleave": { "name": "반사 베기", "effects": [{"op": "damage", "n": 14, "target": "player"}] },
+        "shards": { "name": "거울 파편", "effects": [{"op": "apply", "status": "frail", "n": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["wall", "cleave", "shards"], "loop": true },
+      "triggers": [
+        { "on": "combatStart", "effects": [{"op": "apply", "status": "spikes", "n": 3, "target": "self"}] }
+      ],
+      "art": "alien_mirror_knight",
+      "quote": "반사. 반사. 반사.",
+      "flavor": "거울 갑옷의 기사. 가시 3 — 자잘한 공격은 전부 되돌아온다. 거울 파편을 밟으면 방패가 금 간다."
+    },
+    {
+      "id": "EL_sand_sphinx",
+      "name": "모래 스핑크스",
+      "kind": "elite",
+      "act": 2,
+      "hp": 110,
+      "size": "elite",
+      "vibe": { "type": "glitch", "text": "행운 15↑ 로 턴 종료 시 글리치 2" },
+      "mechanic": "행운 15 이상으로 턴을 끝내면 글리치 2 — 행운은 턴 안에 콜로 다 써 버리거나 애초에 쌓지 않는다. 기준은 턴 종료 시 행운.",
+      "moves": {
+        "riddle": { "name": "수수께끼", "effects": [{"op": "apply", "status": "glitch", "n": 2, "target": "player"}] },
+        "claw": { "name": "사자 발톱", "effects": [{"op": "damage", "n": 12, "target": "player"}] },
+        "stone": { "name": "석상 자세", "effects": [{"op": "block", "n": 12, "target": "self"}] },
+        "twin": { "name": "쌍발톱", "effects": [{"op": "damage", "n": 8, "times": 2, "target": "player"}] }
+      },
+      "ai": {
+        "type": "reactive",
+        "rules": [
+          { "when": {"var": "playerLuck", "op": ">=", "value": 15}, "move": "riddle" }
+        ],
+        "fallback": { "type": "sequence", "moves": ["claw", "stone", "twin"], "loop": true }
+      },
+      "art": "alien_sand_sphinx",
+      "quote": "수수께끼: 운이 너무 좋은 자에게 무슨 일이 일어날까?",
+      "flavor": "행운을 15 넘게 쌓은 채 턴을 끝내면 수수께끼를 낸다. 답은 언제나 \"글리치 2\"."
+    },
+    {
+      "id": "EL_kaleido_queen",
+      "name": "만화경 여왕",
+      "kind": "elite",
+      "act": 2,
+      "hp": 95,
+      "size": "elite",
+      "vibe": { "type": "mixed", "text": "저주 2 / 틸트 2" },
+      "mechanic": "틸트 2(안전선 4→2) — 그 턴은 세 번째 모조 토스부터 20%. 냉정·트립 감소 코인이 없으면 두 장만 던지고 정산. 저주 2 는 뒷면 코인으로 받는다.",
+      "moves": {
+        "veil": { "name": "만화경 베일", "effects": [{"op": "apply", "status": "hex", "n": 2, "target": "player"}] },
+        "scepter": { "name": "홀 내려치기", "effects": [{"op": "damage", "n": 15, "target": "player"}] },
+        "dizzy": { "name": "현기증 무늬", "effects": [{"op": "apply", "status": "tilt", "n": 2, "target": "player"}] },
+        "wings": { "name": "날개 접기", "effects": [{"op": "block", "n": 10, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["veil", "scepter", "dizzy", "wings"], "loop": true },
+      "art": "alien_kaleido_queen",
+      "quote": "안전선? 그런 건 내 정원에 없어.",
+      "flavor": "만화경 나방들의 여왕. 틸트 2 로 안전선을 2 까지 끌어내린다. 세 번째 토스부터 도박."
+    },
+    {
+      "id": "EL_dune_colossus",
+      "name": "모래 거상",
+      "kind": "elite",
+      "act": 2,
+      "hp": 110,
+      "size": "elite",
+      "vibe": null,
+      "mechanic": "순수 체급 — 18 / 방어 20 / 힘 +3 의 3턴 주기. 힘이 두 번 쌓이기 전(6턴)에 끝낸다. 방어 20 턴엔 용해·행운·회복.",
+      "moves": {
+        "stomp": { "name": "짓밟기", "effects": [{"op": "damage", "n": 18, "target": "player"}] },
+        "wall": { "name": "모래 장벽", "effects": [{"op": "block", "n": 20, "target": "self"}] },
+        "grow": { "name": "모래 흡수", "effects": [{"op": "apply", "status": "strength", "n": 3, "target": "self"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["stomp", "wall", "grow"], "loop": true },
+      "art": "alien_dune_colossus",
+      "quote": "……(발자국 소리만 세 번)",
+      "flavor": "모래 거상. 말이 없고 패턴이 셋뿐이다. 18, 20, 힘 +3. 느린데 끝내지 못하면 진다."
+    },
+    {
+      "id": "EL_bishop_shadow",
+      "name": "주교의 그림자",
+      "kind": "elite",
+      "act": 3,
+      "hp": 140,
+      "size": "elite",
+      "vibe": { "type": "glitch", "text": "글리치 3" },
+      "mechanic": "글리치 3(세 턴) — 행운·축복·징크스 전부 무시, 코인 기본 확률만. 빌드 점검: 행운에만 기댄 주머니는 여기서 멈춘다. 기본 60+ 코인과 뒷면 코인의 가치.",
+      "moves": {
+        "doctrine": { "name": "교리 낭독", "effects": [{"op": "apply", "status": "glitch", "n": 3, "target": "player"}] },
+        "rod": { "name": "그림자 지팡이", "effects": [{"op": "damage", "n": 16, "target": "player"}] },
+        "judge": {
+          "name": "심판",
+          "effects": [{"op": "apply", "status": "vulnerable", "n": 2, "target": "player"}, {"op": "block", "n": 15, "target": "self"}]
+        }
+      },
+      "ai": { "type": "sequence", "moves": ["doctrine", "rod", "judge"], "loop": true },
+      "art": "alien_bishop_shadow",
+      "quote": "운은 이단이다. 확률만이 진리.",
+      "flavor": "주교 404 의 그림자. 글리치 3 — 세 턴 동안 행운도 축복도 징크스도 없다. 코인 본연의 확률만 남는 심판."
+    },
+    {
+      "id": "EL_choir_master",
+      "name": "성가대 지휘자",
+      "kind": "elite",
+      "act": 3,
+      "hp": 60,
+      "size": "elite",
+      "vibe": { "type": "jinx", "text": "징크스 2(2성부 교대)" },
+      "mechanic": "2개체가 1턴 어긋나 징크스를 번갈아 넣는다(매 턴 앞면 −10 전후 유지) — 행운 +10 이 기본값이 되는 전투. 둘을 같은 턴에 죽이면 징크스는 끝.",
+      "moves": {
+        "baton": { "name": "지휘봉 찌르기", "effects": [{"op": "damage", "n": 10, "target": "player"}] },
+        "chord": { "name": "불협화음", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["baton", "chord"], "loop": true },
+      "art": "alien_choir_master",
+      "quote": "둘, 셋— 징크스!",
+      "flavor": "성가대 지휘자 두 명이 번갈아 지휘한다. 한쪽이 치면 다른 쪽이 징크스를 넣어, 앞면 −10 이 전투 내내 이어진다."
+    },
+    {
+      "id": "EL_choir_master_b",
+      "name": "성가대 지휘자(2성부)",
+      "kind": "elite",
+      "act": 3,
+      "hp": 60,
+      "size": "elite",
+      "variantOf": "EL_choir_master",
+      "vibe": { "type": "jinx", "text": "징크스 2(2성부 교대)" },
+      "mechanic": "지휘자의 두 번째 성부 — 같은 패턴을 1턴 늦게 시작한다(startIndex 1). 전투엔 항상 EL_choir_master 와 함께 등장.",
+      "moves": {
+        "baton": { "name": "지휘봉 찌르기", "effects": [{"op": "damage", "n": 10, "target": "player"}] },
+        "chord": { "name": "불협화음", "effects": [{"op": "apply", "status": "jinx", "n": 2, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["baton", "chord"], "loop": true, "startIndex": 1 },
+      "art": "alien_choir_master",
+      "quote": "—셋, 둘, 징크스!",
+      "flavor": "지휘자가 둘인 이유를 아무도 모른다. 둘 다 자기가 진짜라고 한다."
+    },
+    {
+      "id": "EL_glitch_seraph",
+      "name": "글리치 세라핌",
+      "kind": "elite",
+      "act": 3,
+      "hp": 150,
+      "size": "elite",
+      "vibe": { "type": "luck", "text": "행운 −25" },
+      "mechanic": "행운 −25 + 혼미 1(다음 턴 손 4장) — 그 턴은 뒷면 코인과 방어로 넘기고, 이어지는 12×2 는 가시의 먹이.",
+      "moves": {
+        "wings": { "name": "여섯 날개", "effects": [{"op": "damage", "n": 12, "times": 2, "target": "player"}] },
+        "halo": { "name": "깨진 후광", "effects": [{"op": "block", "n": 18, "target": "self"}] },
+        "decree": { "name": "역축복 선고", "effects": [{"op": "luck", "n": -25}, {"op": "apply", "status": "dazed", "n": 1, "target": "player"}] }
+      },
+      "ai": { "type": "sequence", "moves": ["wings", "halo", "decree"], "loop": true },
+      "art": "alien_glitch_seraph",
+      "quote": "축복을 내리노라. 음수로.",
+      "flavor": "날개 여섯 중 셋이 깨진 세라핌. 행운 25 를 지우고 손패를 한 장 빼앗는다. 다음 턴 12×2."
+    },
+    {
+      "id": "EL_pit_boss",
+      "name": "핏 보스",
+      "kind": "elite",
+      "act": 4,
+      "hp": 160,
+      "size": "elite",
+      "vibe": { "type": "tilt", "text": "틸트 1" },
+      "mechanic": "배드 트립 다음 턴 회수 20 — 틸트 1 로 유혹하지만 안전선을 넘지 않는 것이 유일한 대응. 탐욕 점검(3막·최종 공용).",
+      "moves": {
+        "hammer": { "name": "의사봉", "effects": [{"op": "damage", "n": 11, "target": "player"}] },
+        "nudge": { "name": "부추기기", "effects": [{"op": "apply", "status": "tilt", "n": 1, "target": "player"}] },
+        "desk": { "name": "책상 뒤로", "effects": [{"op": "block", "n": 14, "target": "self"}] },
+        "combo": { "name": "이중 장부", "effects": [{"op": "damage", "n": 9, "times": 2, "target": "player"}] },
+        "collect": { "name": "판돈 회수", "effects": [{"op": "damage", "n": 20, "target": "player"}] }
+      },
+      "ai": {
+        "type": "reactive",
+        "rules": [
+          { "when": {"var": "lastTurnBusts", "op": ">=", "value": 1}, "move": "collect" }
+        ],
+        "fallback": { "type": "sequence", "moves": ["hammer", "nudge", "desk", "combo"], "loop": true }
+      },
+      "art": "alien_pit_boss",
+      "quote": "손님, 좀 전에 테이블 위에서 뭘 잃으셨죠?",
+      "flavor": "카지노 바닥의 관리자. 배드 트립을 보면 다음 턴 20 으로 회수한다. 틸트로 유혹하는 것도 업무."
+    }
+  ],
+  "encounters": {
+    "1": {
+      "weak": [
+        ["EN_slime_slot"],
+        ["EN_slime_slot"],
+        ["EN_slime_slot"],
+        ["EN_spore_puff"],
+        ["EN_spore_puff"],
+        ["EN_spore_puff"],
+        ["EN_neon_tadpole", "EN_neon_tadpole", "EN_neon_tadpole"],
+        ["EN_neon_tadpole", "EN_neon_tadpole", "EN_neon_tadpole"],
+        ["EN_drip_bat", "EN_lantern_jelly"],
+        ["EN_drip_bat", "EN_lantern_jelly"],
+        ["EN_spore_puff", "EN_neon_tadpole"],
+        ["EN_spore_puff", "EN_neon_tadpole"],
+        ["EN_gloop_twins", "EN_gloop_twins"],
+        ["EN_gloop_twins", "EN_gloop_twins"]
+      ],
+      "strong": [
+        ["EN_moon_snail"],
+        ["EN_moon_snail"],
+        ["EN_mush_knight"],
+        ["EN_mush_knight"],
+        ["EN_puddle_mime"],
+        ["EN_puddle_mime"],
+        ["EN_cap_dancer", "EN_spore_puff"],
+        ["EN_cap_dancer", "EN_spore_puff"],
+        ["EN_gloop_twins", "EN_gloop_twins", "EN_neon_tadpole"],
+        ["EN_puddle_mime", "EN_lantern_jelly"],
+        ["EN_lantern_jelly", "EN_cap_dancer"],
+        ["EN_mush_knight", "EN_neon_tadpole"]
+      ],
+      "elite": [["EL_mush_shaman"], ["EL_slot_golem"], ["EL_moon_rabbit"], ["EL_gloop_mother", "EN_gloop_twins"]],
+      "boss": ["BOSS_slime_croupier", "BOSS_moon_moth"]
+    },
+    "2": {
+      "weak": [
+        ["EN_glass_beetle"],
+        ["EN_glass_beetle"],
+        ["EN_glass_beetle"],
+        ["EN_fractal_lizard"],
+        ["EN_fractal_lizard"],
+        ["EN_sand_scorp"],
+        ["EN_sand_scorp"],
+        ["EN_mirage_fox"],
+        ["EN_mirage_fox"],
+        ["EN_prism_hawk"],
+        ["EN_prism_hawk"],
+        ["EN_fractal_lizard", "EN_mirage_fox"]
+      ],
+      "strong": [
+        ["EN_mirror_cactus"],
+        ["EN_mirror_cactus"],
+        ["EN_dune_worm"],
+        ["EN_dune_worm"],
+        ["EN_kaleido_moth", "EN_sand_scorp"],
+        ["EN_kaleido_moth", "EN_sand_scorp"],
+        ["EN_oasis_frog", "EN_mirage_fox"],
+        ["EN_sand_dealer_jr", "EN_glass_beetle"],
+        ["EN_sand_dealer_jr", "EN_glass_beetle"],
+        ["EN_prism_hawk", "EN_prism_hawk"],
+        ["EN_oasis_frog", "EN_fractal_lizard"],
+        ["EN_kaleido_moth", "EN_glass_beetle"]
+      ],
+      "elite": [["EL_mirror_knight"], ["EL_sand_sphinx"], ["EL_kaleido_queen"], ["EL_dune_colossus"]],
+      "boss": ["BOSS_mirage_twins", "BOSS_sand_dealer"]
+    },
+    "3": {
+      "weak": [
+        ["EN_chroma_wisp"],
+        ["EN_chroma_wisp"],
+        ["EN_glitch_cherub"],
+        ["EN_glitch_cherub"],
+        ["EN_stained_ghost"],
+        ["EN_stained_ghost"],
+        ["EN_scanline_snake"],
+        ["EN_scanline_snake"],
+        ["EN_404_acolyte"],
+        ["EN_404_acolyte"],
+        ["EN_corrupted_jelly"],
+        ["EN_corrupted_jelly"]
+      ],
+      "strong": [
+        ["EN_static_choir_boy", "EN_static_choir_boy"],
+        ["EN_static_choir_boy", "EN_static_choir_boy"],
+        ["EN_error_gargoyle"],
+        ["EN_error_gargoyle"],
+        ["EN_bell_golem"],
+        ["EN_bell_golem"],
+        ["EN_pixel_monk", "EN_chroma_wisp"],
+        ["EN_pixel_monk", "EN_chroma_wisp"],
+        ["EN_scanline_snake", "EN_glitch_cherub"],
+        ["EN_404_acolyte", "EN_stained_ghost"],
+        ["EN_pixel_monk", "EN_static_choir_boy"],
+        ["EN_corrupted_jelly", "EN_chroma_wisp"],
+        ["EN_404_acolyte", "EN_chroma_wisp"]
+      ],
+      "elite": [["EL_bishop_shadow"], ["EL_choir_master", "EL_choir_master_b"], ["EL_glitch_seraph"], ["EL_pit_boss"]],
+      "boss": ["BOSS_bishop_404", "BOSS_choir_static"]
+    },
+    "4": { "weak": [], "strong": [], "elite": [["EL_pit_boss"]], "boss": ["BOSS_the_house"] }
+  },
+  "encounterRules": {
+    "1": {
+      "pools": {
+        "weak": [
+          { "ids": ["EN_slime_slot"], "w": 3 },
+          { "ids": ["EN_spore_puff"], "w": 3 },
+          { "ids": ["EN_neon_tadpole", "EN_neon_tadpole", "EN_neon_tadpole"], "w": 2 },
+          { "ids": ["EN_drip_bat", "EN_lantern_jelly"], "w": 2 },
+          { "ids": ["EN_spore_puff", "EN_neon_tadpole"], "w": 2 },
+          { "ids": ["EN_gloop_twins", "EN_gloop_twins"], "w": 2 }
+        ],
+        "strong": [
+          { "ids": ["EN_moon_snail"], "w": 2 },
+          { "ids": ["EN_mush_knight"], "w": 2 },
+          { "ids": ["EN_puddle_mime"], "w": 2 },
+          { "ids": ["EN_cap_dancer", "EN_spore_puff"], "w": 2 },
+          { "ids": ["EN_gloop_twins", "EN_gloop_twins", "EN_neon_tadpole"], "w": 1 },
+          { "ids": ["EN_puddle_mime", "EN_lantern_jelly"], "w": 1 },
+          { "ids": ["EN_lantern_jelly", "EN_cap_dancer"], "w": 1 },
+          { "ids": ["EN_mush_knight", "EN_neon_tadpole"], "w": 1 }
+        ],
+        "elite": [
+          { "ids": ["EL_mush_shaman"], "w": 1 },
+          { "ids": ["EL_slot_golem"], "w": 1 },
+          { "ids": ["EL_moon_rabbit"], "w": 1 },
+          { "ids": ["EL_gloop_mother", "EN_gloop_twins"], "w": 1 }
+        ]
+      },
+      "hpBand": { "weak": [18, 40], "strong": [26, 56] }
+    },
+    "2": {
+      "pools": {
+        "weak": [
+          { "ids": ["EN_glass_beetle"], "w": 3 },
+          { "ids": ["EN_fractal_lizard"], "w": 2 },
+          { "ids": ["EN_sand_scorp"], "w": 2 },
+          { "ids": ["EN_mirage_fox"], "w": 2 },
+          { "ids": ["EN_prism_hawk"], "w": 2 },
+          { "ids": ["EN_fractal_lizard", "EN_mirage_fox"], "w": 1 }
+        ],
+        "strong": [
+          { "ids": ["EN_mirror_cactus"], "w": 2 },
+          { "ids": ["EN_dune_worm"], "w": 2 },
+          { "ids": ["EN_kaleido_moth", "EN_sand_scorp"], "w": 2 },
+          { "ids": ["EN_oasis_frog", "EN_mirage_fox"], "w": 1 },
+          { "ids": ["EN_sand_dealer_jr", "EN_glass_beetle"], "w": 2 },
+          { "ids": ["EN_prism_hawk", "EN_prism_hawk"], "w": 1 },
+          { "ids": ["EN_oasis_frog", "EN_fractal_lizard"], "w": 1 },
+          { "ids": ["EN_kaleido_moth", "EN_glass_beetle"], "w": 1 }
+        ],
+        "elite": [
+          { "ids": ["EL_mirror_knight"], "w": 1 },
+          { "ids": ["EL_sand_sphinx"], "w": 1 },
+          { "ids": ["EL_kaleido_queen"], "w": 1 },
+          { "ids": ["EL_dune_colossus"], "w": 1 }
+        ]
+      },
+      "hpBand": { "weak": [30, 62], "strong": [44, 84] }
+    },
+    "3": {
+      "pools": {
+        "weak": [
+          { "ids": ["EN_chroma_wisp"], "w": 2 },
+          { "ids": ["EN_glitch_cherub"], "w": 2 },
+          { "ids": ["EN_stained_ghost"], "w": 2 },
+          { "ids": ["EN_scanline_snake"], "w": 2 },
+          { "ids": ["EN_404_acolyte"], "w": 2 },
+          { "ids": ["EN_corrupted_jelly"], "w": 2 }
+        ],
+        "strong": [
+          { "ids": ["EN_static_choir_boy", "EN_static_choir_boy"], "w": 2 },
+          { "ids": ["EN_error_gargoyle"], "w": 2 },
+          { "ids": ["EN_bell_golem"], "w": 2 },
+          { "ids": ["EN_pixel_monk", "EN_chroma_wisp"], "w": 2 },
+          { "ids": ["EN_scanline_snake", "EN_glitch_cherub"], "w": 1 },
+          { "ids": ["EN_404_acolyte", "EN_stained_ghost"], "w": 1 },
+          { "ids": ["EN_pixel_monk", "EN_static_choir_boy"], "w": 1 },
+          { "ids": ["EN_corrupted_jelly", "EN_chroma_wisp"], "w": 1 },
+          { "ids": ["EN_404_acolyte", "EN_chroma_wisp"], "w": 1 }
+        ],
+        "elite": [
+          { "ids": ["EL_bishop_shadow"], "w": 1 },
+          { "ids": ["EL_choir_master", "EL_choir_master_b"], "w": 1 },
+          { "ids": ["EL_glitch_seraph"], "w": 1 },
+          { "ids": ["EL_pit_boss"], "w": 1 }
+        ]
+      },
+      "hpBand": { "weak": [36, 76], "strong": [70, 126] },
+      "crossAct": ["EL_pit_boss"]
+    },
+    "4": {
+      "pools": { "weak": [], "strong": [], "elite": [{"ids": ["EL_pit_boss"], "w": 1}] },
+      "note": "최종막: 1층 휴식 → 2층 정예(핏 보스) → 3층 하우스. 도즈 2 의 \"5층 정예 보장\" 은 막 1~3 에만 적용."
+    },
+    "_doc": "encounters 는 DATA_SCHEMA §7 EncounterTable. 엔진은 풀에서 균등 선택(rng.pick, API_CONTRACT §13-3)하므로 가중치 w 는 같은 조합을 w 번 반복해 표현했다. pools 는 중복 없는 원본(조합·가중)이며 검증 스크립트가 encounters 와 일치하는지 확인한다. common 은 조합 설계 규칙(사람용).",
+    "common": [
+      "1마리 = 기준 HP, 2마리 = 합 HP 가 기준의 1.3~1.6배, 3마리 = 약한 개체(HP 12~14)만. 최대 3(ENEMY_MAX).",
+      "2마리 조합은 \"간섭(vibe) 1 + 공격 1\" 또는 \"디버프 1 + 공격 1\" — 간섭 적끼리 묶지 않는다(저주+글리치 금지).",
+      "약한 풀(weak) 은 1~5층, 강한 풀(strong) 은 6~9층(GDD §6.1). 기대 처치 턴: weak 1~2, strong 2~3, elite 4~5, boss 6~8.",
+      "정예는 막 내 중복 금지(seenElites). 같은 인카운터는 같은 막에서 연속 등장 금지(직전 노드와 다른 항목을 다시 뽑는다).",
+      "소환 적(글룹 어미·손상된 젤리·슬라임 크루피에)은 소환 여지를 위해 2마리 이하 조합에만 넣는다."
+    ]
+  }
+}

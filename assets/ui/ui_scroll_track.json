@@ -1,0 +1,11 @@
+{
+ "id": "ui_scroll_track",
+ "kind": "ui",
+ "size": [
+  8,
+  24
+ ],
+ "frames": 1,
+ "slice": 3,
+ "desc": "스크롤바 트랙 8×24(세로 9-slice 3)"
+}

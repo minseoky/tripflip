@@ -1,0 +1,10 @@
+{
+ "id": "ui_emote_sleep",
+ "kind": "ui",
+ "size": [
+  16,
+  16
+ ],
+ "frames": 1,
+ "desc": "이모트 16×16: sleep"
+}

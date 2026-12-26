@@ -186,7 +186,7 @@ JSON 의 `primary`(인덱스→램프)는 선택적 아웃라인·배경 램프 
 
 | 단계 | 산출물 | 도구 | 규칙 |
 |---|---|---|---|
-| 1 캡션 작성 | `data/rd_captions/<group>.json` = `{id: {caption, palette:[hex…], note, seed?}}` | 사람/에이전트가 §4.3 템플릿으로 작성 | 120~200 단어, 영어, `RD_PROMPTING.md` 의 순서. 금지어("pixel art" 등) 검사 스크립트 통과 |
+| 1 캡션 작성 | `data/rd/captions_<그룹>.json` = `{id: {caption, palette:[hex…]|null, note, seed?}}`(생성기 `tools/rd/gen_captions.py` 가 정본, JSON 은 산출물) | 사람/에이전트가 §4.3 템플릿으로 작성 | 120~200 단어, 영어, `RD_PROMPTING.md` 의 순서. 금지어("pixel art" 등) 검사 스크립트 통과 |
 | 2 잡 생성 | `queue_rd/<id>.json` | `rd_jobs.py --n 6 --guidance 3.5 --steps 16` | 시드 = crc32(id)·10 + 라운드·1000(재현). 팔레트 = 캐릭터별 잠금 세트(§4.3.4), 없으면 trip32 전체 |
 | 3 생성 | `assets_raw/rd/<id>[@rN]_<k>.png` | 클러스터 워커 | 라운드 0 은 6장, 재생성 라운드는 8장(`--n 8`) |
 | 4 접촉 시트 | `out/rd_pick/<group>_<쪽>.png` + `.txt` | `pick_sheets.py --scale 3` | 행 = 에셋, 열 = 후보 0~7. **라벨은 행 머리에만**(블라인드 테스트용 시트는 라벨 없이 `--blind`, 메모) |
@@ -347,6 +347,8 @@ A round blob alien sits facing three-quarters to the left, drawn with a large he
 
 코인 종류는 엠블럼으로만 구분한다. 몸체 시트는 모든 코인이 공유(`coin_body.png`, `coin_body_edge.png`)하므로 "코인 90종 = 엠블럼 180장(16×16) + 공유 몸체 2시트".
 
+> [메모] A1 구현(`tools/sprites/coin.py`, 2026-12-26) 이 정한 사항. ① 외곽 지름은 **32**(f3·f9 의 32×6 띠 규격과 맞추고 엠블럼 16×16 을 정중앙에 놓기 위해 "지름 31"을 바꿈; 몸체는 캔버스를 꽉 채운다). ② 몸체 시트는 `coin_body.png`(앞·뒤·세움 13프레임), `coin_body_edge.png`(13열 × 무지개 위상 6행 = 416×192), `coin_body_curse.png`(저주, 앞뒤 공통 마젠타/바이올렛), `coin_body_off.png`(비활성 mauve) 4장. 엠블럼은 몸체에 굽지 않고 엔진이 합성한다(합성 규칙 시안: `tools/sprites/coin_preview.py`). ③ **색 없이도 앞/뒤 구분**: 앞면 림에 8방향 톱니(어두운 점), 뒷면 림에 오른쪽 3점(밝은 점) — 엠블럼은 코인마다 다르므로 ☀/☾ 형태 구분은 몸체 림이 맡는다. ④ f12(세움)는 6×30(외곽 1px + 두께 4px). ⑤ 몸체 색: 앞면 plum/yellow_3/4/2/orange_3/2, 뒷면 ultra_dark/cyan_3/4/2/1 (엠블럼 ≤4색 합쳐 합성 코인 ≤ 9색, `test_coin.py` 가 검사). ⑥ 엠블럼은 코인별 `data/coin_glyphs.json`({id:{h,t,h_style,t_style}}) 매핑으로 `tools/sprites/coin_emblems.py` 가 생성. 앞면 엠블럼 강조색은 주황·노랑 계열 금지, 뒷면은 시안 계열 금지(필드와 합쳐진다). ⑦ ART_BIBLE §1.3 톤 규칙(해골·뼈 금지)에 따라 해골·뼈 모티프는 그리지 않았다. 면 아이콘 ID 는 지시서에 따라 `icon_face_h/t/e`(§2.4 의 `icon_face_heads/tails` 대신).
+
 ### 5.2 희귀도·강화·에지 면
 - **희귀도는 코인 위에 그리지 않는다.** 코인 카드 프레임(§7.2)의 테두리 색과 보석으로 표시: 일반 mauve_2, 희귀 cyan_3, 전설 yellow_3, 저주 magenta_2(테두리 점선). 전투 중에는 희귀도가 필요 없다(툴팁에 글자).
 - **강화**: §5.1 의 `+` 배지 + 코인 카드의 이름 색 lime_3. 강화된 면의 엠블럼은 하이라이트 색 1px 테두리 링을 얻는다(코드가 엠블럼 변형 `_h+`, `_t+` 를 생성: 180 → 360 장이 아니라 런타임 링 오버레이로 처리, 파일은 그대로 180).
@@ -394,13 +396,15 @@ GDD(F1) 가 막 이름을 확정하면 ID 는 그대로 두고 설명만 바꾼�
 |---|---|---|---|---|
 | `bg_act1` | 1막 용해하는 버섯 달 | 거대한 달(원 + 흘러내리는 드립 3~5줄), 버섯 실루엣 숲, 포자 점 | violet + magenta, 보조 lime | far: 별밭+달 / mid: 버섯 실루엣(deep_purple) / near: 바닥 띠 + 포자 |
 | `bg_act2` | 2막 만화경 사막 | 6겹 회전 대칭 모래 언덕, 하늘에 거대한 만화경 원, 지평선 방사선 | orange + yellow, 보조 cyan | far: 만화경 원(사이클링) / mid: 언덕 대칭 / near: 모래 띠 |
-| `bg_act3` | 3막 프랙탈 수족관 | 줄리아 집합 윤곽을 5단 양자화한 "산호", 거품 기둥, 물결 왜곡 | cyan + lime, 보조 magenta | far: 줄리아 산호(사이클링 심도) / mid: 거품 기둥 / near: 바닥 모래 |
+| `bg_act3` | 3막 **글리치 성당**(GDD §2.3 정본) | 깨진 스테인드글라스 장미창(5단 양자화 줄리아 윤곽을 유리 조각 분할로 재사용), 세로 줄무늬 행 오프셋 스캔라인, 색수차 선, 기둥 실루엣 | cyan + lime, 보조 magenta | far: 장미창(사이클링) / mid: 기둥·글리치 행 / near: 바닥 타일 |
 | `bg_final` | 최종 공허 카지노 "하우스" | 검은 공허 + 동심원 룰렛 바닥, 떠 있는 카드·칩, 네온 간판 선 | magenta + violet, 보조 yellow | far: 동심원 룰렛(회전 사이클링) / mid: 떠 있는 소품 / near: 테이블 가장자리 |
 | (맵, 파일 없음) | 노드 맵 | 현재 막의 `bg_act*_far` 를 런타임에 램프 −1 단계로 어둡게 | 막과 같음 | far 만 |
 | `bg_title` | 타이틀 | 1막 달 + 만화경 원 + 로고 뒤 방사선 | violet + magenta + yellow | far/mid |
 | (이벤트·상점·휴식, 파일 없음) | 이벤트 화면 | 현재 막의 `bg_act*_far` + 고정 비네트 | 막과 같음 | far 만 |
 
-예비 모티프(정예·특수 이벤트 배경 변형): 글리치 성당(세로 줄무늬 행 오프셋), 벌집 격자.
+예비 모티프(정예·특수 이벤트 배경 변형): 프랙탈 수족관(줄리아 산호·거품 기둥 — 원래 3막 안), 벌집 격자.
+
+> [메모] 2026-12-26 AM: GDD §2.3 에 따라 3막을 "글리치 성당"으로 갱신(ID `bg_act3` 유지).
 
 ### 6.2 레이어 구성과 생성 규칙
 - 각 배경 = 레이어 PNG 2~4장(640×360, 불투명 far / 투명 mid·near) + `bg_<id>.json`(레이어 목록, 패럴랙스 계수, 사이클 그룹).
@@ -431,6 +435,15 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 - 트립 게이지 연동: 게이지 단계 0/1/2/3 에서 속도 배율 1 / 1.25 / 1.5 / 2(상한: `bg_glow` 12 단계/초는 선에만, `bg_deep` 은 4 단계/초 상한 — 넓은 면은 ΔL 8 이므로 §11 의 "점멸"에 해당하지 않음). 배드 트립 상태: 비네트 magenta_1 25% 면적(가장자리 40px) 고정 + 사이클 방향 역전.
 - "효과 줄이기" 켜짐: 모든 사이클 정지(단계 0 고정), 물결 왜곡 정지.
 
+> [메모] A3(배경 에이전트, 2026-12-26) — 구현하며 §6.4 와 달라진 점. 정본 스펙은 `assets/bg/bg_<slug>.json`, 시뮬레이터 `tools/sprites/cyclepreview.py`, 검사 `tools/sprites/test_flash_safety.py`·`test_bg.py`.
+> 1. **사이클 의미**: 스텝 s 에서 인덱스 `indices[k]` 인 픽셀은 `PAL[indices[(k − dir·s) mod n]]` 로 보인다(인덱스가 커지는 쪽으로 무늬가 흐름, dir=+1). 레이어당 그룹의 인덱스는 서로 겹치지 않으며, **그룹 인덱스를 쓰는 far 픽셀은 전부 순환한다**(정적으로 같은 색을 쓰고 싶으면 그룹 밖 인덱스를 쓴다).
+> 2. **`bg_deep` `[2,3,4,3]` 은 인덱스 회전으로 표현할 수 없다**(3 이 두 번 나와 방향이 모호). 대체: `DEEP=[1,2,3,6]`(midnight→indigo→deep_purple→ink_purple, 인접 ΔL* 6·7·8·5 — 닫힌 링, ≤ 8). 막 공통 하늘·정숙 영역의 호흡 밴드. 최종막은 더 어두운 `VELVET=[1,2,6]`(ΔL ≤ 6).
+> 3. **넓은 면용 링 추가**(전부 인접 ΔL* ≤ 8.1): `RAINBOW=[9,24,26,16,12,20]`(등명도 무지개, 후광·룰렛), `MIDH=[4,7,29,15,11,22]`(어두운 색상환, 줄리아 프랙탈), 막별 부분 링(1막 후광 `[9,20,12,16]`, 2막 만화경 `[24,26,12]`, 3막 유리 `[9,12,16]`, 최종 룰렛 `[9,20,30,24]`). 가는 선 링은 막마다 `LINES`(예: `[13,17,27,14]`) — 후광과 인덱스가 겹치지 않도록 `bg_glow [9,20,13,17]` 원본 대신 변형을 쓴다(선 전용·면적 ≤ 8%, 속도 6 단계/초(2배 12)).
+> 4. **정숙 영역 규칙(검증됨)**: 밝은 장식은 `y < ~112` 의 **V 자 조명 영역**(중앙에서 멀수록 위로 좁아짐)에만 둔다. 후광·밝은 색은 하늘 밴드 경계를 따라 1단 정적 감광 → 하늘 `DEEP` 로 덮인다. 합성 화면에서 플레이어(x 32~160)·적(x ≥ 340)·테이블(x 160~352, y ≥ 150) 영역은 중앙값 L* ≤ 14, p90 ≤ 22, L*>45 픽셀 ≤ 3%, 국소 대비(ΔL ≥ 14 이웃쌍) ≤ 6%, 하단 손패 띠(y ≥ 244)는 p95 ≤ 27·국소 대비 ≤ 3%(`test_bg.py`).
+> 5. **3막은 글리치 성당**(GDD §2.3): 12겹 장미창(눈알 중심)·랜싯 창 2·스캔라인 벽(DEEP 가로 6px 띠 롤)·행 찢김(정적)·색수차 가장자리(magenta_4/cyan_4 정적). 프랙탈 수족관 모티프는 쓰지 않았다.
+> 6. **맵 배경은 막별 4종**(`bg_map_act1~3`, `bg_map_final`: far+mid). mid 는 세로로 이어지는 타일(`tile_y`, 주기 360px) — 맵 스크롤의 0.25배로 mod 360. 실내는 `bg_booth`(상점·이벤트: 문어 딜러 부스)·`bg_lounge`(휴식). 이벤트 화면은 포스터 액자가 중앙 상단 192px 을 덮으므로 두 실내 모두 중앙을 비운다.
+> 7. 점멸 검사(`test_flash_safety.py`): 속도 1×·2× 로 3.2초 시뮬레이션해 픽셀당 큰 전환(|ΔL*| ≥ 20) ≤ 6회/초, 틱당 큰 전환 면적 ≤ 10%, 평균 명도 변화 ≤ 2 L*, 물결 ≤ 2px·주기 ≥ 2초, "효과 줄이기" 렌더 = 정지 화면.
+
 ---
 
 ## 7. UI 스타일
@@ -451,6 +464,8 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 - 희귀도: 외 테두리 색(§5.2) + 우상단 보석 4×4(같은 색). 강화: 이름 lime_3 + 코인 우상단 `+` 배지.
 - 상세(×2) 뷰: 카드 ×2 + 오른쪽 툴팁 패널에 전체 텍스트.
 - 선택/호버: 바깥 1px yellow_3 링 + 2px 위로. 구매 불가: 전체 mauve 치환.
+
+> [메모] A1 구현(`tools/sprites/ui_fx.py`): 카드 프레임 `ui_coin_card_{common,uncommon,rare,curse}` 에는 테두리(외 희귀도색 1px + 내 indigo 1px, 저주는 2-2 점선)·코인 받침 원·이름 띠·효과 칸 두 개(왼쪽 plum=따뜻, 오른쪽 ultra_dark=차가움)·우상단 보석 4×4 만 굽는다. 글자·12×12 면 아이콘·숫자는 엔진이 얹는다. **규격 모순**: 효과 칸 (4,50)-(44,60) 은 높이 10 인데 면 아이콘은 12×12 다 — 엔진은 아이콘을 칸 왼쪽 위로 2px 튀어나오게 그리거나, 칸을 위로 확장(y 48 시작, 이름 띠를 y 40~46 으로 압축)해야 한다. 현재 프레임은 §7.2 좌표 그대로다.
 
 ### 7.3 폰트
 - 본문 Galmuri11(12px, 줄 간격 12), 보조·툴팁 Galmuri9(10px, 줄 10), 숫자·제목 neodgm(16px, 줄 18). 모두 로컬 `assets/fonts/`(OFL). 외부 URL 금지.
@@ -651,6 +666,8 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | 로고 | 1 | 1 | 코드 | |
 | **합계** | | **≈ 460 파일**(RD 확정 ≈ 115 / 생성 원본 ≈ 115 × 2~3 라운드 × 6~8장 ≈ 1,800장) | | 용량 ≈ 0.6 MB(PNG-8) |
 
+> [메모] 2026-12-26 AM(ID 표 확정): ① 슬러그는 DATA_SCHEMA §1 규칙(콘텐츠 ID 전체 소문자, 적만 `EN_`/`EL_` 접두 생략: `coin_bas_jab_h`, `relic_insurance`, `alien_slime_slot`, `alien_mush_shaman`, `boss_the_house`, `event_coin_well`). ② 소모품 접두는 이 문서의 `consum_`(DATA_SCHEMA·GDD §11 의 `item_` 은 이 표로 갱신 바람). ③ GDD §11 의 `npc_` 전신 3·`badge_` 32 는 이 표에 없다(NPC 는 초상화만, 업적 배지는 아이콘 추가 작업에서 `icon_badge_*` 로 — 보류). ④ 이벤트 일러스트는 64×64 불투명 ×3(GDD §11 의 320×100 은 폐기). ⑤ 의도 키는 RULES §10.1 (`vibe`, `stun`) 로 맞췄다(이전 초안 `rig`, `special` 폐기).
+
 ### 12.3 ID 표 자리(`tools/assets/build_manifest.py` 가 읽는 형식)
 파서 규칙(정본): `## 12` 아래 `#### 12.4.N <제목>` 절마다 **첫 번째 마크다운 표**를 읽는다. 열 순서 고정:
 
@@ -661,62 +678,353 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 - `kind`: §12.1 의 kind. `group`: 생성 프로필/묶음(`alien`, `elite`, `boss`, `boss_sat`, `species`, `portrait`, `event`, `coin_emblem`, `coin_body`, `relic`, `consum`, `status`, `intent`, `node`, `face`, `fx`, `ui`, `bg`, `logo`).
 - `크기`: `W×H`(가운뎃점 ×, 반각 x 도 허용). `프레임`: 정수(기본 1). 시트 폭 = W×프레임.
 - `source`: `rd` | `code` | `reuse:<id>`.
-- `설명`: 사람이 읽는 한 줄. RD 항목은 캡션 파일 `data/rd_captions/<group>.json` 의 같은 ID 에 캡션이 있어야 하며, 없으면 파서가 `status: "no_caption"` 으로 표시.
-- 출력 `data/assets_manifest.json`: `{version, palette_name: "trip32", palette:[hex…], summary, assets:[{id, kind, group, w, h, frames, source, file, status}]}`(클라이언트 `assets.js` 가 `palette`·`assets[].file/w/h/kind` 를 읽는다).
+- `설명`: 사람이 읽는 한 줄. RD 항목은 캡션 파일 `data/rd/captions_<그룹>.json`(aliens·bosses·species·portraits·events) 의 같은 ID 에 캡션이 있어야 하며, 없으면 파서가 `status: "no_caption"` 으로 표시.
+- 출력 `data/assets_manifest.json`: `{version, palette_name: "trip32", palette:[hex…], summary, assets:[{id, kind, group, size, w, h, frames, source, desc, file, status, elite?}]}`(status: `todo` | `no_caption` | `reuse`)(클라이언트 `assets.js` 가 `palette`·`assets[].file/w/h/kind` 를 읽는다).
 
-#### 12.4.1 코인 (`coin`) — GDD 확정 후 채움
+#### 12.4.1 코인 (`coin`) — GDD §7.1~7.5 의 90 코인 × 앞/뒷면 엠블럼 180 + 몸체 2
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
 | `coin_body` | coin | coin_body | 32×32 | 13 | code | 공유 몸체(회전 12 + 세움) |
 | `coin_body_edge` | coin | coin_body | 32×32 | 78 | code | 에지 무지개 몸체(13프레임 × 위상 6) |
-| `_coin_<slug>_h` `_coin_<slug>_t` | coin | coin_emblem | 16×16 | 1 | code | (자리) 코인별 앞/뒷면 엠블럼 — GDD §7 코인 표에서 생성 |
+| `coin_bas_jab_h` `coin_bas_jab_t` | coin | coin_emblem | 16×16 | 1 | code | 네온 잽(`BAS_jab`) |
+| `coin_bas_shell_h` `coin_bas_shell_t` | coin | coin_emblem | 16×16 | 1 | code | 껍질 방패(`BAS_shell`) |
+| `coin_bas_penny_h` `coin_bas_penny_t` | coin | coin_emblem | 16×16 | 1 | code | 행운 페니(`BAS_penny`) |
+| `coin_cur_lead_slug_h` `coin_cur_lead_slug_t` | coin | coin_emblem | 16×16 | 1 | code | 납 조각(저주)(`CUR_lead_slug`) |
+| `coin_cur_bad_vibe_h` `coin_cur_bad_vibe_t` | coin | coin_emblem | 16×16 | 1 | code | 배드 바이브(저주)(`CUR_bad_vibe`) |
+| `coin_glm_star_chart_h` `coin_glm_star_chart_t` | coin | coin_emblem | 16×16 | 1 | code | 별자리표(`GLM_star_chart`) |
+| `coin_glm_fortune_dart_h` `coin_glm_fortune_dart_t` | coin | coin_emblem | 16×16 | 1 | code | 운세 다트(`GLM_fortune_dart`) |
+| `coin_glm_oracle_eye_h` `coin_glm_oracle_eye_t` | coin | coin_emblem | 16×16 | 1 | code | 신탁의 눈(`GLM_oracle_eye`) |
+| `coin_glm_wish_bell_h` `coin_glm_wish_bell_t` | coin | coin_emblem | 16×16 | 1 | code | 소원 종(`GLM_wish_bell`) |
+| `coin_mog_spore_bomb_h` `coin_mog_spore_bomb_t` | coin | coin_emblem | 16×16 | 1 | code | 포자 폭탄(`MOG_spore_bomb`) |
+| `coin_mog_mushroom_drum_h` `coin_mog_mushroom_drum_t` | coin | coin_emblem | 16×16 | 1 | code | 버섯 북(`MOG_mushroom_drum`) |
+| `coin_mog_chill_spore_h` `coin_mog_chill_spore_t` | coin | coin_emblem | 16×16 | 1 | code | 진정 포자(`MOG_chill_spore`) |
+| `coin_mog_cap_shield_h` `coin_mog_cap_shield_t` | coin | coin_emblem | 16×16 | 1 | code | 갓 방패(`MOG_cap_shield`) |
+| `coin_car_shell_slam_h` `coin_car_shell_slam_t` | coin | coin_emblem | 16×16 | 1 | code | 껍질 박치기(`CAR_shell_slam`) |
+| `coin_car_spike_curl_h` `coin_car_spike_curl_t` | coin | coin_emblem | 16×16 | 1 | code | 가시 말기(`CAR_spike_curl`) |
+| `coin_car_tide_pool_h` `coin_car_tide_pool_t` | coin | coin_emblem | 16×16 | 1 | code | 조수 웅덩이(`CAR_tide_pool`) |
+| `coin_car_claw_h` `coin_car_claw_t` | coin | coin_emblem | 16×16 | 1 | code | 집게(`CAR_claw`) |
+| `coin_ziz_spark_chain_h` `coin_ziz_spark_chain_t` | coin | coin_emblem | 16×16 | 1 | code | 스파크 체인(`ZIZ_spark_chain`) |
+| `coin_ziz_eel_tail_h` `coin_ziz_eel_tail_t` | coin | coin_emblem | 16×16 | 1 | code | 뱀장어 꼬리(`ZIZ_eel_tail`) |
+| `coin_ziz_pulse_h` `coin_ziz_pulse_t` | coin | coin_emblem | 16×16 | 1 | code | 전기 펄스(`ZIZ_pulse`) |
+| `coin_ziz_current_h` `coin_ziz_current_t` | coin | coin_emblem | 16×16 | 1 | code | 전류 코인(`ZIZ_current`) |
+| `coin_nul_shade_blade_h` `coin_nul_shade_blade_t` | coin | coin_emblem | 16×16 | 1 | code | 그림자 칼날(`NUL_shade_blade`) |
+| `coin_nul_inverse_coin_h` `coin_nul_inverse_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 역행 코인(`NUL_inverse_coin`) |
+| `coin_nul_void_drum_h` `coin_nul_void_drum_t` | coin | coin_emblem | 16×16 | 1 | code | 공허 북(`NUL_void_drum`) |
+| `coin_nul_shadow_mirror_h` `coin_nul_shadow_mirror_t` | coin | coin_emblem | 16×16 | 1 | code | 그림자 거울(`NUL_shadow_mirror`) |
+| `coin_ech_twin_coin_h` `coin_ech_twin_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 쌍둥이 코인(`ECH_twin_coin`) |
+| `coin_ech_jelly_wall_h` `coin_ech_jelly_wall_t` | coin | coin_emblem | 16×16 | 1 | code | 젤리 벽(`ECH_jelly_wall`) |
+| `coin_ech_echo_bell_h` `coin_ech_echo_bell_t` | coin | coin_emblem | 16×16 | 1 | code | 메아리 종(`ECH_echo_bell`) |
+| `coin_ech_resonator_h` `coin_ech_resonator_t` | coin | coin_emblem | 16×16 | 1 | code | 공명기(`ECH_resonator`) |
+| `coin_com_laser_lollipop_h` `coin_com_laser_lollipop_t` | coin | coin_emblem | 16×16 | 1 | code | 레이저 롤리팝(`COM_laser_lollipop`) |
+| `coin_com_bubble_shield_h` `coin_com_bubble_shield_t` | coin | coin_emblem | 16×16 | 1 | code | 거품 방패(`COM_bubble_shield`) |
+| `coin_com_streak_hammer_h` `coin_com_streak_hammer_t` | coin | coin_emblem | 16×16 | 1 | code | 연타 망치(`COM_streak_hammer`) |
+| `coin_com_lucky_clover_h` `coin_com_lucky_clover_t` | coin | coin_emblem | 16×16 | 1 | code | 행운 클로버(`COM_lucky_clover`) |
+| `coin_com_double_dip_h` `coin_com_double_dip_t` | coin | coin_emblem | 16×16 | 1 | code | 더블 딥(`COM_double_dip`) |
+| `coin_com_glow_worm_h` `coin_com_glow_worm_t` | coin | coin_emblem | 16×16 | 1 | code | 발광 벌레(`COM_glow_worm`) |
+| `coin_com_neon_dart_h` `coin_com_neon_dart_t` | coin | coin_emblem | 16×16 | 1 | code | 네온 다트(`COM_neon_dart`) |
+| `coin_com_slime_sling_h` `coin_com_slime_sling_t` | coin | coin_emblem | 16×16 | 1 | code | 점액 새총(`COM_slime_sling`) |
+| `coin_com_mushroom_tea_h` `coin_com_mushroom_tea_t` | coin | coin_emblem | 16×16 | 1 | code | 버섯차(`COM_mushroom_tea`) |
+| `coin_com_wobble_h` `coin_com_wobble_t` | coin | coin_emblem | 16×16 | 1 | code | 흔들 코인(`COM_wobble`) |
+| `coin_com_flipflop_h` `coin_com_flipflop_t` | coin | coin_emblem | 16×16 | 1 | code | 플립플롭(`COM_flipflop`) |
+| `coin_com_mojo_bean_h` `coin_com_mojo_bean_t` | coin | coin_emblem | 16×16 | 1 | code | 모조 콩(`COM_mojo_bean`) |
+| `coin_com_cool_breeze_h` `coin_com_cool_breeze_t` | coin | coin_emblem | 16×16 | 1 | code | 시원한 바람(`COM_cool_breeze`) |
+| `coin_com_hype_horn_h` `coin_com_hype_horn_t` | coin | coin_emblem | 16×16 | 1 | code | 과열 나팔(`COM_hype_horn`) |
+| `coin_com_tail_tack_h` `coin_com_tail_tack_t` | coin | coin_emblem | 16×16 | 1 | code | 뒷면 압정(`COM_tail_tack`) |
+| `coin_com_heads_hammer_h` `coin_com_heads_hammer_t` | coin | coin_emblem | 16×16 | 1 | code | 앞면 망치(`COM_heads_hammer`) |
+| `coin_com_rubber_wall_h` `coin_com_rubber_wall_t` | coin | coin_emblem | 16×16 | 1 | code | 고무 벽(`COM_rubber_wall`) |
+| `coin_com_glitter_bomb_h` `coin_com_glitter_bomb_t` | coin | coin_emblem | 16×16 | 1 | code | 글리터 폭탄(`COM_glitter_bomb`) |
+| `coin_com_call_card_h` `coin_com_call_card_t` | coin | coin_emblem | 16×16 | 1 | code | 콜 카드(`COM_call_card`) |
+| `coin_com_dizzy_disc_h` `coin_com_dizzy_disc_t` | coin | coin_emblem | 16×16 | 1 | code | 어지럼 원반(`COM_dizzy_disc`) |
+| `coin_com_pocket_sun_h` `coin_com_pocket_sun_t` | coin | coin_emblem | 16×16 | 1 | code | 주머니 태양(`COM_pocket_sun`) |
+| `coin_com_pocket_moon_h` `coin_com_pocket_moon_t` | coin | coin_emblem | 16×16 | 1 | code | 주머니 달(`COM_pocket_moon`) |
+| `coin_com_sticky_gum_h` `coin_com_sticky_gum_t` | coin | coin_emblem | 16×16 | 1 | code | 끈끈 껌(`COM_sticky_gum`) |
+| `coin_com_vanish_star_h` `coin_com_vanish_star_t` | coin | coin_emblem | 16×16 | 1 | code | 소멸 별(소멸)(`COM_vanish_star`) |
+| `coin_com_echo_drop_h` `coin_com_echo_drop_t` | coin | coin_emblem | 16×16 | 1 | code | 메아리 방울(`COM_echo_drop`) |
+| `coin_com_peek_lens_h` `coin_com_peek_lens_t` | coin | coin_emblem | 16×16 | 1 | code | 엿보기 렌즈(`COM_peek_lens`) |
+| `coin_com_bless_bead_h` `coin_com_bless_bead_t` | coin | coin_emblem | 16×16 | 1 | code | 축복 구슬(`COM_bless_bead`) |
+| `coin_com_edge_file_h` `coin_com_edge_file_t` | coin | coin_emblem | 16×16 | 1 | code | 가장자리 줄칼(edge 10)(`COM_edge_file`) |
+| `coin_unc_mirror_h` `coin_unc_mirror_t` | coin | coin_emblem | 16×16 | 1 | code | 거울 코인(`UNC_mirror`) |
+| `coin_unc_loaded_die_h` `coin_unc_loaded_die_t` | coin | coin_emblem | 16×16 | 1 | code | 조작된 주사위(`UNC_loaded_die`) |
+| `coin_unc_triple_threat_h` `coin_unc_triple_threat_t` | coin | coin_emblem | 16×16 | 1 | code | 삼연타(`UNC_triple_threat`) |
+| `coin_unc_bank_vault_h` `coin_unc_bank_vault_t` | coin | coin_emblem | 16×16 | 1 | code | 금고(`UNC_bank_vault`) |
+| `coin_unc_hot_streak_h` `coin_unc_hot_streak_t` | coin | coin_emblem | 16×16 | 1 | code | 핫 스트릭(`UNC_hot_streak`) |
+| `coin_unc_jackpot_lever_h` `coin_unc_jackpot_lever_t` | coin | coin_emblem | 16×16 | 1 | code | 잭팟 레버(`UNC_jackpot_lever`) |
+| `coin_unc_insurance_chip_h` `coin_unc_insurance_chip_t` | coin | coin_emblem | 16×16 | 1 | code | 보험 칩(`UNC_insurance_chip`) |
+| `coin_unc_fortune_cookie_h` `coin_unc_fortune_cookie_t` | coin | coin_emblem | 16×16 | 1 | code | 포춘 쿠키(`UNC_fortune_cookie`) |
+| `coin_unc_tails_tax_h` `coin_unc_tails_tax_t` | coin | coin_emblem | 16×16 | 1 | code | 뒷면 세금(`UNC_tails_tax`) |
+| `coin_unc_heads_up_h` `coin_unc_heads_up_t` | coin | coin_emblem | 16×16 | 1 | code | 헤즈 업(`UNC_heads_up`) |
+| `coin_unc_blink_h` `coin_unc_blink_t` | coin | coin_emblem | 16×16 | 1 | code | 블링크(`UNC_blink`) |
+| `coin_unc_duplicator_h` `coin_unc_duplicator_t` | coin | coin_emblem | 16×16 | 1 | code | 복제기(`UNC_duplicator`) |
+| `coin_unc_spike_shell_h` `coin_unc_spike_shell_t` | coin | coin_emblem | 16×16 | 1 | code | 가시 껍질(`UNC_spike_shell`) |
+| `coin_unc_acid_rain_h` `coin_unc_acid_rain_t` | coin | coin_emblem | 16×16 | 1 | code | 산성비(`UNC_acid_rain`) |
+| `coin_unc_void_coin_h` `coin_unc_void_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 공허 코인(`UNC_void_coin`) |
+| `coin_unc_time_warp_h` `coin_unc_time_warp_t` | coin | coin_emblem | 16×16 | 1 | code | 시간 왜곡(`UNC_time_warp`) |
+| `coin_unc_glitch_coin_h` `coin_unc_glitch_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 글리치 코인(edge 10)(`UNC_glitch_coin`) |
+| `coin_unc_chill_pill_h` `coin_unc_chill_pill_t` | coin | coin_emblem | 16×16 | 1 | code | 진정제(`UNC_chill_pill`) |
+| `coin_unc_rally_cry_h` `coin_unc_rally_cry_t` | coin | coin_emblem | 16×16 | 1 | code | 집결 함성(`UNC_rally_cry`) |
+| `coin_unc_marked_card_h` `coin_unc_marked_card_t` | coin | coin_emblem | 16×16 | 1 | code | 표시된 카드(`UNC_marked_card`) |
+| `coin_unc_safety_net_h` `coin_unc_safety_net_t` | coin | coin_emblem | 16×16 | 1 | code | 안전망(`UNC_safety_net`) |
+| `coin_unc_prophecy_h` `coin_unc_prophecy_t` | coin | coin_emblem | 16×16 | 1 | code | 예언(`UNC_prophecy`) |
+| `coin_rar_third_eye_h` `coin_rar_third_eye_t` | coin | coin_emblem | 16×16 | 1 | code | 세 번째 눈(`RAR_third_eye`) |
+| `coin_rar_golden_edge_h` `coin_rar_golden_edge_t` | coin | coin_emblem | 16×16 | 1 | code | 황금 가장자리(edge 20)(`RAR_golden_edge`) |
+| `coin_rar_infinity_coin_h` `coin_rar_infinity_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 무한 코인(보존)(`RAR_infinity_coin`) |
+| `coin_rar_house_key_h` `coin_rar_house_key_t` | coin | coin_emblem | 16×16 | 1 | code | 하우스 열쇠(`RAR_house_key`) |
+| `coin_rar_fate_dial_h` `coin_rar_fate_dial_t` | coin | coin_emblem | 16×16 | 1 | code | 운명 다이얼(`RAR_fate_dial`) |
+| `coin_rar_chain_lightning_h` `coin_rar_chain_lightning_t` | coin | coin_emblem | 16×16 | 1 | code | 연쇄 번개(`RAR_chain_lightning`) |
+| `coin_rar_wild_coin_h` `coin_rar_wild_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 와일드 코인(edge 50)(`RAR_wild_coin`) |
+| `coin_rar_phoenix_h` `coin_rar_phoenix_t` | coin | coin_emblem | 16×16 | 1 | code | 불사조 코인(소멸)(`RAR_phoenix`) |
+| `coin_rar_dealer_glove_h` `coin_rar_dealer_glove_t` | coin | coin_emblem | 16×16 | 1 | code | 딜러 장갑(`RAR_dealer_glove`) |
+| `coin_rar_overdose_h` `coin_rar_overdose_t` | coin | coin_emblem | 16×16 | 1 | code | 오버도즈(`RAR_overdose`) |
+| `coin_rar_singularity_h` `coin_rar_singularity_t` | coin | coin_emblem | 16×16 | 1 | code | 특이점(`RAR_singularity`) |
 
-#### 12.4.2 유물·소모품 (`relic`, `consum`) — GDD 확정 후 채움
+#### 12.4.2 유물·소모품 (`relic`, `consum`) — GDD §7.6 유물 60 + §7.7 소모품 15
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `_relic_<slug>` | relic | relic | 24×24 | 1 | code | (자리) |
-| `_consum_<slug>` | consum | consum | 24×24 | 1 | code | (자리) |
+| `relic_lucky_antenna` | relic | relic | 24×24 | 1 | code | 행운 안테나(`REL_lucky_antenna`) |
+| `relic_spore_cap` | relic | relic | 24×24 | 1 | code | 포자 갓(`REL_spore_cap`) |
+| `relic_chitin_plate` | relic | relic | 24×24 | 1 | code | 키틴 판(`REL_chitin_plate`) |
+| `relic_eel_coil` | relic | relic | 24×24 | 1 | code | 뱀장어 코일(`REL_eel_coil`) |
+| `relic_void_pupil` | relic | relic | 24×24 | 1 | code | 공허 눈동자(`REL_void_pupil`) |
+| `relic_twin_bell` | relic | relic | 24×24 | 1 | code | 쌍둥이 종(`REL_twin_bell`) |
+| `relic_insurance` | relic | relic | 24×24 | 1 | code | 트립 보험 증서(`REL_insurance`) |
+| `relic_chill_stone` | relic | relic | 24×24 | 1 | code | 냉정의 돌(`REL_chill_stone`) |
+| `relic_hot_sauce` | relic | relic | 24×24 | 1 | code | 핫소스(`REL_hot_sauce`) |
+| `relic_weighted_coin` | relic | relic | 24×24 | 1 | code | 추 달린 코인(`REL_weighted_coin`) |
+| `relic_tails_charm` | relic | relic | 24×24 | 1 | code | 뒷면 부적(`REL_tails_charm`) |
+| `relic_rabbit_foot` | relic | relic | 24×24 | 1 | code | 토끼 발(`REL_rabbit_foot`) |
+| `relic_crystal_ball` | relic | relic | 24×24 | 1 | code | 수정 구슬(`REL_crystal_ball`) |
+| `relic_callers_ring` | relic | relic | 24×24 | 1 | code | 콜러의 반지(`REL_callers_ring`) |
+| `relic_double_or_nothing` | relic | relic | 24×24 | 1 | code | 더블 오어 낫싱(`REL_double_or_nothing`) |
+| `relic_edge_grinder` | relic | relic | 24×24 | 1 | code | 가장자리 연마기(`REL_edge_grinder`) |
+| `relic_fat_wallet` | relic | relic | 24×24 | 1 | code | 두툼한 지갑(`REL_fat_wallet`) |
+| `relic_discount_card` | relic | relic | 24×24 | 1 | code | 카지노 회원증(`REL_discount_card`) |
+| `relic_extra_pocket` | relic | relic | 24×24 | 1 | code | 여분 주머니(`REL_extra_pocket`) |
+| `relic_big_hand` | relic | relic | 24×24 | 1 | code | 큰 손(`REL_big_hand`) |
+| `relic_mojo_jar` | relic | relic | 24×24 | 1 | code | 모조 단지(`REL_mojo_jar`) |
+| `relic_first_sip` | relic | relic | 24×24 | 1 | code | 첫 모금(`REL_first_sip`) |
+| `relic_neon_heart` | relic | relic | 24×24 | 1 | code | 네온 심장(`REL_neon_heart`) |
+| `relic_snack_bag` | relic | relic | 24×24 | 1 | code | 간식 봉지(`REL_snack_bag`) |
+| `relic_lucky_cat` | relic | relic | 24×24 | 1 | code | 행운 고양이(`REL_lucky_cat`) |
+| `relic_pair_pin` | relic | relic | 24×24 | 1 | code | 페어 핀(`REL_pair_pin`) |
+| `relic_triple_crown` | relic | relic | 24×24 | 1 | code | 트리플 왕관(`REL_triple_crown`) |
+| `relic_pattern_book` | relic | relic | 24×24 | 1 | code | 패턴 노트(`REL_pattern_book`) |
+| `relic_spike_bracelet` | relic | relic | 24×24 | 1 | code | 가시 팔찌(`REL_spike_bracelet`) |
+| `relic_slime_armor` | relic | relic | 24×24 | 1 | code | 점액 갑옷(`REL_slime_armor`) |
+| `relic_moon_dust` | relic | relic | 24×24 | 1 | code | 달 먼지(`REL_moon_dust`) |
+| `relic_laser_pointer` | relic | relic | 24×24 | 1 | code | 레이저 포인터(`REL_laser_pointer`) |
+| `relic_tail_lamp` | relic | relic | 24×24 | 1 | code | 뒷면 램프(`REL_tail_lamp`) |
+| `relic_flip_glove` | relic | relic | 24×24 | 1 | code | 플립 장갑(`REL_flip_glove`) |
+| `relic_retoss_token` | relic | relic | 24×24 | 1 | code | 리토스 토큰(`REL_retoss_token`) |
+| `relic_spare_change` | relic | relic | 24×24 | 1 | code | 잔돈(`REL_spare_change`) |
+| `relic_gilded_frame` | relic | relic | 24×24 | 1 | code | 금박 액자(`REL_gilded_frame`) |
+| `relic_fourth_choice` | relic | relic | 24×24 | 1 | code | 네 번째 선택(`REL_fourth_choice`) |
+| `relic_hex_breaker` | relic | relic | 24×24 | 1 | code | 저주 파쇄기(`REL_hex_breaker`) |
+| `relic_tilt_guard` | relic | relic | 24×24 | 1 | code | 틸트 가드(`REL_tilt_guard`) |
+| `relic_bust_battery` | relic | relic | 24×24 | 1 | code | 버스트 배터리(`REL_bust_battery`) |
+| `relic_shadow_dice` | relic | relic | 24×24 | 1 | code | 그림자 주사위(`REL_shadow_dice`) |
+| `relic_sun_dice` | relic | relic | 24×24 | 1 | code | 태양 주사위(`REL_sun_dice`) |
+| `relic_merge_glue` | relic | relic | 24×24 | 1 | code | 합성 접착제(`REL_merge_glue`) |
+| `relic_house_chip` | relic | relic | 24×24 | 1 | code | 하우스 칩(`REL_house_chip`) |
+| `relic_loaded_pouch` | relic | relic | 24×24 | 1 | code | 납 주머니(`REL_loaded_pouch`) |
+| `relic_void_dial` | relic | relic | 24×24 | 1 | code | 공허 다이얼(`REL_void_dial`) |
+| `relic_greed_engine` | relic | relic | 24×24 | 1 | code | 탐욕 엔진(`REL_greed_engine`) |
+| `relic_monks_calm` | relic | relic | 24×24 | 1 | code | 수도승의 고요(`REL_monks_calm`) |
+| `relic_edge_lord` | relic | relic | 24×24 | 1 | code | 가장자리 군주(`REL_edge_lord`) |
+| `relic_prophets_tongue` | relic | relic | 24×24 | 1 | code | 예언자의 혀(`REL_prophets_tongue`) |
+| `relic_echo_chamber` | relic | relic | 24×24 | 1 | code | 메아리 방(`REL_echo_chamber`) |
+| `relic_infinite_bag` | relic | relic | 24×24 | 1 | code | 무한 가방(`REL_infinite_bag`) |
+| `relic_blood_chips` | relic | relic | 24×24 | 1 | code | 피의 칩(`REL_blood_chips`) |
+| `relic_time_loop` | relic | relic | 24×24 | 1 | code | 시간 고리(`REL_time_loop`) |
+| `relic_croupier_badge` | relic | relic | 24×24 | 1 | code | 크루피에 배지(`REL_croupier_badge`) |
+| `relic_cracked_mirror` | relic | relic | 24×24 | 1 | code | 깨진 거울(`REL_cracked_mirror`) |
+| `relic_moth_wings` | relic | relic | 24×24 | 1 | code | 나방 날개(`REL_moth_wings`) |
+| `relic_dealers_eye` | relic | relic | 24×24 | 1 | code | 딜러의 눈(`REL_dealers_eye`) |
+| `relic_lucky_sevens` | relic | relic | 24×24 | 1 | code | 럭키 세븐(`REL_lucky_sevens`) |
+| `consum_trip_candy` | consum | consum | 24×24 | 1 | code | 트립 캔디(`ITM_trip_candy`) |
+| `consum_luck_drop` | consum | consum | 24×24 | 1 | code | 행운 사탕(`ITM_luck_drop`) |
+| `consum_mirror_candy` | consum | consum | 24×24 | 1 | code | 거울 사탕(`ITM_mirror_candy`) |
+| `consum_retoss_jelly` | consum | consum | 24×24 | 1 | code | 리토스 젤리(`ITM_retoss_jelly`) |
+| `consum_mojo_soda` | consum | consum | 24×24 | 1 | code | 모조 소다(`ITM_mojo_soda`) |
+| `consum_heal_jelly` | consum | consum | 24×24 | 1 | code | 응급 젤리(`ITM_heal_jelly`) |
+| `consum_bubble_wrap` | consum | consum | 24×24 | 1 | code | 거품 포장(`ITM_bubble_wrap`) |
+| `consum_chill_mint` | consum | consum | 24×24 | 1 | code | 냉정 민트(`ITM_chill_mint`) |
+| `consum_hype_pepper` | consum | consum | 24×24 | 1 | code | 과열 고추(`ITM_hype_pepper`) |
+| `consum_bless_incense` | consum | consum | 24×24 | 1 | code | 축복 향(`ITM_bless_incense`) |
+| `consum_clone_jelly` | consum | consum | 24×24 | 1 | code | 복제 젤리(`ITM_clone_jelly`) |
+| `consum_oracle_lens` | consum | consum | 24×24 | 1 | code | 예지 렌즈(`ITM_oracle_lens`) |
+| `consum_antidote` | consum | consum | 24×24 | 1 | code | 해독제(`ITM_antidote`) |
+| `consum_firecracker` | consum | consum | 24×24 | 1 | code | 폭죽(`ITM_firecracker`) |
+| `consum_call_token` | consum | consum | 24×24 | 1 | code | 콜 토큰(`ITM_call_token`) |
 
-#### 12.4.3 적·정예 (`alien`) — GDD 확정 후 채움
+#### 12.4.3 적·정예 (`alien`) — GDD §7.9 일반 30 + §7.10 정예 12(group `elite`, 메타 `elite: true`). 체형·잠금 세트·캡션은 `data/rd/captions_aliens.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `_alien_<slug>` | alien | alien | 64×64 | 1 | rd | (자리) 체형 코드·잠금 세트는 캡션 파일에 |
+| `alien_slime_slot` | alien | alien | 64×64 | 1 | rd | 1막 점액 슬롯(`EN_slime_slot`) |
+| `alien_spore_puff` | alien | alien | 64×64 | 1 | rd | 1막 포자 퍼프(`EN_spore_puff`) |
+| `alien_moon_snail` | alien | alien | 64×64 | 1 | rd | 1막 달 달팽이(`EN_moon_snail`) |
+| `alien_gloop_twins` | alien | alien | 64×64 | 1 | rd | 1막 글룹 쌍둥이(`EN_gloop_twins`) |
+| `alien_cap_dancer` | alien | alien | 64×64 | 1 | rd | 1막 갓 댄서(`EN_cap_dancer`) |
+| `alien_drip_bat` | alien | alien | 64×64 | 1 | rd | 1막 물방울 박쥐(`EN_drip_bat`) |
+| `alien_mush_knight` | alien | alien | 64×64 | 1 | rd | 1막 버섯 기사(`EN_mush_knight`) |
+| `alien_neon_tadpole` | alien | alien | 64×64 | 1 | rd | 1막 네온 올챙이(`EN_neon_tadpole`) |
+| `alien_puddle_mime` | alien | alien | 64×64 | 1 | rd | 1막 웅덩이 마임(`EN_puddle_mime`) |
+| `alien_lantern_jelly` | alien | alien | 64×64 | 1 | rd | 1막 등불 해파리(`EN_lantern_jelly`) |
+| `alien_mirror_cactus` | alien | alien | 64×64 | 1 | rd | 2막 거울 선인장(`EN_mirror_cactus`) |
+| `alien_sand_scorp` | alien | alien | 64×64 | 1 | rd | 2막 모래 전갈(`EN_sand_scorp`) |
+| `alien_prism_hawk` | alien | alien | 64×64 | 1 | rd | 2막 프리즘 매(`EN_prism_hawk`) |
+| `alien_mirage_fox` | alien | alien | 64×64 | 1 | rd | 2막 신기루 여우(`EN_mirage_fox`) |
+| `alien_dune_worm` | alien | alien | 64×64 | 1 | rd | 2막 모래 언덕 벌레(`EN_dune_worm`) |
+| `alien_glass_beetle` | alien | alien | 64×64 | 1 | rd | 2막 유리 딱정벌레(`EN_glass_beetle`) |
+| `alien_fractal_lizard` | alien | alien | 64×64 | 1 | rd | 2막 프랙탈 도마뱀(`EN_fractal_lizard`) |
+| `alien_kaleido_moth` | alien | alien | 64×64 | 1 | rd | 2막 만화경 나방(`EN_kaleido_moth`) |
+| `alien_oasis_frog` | alien | alien | 64×64 | 1 | rd | 2막 오아시스 개구리(`EN_oasis_frog`) |
+| `alien_sand_dealer_jr` | alien | alien | 64×64 | 1 | rd | 2막 모래 딜러 수습(`EN_sand_dealer_jr`) |
+| `alien_pixel_monk` | alien | alien | 64×64 | 1 | rd | 3막 픽셀 수도승(`EN_pixel_monk`) |
+| `alien_static_choir_boy` | alien | alien | 64×64 | 1 | rd | 3막 정전기 성가대원(`EN_static_choir_boy`) |
+| `alien_stained_ghost` | alien | alien | 64×64 | 1 | rd | 3막 스테인드 유령(`EN_stained_ghost`) |
+| `alien_error_gargoyle` | alien | alien | 64×64 | 1 | rd | 3막 에러 가고일(`EN_error_gargoyle`) |
+| `alien_scanline_snake` | alien | alien | 64×64 | 1 | rd | 3막 스캔라인 뱀(`EN_scanline_snake`) |
+| `alien_glitch_cherub` | alien | alien | 64×64 | 1 | rd | 3막 글리치 아기천사(`EN_glitch_cherub`) |
+| `alien_404_acolyte` | alien | alien | 64×64 | 1 | rd | 3막 404 복사(`EN_404_acolyte`) |
+| `alien_chroma_wisp` | alien | alien | 64×64 | 1 | rd | 3막 색수차 도깨비불(`EN_chroma_wisp`) |
+| `alien_bell_golem` | alien | alien | 64×64 | 1 | rd | 3막 종 골렘(`EN_bell_golem`) |
+| `alien_corrupted_jelly` | alien | alien | 64×64 | 1 | rd | 3막 손상된 젤리(`EN_corrupted_jelly`) |
+| `alien_mush_shaman` | alien | elite | 64×64 | 1 | rd | 정예 1막 버섯 주술사(`EL_mush_shaman`) |
+| `alien_slot_golem` | alien | elite | 64×64 | 1 | rd | 정예 1막 슬롯 골렘(`EL_slot_golem`) |
+| `alien_moon_rabbit` | alien | elite | 64×64 | 1 | rd | 정예 1막 달 토끼(`EL_moon_rabbit`) |
+| `alien_gloop_mother` | alien | elite | 64×64 | 1 | rd | 정예 1막 글룹 어미(`EL_gloop_mother`) |
+| `alien_mirror_knight` | alien | elite | 64×64 | 1 | rd | 정예 2막 거울 기사(`EL_mirror_knight`) |
+| `alien_sand_sphinx` | alien | elite | 64×64 | 1 | rd | 정예 2막 모래 스핑크스(`EL_sand_sphinx`) |
+| `alien_kaleido_queen` | alien | elite | 64×64 | 1 | rd | 정예 2막 만화경 여왕(`EL_kaleido_queen`) |
+| `alien_dune_colossus` | alien | elite | 64×64 | 1 | rd | 정예 2막 모래 거상(`EL_dune_colossus`) |
+| `alien_bishop_shadow` | alien | elite | 64×64 | 1 | rd | 정예 3막 주교의 그림자(`EL_bishop_shadow`) |
+| `alien_choir_master` | alien | elite | 64×64 | 1 | rd | 정예 3막 성가대 지휘자(`EL_choir_master`) |
+| `alien_glitch_seraph` | alien | elite | 64×64 | 1 | rd | 정예 3막 글리치 세라핌(`EL_glitch_seraph`) |
+| `alien_pit_boss` | alien | elite | 64×64 | 1 | rd | 정예 3·최종막 핏 보스(`EL_pit_boss`) |
 
-#### 12.4.4 보스 (`boss`) — GDD 확정 후 채움
+#### 12.4.4 보스 (`boss`) — GDD §7.11 보스 7 + 위성 13. 다개체 보스(신기루 쌍둥이·정전기 성가대)는 위성 슬롯이 곧 전투 개체다. 캡션 `data/rd/captions_bosses.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `_boss_<slug>` | boss | boss | 64×64 | 1 | rd | (자리) 본체 |
-| `_boss_<slug>_sat1` | boss | boss_sat | 64×64 | 1 | rd | (자리) 위성 |
+| `boss_slime_croupier` | boss | boss | 64×64 | 1 | rd | 1막 슬라임 크루피에(`BOSS_slime_croupier`), 체형 blob, 세트 A |
+| `boss_slime_croupier_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 칩 탑(점액에 반쯤 잠김) |
+| `boss_slime_croupier_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 룰렛 공(눈 하나) |
+| `boss_moon_moth` | boss | boss | 64×64 | 1 | rd | 1막 달나방 여왕(`BOSS_moon_moth`), 체형 jelly 변형(나방), 세트 D |
+| `boss_moon_moth_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 초승달 등불 |
+| `boss_moon_moth_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 실 고치 |
+| `boss_mirage_twins` | boss | boss | 64×64 | 1 | rd | 2막 신기루 쌍둥이 좌(실체)(`BOSS_mirage_twins`), 체형 crystal 변형(광대), 세트 E |
+| `boss_mirage_twins_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 우(허상) — 별도 전투 개체, 하반신이 물결로 풀림 |
+| `boss_sand_dealer` | boss | boss | 64×64 | 1 | rd | 2막 모래시계 딜러(`BOSS_sand_dealer`), 체형 bug, 세트 F |
+| `boss_sand_dealer_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 모래시계(떠 있음) |
+| `boss_sand_dealer_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 카드 부채 |
+| `boss_bishop_404` | boss | boss | 64×64 | 1 | rd | 3막 주교 404(`BOSS_bishop_404`), 체형 crystal 변형(블록 주교), 세트 C |
+| `boss_bishop_404_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 깨진 스테인드글라스 창 |
+| `boss_bishop_404_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 금 간 종 |
+| `boss_choir_static` | boss | boss | 64×64 | 1 | rd | 3막 정전기 성가대 소프라노(`BOSS_choir_static`), 체형 cosmic 변형(가운), 세트 B |
+| `boss_choir_static_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 알토 — 별도 전투 개체 |
+| `boss_choir_static_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 베이스 — 별도 전투 개체 |
+| `boss_the_house` | boss | boss | 64×64 | 1 | rd | 최종 하우스(`BOSS_the_house`), 체형 cosmic 변형(룰렛 머리), 세트 H(마젠타+옐로) |
+| `boss_the_house_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1: 눈 달린 거대 카드 |
+| `boss_the_house_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2: 눈 달린 거대 금화 |
 
-#### 12.4.5 종족·초상화 (`species`, `portrait`) — GDD 확정 후 채움
+#### 12.4.5 종족·초상화 (`species`, `portrait`) — GDD §2.2 종족 6 + 초상화 21(종족 6·보스 7·NPC 8). 캡션 `captions_species.json`·`captions_portraits.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `_species_<slug>` | species | species | 64×64 | 1 | rd | (자리) |
-| `_portrait_<slug>` | portrait | portrait | 64×64 | 1 | rd | (자리) 종족·보스·NPC |
+| `species_glim` | species | species | 64×64 | 1 | rd | 글림(`SP_glim`) 별눈 외계인, 체형 orb/cosmic, 세트 D (오른쪽 바라봄) |
+| `species_moog` | species | species | 64×64 | 1 | rd | 무그(`SP_moog`) 버섯 외계인, 체형 cap, 세트 C (오른쪽 바라봄) |
+| `species_carapace` | species | species | 64×64 | 1 | rd | 카라파스(`SP_carapace`) 갑각 외계인, 체형 bug, 세트 E (오른쪽 바라봄) |
+| `species_zizi` | species | species | 64×64 | 1 | rd | 지지(`SP_zizi`) 전기 뱀장어 외계인, 체형 jelly, 세트 B (오른쪽 바라봄) |
+| `species_null` | species | species | 64×64 | 1 | rd | 눌(`SP_null`) 그림자 외계인, 체형 blob, 세트 N(잉크 피부) (오른쪽 바라봄) |
+| `species_echo` | species | species | 64×64 | 1 | rd | 에코(`SP_echo`) 쌍둥이 젤리 외계인, 체형 jelly, 세트 A (오른쪽 바라봄) |
+| `portrait_glim` | portrait | portrait | 64×64 | 1 | rd | 종족 흉상 — 글림(`SP_glim`) 별눈 외계인 |
+| `portrait_moog` | portrait | portrait | 64×64 | 1 | rd | 종족 흉상 — 무그(`SP_moog`) 버섯 외계인 |
+| `portrait_carapace` | portrait | portrait | 64×64 | 1 | rd | 종족 흉상 — 카라파스(`SP_carapace`) 갑각 외계인 |
+| `portrait_zizi` | portrait | portrait | 64×64 | 1 | rd | 종족 흉상 — 지지(`SP_zizi`) 전기 뱀장어 외계인 |
+| `portrait_null` | portrait | portrait | 64×64 | 1 | rd | 종족 흉상 — 눌(`SP_null`) 그림자 외계인 |
+| `portrait_echo` | portrait | portrait | 64×64 | 1 | rd | 종족 흉상 — 에코(`SP_echo`) 쌍둥이 젤리 외계인 |
+| `portrait_slime_croupier` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 1막 슬라임 크루피에(`BOSS_slime_croupier`) |
+| `portrait_moon_moth` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 1막 달나방 여왕(`BOSS_moon_moth`) |
+| `portrait_mirage_twins` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 2막 신기루 쌍둥이 좌(실체)(`BOSS_mirage_twins`) |
+| `portrait_sand_dealer` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 2막 모래시계 딜러(`BOSS_sand_dealer`) |
+| `portrait_bishop_404` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 3막 주교 404(`BOSS_bishop_404`) |
+| `portrait_choir_static` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 3막 정전기 성가대 소프라노(`BOSS_choir_static`) |
+| `portrait_the_house` | portrait | portrait | 64×64 | 1 | rd | 보스 흉상 — 최종 하우스(`BOSS_the_house`) |
+| `portrait_octopus_dealer` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 문어 딜러(상점 상인, GDD §3 `SCR_shop`) |
+| `portrait_street_flipper` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 길거리 플리퍼(`EV_street_flipper`) |
+| `portrait_tea_host` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 버섯 찻집 주인(`EV_mushroom_tea_house`) |
+| `portrait_lost_tourist` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 길 잃은 관광객(`EV_lost_tourist`) |
+| `portrait_vending_alien` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 자판기 외계인(`EV_vending_alien`) |
+| `portrait_tarot_slug` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 타로 민달팽이(`EV_tarot_slug`) |
+| `portrait_pawn_broker` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 전당포 주인(`EV_pawn_shop`) |
+| `portrait_coin_collector` | portrait | portrait | 64×64 | 1 | rd | NPC 흉상 — 코인 수집가(`EV_coin_collector`) |
 
-#### 12.4.6 이벤트 (`event`) — GDD 확정 후 채움
+#### 12.4.6 이벤트 (`event`) — GDD §7.12 이벤트 25, 불투명 장면(`--opaque`). 캡션 `captions_events.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `_event_<slug>` | event | event | 64×64 | 1 | rd | (자리) 불투명 장면 |
+| `event_coin_well` | event | event | 64×64 | 1 | rd | 공용 소원 우물(`EV_coin_well`) |
+| `event_street_flipper` | event | event | 64×64 | 1 | rd | 공용 길거리 플리퍼(`EV_street_flipper`) |
+| `event_mushroom_tea_house` | event | event | 64×64 | 1 | rd | 공용 버섯 찻집(`EV_mushroom_tea_house`) |
+| `event_lost_tourist` | event | event | 64×64 | 1 | rd | 공용 길 잃은 관광객(`EV_lost_tourist`) |
+| `event_mirror_booth` | event | event | 64×64 | 1 | rd | 공용 거울 부스(`EV_mirror_booth`) |
+| `event_vending_alien` | event | event | 64×64 | 1 | rd | 공용 자판기 외계인(`EV_vending_alien`) |
+| `event_forge_of_faces` | event | event | 64×64 | 1 | rd | 공용 면의 대장간(`EV_forge_of_faces`) |
+| `event_pawn_shop` | event | event | 64×64 | 1 | rd | 공용 전당포(`EV_pawn_shop`) |
+| `event_tarot_slug` | event | event | 64×64 | 1 | rd | 공용 타로 민달팽이(`EV_tarot_slug`) |
+| `event_bad_trip_memory` | event | event | 64×64 | 1 | rd | 공용 배드 트립의 기억(`EV_bad_trip_memory`) |
+| `event_coin_collector` | event | event | 64×64 | 1 | rd | 공용 코인 수집가(`EV_coin_collector`) |
+| `event_zen_garden` | event | event | 64×64 | 1 | rd | 공용 선(禪) 정원(`EV_zen_garden`) |
+| `event_gacha_machine` | event | event | 64×64 | 1 | rd | 공용 가챠 기계(`EV_gacha_machine`) |
+| `event_melting_clock` | event | event | 64×64 | 1 | rd | 1막 녹는 시계(`EV_melting_clock`) |
+| `event_spore_cloud` | event | event | 64×64 | 1 | rd | 1막 포자 구름(`EV_spore_cloud`) |
+| `event_moon_pool` | event | event | 64×64 | 1 | rd | 1막 달 웅덩이(`EV_moon_pool`) |
+| `event_jelly_wedding` | event | event | 64×64 | 1 | rd | 1막 해파리 결혼식(`EV_jelly_wedding`) |
+| `event_mirage_market` | event | event | 64×64 | 1 | rd | 2막 신기루 시장(`EV_mirage_market`) |
+| `event_sand_oracle` | event | event | 64×64 | 1 | rd | 2막 모래 신탁(`EV_sand_oracle`) |
+| `event_glass_desert` | event | event | 64×64 | 1 | rd | 2막 유리 사막(`EV_glass_desert`) |
+| `event_cactus_duel` | event | event | 64×64 | 1 | rd | 2막 선인장 결투(`EV_cactus_duel`) |
+| `event_confession_booth` | event | event | 64×64 | 1 | rd | 3막 고해소(`EV_confession_booth`) |
+| `event_broken_stained_glass` | event | event | 64×64 | 1 | rd | 3막 깨진 스테인드글라스(`EV_broken_stained_glass`) |
+| `event_glitch_altar` | event | event | 64×64 | 1 | rd | 3막 글리치 제단(`EV_glitch_altar`) |
+| `event_pit_boss_office` | event | event | 64×64 | 1 | rd | 3막 핏 보스 사무실(`EV_pit_boss_office`) |
 
 #### 12.4.7 배경 (`bg`)
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
 | `bg_act1_far` `bg_act1_mid` `bg_act1_near` | bg | bg | 640×360 | 1 | code | 1막 용해하는 버섯 달 |
 | `bg_act2_far` `bg_act2_mid` `bg_act2_near` | bg | bg | 640×360 | 1 | code | 2막 만화경 사막 |
-| `bg_act3_far` `bg_act3_mid` `bg_act3_near` | bg | bg | 640×360 | 1 | code | 3막 프랙탈 수족관 |
+| `bg_act3_far` `bg_act3_mid` `bg_act3_near` | bg | bg | 640×360 | 1 | code | 3막 글리치 성당(GDD §2.3 정본; 깨진 스테인드글라스·스캔라인·색수차) |
 | `bg_final_far` `bg_final_mid` `bg_final_near` | bg | bg | 640×360 | 1 | code | 최종 공허 카지노 |
-| `bg_title_far` `bg_title_mid` | bg | bg | 640×360 | 1 | code | 타이틀(맵·이벤트 화면은 막 far 레이어를 런타임 재사용, 파일 없음) |
+| `bg_title_far` `bg_title_mid` | bg | bg | 640×360 | 1 | code | 허브/타이틀(줄리아 메달리온·12겹 꽃잎·방사선·버섯 숲). 맵·이벤트는 아래 전용 세트(A3 에서 파일 생성) |
+| `bg_map_act1_far` `bg_map_act1_mid` `bg_map_act2_far` `bg_map_act2_mid` `bg_map_act3_far` `bg_map_act3_mid` `bg_map_final_far` `bg_map_final_mid` | bg | bg | 640×360 | 1 | code | 노드 맵 배경 4종(막별 톤; mid 는 세로 순환 타일) |
+| `bg_booth_far` `bg_booth_mid` `bg_booth_near` | bg | bg | 640×360 | 1 | code | 상점·이벤트 실내(문어 딜러 부스) |
+| `bg_lounge_far` `bg_lounge_mid` `bg_lounge_near` | bg | bg | 640×360 | 1 | code | 휴식 실내(별창이 있는 방) |
 
-#### 12.4.8 아이콘 (`icon`) — 키 이름은 RULES/GDD 확정 후 조정
+#### 12.4.8 아이콘 (`icon`) — 키는 RULES §5(상태 19)·§10.1(의도 8) 정본
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
 | `icon_face_heads` | icon | face | 12×12 | 1 | code | ☀ 앞면 |
 | `icon_face_tails` | icon | face | 12×12 | 1 | code | ☾ 뒷면 |
 | `icon_face_edge` | icon | face | 12×12 | 1 | code | ◆ 에지 |
-| `icon_intent_attack` `icon_intent_defend` `icon_intent_buff` `icon_intent_debuff` `icon_intent_rig` `icon_intent_summon` `icon_intent_unknown` `icon_intent_special` | icon | intent | 16×16 | 1 | code | 의도 8종(rig = 확률 조작) |
-| `icon_node_battle` `icon_node_elite` `icon_node_event` `icon_node_shop` `icon_node_rest` `icon_node_boss` `icon_node_treasure` | icon | node | 16×16 | 1 | code | 노드 7종 |
-| `_icon_status_<key>` | icon | status | 12×12 | 1 | code | (자리) 상태 ~16종 |
+| `icon_intent_attack` `icon_intent_defend` `icon_intent_buff` `icon_intent_debuff` `icon_intent_vibe` `icon_intent_summon` `icon_intent_unknown` `icon_intent_stun` | icon | intent | 16×16 | 1 | code | 의도 8종(RULES §10.1 키: vibe = 확률 간섭 소용돌이 눈, stun = 지그재그) |
+| `icon_node_battle` `icon_node_elite` `icon_node_event` `icon_node_shop` `icon_node_rest` `icon_node_boss` `icon_node_treasure` | icon | node | 16×16 | 1 | code | 노드 7종(treasure 는 예비) |
+| `icon_status_strength` | icon | status | 12×12 | 1 | code | 힘 ↑주먹(RULES §5 `strength`) |
+| `icon_status_dexterity` | icon | status | 12×12 | 1 | code | 민첩 ↑깃털(RULES §5 `dexterity`) |
+| `icon_status_weak` | icon | status | 12×12 | 1 | code | 약화 처진 팔(RULES §5 `weak`) |
+| `icon_status_vulnerable` | icon | status | 12×12 | 1 | code | 취약 금 간 방패(RULES §5 `vulnerable`) |
+| `icon_status_frail` | icon | status | 12×12 | 1 | code | 허약 부서진 벽돌(RULES §5 `frail`) |
+| `icon_status_melt` | icon | status | 12×12 | 1 | code | 용해 녹는 방울(RULES §5 `melt`) |
+| `icon_status_spikes` | icon | status | 12×12 | 1 | code | 가시 3개(RULES §5 `spikes`) |
+| `icon_status_regen` | icon | status | 12×12 | 1 | code | 재생 하트+점(RULES §5 `regen`) |
+| `icon_status_stun` | icon | status | 12×12 | 1 | code | 기절 별 소용돌이(RULES §5 `stun`) |
+| `icon_status_marked` | icon | status | 12×12 | 1 | code | 표적 과녁(RULES §5 `marked`) |
+| `icon_status_blessed` | icon | status | 12×12 | 1 | code | 축복 ☀ 네잎(RULES §5 `blessed`) |
+| `icon_status_jinx` | icon | status | 12×12 | 1 | code | 징크스 깨진 거울(RULES §5 `jinx`) |
+| `icon_status_glitch` | icon | status | 12×12 | 1 | code | 글리치 어긋난 블록(RULES §5 `glitch`) |
+| `icon_status_hex` | icon | status | 12×12 | 1 | code | 저주 후드(RULES §5 `hex`) |
+| `icon_status_dazed` | icon | status | 12×12 | 1 | code | 혼미 나선 눈(RULES §5 `dazed`) |
+| `icon_status_tilt` | icon | status | 12×12 | 1 | code | 틸트 기운 게이지(RULES §5 `tilt`) |
+| `icon_status_chill` | icon | status | 12×12 | 1 | code | 냉정 눈송이(RULES §5 `chill`) |
+| `icon_status_hype` | icon | status | 12×12 | 1 | code | 과열 불꽃(RULES §5 `hype`) |
+| `icon_status_vision` | icon | status | 12×12 | 1 | code | 비전 세 번째 눈(RULES §5 `vision`) |
 
 #### 12.4.9 이펙트 (`fx`)
 | ID | kind | group | 크기 | 프레임 | source | 설명 |

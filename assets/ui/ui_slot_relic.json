@@ -1,0 +1,19 @@
+{
+ "id": "ui_slot_relic",
+ "kind": "ui",
+ "size": [
+  26,
+  26
+ ],
+ "frames": 3,
+ "states": [
+  "normal",
+  "hover",
+  "empty"
+ ],
+ "icon_offset": [
+  1,
+  1
+ ],
+ "desc": "유물 슬롯 26×26(HUD 26px 간격, 24×24 아이콘을 (1,1) 에)"
+}

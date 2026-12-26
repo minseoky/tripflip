@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_popup",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "팝업·모달(3중 테두리)"
+}

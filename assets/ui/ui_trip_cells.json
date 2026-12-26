@@ -1,0 +1,30 @@
+{
+ "id": "ui_trip_cells",
+ "kind": "ui",
+ "size": [
+  10,
+  8
+ ],
+ "frames": 8,
+ "cell": [
+  10,
+  8
+ ],
+ "order": [
+  "safe_s0",
+  "safe_s1",
+  "safe_s2",
+  "safe_s3",
+  "danger_s0",
+  "danger_s1",
+  "danger_s2",
+  "danger_s3"
+ ],
+ "stage_rule": {
+  "s0": "trip<=safe",
+  "s1": "trip=safe+1..safe+3",
+  "s2": "trip=safe+4..9",
+  "s3": "trip>=10"
+ },
+ "desc": "트립 칸 채움 8종(안전 4단계 + 위험 4단계). 엔진이 칸 k(0=아래) 위치 CELL_X, cell_y(k) 에 그린다"
+}

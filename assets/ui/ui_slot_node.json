@@ -1,0 +1,16 @@
+{
+ "id": "ui_slot_node",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 4,
+ "states": [
+  "available",
+  "current",
+  "visited",
+  "locked"
+ ],
+ "desc": "노드 링 오버레이 24×24(16×16 노드 아이콘을 (4,4) 에). current 는 yellow_3 이중 링"
+}
