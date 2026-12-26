@@ -2,14 +2,14 @@
  "id": "species_null",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "species_null_3",
- "seed": 2982013,
- "round": 0,
- "candidate": 3,
+ "job": "species_null@r2_1",
+ "seed": 2984011,
+ "round": 2,
+ "candidate": 1,
  "size": [
   64,
   64
  ],
- "colors": 7,
+ "colors": 8,
  "off_palette": 0
 }

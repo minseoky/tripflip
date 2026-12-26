@@ -5,7 +5,7 @@
   "species_moog": 6,
   "species_carapace": 1,
   "species_zizi": 5,
-  "species_null": 3,
+  "species_null": 1,
   "species_echo": 5
  },
  "notes": {
@@ -15,5 +15,8 @@
   "species_zizi": "S 몸·스파크·지그재그 줄 읽힘",
   "species_null": "마젠타 눈·뒤집힌 코인 뚜렷, 초승달 표식은 흐림",
   "species_echo": "머리 2개와 작은 종 뚜렷, 귀여움"
+ },
+ "rounds": {
+  "species_null": 2
  }
 }
