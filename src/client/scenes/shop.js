@@ -8,6 +8,7 @@ import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect } from '../runscreens/cards.js';
 import { splitRelicText } from '../runscreens/model.js';
+import { startCoach } from '../tutorial/run_coach.js';
 import { tagText } from '../tags.js';
 
 const SERVICES = [
@@ -21,6 +22,7 @@ export function createShopScene(ctx) {
   let ui = null;
   let hud = null;
   let pending = null;
+  let coach = null;
   let t = 0;
   let say = { text: '', shown: 0, born: 0 };
   let lines = null;
@@ -258,6 +260,10 @@ export function createShopScene(ctx) {
       speak(run().modifiers.shopDiscountPct > 0 ? 'discount' : 'greet');
       ctx.audio.playBgm('bgm_hub', { loop: true });
       serviceLayout();
+      coach = startCoach(ctx, 'shop', {
+        coins: { x: 164, y: 34, w: 366, h: 114 }, relics: { x: 534, y: 34, w: 98, h: 114 }, items: { x: 164, y: 152, w: 468, h: 54 },
+        services: { x: 164, y: 208, w: 468, h: 50 }, leave: { x: 536, y: 300, w: 96, h: 40 },
+      }, { gate: () => !pending.active && !ui.hasModal() });
     },
     onResume(result) {
       if (pending && pending.onResume(result)) { hud.snap(); return; }
@@ -288,6 +294,7 @@ export function createShopScene(ctx) {
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       hud.update();
       ui.update();
       pending.update();
@@ -329,17 +336,19 @@ export function createShopScene(ctx) {
         else drawIcon(g, kindArt, x - 12, y - 12);
       }
       pending.render(g);
+      if (coach) coach.render(g);
       void dimRect;
     },
     onInput(ev) {
       if (!ui || leaving) return;
+      if (coach && coach.onInput(ev)) return;
       if (ev.pointerType) lastPtype = ev.pointerType;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'pointerdown' && !ui.hovered()) sel = null;
       ui.onInput(ev);
     },
-    exit() { ui = null; },
+    exit() { ui = null; coach = null; },
   };
 
   function tips(u) {

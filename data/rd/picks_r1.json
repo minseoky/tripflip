@@ -1,0 +1,13 @@
+{"round": 1,
+ "picks": {
+  "alien_moon_snail": 11, "alien_mush_shaman": 1, "alien_pit_boss": 7, "alien_prism_hawk": 1, "alien_puddle_mime": 10,
+  "alien_sand_sphinx": 6, "alien_slime_slot": 8, "alien_stained_ghost": 3, "alien_static_choir_boy": 3,
+  "boss_choir_static_alto": 3, "boss_choir_static_bass": 1, "boss_choir_static_sat1": -1, "boss_mirage_twins_sat1": 1, "boss_the_house_sat2": 7,
+  "portrait_bishop_404": 3, "portrait_echo": 1, "portrait_lost_tourist": 0, "portrait_the_house": 3, "portrait_vending_alien": 10,
+  "event_broken_stained_glass": 1, "event_confession_booth": -1, "event_glass_desert": 2, "event_spore_cloud": 1, "event_zen_garden": 1},
+ "rounds": {
+  "alien_moon_snail": 1, "alien_mush_shaman": 1, "alien_pit_boss": 1, "alien_prism_hawk": 1, "alien_puddle_mime": 1,
+  "alien_sand_sphinx": 1, "alien_slime_slot": 1, "alien_stained_ghost": 1, "alien_static_choir_boy": 1,
+  "boss_choir_static_alto": 1, "boss_choir_static_bass": 1, "boss_mirage_twins_sat1": 1, "boss_the_house_sat2": 1,
+  "portrait_bishop_404": 1, "portrait_echo": 1, "portrait_lost_tourist": 1, "portrait_the_house": 1, "portrait_vending_alien": 1,
+  "event_broken_stained_glass": 1, "event_glass_desert": 1, "event_spore_cloud": 1, "event_zen_garden": 1}}

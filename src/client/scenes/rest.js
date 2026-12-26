@@ -1,5 +1,6 @@
 // 휴식(SCR_rest): 녹아내리는 네온 촛불(3프레임) · 회복 / 면 강화 / 합성 택1 · 결과 연출 후 맵으로.
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { startCoach } from '../tutorial/run_coach.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, C, PAL } from '../text.js';
 import { upgradableFaces, mergeCandidates } from '../../shared/pouch.js';
@@ -13,6 +14,7 @@ import { mulberry32 } from '../gfx/dissolve.js';
 const CARD = { y: 250, w: 188, h: 82, xs: [28, 226, 424] };
 
 export function createRestScene(ctx) {
+  let coach = null;
   let ui = null;
   let hud = null;
   let t = 0;
@@ -147,6 +149,10 @@ export function createRestScene(ctx) {
       }));
       hud.refresh();
       ctx.audio.playBgm('bgm_hub', { loop: true });
+      coach = startCoach(ctx, 'rest', {
+        cards: { x: CARD.xs[0], y: CARD.y, w: CARD.xs[2] + CARD.w - CARD.xs[0], h: CARD.h },
+        hp: { x: 4, y: 0, w: 160, h: 18 },
+      }, { gate: () => !result && !ui.hasModal() });
     },
     onResume(res) {
       hud.refresh();
@@ -172,6 +178,7 @@ export function createRestScene(ctx) {
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       hud.update();
       ui.update();
       if (flavor && typed < flavor.length) typed += 1.5;
@@ -192,14 +199,16 @@ export function createRestScene(ctx) {
       } else drawResult(g);
       hud.render(g);
       ui.render(g);
+      if (coach) coach.render(g);
     },
     onInput(ev) {
       if (!ui) return;
+      if (coach && coach.onInput(ev)) return;
       if (result) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) routeRun(ctx, result.run); } return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'keydown' && /^[1-3]$/.test(ev.key)) { const o = cards[Number(ev.key) - 1]; if (o && o.opt.ok) choose(o.opt.id); return; }
       ui.onInput(ev);
     },
-    exit() { ui = null; },
+    exit() { ui = null; coach = null; },
   };
 }

@@ -2,10 +2,10 @@
  "id": "portrait_vending_alien",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "portrait_vending_alien_3",
- "seed": 585353,
- "round": 0,
- "candidate": 3,
+ "job": "portrait_vending_alien@r1_10",
+ "seed": 586360,
+ "round": 1,
+ "candidate": 10,
  "size": [
   64,
   64

@@ -2,9 +2,9 @@
  "id": "event_zen_garden",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "event_zen_garden_1",
- "seed": 8695651,
- "round": 0,
+ "job": "event_zen_garden@r1_1",
+ "seed": 8696651,
+ "round": 1,
  "candidate": 1,
  "size": [
   64,

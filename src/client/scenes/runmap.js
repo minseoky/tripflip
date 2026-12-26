@@ -7,6 +7,7 @@ import { createRunHud, HUD_H } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { dimRect } from '../runscreens/cards.js';
 import { installDebugHooks } from '../runscreens/debug.js';
+import { startCoach } from '../tutorial/run_coach.js';
 import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
@@ -26,6 +27,7 @@ export function createRunMapScene(ctx) {
   let params = {};
   let listButtons = [];
   let lastIntro = null;
+  let coach = null;
 
   const run = () => ctx.state.run;
   const species = () => ctx.content.getSpecies(run().speciesId);
@@ -256,11 +258,21 @@ export function createRunMapScene(ctx) {
       lastIntro = key;
       const bgm = act().bgm;
       if (bgm) ctx.audio.playBgm(bgm, { loop: true });
+      // 처음 들어온 맵이면 코치마크(도입 연출·이동 중에는 숨김)
+      const pos = (id) => place.pos[id];
+      coach = startCoach(ctx, 'map', {
+        legend: { x: 8, y: 220, w: 184, h: 112 },
+        boss: { x: 8, y: 110, w: 184, h: 104 },
+        hud: { x: 0, y: 0, w: 640, h: HUD_H },
+        token: () => { const b = r.nodeId ? pos(r.nodeId) : place.start; const ty = r.nodeId ? b.y - 18 : b.y; return { x: b.x - 16, y: ty - 20, w: 32, h: 32 }; },
+        next: () => [...reach.map((id) => ({ x: pos(id).x - 18, y: pos(id).y - 18, w: 36, h: 36 })), { x: 446, y: 62, w: 188, h: Math.max(1, reach.length) * 40 }],
+      }, { gate: () => introT < 0 && !move });
     },
     onResume() { if (run() && run().screen === 'map') { rebuild(); hud.snap(); } else routeRun(ctx); },
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       hud.update();
       ui.update();
       if (introT >= 0) { introT++; if (introT >= INTRO_TICKS) introT = -1; }
@@ -282,11 +294,13 @@ export function createRunMapScene(ctx) {
       hud.render(g);
       ui.render(g);
       if (introT >= 0) drawIntro(g);
+      if (coach) coach.render(g);
       void HUD_H;
       void drawIcon;
     },
     onInput(ev) {
       if (!ui) return;
+      if (coach && coach.onInput(ev)) return;
       if (introT >= 0) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) introT = Math.max(introT, INTRO_TICKS - 14); return; }
       if (move) return;
       if (ev.type === 'pointermove') {
@@ -302,6 +316,6 @@ export function createRunMapScene(ctx) {
       }
       if (ev.type === 'keydown' && /^[1-3]$/.test(ev.key) && reach[Number(ev.key) - 1]) startMove(reach[Number(ev.key) - 1]);
     },
-    exit() { if (ui) ctx.tweens.clear(); ui = null; },
+    exit() { if (ui) ctx.tweens.clear(); ui = null; coach = null; },
   };
 }

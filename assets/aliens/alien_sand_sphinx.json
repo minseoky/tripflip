@@ -2,10 +2,10 @@
  "id": "alien_sand_sphinx",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_sand_sphinx_3",
- "seed": 1011093,
- "round": 0,
- "candidate": 3,
+ "job": "alien_sand_sphinx@r1_6",
+ "seed": 1012096,
+ "round": 1,
+ "candidate": 6,
  "size": [
   64,
   64

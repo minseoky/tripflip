@@ -2,9 +2,9 @@
  "id": "alien_static_choir_boy",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_static_choir_boy_3",
- "seed": 5748983,
- "round": 0,
+ "job": "alien_static_choir_boy@r1_3",
+ "seed": 5749983,
+ "round": 1,
  "candidate": 3,
  "size": [
   64,

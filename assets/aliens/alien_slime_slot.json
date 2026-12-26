@@ -2,10 +2,10 @@
  "id": "alien_slime_slot",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_slime_slot_3",
- "seed": 4983703,
- "round": 0,
- "candidate": 3,
+ "job": "alien_slime_slot@r1_8",
+ "seed": 4984708,
+ "round": 1,
+ "candidate": 8,
  "size": [
   64,
   64

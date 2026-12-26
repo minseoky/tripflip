@@ -7,6 +7,7 @@ import { drawNumber } from '../gfx/sprites.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { tagLabel } from '../tags.js';
+import { startCoach } from '../tutorial/run_coach.js';
 import {
   cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, upgradePreview, mergePreview,
 } from '../runscreens/model.js';
@@ -19,6 +20,7 @@ const RARITIES = [['all', '희귀도: 전체'], ['basic', '희귀도: 기본'], 
 const KIND_LABEL = { remove: '제거', upgrade: '강화', merge: '합성', transform: '변환', swap: '교환', reforge: '리포지' };
 
 export function createPouchViewScene(ctx) {
+  let coach = null;
   let ui = null;
   let params = {};
   let t = 0;
@@ -253,10 +255,16 @@ export function createPouchViewScene(ctx) {
       } else tabs = null;
       recompute();
       syncButtons();
+      // 처음 여는 주머니(보기 모드)만 안내. 고르기(pick)·전투 더미 보기에서는 띄우지 않는다.
+      coach = !spec && params.mode !== 'battle' ? startCoach(ctx, 'pouch', {
+        grid: { x: GRID.x - 4, y: GRID.y - 4, w: GRID.w + 8, h: GRID.h + 8 },
+        filters: { x: 24, y: 66, w: 472, h: 22 },
+      }) : null;
     },
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       ui.update();
       const e = mouse.touch ? null : cellAt(mouse.x, mouse.y);
       mouse.inst = e ? e.card.inst : null;
@@ -274,9 +282,11 @@ export function createPouchViewScene(ctx) {
       ui.render(g);
       infoPanel(g);
       previewPanel(g);
+      if (coach) coach.render(g);
     },
     onInput(ev) {
       if (!ui) return;
+      if (coach && coach.onInput(ev)) return;
       if (ev.type === 'pointermove' || ev.type === 'pointerdown') mouse = { ...mouse, x: ev.x, y: ev.y, touch: ev.pointerType === 'touch' };
       if (ev.type === 'longpress') { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } return; }
       if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } }
@@ -293,6 +303,6 @@ export function createPouchViewScene(ctx) {
       }));
       return out;
     },
-    exit() { ui = null; },
+    exit() { ui = null; coach = null; },
   };
 }

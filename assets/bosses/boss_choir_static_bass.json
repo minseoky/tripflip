@@ -2,14 +2,14 @@
  "id": "boss_choir_static_bass",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "boss_choir_static_bass_0",
- "seed": 4077920,
- "round": 0,
- "candidate": 0,
+ "job": "boss_choir_static_bass@r1_1",
+ "seed": 4078921,
+ "round": 1,
+ "candidate": 1,
  "size": [
   64,
   64
  ],
- "colors": 12,
+ "colors": 11,
  "off_palette": 0
 }

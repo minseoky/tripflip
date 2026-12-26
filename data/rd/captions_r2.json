@@ -1,0 +1,28 @@
+{
+ "boss_choir_static_sat1": {
+  "caption": "A single huge crackling music note floats in the air, an object only with no person and no body and no robe, drawn large and simple. Its robe is cyan with a pale aqua collar and deep teal folds, three horizontal hot magenta static lines cut across it, and every eye is a huge round off-white eye with a dark pupil. The note is a giant fat solar yellow eighth note with one huge round head at the bottom, a thick straight stem rising from it and a curled flag at the top, cut by two hot magenta static lines that shift the stem sideways, with a cyan glow around it and one of those eyes inside the round head, and two hot magenta lightning sparks beside it. It floats facing three-quarters to the left. The view is from the front at a slight three-quarter angle, showing the whole object. The object is centred and fills most of the frame height. The whole object is visible with a clear margin on every side and nothing cut off. The background is transparent. A thin dark purple outline surrounds the figure, with flat cel shading in three tones, light from the upper left, and a limited palette of deep teal, cyan, electric cyan, pale aqua, hot magenta, solar yellow and off-white.",
+  "palette": [
+   "#3b2d8f",
+   "#0f5a7a",
+   "#1aa0c8",
+   "#34f0ff",
+   "#9af6ff",
+   "#c92c9a",
+   "#ff4fd8",
+   "#ffa6ec",
+   "#2b0f3a",
+   "#f2eefa",
+   "#ffe03a",
+   "#fff7b0"
+  ],
+  "note": "3막 보스 정전기 성가대 소프라노 위성 1 지직거리는 음표",
+  "set": "B",
+  "owner": "boss_choir_static"
+ },
+ "event_confession_booth": {
+  "caption": "A scene of a tall wooden confession booth with a glowing lattice window fills the frame edge to edge. A huge dark magenta wooden booth seen very close up, with a pointed roof touching the top edge and the sides reaching both edges of the frame, stands in the centre, its door closed, and a big square window in the door shows a lattice of thick gold bars with electric cyan light glowing behind. A short dark grey-mauve curtain hangs across the window's lower edge. The booth stands on an indigo tiled floor against a deep purple wall lit by a tall ultraviolet stained glass stripe on the right. The booth is very large, close up and centred, filling the full frame height and most of the width, with the lattice window big and glowing. The rendering uses thin dark purple outlines, flat hard-edged cel shading in three tones, light from the upper left, and a limited palette of dark magenta, gold, electric cyan, dark grey-mauve, indigo, deep purple and ultraviolet.",
+  "palette": null,
+  "note": "3막 고해소: 격자 창 부스",
+  "opaque": true
+ }
+}

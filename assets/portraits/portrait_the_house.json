@@ -2,9 +2,9 @@
  "id": "portrait_the_house",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "portrait_the_house_3",
- "seed": 3862103,
- "round": 0,
+ "job": "portrait_the_house@r1_3",
+ "seed": 3863103,
+ "round": 1,
  "candidate": 3,
  "size": [
   64,

@@ -13,7 +13,8 @@ import { handKeyIndex, dragState } from '../battle/model.js';
 import { tableSlot, TABLE_HIT, CALL, CASHOUT, MENU, inRect, INFO_Y, PENDING_Y, touchRect } from '../battle/geom.js';
 import { strokeRect } from '../battle/draw.js';
 import { installDebug } from '../battle/debug.js';
-import { createTutorial, shouldStart } from '../battle/tutorial.js';
+import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
+import { makeTutorialCtx } from '../tutorial/sandbox.js';
 
 const NEED_ART = (content, run) => {
   const ids = new Set([content.getSpecies(run.speciesId).sprite]);
@@ -28,7 +29,8 @@ const NEED_ART = (content, run) => {
   return ids;
 };
 
-export function createBattleScene(ctx) {
+export function createBattleScene(baseCtx) {
+  let ctx = baseCtx; // 튜토리얼 전투(params.tutorial)에서는 메모리 전용 샌드박스 ctx 로 바뀐다
   let S = null;
   let ui = null;
   let hold = null;
@@ -43,8 +45,8 @@ export function createBattleScene(ctx) {
   let t = 0;
   let leaving = false;
   let V = null;
-  let tut = null; // 첫 전투 튜토리얼(tutorialDone 이 아니면)
-  let tutReady = false;
+  let tut = null; // 튜토리얼 전투의 스포트라이트 컨트롤러
+  let isTutorial = false;
 
   const keyOf = (p) => {
     if (!p) return null;
@@ -268,7 +270,14 @@ export function createBattleScene(ctx) {
   function leave() {
     if (leaving) return;
     leaving = true;
+    if (isTutorial) { endTutorial(S.run.screen !== 'battle' && S.run.screen !== 'over' ? 'finished' : 'skipped'); return; }
     ctx.scenes.go(sceneForRunScreen(S.run.screen));
+  }
+  /** 튜토리얼 전투 종료: 완료·건너뛰기 모두 tutorialDone 을 기록하고 허브로(세이브의 런은 건드리지 않는다). */
+  function endTutorial(result) {
+    leaving = true;
+    try { baseCtx.state.patchSettings({ tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ }
+    baseCtx.scenes.go('hub', { tutorial: result });
   }
 
   // ── 렌더 보조 ──
@@ -375,6 +384,8 @@ export function createBattleScene(ctx) {
       loading = true;
       ui = createUi(ctx);
       hold = createHoldMachine({ hoverMs: 140 });
+      isTutorial = !!(params && params.tutorial);
+      ctx = isTutorial ? makeTutorialCtx(baseCtx) : baseCtx;
       const run = ctx.state.run;
       if (!run || run.screen !== 'battle' || !run.battle) { ctx.scenes.go(run ? sceneForRunScreen(run.screen) : 'hub'); return; }
       const ids = NEED_ART(ctx.content, run);
@@ -387,9 +398,8 @@ export function createBattleScene(ctx) {
         ctx.fx.resetCounters();
         ctx.audio.playBgm(S.style.bgm, { stage: 0 });
         loading = false;
-        tut = shouldStart(S.settings()) && !(params && params.noTutorial) ? createTutorial(ctx, S) : null;
-        tutReady = false;
-        if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tutReady && tut.active ? tut.debug() : null);
+        tut = isTutorial ? createBattleTutorial(ctx, S, { onSkip: () => endTutorial('skipped') }) : null;
+        if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebug(ctx, S, scene, { pick: () => hot, hand: () => S.disp.hand.map((c, i) => handRect(i)) });
       };
       if (need.length) { const ids2 = new Set(need.map((a) => a.id)); ctx.assets.load((a) => ids2.has(a.id)).then(go); } else go();
@@ -411,11 +421,7 @@ export function createBattleScene(ctx) {
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
       if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
       if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) leave(); }
-      if (tut) {
-        if (!tutReady && S.canThrow() && !S.dir.busy) tutReady = true;
-        if (tutReady && !ui.hasModal()) tut.update();
-        if (!tut.active) tut = null;
-      }
+      if (tut && !ui.hasModal()) tut.update();
     },
     render(g) {
       if (loading || !S) {
@@ -447,7 +453,7 @@ export function createBattleScene(ctx) {
       S.ht.drawHand(g, V);
       drawTopBar(g, V, hot);
       S.overlay.draw(g);
-      if (tut && tutReady && !ui.hasModal()) tut.draw(g);
+      if (tut && tut.active && !ui.hasModal()) tut.render(g);
       // 드래그 안내(던질 수 있는 거리)
       if (drag && drag.active) {
         if (!S.reduce()) {
@@ -466,7 +472,7 @@ export function createBattleScene(ctx) {
     onInput(ev) {
       if (loading) return;
       if (ui.hasModal()) { ui.onInput(ev); return; }
-      if (tut && tutReady && tut.onInput(ev)) {
+      if (tut && tut.active && tut.onInput(ev)) {
         if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
         return;
       }

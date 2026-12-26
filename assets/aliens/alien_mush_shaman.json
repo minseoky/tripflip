@@ -2,10 +2,10 @@
  "id": "alien_mush_shaman",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_mush_shaman_3",
- "seed": 7089043,
- "round": 0,
- "candidate": 3,
+ "job": "alien_mush_shaman@r1_1",
+ "seed": 7090041,
+ "round": 1,
+ "candidate": 1,
  "size": [
   64,
   64

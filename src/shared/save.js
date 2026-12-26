@@ -29,8 +29,15 @@ const DEFAULT_SETTINGS = Object.freeze({
   bgm: 0.6, sfx: 0.8, fastAnim: false, animSpeed: 1, reduceFx: false, fullscreen: false, scale: 'auto', colorAssist: false, showProb: true,
 });
 const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'showProb'];
-// 선택 키: 없어도 유효(옛 세이브 호환). 없으면 false 로 간주 — tutorialDone = 첫 전투 튜토리얼을 끝냈거나 건너뜀.
-const OPTIONAL_SETTING_BOOLS = ['tutorialDone'];
+// 선택 키: 없어도 유효(옛 세이브 호환).
+//  tutorialDone  = 튜토리얼 전투를 끝냈거나 건너뜀(없으면 false → 허브가 첫 접속 안내 모달을 띄운다)
+//  tutorialHints = 런 화면 코치마크(처음 들어올 때 한 번) 켜기(없으면 true; "모든 안내 끄기" = false)
+//  tutorialSeen  = 화면별로 코치마크를 본 기록 { map:true, reward:true, … }(값은 true 만, 키 ≤ 24개)
+const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints'];
+const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen'];
+const SEEN_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
+const SEEN_MAX = 24;
+const validSeen = (v) => isObj(v) && Object.keys(v).length <= SEEN_MAX && Object.entries(v).every(([k, x]) => SEEN_KEY_RE.test(k) && x === true);
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -182,8 +189,9 @@ export function validateSave(blob) {
     if (!isObj(s)) add('settings', 'BAD_TYPE');
     else {
       for (const k of Object.keys(DEFAULT_SETTINGS)) if (!(k in s)) add(`settings.${k}`, 'MISSING_KEY');
-      for (const k of Object.keys(s)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_BOOLS.includes(k)) add(`settings.${k}`, 'UNKNOWN_KEY');
+      for (const k of Object.keys(s)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_KEYS.includes(k)) add(`settings.${k}`, 'UNKNOWN_KEY');
       for (const k of OPTIONAL_SETTING_BOOLS) if (k in s && typeof s[k] !== 'boolean') add(`settings.${k}`, 'BAD_VALUE');
+      if ('tutorialSeen' in s && !validSeen(s.tutorialSeen)) add('settings.tutorialSeen', 'BAD_VALUE');
       for (const k of ['bgm', 'sfx']) {
         if (k in s && !(typeof s[k] === 'number' && s[k] >= 0 && s[k] <= 1)) add(`settings.${k}`, 'BAD_VALUE');
       }
@@ -329,7 +337,8 @@ export function addCodex(save, add = {}) {
 }
 
 export function setSettings(save, patch, now) {
-  for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_BOOLS.includes(k)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
+  for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_KEYS.includes(k)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
+  if ('tutorialSeen' in patch && !validSeen(patch.tutorialSeen)) throw err('BAD_ARG', 'setSettings: tutorialSeen 은 { 이름: true } 객체(최대 24개)');
   const out = clone(save);
   out.settings = { ...out.settings, ...patch };
   out.updatedAt = now;

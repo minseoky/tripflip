@@ -9,6 +9,7 @@ import { createPicker } from '../runscreens/picker.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, dimRect, drawGold } from '../runscreens/cards.js';
 import { splitRelicText } from '../runscreens/model.js';
+import { startCoach } from '../tutorial/run_coach.js';
 
 const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격파!', event: '이벤트 보상' };
 
@@ -26,6 +27,7 @@ export function createRewardScene(ctx) {
   let chosen = null;
   let flavor = '';
   let leaving = false;
+  let coach = null;
 
   const run = () => ctx.state.run;
   const rw = () => run().reward;
@@ -128,6 +130,12 @@ export function createRewardScene(ctx) {
       goBtn = ui.button({ x: 546, y: 324, w: 86, h: 28, label: '계속', variant: 'normal', hotkey: 'c', onClick: proceed });
       goldPop = r.gold > 0 ? { n: r.gold, shown: 0, hold: 0 } : null;
       refresh();
+      coach = startCoach(ctx, 'reward', {
+        coins: () => (coinPicker.active ? { x: 12, y: 112, w: 416, h: 220 } : null),
+        skip: () => (skipBtn.hidden ? null : { x: 440, y: 324, w: 100, h: 28 }),
+        gold: () => (goldPop ? { x: 440, y: 38, w: 192, h: 44 } : null),
+        go: { x: 546, y: 324, w: 86, h: 28 },
+      }, { gate: () => !pending.active && !ui.hasModal() });
       if (r.kind === 'boss') ctx.audio.playBgm('bgm_victory', { loop: false });
       if (!ctx.cycle.reduceFx && r.kind !== 'normal') ctx.fx.burst('star', 220, 44, { count: 14, speed: 1.6 });
       ctx.audio.playSfx('sfx_gold');
@@ -137,6 +145,7 @@ export function createRewardScene(ctx) {
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       hud.update();
       ui.update();
       pending.update();
@@ -183,16 +192,18 @@ export function createRewardScene(ctx) {
       hud.render(g);
       ui.render(g);
       pending.render(g);
+      if (coach) coach.render(g);
       void PAL;
       void drawCoin;
     },
     onInput(ev) {
       if (!ui || leaving) return;
+      if (coach && coach.onInput(ev)) return;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
       if (coinPicker.onInput(ev) || relicPicker.onInput(ev) || itemPicker.onInput(ev)) return;
       ui.onInput(ev);
     },
-    exit() { ui = null; },
+    exit() { ui = null; coach = null; },
   };
 }

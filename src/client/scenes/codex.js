@@ -8,6 +8,7 @@ import { drawText, wrapText, measureText, PAL, C } from '../text.js';
 import {
   CODEX_TABS, KIND_LABEL, buildCodex, completion, filterEntries, chunkRows, groupChoices, achProgress, rewardText,
 } from '../meta/model.js';
+import { startCoach } from '../tutorial/run_coach.js';
 import { drawEntryIcon, drawAchBadge, drawBar, rainbowAt, RARITY_COLOR } from '../meta/draw.js';
 
 const GRID = { x: 12, y: 92, w: 388, h: 258 };
@@ -18,6 +19,7 @@ const GEOM = {
 };
 
 export function createCodexScene(ctx) {
+  let coach = null;
   const backdrop = createBackdrop(ctx, { dim: 0.55, seed: 51, motes: 10 });
   let ui = null;
   let tab = 'coins';
@@ -210,8 +212,9 @@ export function createCodexScene(ctx) {
       for (const c of CODEX_TABS) { const cc = completion(buildCodex(ctx.content, save(), c.id)); f += cc.found; n += cc.total; }
       overall = { found: f, total: n, pct: n ? Math.floor((f * 100) / n) : 0 };
       ctx.audio.playSfx('sfx_ui_click');
+      coach = startCoach(ctx, 'codex', { tabs: { x: 10, y: 36, w: 350, h: 24 }, grid: { x: GRID.x, y: GRID.y, w: GRID.w, h: GRID.h }, detail: { x: DET.x, y: DET.y, w: DET.w, h: DET.h } });
     },
-    update() { t++; backdrop.update(); if (actor) actor.update(); ui.update(); },
+    update() { t++; if (coach) coach.update(); backdrop.update(); if (actor) actor.update(); ui.update(); },
     render(g) {
       backdrop.render(g);
       drawHeader(g, ctx, '도감', `전체 ${overall.pct}%`);
@@ -226,8 +229,10 @@ export function createCodexScene(ctx) {
       drawText(g, `${filtered.length}개`, 628, 46, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
       if (tab !== 'achievements') drawDetail(g);
       ui.render(g);
+      if (coach) coach.render(g);
     },
     onInput(ev) {
+      if (coach && coach.onInput(ev)) return;
       if (ev.type === 'pointermove') mouse = { x: ev.x, y: ev.y };
       if (ev.type === 'keydown' && !ui.hasModal()) {
         if (ev.key === 'Backspace' && query) { query = query.slice(0, -1); refresh(false); return; }
@@ -237,6 +242,6 @@ export function createCodexScene(ctx) {
       }
       ui.onInput(ev);
     },
-    exit() {},
+    exit() { coach = null; },
   };
 }

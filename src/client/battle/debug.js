@@ -1,28 +1,11 @@
 // ?debug=1 전용 훅(window.__tf.k2 · window.__tf.autoWin): 스모크 봇이 UI 좌표를 알아내고, RNG 를 고정해 가장자리·배드 트립을 재현한다.
 import { dispatchRun } from '../../shared/run.js';
 import { tossOdds, legalActions } from '../../shared/battle.js';
-import { peekFaces } from '../../shared/toss.js';
-import { peekValues } from '../../shared/rng.js';
 import { sceneForRunScreen } from '../nav.js';
+import { seedFor, bustSeedFor } from '../tutorial/force.js';
 import { tableSlot, CASHOUT, CALL, MENU, itemRect, relicRect } from './geom.js';
 
-/** toss 스트림 상태를 바꿔 다음 토스가 원하는 면이 나오게 한다(상태 정수 탐색). */
-export function seedFor(pH, pE, face, { from = 1 } = {}) {
-  for (let n = from; n < 400000; n++) {
-    const s = (Math.imul(n, 2654435761) >>> 0) || 1;
-    if (peekFaces(s, pH, pE, 1)[0].face === face) return s;
-  }
-  return null;
-}
-/** bust 스트림 상태: 다음 판정이 배드 트립(true)/안전(false). */
-export function bustSeedFor(pBust, wantBust) {
-  for (let n = 1; n < 400000; n++) {
-    const s = (Math.imul(n, 2246822519) >>> 0) || 1;
-    const r = Math.floor(peekValues(s, 1)[0] * 100);
-    if ((r < pBust) === wantBust) return s;
-  }
-  return null;
-}
+export { seedFor, bustSeedFor };
 
 export function installDebug(ctx, S, scene) {
   const tf = typeof window !== 'undefined' ? window.__tf : null;

@@ -1,6 +1,7 @@
 // 이벤트(SCR_event): 640×200 포스터 프레임(64×64 일러스트 ×3, 정수 배율) · 타이핑 텍스트 · 선택지 2~3(조건 불충족 회색+이유)
 // · 확률 선택지는 코인 토스 연출(tosscinema 재사용) 뒤에 결과·효과 요약 · 이벤트 전투/특수 상점으로 이어짐.
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { startCoach } from '../tutorial/run_coach.js';
 import { drawCoin, drawCoinShadow } from '../gfx/coins.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
@@ -22,6 +23,7 @@ const COIN_AT = { x: 529, y: BAND_Y + 168 };
 const TONE = { good: C.lime_3, bad: C.orange_3, info: C.cyan_3 };
 
 export function createEventScene(ctx) {
+  let coach = null;
   let ui = null;
   let hud = null;
   let pending = null;
@@ -277,11 +279,17 @@ export function createEventScene(ctx) {
         if (!pending.check()) finalize();
       }
       ctx.audio.playBgm('bgm_hub', { loop: true });
+      coach = startCoach(ctx, 'event', {
+        story: { x: LEFT.x, y: LEFT.y, w: RIGHT.x - LEFT.x, h: LEFT.h },
+        choices: () => (chBtns.length ? { x: Math.min(...chBtns.map((b) => b.x)) - 2, y: Math.min(...chBtns.map((b) => b.y)) - 2, w: Math.max(...chBtns.map((b) => b.x + b.w)) - Math.min(...chBtns.map((b) => b.x)) + 4, h: Math.max(...chBtns.map((b) => b.y + b.h)) - Math.min(...chBtns.map((b) => b.y)) + 4 } : null),
+        result: { x: RIGHT.x, y: RIGHT.y, w: RIGHT.w, h: RIGHT.h },
+      }, { gate: () => phase === 'choose' && !pending.active && typed >= totalChars - 1 && !ui.hasModal() });
     },
     onResume(res) { if (pending) { hud.snap(); pending.onResume(res); } },
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       hud.update();
       ui.update();
       pending.update();
@@ -309,9 +317,11 @@ export function createEventScene(ctx) {
       ui.render(g);
       if (phase === 'choose' && typed < totalChars) drawText(g, '탭하면 빨리 읽어요', 320, CH_Y - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       pending.render(g);
+      if (coach) coach.render(g);
     },
     onInput(ev) {
       if (!ui) return;
+      if (coach && coach.onInput(ev)) return;
       if (pending.active) { pending.onInput(ev); return; }
       if (phase === 'toss' && cinema && (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) && cinema.t > 12) { cinema.t = Math.max(cinema.t, cinema.tl.land + 26); return; }
       if (hud.onPointer(ev)) return;
@@ -319,6 +329,6 @@ export function createEventScene(ctx) {
       if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < CH_Y) { typed = totalChars; return; }
       ui.onInput(ev);
     },
-    exit() { ui = null; },
+    exit() { ui = null; coach = null; },
   };
 }

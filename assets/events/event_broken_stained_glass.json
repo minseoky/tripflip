@@ -2,14 +2,14 @@
  "id": "event_broken_stained_glass",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "event_broken_stained_glass_1",
- "seed": 4882191,
- "round": 0,
+ "job": "event_broken_stained_glass@r1_1",
+ "seed": 4883191,
+ "round": 1,
  "candidate": 1,
  "size": [
   64,
   64
  ],
- "colors": 27,
+ "colors": 32,
  "off_palette": 0
 }

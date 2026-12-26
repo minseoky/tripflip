@@ -2,9 +2,9 @@
  "id": "portrait_bishop_404",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "portrait_bishop_404_3",
- "seed": 2996273,
- "round": 0,
+ "job": "portrait_bishop_404@r1_3",
+ "seed": 2997273,
+ "round": 1,
  "candidate": 3,
  "size": [
   64,

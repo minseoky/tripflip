@@ -6,3 +6,6 @@ node_modules/
 *.part
 __pycache__/
 queue_local/
+px/*/engine/
+px/*/shots/
+px/*/out/*.mp4

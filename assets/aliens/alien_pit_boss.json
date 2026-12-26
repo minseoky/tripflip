@@ -2,10 +2,10 @@
  "id": "alien_pit_boss",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_pit_boss_3",
- "seed": 707113,
- "round": 0,
- "candidate": 3,
+ "job": "alien_pit_boss@r1_7",
+ "seed": 708117,
+ "round": 1,
+ "candidate": 7,
  "size": [
   64,
   64

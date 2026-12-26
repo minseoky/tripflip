@@ -8,6 +8,7 @@ import { headsChance, edgeChance, faceOdds } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
+import { startCoach } from '../tutorial/run_coach.js';
 
 const ROT_FRAMES = 12;
 
@@ -23,6 +24,7 @@ export function coinOdds(ctx, view, merged, odds) {
 }
 
 export function createCoinDetailScene(ctx) {
+  let coach = null;
   let ui = null;
   let t = 0;
   let params = {};
@@ -63,10 +65,12 @@ export function createCoinDetailScene(ctx) {
         ui.button({ x: 80 + i * 56, y: 276, w: 52, h: 24, label, font: 'sm', onClick: () => { frozen = k; if (k === 'H') angle = 0; if (k === 'T') angle = 6; } });
       }
       ctx.audio.playSfx('sfx_ui_click');
+      coach = startCoach(ctx, 'coinDetail', { faces: { x: 244, y: 30, w: 348, h: 240 }, coin: { x: 56, y: 30, w: 176, h: 232 } });
     },
     update() {
       if (!ui) return;
       t++;
+      if (coach) coach.update();
       ui.update();
       if (!frozen && dragX === null && !ctx.cycle.reduceFx && t % 5 === 0) angle = (angle + 1) % ROT_FRAMES;
     },
@@ -129,9 +133,11 @@ export function createCoinDetailScene(ctx) {
       if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X, 280, { font: 'sm', color: C.violet_3, shadow: true });
       if (coin.flavor) drawText(g, coin.flavor, X, 294, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 270 });
       ui.render(g);
+      if (coach) coach.render(g);
     },
     onInput(ev) {
       if (!ui) return;
+      if (coach && coach.onInput(ev)) return;
       if (ev.type === 'pointerdown' && ev.x >= 56 && ev.x < 232 && ev.y >= 30 && ev.y < 262) { dragX = ev.x; dragAcc = 0; frozen = null; }
       else if (ev.type === 'drag' && dragX !== null) {
         dragAcc += ev.dx || 0;
@@ -140,6 +146,6 @@ export function createCoinDetailScene(ctx) {
       } else if (ev.type === 'pointerup') dragX = null;
       ui.onInput(ev);
     },
-    exit() { ui = null; },
+    exit() { ui = null; coach = null; },
   };
 }

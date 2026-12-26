@@ -2,14 +2,14 @@
  "id": "event_confession_booth",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "event_confession_booth_1",
- "seed": 6234901,
- "round": 0,
- "candidate": 1,
+ "job": "event_confession_booth@r2_5",
+ "seed": 6236905,
+ "round": 2,
+ "candidate": 5,
  "size": [
   64,
   64
  ],
- "colors": 31,
+ "colors": 27,
  "off_palette": 0
 }

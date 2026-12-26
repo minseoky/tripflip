@@ -2,10 +2,10 @@
  "id": "portrait_lost_tourist",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "portrait_lost_tourist_2",
- "seed": 4347682,
- "round": 0,
- "candidate": 2,
+ "job": "portrait_lost_tourist@r1_0",
+ "seed": 4348680,
+ "round": 1,
+ "candidate": 0,
  "size": [
   64,
   64

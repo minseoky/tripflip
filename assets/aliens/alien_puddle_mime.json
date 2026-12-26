@@ -2,10 +2,10 @@
  "id": "alien_puddle_mime",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_puddle_mime_1",
- "seed": 6050361,
- "round": 0,
- "candidate": 1,
+ "job": "alien_puddle_mime@r1_10",
+ "seed": 6051370,
+ "round": 1,
+ "candidate": 10,
  "size": [
   64,
   64

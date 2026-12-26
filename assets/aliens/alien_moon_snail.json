@@ -2,10 +2,10 @@
  "id": "alien_moon_snail",
  "source": "ai",
  "model": "rd-flow-64",
- "job": "alien_moon_snail_2",
- "seed": 3641052,
- "round": 0,
- "candidate": 2,
+ "job": "alien_moon_snail@r1_11",
+ "seed": 3642061,
+ "round": 1,
+ "candidate": 11,
  "size": [
   64,
   64
