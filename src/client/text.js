@@ -1,0 +1,240 @@
+// 텍스트: 픽셀 폰트를 안티앨리어싱 없이 그린다(글리프를 임계값 처리한 비트맵 캐시). dsr32 색 토큰 export.
+// 최상위에서 DOM 접근 없음(Node 테스트가 wrapText 를 import 할 수 있다).
+
+export const PAL = Object.freeze([
+  '#0b0a1a', '#16163a', '#1f2d5c', '#2b4a8c', '#3a7bd5', '#5ec8f2', '#a8f0ff', '#0f3d3e',
+  '#1a7a6e', '#35c6a0', '#8dffc9', '#2e2e3a', '#5a5a6e', '#9a9ab0', '#d0d0dc', '#fff8e8',
+  '#ffe9b0', '#ffc27a', '#ff8a5c', '#ff4d5e', '#a83d4f', '#6b2d3f', '#3b1f2e', '#4b2a7a',
+  '#7e3fcf', '#c15eff', '#ff7bf5', '#ffe34d', '#c4e85a', '#7fbf3a', '#8b5a2b', '#c48a4a',
+]);
+
+const NAMES = ['ink', 'deep', 'navy', 'sea', 'sky', 'cyan', 'foam', 'pine', 'teal', 'mint', 'glow', 'slate', 'gray', 'fog', 'foil', 'paper',
+  'cream', 'lamp', 'coral', 'red', 'rust', 'wine', 'plum', 'indigo', 'violet', 'neon', 'pink', 'gold', 'lime', 'sick', 'cork', 'wood'];
+export const C = Object.freeze(Object.fromEntries(NAMES.map((n, i) => [n, PAL[i]])));
+
+export const FONTS = Object.freeze({
+  sm: Object.freeze({ family: 'Galmuri9', size: 10, lh: 10 }),
+  md: Object.freeze({ family: 'Galmuri11', size: 12, lh: 12 }),
+  lg: Object.freeze({ family: 'neodgm', size: 16, lh: 18 }),
+});
+
+let canvasFactory = () => document.createElement('canvas');
+let measureOverride = null;
+let scratch = null;
+const widthCache = new Map();
+
+export function setCanvasFactory(fn) { canvasFactory = fn; scratch = null; }
+/** 테스트용: (text, fontKey) → 폭. null 이면 기본(캔버스 측정 → 휴리스틱) */
+export function setMeasure(fn) { measureOverride = fn; widthCache.clear(); }
+
+export async function loadFonts(doc = document) {
+  if (!doc.fonts) return;
+  const loads = [];
+  for (const f of Object.values(FONTS)) loads.push(doc.fonts.load(`${f.size}px ${f.family}`, '가A1'));
+  await Promise.all(loads);
+  widthCache.clear();
+  glyphCache.clear();
+  for (const k of Object.keys(inkMetrics)) delete inkMetrics[k];
+}
+
+const isWide = (ch) => /[ᄀ-ᇿ　-〿㄰-㆏가-힯一-鿿＀-￯…▶★☆]/.test(ch);
+
+function heuristicWidth(ch, f) {
+  return isWide(ch) ? f.size : Math.ceil(f.size / 2);
+}
+
+function charWidth(ch, key) {
+  const k = key + ch;
+  let w = widthCache.get(k);
+  if (w !== undefined) return w;
+  const f = FONTS[key];
+  if (measureOverride) {
+    w = measureOverride(ch, key);
+  } else {
+    try {
+      if (!scratch) {
+        const c = canvasFactory();
+        scratch = c.getContext('2d');
+      }
+      scratch.font = `${f.size}px ${f.family}`;
+      w = Math.round(scratch.measureText(ch).width);
+    } catch {
+      w = heuristicWidth(ch, f);
+    }
+  }
+  widthCache.set(k, w);
+  return w;
+}
+
+export function measureText(text, font = 'md') {
+  let max = 0;
+  for (const line of String(text).split('\n')) {
+    let w = 0;
+    for (const ch of line) w += charWidth(ch, font);
+    if (w > max) max = w;
+  }
+  return max;
+}
+
+const NO_START = new Set(['.', ',', '!', '?', ')', ']', ':', ';', '…', '」', '』', '%']);
+const isCjk = (ch) => isWide(ch);
+
+function toUnits(para) {
+  const units = [];
+  let word = '';
+  const flush = () => { if (word) { units.push(word); word = ''; } };
+  for (const ch of para) {
+    if (ch === ' ') {
+      flush();
+      units.push(' ');
+    } else if (isCjk(ch)) {
+      flush();
+      if (NO_START.has(ch) && units.length && units[units.length - 1] !== ' ') units[units.length - 1] += ch;
+      else units.push(ch);
+    } else if (NO_START.has(ch) && !word && units.length && units[units.length - 1] !== ' ') {
+      units[units.length - 1] += ch; // 한글 뒤 마침표
+    } else {
+      word += ch;
+    }
+  }
+  flush();
+  return units;
+}
+
+/** 한글은 글자 단위, 영문·숫자 단어는 공백 단위로 줄바꿈. '\n' 존중. */
+export function wrapText(text, maxWidth, font = 'md') {
+  const out = [];
+  const w = (s) => measureText(s, font);
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const u of toUnits(para)) {
+      if (u === ' ') {
+        if (line) line += ' ';
+        continue;
+      }
+      if (w(line + u) <= maxWidth || !line.trim()) {
+        if (w(u) > maxWidth) {
+          // 긴 단어: 글자 단위로 쪼갠다
+          for (const ch of u) {
+            if (w(line + ch) > maxWidth && line) { out.push(line.trimEnd()); line = ''; }
+            line += ch;
+          }
+        } else {
+          line += u;
+        }
+      } else {
+        out.push(line.trimEnd());
+        line = u;
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+
+const glyphCache = new Map();
+const GLYPH_LIMIT = 3000;
+
+const inkMetrics = {};
+/** 폰트별 먹 높이(가장 높은 글자의 윗선 → 베이스라인)와 내림. 글자 윗선이 줄 상단(y)에 오도록 맞춘다. */
+function ink(key) {
+  if (inkMetrics[key]) return inkMetrics[key];
+  const f = FONTS[key];
+  let asc = f.size - 1;
+  let desc = 2;
+  try {
+    if (!scratch) scratch = canvasFactory().getContext('2d');
+    scratch.font = `${f.size}px ${f.family}`;
+    const m = scratch.measureText('뵤쀍힣ㅍAgjy');
+    if (m.actualBoundingBoxAscent) asc = Math.ceil(m.actualBoundingBoxAscent);
+    if (m.actualBoundingBoxDescent !== undefined) desc = Math.ceil(m.actualBoundingBoxDescent);
+  } catch { /* 측정 불가 → 기본값 */ }
+  inkMetrics[key] = { asc, desc };
+  return inkMetrics[key];
+}
+
+/** 글리프를 임계값 처리한 1비트 비트맵 캔버스로 만든다(안티앨리어싱 제거). 폰트는 설계 크기(Galmuri9=10px, Galmuri11=12px, neodgm=16px)에서 픽셀 정렬된다. */
+function glyph(text, key, color) {
+  const ck = `${key}|${color}|${text}`;
+  let c = glyphCache.get(ck);
+  if (c) return c;
+  const f = FONTS[key];
+  const m = ink(key);
+  const w = Math.max(1, measureText(text, key)) + 2;
+  const h = Math.max(f.lh, m.asc + m.desc) + 2;
+  c = canvasFactory();
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.font = `${f.size}px ${f.family}`;
+  x.textBaseline = 'alphabetic';
+  x.fontKerning = 'none';
+  x.fillStyle = color;
+  let cx = 1;
+  for (const ch of text) { // 글자별 정수 위치(측정값 기준)에 찍어 서브픽셀 누적 오차 방지
+    x.fillText(ch, cx, 1 + m.asc);
+    cx += charWidth(ch, key);
+  }
+  const img = x.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 128 ? 255 : 0;
+  x.putImageData(img, 0, 0);
+  if (glyphCache.size >= GLYPH_LIMIT) glyphCache.clear();
+  glyphCache.set(ck, c);
+  return c;
+}
+
+const OUT_OFFS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const bigCache = new Map();
+
+/** 큰 제목용: 글리프 비트맵을 정수 배(scale)로 확대해 그린다(선명). align 은 drawText 와 같다. */
+export function drawTextScaled(g, text, x, y, scale, opts = {}) {
+  const { font = 'lg', color = C.paper, align = 'left', shadow = false, outline = false } = opts;
+  const key = `${font}|${color}|${shadow}|${outline}|${text}`;
+  let e = bigCache.get(key);
+  if (!e) {
+    const w = measureText(text, font) + 6;
+    const h = text.split('\n').length * FONTS[font].lh + 6;
+    const c = canvasFactory();
+    c.width = w;
+    c.height = h;
+    drawText(c.getContext('2d'), text, 3, 3, { font, color, shadow, outline });
+    e = { c, w, h };
+    if (bigCache.size > 80) bigCache.clear();
+    bigCache.set(key, e);
+  }
+  const dw = e.w * scale;
+  const dx = align === 'center' ? x - ((dw - 6 * scale) >> 1) : align === 'right' ? x - (dw - 6 * scale) : x;
+  g.drawImage(e.c, 0, 0, e.w, e.h, Math.round(dx) - 3 * scale, Math.round(y) - 3 * scale, dw, e.h * scale);
+  return { w: dw - 6 * scale, h: (e.h - 6) * scale };
+}
+
+/** g 에 텍스트를 그린다. (x,y) = 글자 상자 좌상단(align 에 따라 x 의미: left=왼쪽, center=가운데, right=오른쪽 끝). */
+export function drawText(g, text, x, y, opts = {}) {
+  const { font = 'md', color = C.paper, align = 'left', shadow = false, outline = false, maxWidth, alpha } = opts;
+  const f = FONTS[font] || FONTS.md;
+  const lh = opts.lineHeight || f.lh;
+  const lines = maxWidth ? wrapText(String(text), maxWidth, font) : String(text).split('\n');
+  x = Math.round(x);
+  y = Math.round(y);
+  const prevAlpha = g.globalAlpha;
+  if (alpha !== undefined) g.globalAlpha = prevAlpha * alpha;
+  let wmax = 0;
+  const shadowColor = shadow ? (typeof shadow === 'string' ? shadow : C.ink) : null;
+  for (let i = 0; i < lines.length; i++) {
+    const s = lines[i];
+    if (!s) continue;
+    const w = measureText(s, font);
+    if (w > wmax) wmax = w;
+    const lx = align === 'center' ? x - (w >> 1) : align === 'right' ? x - w : x;
+    const ly = y + i * lh;
+    if (outline) {
+      const og = glyph(s, font, outline);
+      for (const [dx, dy] of OUT_OFFS) g.drawImage(og, lx - 1 + dx, ly - 1 + dy);
+    }
+    if (shadowColor) g.drawImage(glyph(s, font, shadowColor), lx, ly);
+    g.drawImage(glyph(s, font, color), lx - 1, ly - 1); // 글리프 캔버스는 1px 여백 → 그림자(lx,ly)는 우하 +1
+  }
+  if (alpha !== undefined) g.globalAlpha = prevAlpha;
+  return { w: wmax, h: lines.length * lh, lines: lines.length };
+}

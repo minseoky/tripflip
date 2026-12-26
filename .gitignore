@@ -1,0 +1,8 @@
+logs/
+out/
+assets_raw/
+devrun/
+node_modules/
+*.part
+__pycache__/
+queue_local/

@@ -1,0 +1,15 @@
+{
+  "name": "tripflip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TRIPFLIP — 싸이키델릭 픽셀 외계인 코인 토스 로그라이크",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "test:iso": "node --test \"test/**/*.test.js\"",
+    "start": "node src/server/server.js"
+  }
+}

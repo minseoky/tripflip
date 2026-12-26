@@ -1,0 +1,8 @@
+*
+!package.json
+!src
+!data
+!assets
+data/_src
+**/__pycache__
+**/*.pyc

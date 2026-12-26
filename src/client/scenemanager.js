@@ -1,0 +1,106 @@
+// 씬 스택 + 고정 스텝 누적기 + 전환 크로스페이드. DOM 에 의존하지 않는다(스냅샷은 주입).
+const DIM = 'rgba(11,10,26,0.6)';
+
+function err(code, msg) {
+  const e = new Error(msg);
+  e.code = code;
+  return e;
+}
+
+export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 120, onStep, snapshot } = {}) {
+  const factories = new Map();
+  let stack = []; // { id, scene, params }
+  let acc = 0;
+  let fade = null; // { img, t, dur }
+
+  function make(id) {
+    const f = factories.get(id);
+    if (!f) throw err('UNKNOWN_ID', `unknown scene: ${id}`);
+    return f(ctx) || {};
+  }
+
+  function startFade() {
+    if (!snapshot || fadeMs <= 0) return;
+    const img = snapshot();
+    if (img) fade = { img, t: 0, dur: fadeMs / 1000 };
+  }
+
+  function call(entry, name, ...args) {
+    const fn = entry.scene[name];
+    return typeof fn === 'function' ? fn.apply(entry.scene, args) : undefined;
+  }
+
+  return {
+    register(id, factory) {
+      if (typeof factory !== 'function') throw err('BAD_ARG', 'factory must be a function');
+      factories.set(id, factory);
+    },
+    has: (id) => factories.has(id),
+
+    go(id, params) {
+      const scene = make(id); // 실패하면 현재 스택 유지
+      startFade();
+      const old = stack;
+      stack = [];
+      for (let i = old.length - 1; i >= 0; i--) call(old[i], 'exit');
+      const e = { id, scene, params };
+      stack.push(e);
+      call(e, 'enter', ctx, params);
+    },
+
+    push(id, params) {
+      const e = { id, scene: make(id), params };
+      stack.push(e);
+      call(e, 'enter', ctx, params);
+    },
+
+    pop(result) {
+      if (!stack.length) return;
+      call(stack.pop(), 'exit');
+      const under = stack[stack.length - 1];
+      if (under) call(under, 'onResume', result);
+    },
+
+    current: () => (stack.length ? stack[stack.length - 1] : null),
+    stack: () => stack.map((e) => e.id),
+    depth: () => stack.length,
+
+    update(realDt) {
+      acc += Math.min(Math.max(realDt, 0), step * maxSteps * 2);
+      let n = 0;
+      while (acc >= step - 1e-9 && n < maxSteps) {
+        acc -= step;
+        n++;
+        const top = stack[stack.length - 1];
+        if (top) call(top, 'update', step);
+        if (fade) {
+          fade.t += step;
+          if (fade.t >= fade.dur) fade = null;
+        }
+        if (onStep) onStep(step);
+      }
+      if (n >= maxSteps) acc = 0; // 따라잡기 포기(탭 복귀 등)
+      return n;
+    },
+
+    render(g) {
+      for (let i = 0; i < stack.length; i++) {
+        if (i > 0) {
+          g.fillStyle = DIM;
+          g.fillRect(0, 0, 640, 360);
+        }
+        call(stack[i], 'render', g);
+      }
+      if (fade) {
+        g.globalAlpha = Math.max(0, 1 - fade.t / fade.dur);
+        g.drawImage(fade.img, 0, 0);
+        g.globalAlpha = 1;
+      }
+    },
+
+    dispatchInput(ev) {
+      const top = stack[stack.length - 1];
+      if (top) call(top, 'onInput', ev);
+    },
+  };
+}
