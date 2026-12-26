@@ -58,7 +58,7 @@ const UNLOCK_COINS = { RAR_golden_edge: 'ACH_edge_10', RAR_house_key: 'ACH_no_bu
   RAR_dealer_glove: 'ACH_call_10', RAR_overdose: 'ACH_trip_12' };
 const STARTER_RELIC = { SP_glim: 'REL_lucky_antenna', SP_moog: 'REL_spore_cap', SP_carapace: 'REL_chitin_plate', SP_zizi: 'REL_eel_coil',
   SP_null: 'REL_void_pupil', SP_echo: 'REL_twin_bell' };
-const EXPECT_HP = { SP_glim: 70, SP_moog: 75, SP_carapace: 85, SP_zizi: 65, SP_null: 70, SP_echo: 70 };
+const EXPECT_HP = { SP_glim: 80, SP_moog: 65, SP_carapace: 70, SP_zizi: 70, SP_null: 70, SP_echo: 70 }; // BAL1 (2026-12-27) 조정값 = GDD §2.2
 
 const isInt = (v) => Number.isInteger(v);
 
@@ -415,9 +415,10 @@ for (const s of species) {
 const sp = Object.fromEntries(species.map((s) => [s.id, s]));
 if (sp.SP_glim?.modifiers?.luckBase !== 10 || sp.SP_glim?.modifiers?.calls !== 1) err('SP_glim: luckBase 10, calls 1');
 if (sp.SP_moog?.modifiers?.tripSafe !== 1 || sp.SP_moog?.modifiers?.bustDamagePct !== 0 || sp.SP_moog?.modifiers?.dazedOnBust !== 1) err('SP_moog: tripSafe 1, bustDamagePct 0, dazedOnBust 1');
-if (sp.SP_carapace?.modifiers?.keepBlockPct !== 50 || !sp.SP_carapace?.triggers?.some((t) => t.on === 'combatStart')) err('SP_carapace: keepBlockPct 50 + combatStart 가시');
+if (sp.SP_carapace?.modifiers?.keepBlockPct !== 25 || !sp.SP_carapace?.triggers?.some((t) => t.on === 'combatStart')) err('SP_carapace: keepBlockPct 25 + combatStart 가시');
+if (sp.SP_moog?.modifiers?.tripMulBonus !== -1) err('SP_moog: tripMulBonus −1 (BAL1 배수 −0.1)');
 if (sp.SP_zizi?.modifiers?.drawPerTurn !== 1 || !sp.SP_zizi?.triggers?.some((t) => t.on === 'streak' && t.filter?.min === 3 && t.oncePerTurn)) err('SP_zizi: drawPerTurn 1 + streak≥3 oncePerTurn');
-if (sp.SP_null?.modifiers?.luckBase !== -20 || sp.SP_null?.modifiers?.tailsBonus !== 2 || !sp.SP_null?.triggers?.some((t) => t.on === 'tossed' && t.filter?.face === 'T' && t.perTurn === 2)) err('SP_null: luckBase −20, tailsBonus 2, tossed T perTurn 2');
+if (sp.SP_null?.modifiers?.luckBase !== -20 || sp.SP_null?.modifiers?.tailsBonus !== 2 || !sp.SP_null?.triggers?.some((t) => t.on === 'tossed' && t.filter?.face === 'T' && t.perTurn === 1)) err('SP_null: luckBase −20, tailsBonus 2, tossed T perTurn 1');
 if (!sp.SP_echo?.triggers?.some((t) => t.on === 'call' && t.filter?.hit === true && t.once) || !sp.SP_echo?.triggers?.some((t) => t.on === 'cloned')) err('SP_echo: call hit once + cloned');
 
 // ---------------- 다른 에이전트 파일과 교차 검증(있을 때만, 읽기 전용) ----------------

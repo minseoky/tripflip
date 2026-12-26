@@ -1,4 +1,507 @@
-// [K2 가 교체] 전투 — 임시 스텁.
-import { stubFactory } from './stub.js';
+// 전투 화면(K2): 던지기 연출 · 정산 · 적 턴을 battleEvents 로 재생한다. 입력은 포인터(드래그·클릭)·터치·키보드.
+// 모델·연출은 src/client/battle/*.js(model 순수·테스트됨, director 시퀀서, session 행동·상태, hud/stage/handtable 그리기).
+import { createUi } from '../gfx/widgets.js';
+import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { drawText, measureText, PAL, C } from '../text.js';
+import { createHoldMachine } from '../tooltip.js';
+import { sceneForRunScreen } from '../nav.js';
+import { faceOdds } from '../../shared/toss.js';
+import { createSession, tickSession } from '../battle/session.js';
+import { drawTopBar, drawGauge, drawLuck, drawBottomLeft, drawCashout } from '../battle/hud.js';
+import { tipFor, drawTip } from '../battle/tips.js';
+import { handKeyIndex, dragState } from '../battle/model.js';
+import { tableSlot, TABLE_HIT, CALL, CASHOUT, MENU, inRect, INFO_Y, PENDING_Y, touchRect } from '../battle/geom.js';
+import { strokeRect } from '../battle/draw.js';
+import { installDebug } from '../battle/debug.js';
 
-export const createBattleScene = stubFactory('battle', '전투');
+const NEED_ART = (content, run) => {
+  const ids = new Set([content.getSpecies(run.speciesId).sprite]);
+  const addEnemy = (id) => {
+    const d = content.getEnemy(id);
+    ids.add(d.art);
+    for (const s of d.satellites || []) ids.add(s.art);
+    for (const p of d.party || []) addEnemy(p);
+    for (const m of Object.values(d.moves || {})) for (const e of m.effects || []) if (e.op === 'summon' && e.enemy) { try { addEnemy(e.enemy); } catch { /* 모르는 적 */ } }
+  };
+  for (const e of run.battle.enemies) addEnemy(e.id);
+  return ids;
+};
+
+export function createBattleScene(ctx) {
+  let S = null;
+  let ui = null;
+  let hold = null;
+  let hot = [];
+  let press = null;
+  let drag = null;
+  let mouse = { x: 0, y: 0, type: 'mouse' };
+  let hover = null;
+  let lastHoverKey = null;
+  let pin = null;
+  let loading = true;
+  let t = 0;
+  let leaving = false;
+  let V = null;
+
+  const keyOf = (p) => {
+    if (!p) return null;
+    switch (p.kind) {
+      case 'handCoin': return `hc:${S.disp.hand[p.index] && S.disp.hand[p.index].inst}`;
+      case 'tableCoin': return `tc:${S.disp.table[p.index] && S.disp.table[p.index].inst}`;
+      case 'enemy': case 'intent': return `${p.kind}:${p.id}`;
+      case 'status': return `st:${p.owner}:${p.status}`;
+      case 'relic': return `rl:${p.id}`;
+      case 'item': return `it:${p.slot}`;
+      case 'call': return `call:${p.face}`;
+      case 'pile': return `pile:${p.pile}`;
+      default: return p.kind;
+    }
+  };
+
+  // ── 선택·히트 ──
+  function pick(x, y) {
+    const hi = S.ht.hitHand(V, x, y);
+    if (hi >= 0) return { kind: 'handCoin', index: hi, rect: handRect(hi) };
+    const ti = S.ht.hitTable(V, x, y);
+    if (ti >= 0) { const s = tableSlot(ti); return { kind: 'tableCoin', index: ti, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; }
+    for (let i = hot.length - 1; i >= 0; i--) if (inRect(hot[i], x, y)) return hot[i];
+    return null;
+  }
+  function handRect(i) {
+    const c = S.disp.hand[i];
+    const p = S.ht.handCenter(c.inst, i, S.disp.hand.length);
+    return { x: p.x - 16, y: p.y - 16, w: 32, h: 32 };
+  }
+  const enemyAt = (x, y) => {
+    for (const u of S.stage.units.values()) {
+      if (u.dying || u.gone) continue;
+      const cx = Math.round(u.actor.x);
+      if (x >= cx - 44 && x < cx + 44 && y >= 90 && y < 250) return u.instId;
+    }
+    return null;
+  };
+
+  // ── 입력 동작 ──
+  function selectCoin(inst) {
+    S.sel = S.sel === inst ? null : inst;
+    S.callSel = S.callSel && S.real.player.callsLeft > 0 ? S.callSel : null;
+    ctx.audio.playSfx('sfx_ui_click');
+  }
+  function throwSelected(from = null) {
+    if (!S.sel) return;
+    const ok = S.throwCoin(S.sel, { from });
+    if (!ok) { const i = S.disp.hand.findIndex((c) => c.inst === S.sel); void i; }
+  }
+  function toggleCall(face) {
+    if (S.real.player.callsLeft <= 0) { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast('콜을 다 썼어요', { tone: 'warn', frames: 50 }); return; }
+    S.callSel = S.callSel === face ? null : face;
+    ctx.audio.playSfx('sfx_ui_click');
+  }
+  function openMenu() {
+    if (ui.hasModal()) return;
+    ui.modal({
+      title: '일시 정지',
+      body: '전투는 자동 저장돼요.',
+      buttons: [
+        { label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'battle' }) },
+        { label: '런 포기', variant: 'danger', onClick: () => ui.modal({ title: '런을 포기할까요?', body: '이번 런이 여기서 끝나고 결과 화면으로 가요.', buttons: [{ label: '포기', variant: 'danger', onClick: abandon }, { label: '취소' }] }) },
+        { label: '계속하기' },
+      ],
+    });
+  }
+  function abandon() { if (S.abandon()) leave(); }
+  function openPile(pile) {
+    const b = S.real;
+    const list = (arr) => arr.map((c) => ({ ...c }));
+    ctx.scenes.push('pouchView', { mode: 'battle', from: 'battle', pile, piles: { draw: list(b.drawPile), discard: list(b.discardPile), vanish: list(b.vanishPile), hand: list(b.hand), table: list(b.table) } });
+  }
+  function clickHot(p, ev) {
+    switch (p.kind) {
+      case 'menu': openMenu(); break;
+      case 'cashout': if (S.disp.pending) break; S.cashout(); break;
+      case 'call': toggleCall(p.face); break;
+      case 'pile': openPile(p.pile); break;
+      case 'relic':
+        if (p.manual) S.useRelic(p.id);
+        break;
+      case 'item': useItemSlot(p.slot); break;
+      case 'enemy': case 'intent': case 'player': {
+        if (S.itemTarget && p.id) { finishItemTarget(p.id); break; }
+        if (p.id && S.alive().length >= 2) { S.targetId = p.id; ctx.audio.playSfx('sfx_ui_click'); }
+        break;
+      }
+      case 'pendingSkip': S.choose(0, true); break;
+      default: break;
+    }
+    void ev;
+  }
+  function useItemSlot(slot) {
+    if (S.disp.items[slot] == null) return;
+    if (!S.canAct()) { ctx.ui.toast('연출이 끝나면 쓸 수 있어요', { tone: 'info', frames: 40 }); return; }
+    const acts = S.itemActions(slot);
+    if (!acts.length) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
+    if (acts.length === 1) S.useItem(slot, acts[0].target || null);
+    else { S.itemTarget = { slot, targets: acts.map((a) => a.target) }; ctx.ui.toast('대상을 고르세요 (Esc 취소)', { frames: 90 }); }
+  }
+  function finishItemTarget(id) {
+    const it = S.itemTarget;
+    if (!it || !it.targets.includes(id)) return;
+    S.itemTarget = null;
+    S.useItem(it.slot, id);
+  }
+
+  function onDown(ev) {
+    if (loading || S.ending) return;
+    pin = null;
+    const p = pick(ev.x, ev.y);
+    press = { x: ev.x, y: ev.y, p, type: ev.pointerType, moved: false, wasResolving: S.resolving };
+    if (ev.pointerType && ev.pointerType !== 'mouse') hover = p;
+    hold.down(ev.x, ev.y, keyOf(p), ev.pointerType || 'mouse');
+    if (p && p.kind === 'cashout') V.pressKind = 'cashout';
+    if (p && p.kind === 'handCoin') {
+      const c = S.disp.hand[p.index];
+      const ctr = S.ht.handCenter(c.inst, p.index, S.disp.hand.length);
+      drag = { inst: c.inst, sx: ev.x, sy: ev.y, cx: ctr.x, cy: ctr.y, x: ctr.x, y: ctr.y, active: false, armed: false, vy: 0 };
+    }
+  }
+  function onDrag(ev) {
+    if (!drag) return;
+    const ds = dragState(drag.sx, drag.sy, ev.x, ev.y);
+    if (!drag.active && Math.hypot(ev.x - drag.sx, ev.y - drag.sy) > 4) { drag.active = true; hold.cancel(); S.sel = drag.inst; }
+    if (!drag.active) return;
+    drag.x = Math.max(8, Math.min(632, drag.cx + ds.dx));
+    drag.y = Math.max(40, Math.min(352, drag.cy + ds.dy));
+    drag.vy = ev.dy;
+    const was = drag.armed;
+    drag.armed = ds.armed && S.canThrow();
+    if (drag.armed && !was) ctx.audio.playSfx('sfx_ui_hover');
+    ctx.cursorFrame = drag.armed ? 1 : 0;
+  }
+  function onUp(ev) {
+    hold.up();
+    V.pressKind = null;
+    ctx.cursorFrame = 0;
+    if (ev.pointerType && ev.pointerType !== 'mouse') { hover = null; lastHoverKey = null; }
+    const d = drag;
+    drag = null;
+    const pr = press;
+    press = null;
+    if (loading || !pr) return;
+    if (ev.afterLongPress) return;
+    if (d && d.active) {
+      const dy = ev.y - d.sy;
+      if (dy <= -24 && S.canThrow()) {
+        const tgt = S.alive().length >= 2 ? enemyAt(ev.x, ev.y) : null;
+        S.sel = d.inst;
+        S.throwCoin(d.inst, { from: { x: d.x, y: d.y }, flick: S.flickOf(d.vy), targetId: tgt });
+      }
+      return;
+    }
+    // 연출 중 빈 곳을 탭하면 건너뛰기
+    const up = pick(ev.x, ev.y);
+    if (S.resolving && S.dir.busy && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.dir.skip(); return; }
+    // 선택 대기: 테이블/손패 코인 고르기
+    const pend = S.disp.pending;
+    if (pend && up) {
+      if (up.kind === 'tableCoin') { const e = S.disp.table[up.index]; const i = pend.options.indexOf(e.inst); if (i >= 0) { S.choose(i); return; } }
+      if (up.kind === 'handCoin') { const e = S.disp.hand[up.index]; const i = pend.options.indexOf(e.inst); if (i >= 0) { S.choose(i); return; } }
+    }
+    if (up && up.kind === 'handCoin') {
+      if (pend) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
+      selectCoin(S.disp.hand[up.index].inst);
+      return;
+    }
+    if (up && up.kind === 'tableCoin') {
+      if (S.sel && !pend) throwSelected();
+      return;
+    }
+    if (up) { clickHot(up, ev); return; }
+    const en = enemyAt(ev.x, ev.y);
+    if (en) { clickHot({ kind: 'enemy', id: en }, ev); return; }
+    if (inRect(TABLE_HIT, ev.x, ev.y) && S.sel && !pend) { throwSelected(); return; }
+    if (S.sel) S.sel = null;
+    if (S.itemTarget) S.itemTarget = null;
+  }
+  function onKey(ev) {
+    if (loading) return;
+    const k = ev.key;
+    if (ui.hasModal()) { ui.onInput(ev); return; }
+    if (S.ending) return;
+    if (k === 'Escape') {
+      if (S.itemTarget) { S.itemTarget = null; return; }
+      if (S.sel) { S.sel = null; return; }
+      if (S.resolving && S.dir.busy) { S.dir.skip(); return; }
+      openMenu();
+      return;
+    }
+    if (S.resolving && S.dir.busy && (k === ' ' || k === 'Enter' || k === 'e')) { S.dir.skip(); return; }
+    const hi = handKeyIndex(k);
+    if (hi >= 0 && hi < S.disp.hand.length) {
+      const c = S.disp.hand[hi];
+      const pend = S.disp.pending;
+      if (pend) { const i = pend.options.indexOf(c.inst); if (i >= 0) S.choose(i); return; }
+      selectCoin(c.inst);
+      return;
+    }
+    switch (k) {
+      case 'Enter': throwSelected(); break;
+      case ' ': case 'e': if (!S.disp.pending) S.cashout(); else S.choose(0, true); break;
+      case 'h': toggleCall('H'); break;
+      case 't': toggleCall('T'); break;
+      case 'Tab': { const live = S.alive(); if (live.length >= 2) { const i = live.findIndex((e) => e.instId === S.targetOrFirst()); S.targetId = live[(i + (ev.shift ? live.length - 1 : 1)) % live.length].instId; } break; }
+      case 'p': openPile('draw'); break;
+      case 'a': useItemSlot(0); break;
+      case 's': useItemSlot(1); break;
+      case 'd': useItemSlot(2); break;
+      default: break;
+    }
+  }
+  // C 키는 앞 → 뒤 → 해제 순환
+  function cycleCall() {
+    if (S.callSel === null) toggleCall('H');
+    else if (S.callSel === 'H') { S.callSel = 'T'; ctx.audio.playSfx('sfx_ui_click'); } else { S.callSel = null; ctx.audio.playSfx('sfx_ui_click'); }
+  }
+
+  function leave() {
+    if (leaving) return;
+    leaving = true;
+    ctx.scenes.go(sceneForRunScreen(S.run.screen));
+  }
+
+  // ── 렌더 보조 ──
+  function buildView() {
+    const d = S.disp;
+    const hh = hover && hover.kind === 'handCoin' ? d.hand[hover.index] : null;
+    const pend = d.pending;
+    const opts = pend ? new Set(pend.options) : null;
+    V = V || {};
+    Object.assign(V, {
+      disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, clock: ctx.cycle.clock, reduceFx: S.reduce(), hover,
+      hpShown: S.hpShown, hpGhost: S.hpGhost, luckShown: S.luckShown, luckPulse: S.pulse.luck, mojoPulse: S.pulse.mojo,
+      gaugeShown: S.gaugeShown, effSafe: S.effSafe(), locked: S.locked(), callSel: S.callSel, previewShown: S.previewShown, previewMap: S.previewMap,
+      mult: S.mult(), pendingUi: !!pend, itemTargetSlot: S.itemTarget ? S.itemTarget.slot : -1, flights: S.flights, selInst: S.sel, hoverInst: hh ? hh.inst : null,
+      dragInst: drag && drag.active ? drag.inst : null, dragPos: drag && drag.active ? { x: drag.x, y: drag.y } : null, dragArmed: drag ? drag.armed : false,
+      handInfo: S.handInfo, viewOf: S.viewOf, melting: S.overlay.meltActive, pendingOpts: opts && d.table.some((c) => opts.has(c.inst)) ? opts : null,
+      pendingHand: opts && d.hand.some((c) => opts.has(c.inst)) ? opts : null, showProb: S.settings().showProb !== false, colorAssist: !!S.settings().colorAssist,
+      targetId: S.targetOrFirst(), selReady: !!(S.sel && S.handInfo(S.sel).ok && !pend), hasCallPending: false,
+    });
+    const si = S.sel || (hh && hh.inst);
+    V.bustPct = S.bustPct(si);
+    V.nextTrip = si ? d.player.trip + (S.handInfo(si).tripGain || 1) : null;
+    return V;
+  }
+
+  function drawInfoLine(g) {
+    const d = S.disp;
+    const pend = d.pending;
+    if (pend) {
+      const txt = { flip: '뒤집을 테이블 코인을 고르세요', retoss: '다시 던질 테이블 코인을 고르세요', discard: '버릴 손패 코인을 고르세요', vanish: '소멸시킬 코인을 고르세요' }[pend.kind] || '코인을 고르세요';
+      drawPanel(g, 'ui_frame_neon', 112, PENDING_Y, 416, 24);
+      drawText(g, txt, 300, PENDING_Y + 6, { font: 'md', align: 'center', color: C.yellow_4, shadow: true });
+      const r = { x: 448, y: PENDING_Y + 3, w: 74, h: 18 };
+      const hv = hover && hover.kind === 'pendingSkip';
+      drawPanel(g, 'ui_button', r.x, r.y, r.w, r.h, { frame: hv ? 1 : 0 });
+      drawText(g, '건너뛰기', r.x + 37, r.y + 4, { font: 'sm', align: 'center', color: C.white, shadow: true });
+      hot.push({ ...touchRect(r, 40), x: r.x - 2, w: r.w + 4, kind: 'pendingSkip' });
+      return;
+    }
+    if (S.itemTarget) {
+      drawText(g, '소모품을 쓸 적을 고르세요  (Esc 취소)', 320, INFO_Y, { font: 'md', align: 'center', color: C.lime_3, outline: PAL[0] });
+      return;
+    }
+    const hh = hover && hover.kind === 'handCoin' ? d.hand[hover.index] : null;
+    const cid = S.sel || (hh && hh.inst);
+    const c = cid ? d.hand.find((x) => x.inst === cid) : null;
+    if (c && !S.locked()) {
+      const info = S.handInfo(c.inst);
+      const view = S.viewOf(c);
+      const fo = info.pH != null ? faceOdds(info.pH, info.pE) : null;
+      const odds = fo ? `앞 ${Math.round(fo.H / 100)}% · 뒤 ${Math.round(fo.T / 100)}% · 에지 ${Math.round(fo.E / 100)}%` : '';
+      const mode = info.ok ? (info.mode === 'push' ? '푸시(트립 +2)' : `모조 ${info.cost}`) : '던질 수 없음';
+      const line = `${view.name}  ·  ${mode}  ·  ${odds}`;
+      drawText(g, line, 320, INFO_Y, { font: 'sm', align: 'center', color: info.ok ? C.white : C.mauve_2, outline: PAL[0] });
+      if (S.callSel) drawText(g, `콜: ${S.callSel === 'H' ? '앞면' : '뒷면'} — 맞으면 ×1.5, 틀리면 무효`, 320, INFO_Y + 11, { font: 'sm', align: 'center', color: S.callSel === 'H' ? C.orange_3 : C.cyan_3, outline: PAL[0] });
+      else if (S.sel) drawText(g, '위로 끌어 던지거나, 테이블을 눌러 던지세요', 320, INFO_Y + 11, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    } else if (S.resolving && S.dir.busy && !S.ending) {
+      drawText(g, '탭하면 연출을 건너뛰어요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_1, outline: PAL[0] });
+    } else if (d.hand.length && !S.locked() && d.table.length === 0) {
+      drawText(g, '코인을 위로 끌어 던지세요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    }
+  }
+
+  function drawEnemyMarks(g) {
+    const live = S.alive();
+    if (live.length < 2) return;
+    const tid = S.targetOrFirst();
+    for (const e of live) {
+      const u = S.stage.unit(e.instId);
+      if (!u || u.dying) continue;
+      const cx = Math.round(u.actor.x);
+      const isT = e.instId === tid;
+      if (S.itemTarget && S.itemTarget.targets.includes(e.instId)) {
+        if (S.reduce() || Math.floor(t / 10) % 2 === 0) strokeRect(g, cx - 36, 70, 72, 168, PAL[17]);
+      } else if (isT) {
+        const bob = S.reduce() ? 0 : Math.round(Math.sin(t / 8));
+        const y = Math.max(36, S.stage.head(e.instId).y - 46) + bob;
+        g.fillStyle = PAL[27];
+        for (let k = 0; k < 4; k++) g.fillRect(cx - 4 + k, y + k, 9 - k * 2, 1);
+      }
+    }
+  }
+
+  function drawBg(g) {
+    drawBackground(g, S.style.bg, ctx.cycle.clock, { reduceFx: S.reduce(), dim: 0.12 });
+    // 하단(손패) 영역: 가독성 띠
+    g.globalAlpha = 0.58;
+    g.fillStyle = PAL[1];
+    g.fillRect(0, 240, 640, 120);
+    g.globalAlpha = 1;
+    g.fillStyle = PAL[3];
+    g.fillRect(0, 240, 640, 1);
+    g.fillStyle = PAL[20];
+    g.globalAlpha = 0.5;
+    g.fillRect(0, 241, 640, 1);
+    g.globalAlpha = 1;
+  }
+
+  // ── 씬 인터페이스 ──
+  const scene = {
+    enter(_c, params) {
+      t = 0;
+      leaving = false;
+      loading = true;
+      ui = createUi(ctx);
+      hold = createHoldMachine({ hoverMs: 140 });
+      const run = ctx.state.run;
+      if (!run || run.screen !== 'battle' || !run.battle) { ctx.scenes.go(run ? sceneForRunScreen(run.screen) : 'hub'); return; }
+      const ids = NEED_ART(ctx.content, run);
+      const need = ctx.manifest.assets.filter((a) => (ids.has(a.id) && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'coin' && ctx.assets.status(a.id) !== 'loaded') || (a.id.startsWith('bg_act') && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'relic' && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'consum' && ctx.assets.status(a.id) !== 'loaded'));
+      const go = () => {
+        if (ctx.scenes.current() && ctx.scenes.current().scene !== scene) return;
+        S = createSession(ctx, params || {});
+        V = null;
+        buildView();
+        ctx.fx.resetCounters();
+        ctx.audio.playBgm(S.style.bgm, { stage: 0 });
+        loading = false;
+        if (ctx.debug) installDebug(ctx, S, scene, { pick: () => hot, hand: () => S.disp.hand.map((c, i) => handRect(i)) });
+      };
+      if (need.length) { const ids2 = new Set(need.map((a) => a.id)); ctx.assets.load((a) => ids2.has(a.id)).then(go); } else go();
+    },
+    update() {
+      t++;
+      if (loading) return;
+      tickSession(S);
+      buildView();
+      S.dir.update();
+      S.overlay.update();
+      S.stage.update(S.disp);
+      S.ht.update(V);
+      ui.update();
+      hold.update(1000 / 60);
+      S.hoverKey = hold.state();
+      ctx.cycle.stage = S.reduce() ? 0 : Math.max(S.gaugeStageNow(), S.overlay.boosting() ? 3 : 0);
+      if (S.style.bgm === 'bgm_house') ctx.audio.setBgmStage(ctx.cycle.stage);
+      if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
+      if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
+      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) leave(); }
+    },
+    render(g) {
+      if (loading || !S) {
+        g.fillStyle = PAL[1];
+        g.fillRect(0, 0, 640, 360);
+        drawText(g, '전투 준비 중…', 320, 170, { font: 'lg', align: 'center', color: C.mauve_2, shadow: true });
+        return;
+      }
+      buildView();
+      hot = [];
+      drawBg(g);
+      S.ht.drawTable(g, V);
+      S.overlay.drawTable(g, t);
+      S.overlay.drawMelt(g, ctx.cycle.clock);
+      // 적 몸체 영역(클릭 대상)
+      for (const u of S.stage.units.values()) if (!u.dying && !u.gone) hot.push({ x: Math.round(u.actor.x) - 44, y: 90, w: 88, h: 150, kind: 'enemy', id: u.instId });
+      S.stage.drawActors(g, S.disp, S.gaugeStageNow());
+      drawEnemyMarks(g);
+      // 비행 중인 코인
+      for (const fl of S.flights.values()) if (fl.visible) fl.draw(g, ctx.cycle.clock);
+      S.stage.drawOverhead(g, S.disp, hot);
+      S.stage.drawPlayerOverhead(g, S.disp, hot);
+      S.dir.drawFlies(g, ctx.cycle.clock);
+      drawGauge(g, V, hot);
+      drawLuck(g, V, hot);
+      drawBottomLeft(g, V, hot);
+      drawCashout(g, V, hot);
+      drawInfoLine(g);
+      S.ht.drawHand(g, V);
+      drawTopBar(g, V, hot);
+      S.overlay.draw(g);
+      // 드래그 안내(던질 수 있는 거리)
+      if (drag && drag.active) {
+        if (!S.reduce()) {
+          g.fillStyle = drag.armed ? PAL[27] : PAL[29];
+          for (let y = drag.y - 20; y > 152; y -= 8) g.fillRect(drag.x, y, 1, 3);
+        }
+        drawText(g, drag.armed ? '놓으면 던져요!' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
+      }
+      const hs = hold.state();
+      if (!ui.hasModal()) {
+        const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
+        if (target) drawTip(g, tipFor(V, target), target.rect || target, hs.touch ? 'above' : 'right');
+      }
+      ui.render(g);
+    },
+    onInput(ev) {
+      if (loading) return;
+      if (ui.hasModal()) { ui.onInput(ev); return; }
+      switch (ev.type) {
+        case 'pointermove':
+          mouse = { x: ev.x, y: ev.y, type: ev.pointerType };
+          hover = pick(ev.x, ev.y);
+          if (hover && hover.kind === 'player') hover = null;
+          if (ev.pointerType === 'mouse' && hover && (hover.kind === 'handCoin' || hover.kind === 'cashout' || hover.kind === 'call') && keyOf(hover) !== lastHoverKey) ctx.audio.playSfx('sfx_ui_hover');
+          lastHoverKey = keyOf(hover);
+          hold.move(ev.x, ev.y, lastHoverKey, ev.pointerType || 'mouse');
+          break;
+        case 'pointerdown': if (ev.button === 0 || ev.pointerType !== 'mouse') onDown(ev); break;
+        case 'drag': onDrag(ev); break;
+        case 'pointerup': if (ev.button === 0 || ev.pointerType !== 'mouse') onUp(ev); break;
+        case 'contextmenu': { const p = pick(ev.x, ev.y); if (p && (p.kind === 'handCoin' || p.kind === 'tableCoin')) { pin = { ...p, pinned: true }; ctx.audio.playSfx('sfx_ui_click'); } break; }
+        case 'keydown': if (ev.key === 'c') cycleCall(); else onKey(ev); break;
+        default: break;
+      }
+    },
+    onResume() { if (S) { S.infoCache.clear(); S.refreshInfo(); } },
+    exit() {
+      if (S) { for (const f of S.flights.values()) if (f.spin && f.spin.stop) f.spin.stop(); }
+      ctx.fx.clear();
+      ctx.cycle.stage = 0;
+      ctx.cursorFrame = 0;
+      ctx.tweens.clear();
+      ctx.audio.setBgmStage(0);
+    },
+  };
+
+  function hotByKey(key) {
+    for (let i = hot.length - 1; i >= 0; i--) if (keyOf(hot[i]) === key) return hot[i];
+    if (key.startsWith('hc:')) { const i = S.disp.hand.findIndex((c) => `hc:${c.inst}` === key); if (i >= 0) return { kind: 'handCoin', index: i, rect: handRect(i) }; }
+    if (key.startsWith('tc:')) { const i = S.disp.table.findIndex((c) => `tc:${c.inst}` === key); if (i >= 0) { const s = tableSlot(i); return { kind: 'tableCoin', index: i, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; } }
+    return null;
+  }
+
+  // 한 프레임의 예외가 게임 루프 전체를 멈추지 않게(같은 오류는 한 번만 로그)
+  const reported = new Set();
+  for (const name of ['update', 'render', 'onInput']) {
+    const fn = scene[name].bind(scene);
+    scene[name] = (...a) => {
+      try { return fn(...a); } catch (e) {
+        const k = `${name}:${e && e.message}`;
+        if (!reported.has(k)) { reported.add(k); console.error(`[battle] ${name} 오류`, e); }
+        return undefined;
+      }
+    };
+  }
+
+  void drawAsset; void drawIcon; void measureText; void CASHOUT; void CALL; void MENU;
+  return scene;
+}

@@ -1,0 +1,9 @@
+{
+  "car_safe-1": { "species": "SP_carapace", "patch": [ { "file": "species", "id": "SP_carapace", "set": { "modifiers.tripSafe": -1 } } ] },
+  "car_safe-1_keep50_plate4": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.tripSafe": -1, "modifiers.keepBlockPct": 50 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 4 } } ] },
+  "car_safe-1_keep40": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.tripSafe": -1, "modifiers.keepBlockPct": 40 } } ] },
+  "moog_tmb-1_v400": { "species": "SP_moog", "patch": [ { "file": "species", "id": "SP_moog", "set": { "modifiers.tripMulBonus": -1 } } ] }
+}

@@ -1,0 +1,48 @@
+{
+  "car_base": { "species": "SP_carapace", "patch": [] },
+  "car_keep30_plate3": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } } ] },
+  "car_keep25_plate3": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 25 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } } ] },
+  "car_keep30_plate3_tide7": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } },
+    { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7 } } ] },
+  "moog_base": { "species": "SP_moog", "patch": [] },
+  "moog_cap6_drum3": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } } ] },
+  "moog_cap6_drum3_bomb9": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } },
+    { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.H.payout.0.n": 9 } } ] },
+  "moog_cap5_drum3_bomb9_drumT4": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 5 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3, "faces.T.payout.0.n": 4 } },
+    { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.H.payout.0.n": 9 } } ] },
+  "zizi_base": { "species": "SP_zizi", "patch": [] },
+  "zizi_pulseT_block4": { "species": "SP_zizi", "patch": [
+    { "file": "coins", "id": "ZIZ_pulse", "set": { "faces.T.payout.0": { "op": "block", "n": 4 } } } ] },
+  "zizi_eelT_block3": { "species": "SP_zizi", "patch": [
+    { "file": "coins", "id": "ZIZ_eel_tail", "set": { "faces.T.payout": [ { "op": "block", "n": 3 } ] } } ] },
+  "zizi_both": { "species": "SP_zizi", "patch": [
+    { "file": "coins", "id": "ZIZ_pulse", "set": { "faces.T.payout.0": { "op": "block", "n": 4 } } },
+    { "file": "coins", "id": "ZIZ_eel_tail", "set": { "faces.T.payout": [ { "op": "block", "n": 3 } ] } } ] },
+  "zizi_eel_streak2": { "species": "SP_zizi", "patch": [
+    { "file": "coins", "id": "ZIZ_eel_tail", "set": { "faces.T.payout": [ { "op": "block", "n": 3 } ] } },
+    { "file": "species", "id": "SP_zizi", "set": { "triggers.0.filter.min": 2 } } ] },
+  "glim_base15": { "species": "SP_glim", "patch": [] },
+  "glim_luck10_dart8": { "species": "SP_glim", "patch": [
+    { "file": "species", "id": "SP_glim", "set": { "modifiers.luckBase": 10 } },
+    { "file": "coins", "id": "GLM_fortune_dart", "set": { "faces.H.payout.0.n": 8 } } ] },
+  "glim_luck10_dart8_star10": { "species": "SP_glim", "patch": [
+    { "file": "species", "id": "SP_glim", "set": { "modifiers.luckBase": 10 } },
+    { "file": "coins", "id": "GLM_fortune_dart", "set": { "faces.H.payout.0.n": 8 } },
+    { "file": "coins", "id": "GLM_star_chart", "set": { "faces.T.instant.0.n": 10 } } ] },
+  "glim_luck10_dart8_bless2": { "species": "SP_glim", "patch": [
+    { "file": "species", "id": "SP_glim", "set": { "modifiers.luckBase": 10 } },
+    { "file": "coins", "id": "GLM_fortune_dart", "set": { "faces.H.payout.0.n": 8 } },
+    { "file": "relics", "id": "REL_lucky_antenna", "set": { "triggers.0.effects.0.n": 2 } } ] }
+}

@@ -1,0 +1,38 @@
+{
+  "all_base": { "species": "SP_glim,SP_moog,SP_carapace,SP_zizi,SP_null,SP_echo", "patch": [] },
+  "all_house380": { "species": "SP_glim,SP_moog,SP_carapace,SP_zizi,SP_null,SP_echo", "patch": [
+    { "file": "bosses", "id": "BOSS_the_house", "set": { "hp": 380 } } ] },
+  "all_act3boss": { "species": "SP_glim,SP_moog,SP_carapace,SP_zizi,SP_null,SP_echo", "patch": [
+    { "file": "bosses", "id": "BOSS_the_house", "set": { "hp": 380 } },
+    { "file": "bosses", "id": "BOSS_bishop_404", "set": { "hp": 240 } },
+    { "file": "bosses", "id": "BOSS_choir_static", "set": { "hp": 210 } },
+    { "file": "bosses", "id": "BOSS_choir_static_sop", "set": { "hp": 70 } },
+    { "file": "bosses", "id": "BOSS_choir_static_alto", "set": { "hp": 70 } },
+    { "file": "bosses", "id": "BOSS_choir_static_bass", "set": { "hp": 70 } } ] },
+  "all_soft12": { "species": "SP_glim,SP_moog,SP_carapace,SP_zizi,SP_null,SP_echo", "patch": [
+    { "file": "bosses", "id": "BOSS_slime_croupier", "set": { "hp": 100 } },
+    { "file": "bosses", "id": "BOSS_moon_moth", "set": { "hp": 90 } },
+    { "file": "bosses", "id": "BOSS_mirage_twins", "set": { "hp": 130 } },
+    { "file": "bosses", "id": "BOSS_mirage_twins_l", "set": { "hp": 65 } },
+    { "file": "bosses", "id": "BOSS_mirage_twins_r", "set": { "hp": 65 } },
+    { "file": "bosses", "id": "BOSS_sand_dealer", "set": { "hp": 150 } } ] },
+  "all_pkg": { "species": "SP_glim,SP_moog,SP_carapace,SP_zizi,SP_null,SP_echo", "patch": [
+    { "file": "bosses", "id": "BOSS_the_house", "set": { "hp": 380 } },
+    { "file": "bosses", "id": "BOSS_bishop_404", "set": { "hp": 240 } },
+    { "file": "bosses", "id": "BOSS_choir_static", "set": { "hp": 210 } },
+    { "file": "bosses", "id": "BOSS_choir_static_sop", "set": { "hp": 70 } },
+    { "file": "bosses", "id": "BOSS_choir_static_alto", "set": { "hp": 70 } },
+    { "file": "bosses", "id": "BOSS_choir_static_bass", "set": { "hp": 70 } },
+    { "file": "bosses", "id": "BOSS_slime_croupier", "set": { "hp": 100 } },
+    { "file": "bosses", "id": "BOSS_moon_moth", "set": { "hp": 90 } },
+    { "file": "bosses", "id": "BOSS_mirage_twins", "set": { "hp": 130 } },
+    { "file": "bosses", "id": "BOSS_mirage_twins_l", "set": { "hp": 65 } },
+    { "file": "bosses", "id": "BOSS_mirage_twins_r", "set": { "hp": 65 } },
+    { "file": "bosses", "id": "BOSS_sand_dealer", "set": { "hp": 150 } },
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } },
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } },
+    { "file": "coins", "id": "ZIZ_eel_tail", "set": { "faces.T.payout": [ { "op": "block", "n": 3 } ] } },
+    { "file": "coins", "id": "ZIZ_pulse", "set": { "faces.T.payout.0": { "op": "block", "n": 4 } } } ] }
+}

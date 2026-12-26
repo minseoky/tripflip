@@ -1,4 +1,205 @@
-// [K3 가 교체] 휴식 — 임시 스텁.
-import { stubFactory } from './stub.js';
+// 휴식(SCR_rest): 녹아내리는 네온 촛불(3프레임) · 회복 / 면 강화 / 합성 택1 · 결과 연출 후 맵으로.
+import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { createUi } from '../gfx/widgets.js';
+import { drawText, C, PAL } from '../text.js';
+import { upgradableFaces, mergeCandidates } from '../../shared/pouch.js';
+import { doseEffects } from '../../shared/run.js';
+import { createRunHud } from '../runscreens/hud.js';
+import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
+import { drawCoinCard, dimRect } from '../runscreens/cards.js';
+import { upgradePreview } from '../runscreens/model.js';
+import { mulberry32 } from '../gfx/dissolve.js';
 
-export const createRestScene = stubFactory('rest', '휴식');
+const CARD = { y: 250, w: 188, h: 82, xs: [28, 226, 424] };
+
+export function createRestScene(ctx) {
+  let ui = null;
+  let hud = null;
+  let t = 0;
+  let embers = [];
+  let rnd = null;
+  let svc = null;
+  let result = null;
+  let flavor = '';
+  let typed = 0;
+  let cards = [];
+
+  const run = () => ctx.state.run;
+
+  function healAmount() {
+    const r = run();
+    const de = doseEffects(ctx.content, r.dose);
+    return Math.floor((r.maxHp * de.restHealPct + 99) / 100) + r.modifiers.restHealBonus;
+  }
+
+  function options() {
+    const r = run();
+    const ups = upgradableFaces(ctx.content, r.pouch);
+    const pairs = mergeCandidates(ctx.content, r.pouch);
+    const heal = Math.min(healAmount(), r.maxHp - r.hp);
+    return [
+      { id: 'heal', title: '회복', icon: 'icon_status_regen', line: heal > 0 ? `체력 +${heal}  (${r.hp} → ${r.hp + heal})` : '체력이 이미 가득해요', ok: true, color: C.lime_3 },
+      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? `코인 한 면을 강화해요 (${ups.length}곳)` : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
+      { id: 'merge', title: '합성', icon: 'icon_res_pouch', line: pairs.length ? `같은 코인 두 장을 한 장으로 (${pairs.length}종)` : '같은 코인 두 장이 없어요', ok: pairs.length > 0, color: C.cyan_3 },
+    ];
+  }
+
+  function choose(id) {
+    if (result) return;
+    const r = run();
+    if (id === 'heal') {
+      const res = runAct(ctx, { type: 'restHeal' });
+      if (res) finishRest(res, { kind: 'heal', amount: (res.events.find((e) => e.t === 'restDone') || {}).amount || 0 });
+      return;
+    }
+    let spec;
+    if (id === 'upgrade') {
+      const by = new Map();
+      for (const o of upgradableFaces(ctx.content, r.pouch)) { if (!by.has(o.inst)) by.set(o.inst, []); by.get(o.inst).push(o.face); }
+      spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 고르세요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false };
+    } else spec = { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장', groups: mergeCandidates(ctx.content, r.pouch), required: false };
+    svc = id;
+    ctx.scenes.push('pouchView', { mode: 'pick', pick: spec });
+  }
+
+  function finishRest(res, info) {
+    result = { ...info, t: 0, run: res.run };
+    for (const w of cards) w.hidden = true;
+    ctx.audio.playSfx(info.kind === 'heal' ? 'sfx_heal' : info.kind === 'merge' ? 'sfx_merge' : 'sfx_upgrade');
+    ctx.fx.play('fx_heal', 320, 150, { scale: 2, ticksPer: 3 });
+    ctx.fx.burst('star', 320, 150, { count: 12 });
+    if (info.kind === 'heal') ctx.fx.popup(info.amount, 320, 120, { kind: 'heal', scale: 2 });
+    hud.refresh();
+  }
+
+  function drawFire(g) {
+    const flick = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 5) + Math.sin(t / 9));
+    const cx = 320;
+    const gy = 218;
+    for (let i = 4; i >= 1; i--) {
+      g.globalAlpha = 0.07 + (4 - i) * 0.03;
+      g.fillStyle = i > 2 ? PAL[24] : PAL[27];
+      const rx = 34 + i * 20 + flick * 2;
+      const ry = 16 + i * 8 + flick;
+      for (let j = -ry; j <= ry; j += 2) {
+        const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / (ry * ry))));
+        g.fillRect(cx - half, gy - 70 + j, half * 2, 2);
+      }
+    }
+    g.globalAlpha = 1;
+    const frame = ctx.cycle.reduceFx ? 0 : Math.floor(t / 10) % 3;
+    drawAsset(g, 'ui_campfire', cx - 48, 84, { frame, scale: 3 });
+    for (const e of embers) {
+      g.fillStyle = e.c;
+      g.fillRect(Math.round(e.x), Math.round(e.y), e.s, e.s);
+    }
+  }
+
+  function drawResult(g) {
+    const rs = result;
+    const a = Math.min(1, rs.t / 10);
+    g.globalAlpha = a;
+    drawPanel(g, 'ui_frame_popup', 160, 236, 320, 96);
+    if (rs.kind === 'heal') {
+      drawText(g, `체력 +${rs.amount}`, 320, 252, { font: 'lg', align: 'center', color: C.lime_3, shadow: true });
+      drawText(g, `${rs.run.hp} / ${rs.run.maxHp}`, 320, 278, { font: 'md', align: 'center', color: C.white, shadow: true });
+      drawText(g, pickLine('heal'), 320, 298, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 296 });
+    } else {
+      drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : Math.floor(rs.t / 4) % 12, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+      drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성!` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화!`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
+      drawText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
+      drawText(g, pickLine(rs.kind), 236, 300, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 236 });
+    }
+    drawText(g, '탭하면 계속해요', 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
+    g.globalAlpha = 1;
+  }
+
+  function pickLine(kind) {
+    const arr = (ctx.raw.flavor && ctx.raw.flavor.rest && ctx.raw.flavor.rest[kind]) || [];
+    return arr.length ? arr[(run() ? run().stats.floors : 0) % arr.length] : '';
+  }
+
+  return {
+    enter() {
+      t = 0;
+      result = null;
+      typed = 0;
+      svc = null;
+      if (!guardScreen(ctx, 'rest')) return;
+      ui = createUi(ctx);
+      hud = createRunHud(ctx, ui);
+      rnd = mulberry32(run().stats.floors * 7 + 3);
+      embers = [];
+      flavor = pickLine('enter');
+      const opts = options();
+      cards = opts.map((o, i) => ui.add({
+        x: CARD.xs[i], y: CARD.y, w: CARD.w, h: CARD.h, opt: o,
+        activate: () => { if (o.ok) choose(o.id); else { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast(o.line, { tone: 'warn' }); } },
+        render: (g, st) => {
+          const lift = st.hover && o.ok ? -2 : 0;
+          drawPanel(g, o.id === 'heal' ? 'ui_frame_warm' : o.id === 'upgrade' ? 'ui_frame_neon' : 'ui_frame_cool', CARD.xs[i], CARD.y + lift, CARD.w, CARD.h, { alpha: o.ok ? 1 : 0.6 });
+          const sc = o.id === 'upgrade' ? 3 : 2;
+          drawIcon(g, o.icon, CARD.xs[i] + 14, CARD.y + lift + 14 + (o.id === 'upgrade' ? 6 : 0), { scale: sc, recolor: o.ok ? undefined : 'mauve' });
+          drawText(g, o.title, CARD.xs[i] + 56, CARD.y + lift + 12, { font: 'lg', color: o.ok ? o.color : C.mauve_1, shadow: true });
+          drawText(g, o.line, CARD.xs[i] + 12, CARD.y + lift + 48, { font: 'sm', color: o.ok ? C.white : C.mauve_1, shadow: true, maxWidth: CARD.w - 24 });
+          if (st.focus || st.hover) { g.fillStyle = C.yellow_3; g.fillRect(CARD.xs[i] + 8, CARD.y + lift + CARD.h - 6, CARD.w - 16, 1); }
+        },
+      }));
+      hud.refresh();
+      ctx.audio.playBgm('bgm_hub', { loop: true });
+    },
+    onResume(res) {
+      hud.refresh();
+      const action = svc;
+      svc = null;
+      if (!action || !res || result) return;
+      const r = run();
+      const card = r.pouch.cards.find((c) => c.inst === (res.inst || res.a));
+      let out = null;
+      if (action === 'upgrade') {
+        const pv = upgradePreview(ctx.content, card, res.face);
+        out = runAct(ctx, { type: 'restUpgrade', inst: res.inst, face: res.face });
+        if (out) finishRest(out, { kind: 'upgrade', face: res.face, view: pv.after, text: `${pv.from} ▸ ${pv.to}` });
+      } else {
+        out = runAct(ctx, { type: 'restMerge', a: res.a, b: res.b });
+        if (out) {
+          const merged = out.run.pouch.cards.find((c) => c.inst === card.inst);
+          const view = ctx.content.coinView(merged);
+          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면/에지 확률 보너스' });
+        }
+      }
+    },
+    update() {
+      if (!ui) return;
+      t++;
+      hud.update();
+      ui.update();
+      if (flavor && typed < flavor.length) typed += 1.5;
+      if (!ctx.cycle.reduceFx && t % 4 === 0 && embers.length < 16) embers.push({ x: 308 + rnd() * 24, y: 150 + rnd() * 20, vx: (rnd() - 0.5) * 0.5, vy: -0.4 - rnd() * 0.6, life: 40 + Math.floor(rnd() * 40), s: rnd() < 0.3 ? 2 : 1, c: [PAL[24], PAL[27], PAL[28]][Math.floor(rnd() * 3)] });
+      for (const e of embers) { e.x += e.vx + Math.sin((t + e.life) / 9) * 0.2; e.y += e.vy; e.life--; }
+      embers = embers.filter((e) => e.life > 0);
+      if (result) { result.t++; if (result.t >= 150) routeRun(ctx, result.run); }
+    },
+    render(g) {
+      if (!ui) return;
+      drawBackground(g, 'bg_lounge', ctx.cycle.clock, { reduceFx: ctx.cycle.reduceFx, dim: 0.35 });
+      dimRect(g, 0, 0, 640, 360, 0.3);
+      drawText(g, '휴식', 320, 42, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
+      drawFire(g);
+      if (!result) {
+        drawText(g, flavor.slice(0, Math.floor(typed)), 320, 64, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 440 });
+        drawText(g, '셋 중 하나만 고를 수 있어요', 320, 228, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      } else drawResult(g);
+      hud.render(g);
+      ui.render(g);
+    },
+    onInput(ev) {
+      if (!ui) return;
+      if (result) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) routeRun(ctx, result.run); } return; }
+      if (hud.onPointer(ev)) return;
+      if (ev.type === 'keydown' && /^[1-3]$/.test(ev.key)) { const o = cards[Number(ev.key) - 1]; if (o && o.opt.ok) choose(o.opt.id); return; }
+      ui.onInput(ev);
+    },
+    exit() { ui = null; },
+  };
+}

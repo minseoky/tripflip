@@ -1,0 +1,13 @@
+[
+  { "file": "species", "id": "SP_glim", "set": { "maxHp": 75, "modifiers.luckBase": 15, "desc": "행운 기본 +15, 턴당 콜 2회. 행운을 쌓고 예측해서 ×1.5 를 노린다." } },
+  { "file": "coins", "id": "GLM_wish_bell", "set": { "faces.H.payout.0.n": 6, "faces.H.text": "방어 6·행운 +5", "faces.T.payout.0.n": 5, "faces.T.text": "방어 5·축복 1", "up.H.payout.0.n": 9, "up.H.text": "방어 9·행운 +5", "up.T.payout.0.n": 7, "up.T.text": "방어 7·축복 1" } },
+  { "file": "coins", "id": "GLM_oracle_eye", "set": { "faces.T.payout": [ { "op": "block", "n": 3 } ], "faces.T.text": "예지 1·방어 3", "up.T.payout": [ { "op": "block", "n": 4 } ], "up.T.text": "예지 2·드로우 1·방어 4" } },
+  { "file": "species", "id": "SP_zizi", "set": { "maxHp": 70 } },
+  { "file": "coins", "id": "ZIZ_current", "set": { "faces.T.payout.0.n": 5, "faces.T.text": "방어 5·앞 코인 리토스", "up.T.payout.0.n": 7, "up.T.text": "방어 7·앞 코인 리토스" } },
+  { "file": "species", "id": "SP_moog", "set": { "maxHp": 70 } },
+  { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.H.payout.0.n": 10, "faces.H.text": "피해 10·트립 +1", "up.H.payout.0.n": 14, "up.H.text": "피해 14·트립 +1" } },
+  { "file": "species", "id": "SP_carapace", "set": { "maxHp": 80 } },
+  { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 8, "faces.H.text": "방어 8", "up.H.payout.0.n": 12, "up.H.text": "방어 12", "faces.T.payout.0.n": 4, "faces.T.text": "방어 4·재생 1", "up.T.payout.0.n": 6, "up.T.text": "방어 6·재생 2" } },
+  { "file": "coins", "id": "CAR_spike_curl", "set": { "faces.T.payout.0.n": 5, "faces.T.text": "가시 1·방어 5", "up.T.payout.0.n": 8, "up.T.text": "가시 2·방어 8" } },
+  { "file": "species", "id": "SP_null", "set": { "triggers.0.perTurn": 1, "desc": "행운 기본 −20, 뒷면 payout 첫 수치 +2, 뒷면 착지 시 트립 −1(턴당 1회). 뒷면을 기다리는 쪽이 이긴다." } }
+]

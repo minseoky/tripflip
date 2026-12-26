@@ -162,3 +162,23 @@ state.savedRun() / state.loadSave()
 - 점멸 한도(ART §11.1): 전체 화면 플래시 금지, 글리치 ≥1초 간격·≤8틱, 흔들림 ≤4px/≤12틱.
 - 정수 좌표만. 폰트는 `text.js`(`drawText`·`measureText`·`wrapText`·`drawTextScaled`; 폰트 키 `sm` 10px·`md` 12px·`lg` 16px).
 - 씬 파일 800줄 이하(넘으면 `src/client/<scene>/*.js` 로 분할).
+
+---
+## 7. K5 메타 화면 (`scenes/{result,codex,stats,daily,account}.js` + `src/client/meta/*`)
+- `result`: `scenes.go('result', { summary?, run? })` — 인자가 없으면 `state.run`(outcome 있음)을 요약한다. 진입 즉시 `settleRun`(= `applyRunEnd` + 도감 등록)을 `state.setSave` 로 병합하고 런을 비우므로 새로고침해도 이중 정산되지 않는다. 버튼 "로비로"·"한 판 더"(같은 종족·도즈, 일일이면 종족 선택)·"도감 보기".
+- `codex`·`stats`·`account` 는 push(`닫기`/Esc = pop), `daily` 는 go(`뒤로` = hub). `account` 는 `main.js` 의 `SCENE_MODULES` 에 한 줄 추가했고 허브의 "로그아웃" 버튼은 "계정"(push)으로 대체했다(로그아웃은 계정 씬 안에서).
+- 복구 코드는 서버가 해시만 가지고 있어 로그인 상태 재발급 API 가 없다 → 계정 씬은 안내 모달(로그아웃 후 "비밀번호를 잊었어요"에서 기존 코드로 재설정하면 새 코드 발급)만 제공한다.
+- 업적 토스트: `meta/achwatch.js` 의 `installAchievementWatcher(ctx)` 를 main.js 가 부팅 때 한 번 설치 — `state.commitRun` 을 감싸 런 저장마다 `liveAchievements`(진행 중 `summarizeRun` 로 평가, 저장 안 함)를 돌리고 새로 만족한 업적을 토스트+`sfx_achievement` 로 알린다. 영구 기록은 런 종료 시 `applyRunEnd` 가 한다. 어느 씬이든 `commitRun` 만 부르면 된다.
+- 순수 모델(`meta/model.js`, 테스트 `test/client/meta.test.js`): `buildCodex`·`completion`·`filterEntries`·`achProgress`·`speciesRates`·`statsSummary`·`scoreRows`·`newRecords`·`countUp`·`codexGains`. QA 주입용 `meta/fake.js`(`fakeSummary`·`fakeRun`).
+- 도감 검색: 영문·숫자 직접 타이핑, 한글은 `/` 키 또는 검색 상자 클릭 → `window.prompt`(IME 호환). 미발견 = 단색 실루엣 + `???`, 잠금 항목은 해금 업적 힌트 표시.
+- 스모크: `tools/smoke_k5.py`(`K5_VPS=pc,land,port` 로 뷰포트 선택) → `out/k5/*.png`.
+
+---
+## 8. K2 전투 화면 (`scenes/battle.js` + `src/client/battle/*`)
+- **진입**: `ctx.scenes.go('battle')` — `state.run.screen === 'battle'` 이면 된다(`params` 불필요). 새 전투(턴 1·토스 0)면 도입 연출(적 등장·첫 손패 드로우·보스 이름 배너)을 합성 이벤트(`model.introEvents`)로 재생하고, 이어하기(중간 상태)면 연출 없이 그 상태로 시작한다. 행동은 전부 `dispatchRun(...{type:'battle'})` → `state.commitRun`(단, `battle.pending` 이 있는 동안은 저장하지 않는다 — 계약 §8.5). 승리·패배·포기 뒤 `go(sceneForRunScreen(run.screen))`.
+- **구조**: `model.js`(순수: 표시 상태 `makeDisp`·`applyEvent`(§8.12 이벤트 전부)·`splitCashout`·제스처 계산 — 테스트 `battle_model.test.js`) → `director.js`(제너레이터 시퀀서: 이벤트를 한 개씩 표시 상태에 반영하며 연출, `skip()` 은 상태만 따라잡음 — 테스트 `battle_director.test.js`) → `session.js`(행동 디스패치·비행 객체·미리보기·게이지/체력 보조값) → `hud.js`·`stage.js`·`handtable.js`·`overlay.js`·`tips.js`·`flight.js`(그리기). 던지기는 `tosscinema.buildTossTimeline` 의 Frame/Cue 를 `flight.js` 가 틱마다 재생(큐 → `director.cue`).
+- **조작**: 손패 코인을 위로 24px↑ 드래그(놓으면 던짐, 속도 = 정점 보정) 또는 클릭→테이블 클릭. 복수 적: 적 클릭/Tab = 대상, 드래그는 놓은 곳의 적. 키보드 `1~9,0` 손패 선택 · `Enter` 던지기 · `Space`/`E` 정산(연출 중엔 건너뛰기) · `C` 콜 순환 · `H`/`T` 콜 · `Tab` 대상 · `P` 뽑기 더미 · `A/S/D` 소모품 · `Esc` 취소/메뉴. 길게 누르기·호버 = 툴팁, 우클릭 = 코인 툴팁 고정. 연출 중 빈 곳 탭 = 건너뛰기(상태 동일).
+- **더미 보기**: `scenes.push('pouchView', { mode:'battle', from:'battle', pile:'draw'|'discard'|'vanish', piles:{draw,discard,vanish,hand,table} })` — 각 배열은 `{inst,id,up,merged,…}` 코인 목록(뽑기 더미는 순서 비공개이니 정렬해서 보여 줄 것). 설정은 `push('settings', {returnTo:'battle'})`.
+- **QA 훅(`?debug=1`)**: `__tf.k2 = { S, rects(), state(), force({face,bust}), freeze()/step(n)/thaw()/render(), throwCoin(), skip() }` — `force` 는 다음 토스의 면(H/T/E)·배드 트립 판정을 RNG 상태로 고정. `__tf.autoWin()` = 합법 행동만으로 전투를 끝까지 진행하고 다음 화면으로 이동(K3 스모크용). `window.__k2FreezeOnEnter = true` 로 씬 진입 즉시 시간 정지.
+- **도구**: `tools/smoke_k2.py`(UI 봇 전체 플레이+시나리오) · `toss_seq_k2.py`(던지기 틱 시트) · `scen_k2.py <bust|edge|call|flip|retoss|intro|bossintro|houseintro|phase>`(틱 필름) · `film_k2.py`(정산·적 턴) · `zoom_k2.py`·`tips_k2.py`·`mobile_k2.py`·`perf_k2.py`. 공통은 `k2_lib.py`·`k2_bot.py`. 성능: 평균 프레임 16.7ms(60fps), `scenes.update` 0.15ms·`render` 0.95ms.
+- `main.js` 에 한 줄: `ctx.cursorFrame`(0 기본·1 던지는 손·2 금지)을 커서 프레임으로 쓴다(전투가 드래그 중 설정).

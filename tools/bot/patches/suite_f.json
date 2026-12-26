@@ -1,0 +1,11 @@
+{
+  "moog_r3": { "species": "SP_moog", "patch": [] },
+  "moog_tmb-1": { "species": "SP_moog", "patch": [ { "file": "species", "id": "SP_moog", "set": { "modifiers.tripMulBonus": -1 } } ] },
+  "moog_tmb-2": { "species": "SP_moog", "patch": [ { "file": "species", "id": "SP_moog", "set": { "modifiers.tripMulBonus": -2 } } ] },
+  "moog_bombtrip2": { "species": "SP_moog", "patch": [ { "file": "coins", "id": "MOG_spore_bomb", "set": { "trip": 2 } } ] },
+  "car_r3": { "species": "SP_carapace", "patch": [] },
+  "car_keep20": { "species": "SP_carapace", "patch": [ { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 20 } } ] },
+  "car_keep25_plate2": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 25 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 2 } } ] }
+}

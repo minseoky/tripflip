@@ -1,0 +1,202 @@
+// 런 화면 순수 계산(K3): 노드 맵 상태·연결선 점·코인 면 요약·필터/정렬·이벤트 조건 문구·유물 대가 분리. DOM 의존 없음.
+import { nodeMapLayout } from '../layout.js';
+
+// ───────── 노드 맵 ─────────
+export const NODE_INFO = Object.freeze({
+  combat: { label: '전투', icon: 'battle', desc: '막 풀의 적과 싸워요. 골드·코인 3택1, 가끔 소모품.' },
+  elite: { label: '정예', icon: 'elite', desc: '강한 적. 골드·코인 3택1·소모품·유물을 얻어요.' },
+  event: { label: '이벤트', icon: 'event', desc: '무슨 일이 생길지 몰라요. 선택에 따라 이득도 손해도.' },
+  shop: { label: '상점', icon: 'shop', desc: '문어 딜러의 가게. 코인·유물·소모품과 서비스.' },
+  rest: { label: '휴식', icon: 'rest', desc: '체력 회복 · 코인 면 강화 · 합성 중 하나.' },
+  boss: { label: '보스', icon: 'boss', desc: '막의 끝. 쓰러뜨리면 다음 막으로.' },
+});
+
+/** 노드 상태: 'visited' | 'current' | 'available' | 'locked'. reach = 선택 가능한 노드 ID 배열. */
+export function nodeState(run, node, reach) {
+  if (run.nodeId === node.id) return 'current';
+  if (reach.includes(node.id)) return 'available';
+  if (run.visitedNodes.includes(node.id)) return 'visited';
+  return 'locked';
+}
+
+/** 노드 아이콘 에셋 ID. state 'available' 은 기본(채색) 아이콘. */
+export function nodeIconId(type, state) {
+  const base = `icon_node_${(NODE_INFO[type] || NODE_INFO.combat).icon}`;
+  return state === 'visited' || state === 'current' || state === 'locked' ? `${base}_${state}` : base;
+}
+
+/** 맵 좌표(layout 기본 + 세로 가운데 정렬 오프셋). 시작 말 위치 `start` 포함. */
+export function placeMap(map, { top = 44, bottom = 330 } = {}) {
+  const raw = nodeMapLayout(map);
+  const ys = Object.values(raw).map((p) => p.y);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const dy = Math.round((top + bottom) / 2 - (minY + maxY) / 2);
+  const pos = {};
+  for (const [id, p] of Object.entries(raw)) pos[id] = { x: p.x, y: p.y + dy };
+  const start = { x: 320, y: Math.min(354, maxY + dy + 24) };
+  return { pos, start, dy };
+}
+
+/** 간선 목록 [{a, b}] (a = 아래 층 노드 ID, b = 위 층 노드 ID). */
+export function edgeList(map) {
+  const out = [];
+  for (const n of map.nodes) for (const nx of n.next) out.push({ a: n.id, b: nx });
+  for (const s of map.start) out.push({ a: null, b: s });
+  return out;
+}
+
+/** 두 점 사이 점선의 점 좌표(정수). phase 가 늘어나면 점이 a→b 로 흐른다. */
+export function lineDots(a, b, phase = 0, gap = 5) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.max(1, Math.round(Math.hypot(dx, dy)));
+  const out = [];
+  const off = ((phase % gap) + gap) % gap;
+  for (let d = off; d < len; d += gap) out.push({ x: Math.round(a.x + (dx * d) / len), y: Math.round(a.y + (dy * d) / len), u: d / len });
+  return out;
+}
+
+/** 말 이동 곡선: 시작 a, 끝 b, 진행도 u(0~1), 호 높이 hop. */
+export function hopPoint(a, b, u, hop = 10) {
+  const e = u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;
+  return { x: Math.round(a.x + (b.x - a.x) * e), y: Math.round(a.y + (b.y - a.y) * e - Math.sin(Math.PI * u) * hop) };
+}
+
+/** 선택 가능한 노드의 한 줄 설명(툴팁·목록). */
+export function nodeLines(content, node) {
+  const info = NODE_INFO[node.type] || NODE_INFO.combat;
+  const lines = [info.label, info.desc];
+  if (node.encounter && node.encounter.length) {
+    const names = node.encounter.map((id) => { try { return content.getEnemy(id).name; } catch { return id; } });
+    lines.push(`상대: ${names.join(', ')}`);
+  } else if (node.type === 'event' && node.event) {
+    try { lines.push(`이벤트: ${content.getEvent(node.event).name}`); } catch { /* 모르는 이벤트 */ }
+  }
+  return lines;
+}
+
+// ───────── 코인 ─────────
+const SUMMARY_SHEET = { damage: 'fx_num_dmg', block: 'fx_num_block', heal: 'fx_num_heal', luck: 'fx_num_luck' };
+
+/** 코인 한 면의 요약 숫자: { kind, n, sheet } 또는 null(숫자 효과 없음). 한 면에 같은 종류가 여러 개면 합산. */
+export function faceSummary(view, face) {
+  const fv = view.faces[face];
+  if (!fv) return null;
+  const ops = [...(fv.payout || []), ...(fv.instant || [])];
+  for (const kind of ['damage', 'block', 'heal', 'luck']) {
+    const hits = ops.filter((o) => o.op === kind && Number.isFinite(o.n));
+    if (hits.length) return { kind, n: hits.reduce((s, o) => s + o.n * (o.times || 1), 0), sheet: SUMMARY_SHEET[kind] };
+  }
+  return null;
+}
+
+export const RARITY_ORDER = Object.freeze({ basic: 0, common: 1, uncommon: 2, rare: 3, curse: 4 });
+export const SORT_MODES = Object.freeze([['order', '획득순'], ['rarity', '희귀도'], ['cost', '코스트'], ['name', '이름']]);
+
+/** 카드 목록 → 보기 목록. cards = CoinInst[](또는 id 가 있는 객체). 반환 [{card, view, idx}] */
+export function cardEntries(content, cards) {
+  return cards.map((card, idx) => ({ card, idx, view: content.coinView(card) }));
+}
+
+export function filterEntries(entries, { rarity = 'all', tag = 'all', upgraded = false } = {}) {
+  return entries.filter((e) => (rarity === 'all' || e.view.rarity === rarity)
+    && (tag === 'all' || (e.view.tags || []).includes(tag))
+    && (!upgraded || e.card.up?.H === 1 || e.card.up?.T === 1 || e.card.merged));
+}
+
+export function sortEntries(entries, mode = 'order') {
+  const list = [...entries];
+  const by = {
+    order: (a, b) => a.idx - b.idx,
+    rarity: (a, b) => RARITY_ORDER[a.view.rarity] - RARITY_ORDER[b.view.rarity] || a.idx - b.idx,
+    cost: (a, b) => a.view.cost - b.view.cost || a.idx - b.idx,
+    name: (a, b) => (a.view.name < b.view.name ? -1 : a.view.name > b.view.name ? 1 : a.idx - b.idx),
+  }[mode] || ((a, b) => a.idx - b.idx);
+  return list.sort(by);
+}
+
+/** 항목에 나타난 태그 목록(정렬·중복 없음). */
+export function tagsOf(entries) {
+  return [...new Set(entries.flatMap((e) => e.view.tags || []))].sort();
+}
+
+/** 가로 n 칸 격자로 자른 행 배열. */
+export function chunkRows(list, cols) {
+  const rows = [];
+  for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
+  return rows;
+}
+
+/** 강화 미리보기: 그 면을 강화했을 때의 CoinView 와 텍스트 변화. */
+export function upgradePreview(content, card, face) {
+  const before = content.coinView(card);
+  const after = content.coinView({ ...card, up: { ...card.up, [face]: 1 } });
+  return { before, after, from: before.faces[face]?.text || '', to: after.faces[face]?.text || '' };
+}
+
+/** 합성 미리보기: 두 코인 합성 결과 CoinView(능력치 보너스는 toss.js 가 더하므로 표시 문구만). */
+export function mergePreview(content, card) {
+  return content.coinView({ ...card, up: { H: 1, T: 1 }, merged: true });
+}
+
+// ───────── 유물 ─────────
+/** 유물 설명을 이득/대가로 나눈다. '−'(U+2212 또는 '-') 가 들어간 조각 = 대가. */
+export function splitRelicText(text) {
+  const parts = String(text || '').replace(/\.$/, '').split(/,\s*/).filter(Boolean);
+  const gain = [];
+  const cost = [];
+  for (const p of parts) (/[−-]\s*\d/.test(p) ? cost : gain).push(p);
+  return { gain, cost };
+}
+
+// ───────── 이벤트 ─────────
+const VAR_LABEL = { gold: '별빛 조각', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: '도즈', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인' };
+const OP_LABEL = { '>=': '이상', '>': '초과', '<=': '이하', '<': '미만', '==': '', '!=': '아님' };
+
+/** require 조건 → "별빛 조각 20 이상 필요(지금 12)". 복합 조건은 조각을 이어 붙인다. */
+export function requireText(req, content, getVar = () => null) {
+  if (!req) return '';
+  if (req.all) return req.all.map((c) => requireText(c, content, getVar)).join(' · ');
+  if (req.any) return req.any.map((c) => requireText(c, content, getVar)).join(' 또는 ');
+  if (req.not) return `${requireText(req.not, content, getVar)} 아닐 때`;
+  const v = req.var;
+  if (typeof v === 'string' && v.startsWith('hasRelic:')) {
+    let name = v.slice(9);
+    try { name = content.getRelic(name).name; } catch { /* 모르는 유물 */ }
+    return req.value ? `유물 「${name}」 필요` : `이미 「${name}」을(를) 가지고 있어요`;
+  }
+  if (typeof v === 'string' && v.startsWith('hasFlag:')) return req.value ? '특별한 조건 필요' : '이미 겪은 일이에요';
+  const label = VAR_LABEL[v] || v;
+  const cur = getVar(v);
+  const now = cur === null || cur === undefined ? '' : `(지금 ${cur})`;
+  return `${label} ${req.value} ${OP_LABEL[req.op] ?? req.op} 필요${now}`.replace(/\s+/g, ' ');
+}
+
+/** 토스 연출용 가짜 toss 이벤트(`event.toss` = {p, r, face}). */
+export function eventTossEvent(toss) {
+  return { t: 'toss', face: toss.face, hit: null, miss: false, called: null, streakAt: 0, tableIndex: 0, tripAfter: 0, bustRisk: false };
+}
+
+/** 런 이벤트 목록 → 결과 요약 문구 배열(이벤트 결과 화면). */
+export function summarizeEvents(events, content) {
+  const out = [];
+  const nameOf = (get, id) => { try { return get(id).name; } catch { return id; } };
+  for (const e of events) {
+    switch (e.t) {
+      case 'gold': out.push({ text: `별빛 조각 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
+      case 'hp': out.push({ text: `체력 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
+      case 'relicGained': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: 'good' }); break;
+      case 'relicLost': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」 잃음`, tone: 'bad' }); break;
+      case 'coinAdded': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: e.id.startsWith('CUR_') ? 'bad' : 'good' }); break;
+      case 'coinRemoved': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」 제거`, tone: 'info' }); break;
+      case 'coinUpgraded': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good' }); break;
+      case 'coinMerged': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 합성`, tone: 'good' }); break;
+      case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${nameOf((i) => content.getCoin(i), e.to)}」`, tone: 'info' }); break;
+      case 'itemGained': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」`, tone: 'good' }); break;
+      case 'modifierAdded': out.push({ text: '능력이 바뀌었어요', tone: 'info' }); break;
+      default: break;
+    }
+  }
+  return out;
+}

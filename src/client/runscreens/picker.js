@@ -1,0 +1,284 @@
+// 카드 선택기(보상 코인 3택1·유물 3택1·소모품 교체·이벤트 코인/유물 선택 공용).
+// entries: { kind:'coin', id, card? } | { kind:'relic', id } | { kind:'item', id, tag? }. layout 'cols'(코인 카드 열) | 'rows'(목록 행).
+// 마우스: 호버=강조·툴팁, 클릭=선택. 터치: 첫 탭=강조·툴팁, 같은 카드 다시 탭=선택. 키보드: 방향키·Enter·숫자.
+// 선택 연출: 고른 코인/아이콘이 목표 지점(주머니 버튼·유물 칸)으로 곡선을 그리며 빨려 들어가고 나머지는 사라진다.
+import { drawPanel, drawIcon } from '../gfx/sprites.js';
+import { drawCoin, drawCoinTip } from '../gfx/coins.js';
+import { drawText, wrapText, C, PAL } from '../text.js';
+import { inRect } from '../gfx/widgets.js';
+import { drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
+import { splitRelicText } from './model.js';
+
+const FLY_TICKS = 26;
+
+export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly = null, overlay = false } = {}) {
+  const rect = { ...rect0 };
+  let entries = [];
+  let views = [];
+  let opts = {};
+  let tick = 0;
+  let hover = -1;
+  let sel = -1;
+  let down = -1;
+  let anim = null;
+  let enterT = 0;
+  let touchMode = false;
+  let skipHover = false;
+  let skipDown = false;
+  let skipBtn = null;
+  const state = { active: false };
+
+  const content = ctx.content;
+
+  function cellRects() {
+    const n = entries.length;
+    if (!n) return [];
+    if (layout === 'rows') {
+      return entries.map((_, i) => ({ x: rect.x, y: rect.y + i * (rowH + 6), w: rect.w, h: rowH }));
+    }
+    const sc = n <= 4 ? 2 : 1;
+    const cw = Math.min(136, Math.floor(rect.w / n));
+    const total = cw * n;
+    const x0 = rect.x + ((rect.w - total) >> 1);
+    const h = (sc === 2 ? 128 : 64) + 10 + 80;
+    return entries.map((_, i) => ({ x: x0 + i * cw, y: rect.y, w: cw, h, scale: sc, cardX: x0 + i * cw + ((cw - CARD_W * sc) >> 1), cardY: rect.y }));
+  }
+
+  function build() {
+    views = entries.map((e) => {
+      if (e.kind === 'coin') return { view: content.coinView(e.card || { id: e.id, up: { H: 0, T: 0 }, merged: false }) };
+      if (e.kind === 'relic') { const r = content.getRelic(e.id); return { rel: r, ...splitRelicText(r.text) }; }
+      const it = content.getItem(e.id);
+      return { item: it };
+    });
+  }
+
+  function open(o) {
+    opts = o;
+    entries = o.entries;
+    build();
+    state.active = true;
+    anim = null;
+    hover = -1;
+    sel = -1;
+    enterT = 0;
+    if (skipBtn) { skipBtn.hidden = !o.skippable; skipBtn.label = o.skipLabel || '건너뛰기'; skipBtn.disabled = false; }
+    skipHover = false;
+  }
+
+  function close() {
+    state.active = false;
+    entries = [];
+    views = [];
+    if (skipBtn) skipBtn.hidden = true;
+  }
+
+  /** 선택기 안쪽에서 직접 그리고 처리하는 건너뛰기 버튼(오버레이가 아래 위젯 입력을 가로채도록 ui 에 넣지 않는다). */
+  function addSkipButton(x, y, w = 150, h = 28) {
+    skipBtn = { x, y, w, h, label: '건너뛰기', hidden: true, disabled: false };
+    return skipBtn;
+  }
+
+  function doSkip() {
+    if (anim || !state.active || !skipBtn || skipBtn.hidden || skipBtn.disabled) return;
+    ctx.audio.playSfx('sfx_ui_click');
+    if (opts.onSkip) opts.onSkip();
+  }
+
+  function pick(i) {
+    if (anim || !state.active) return;
+    if (opts.disabled && opts.disabled(entries[i], i)) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
+    const e = entries[i];
+    const cells = cellRects();
+    const c = cells[i];
+    const to = opts.target ? opts.target(e, i) : { x: 320, y: 16 };
+    const from = e.kind === 'coin' && layout === 'cols'
+      ? { x: c.cardX + ((CARD_W * c.scale) >> 1), y: c.cardY + 40 * (c.scale || 1) }
+      : { x: c.x + 24, y: c.y + (c.h >> 1) };
+    ctx.audio.playSfx(e.kind === 'relic' ? 'sfx_relic_get' : 'sfx_coin_pick');
+    anim = { i, t: 0, from, to };
+    if (skipBtn) skipBtn.disabled = true;
+  }
+
+  function finishAnim() {
+    const a = anim;
+    anim = null;
+    ctx.audio.playSfx(entries[a.i].kind === 'relic' ? 'sfx_relic_get' : 'sfx_gold');
+    ctx.fx.play('fx_ring', a.to.x, a.to.y, { scale: 1, ticksPer: 2 });
+    ctx.fx.burst('star', a.to.x, a.to.y, { count: 6 });
+    if (onFly) onFly(entries[a.i], a.i);
+    if (opts.onPick) opts.onPick(a.i, entries[a.i]);
+  }
+
+  function update() {
+    tick++;
+    if (!state.active) return;
+    enterT++;
+    if (anim) {
+      anim.t++;
+      if (anim.t % 2 === 0 && anim.t > 8 && !ctx.cycle.reduceFx) {
+        const u = (anim.t - 8) / (FLY_TICKS - 8);
+        ctx.fx.burst('spark', anim.from.x + (anim.to.x - anim.from.x) * u, anim.from.y + (anim.to.y - anim.from.y) * u, { count: 1 });
+      }
+      if (anim.t >= FLY_TICKS) finishAnim();
+    }
+  }
+
+  function indexAt(x, y) {
+    const cells = cellRects();
+    for (let i = cells.length - 1; i >= 0; i--) if (inRect(cells[i], x, y)) return i;
+    return -1;
+  }
+
+  function onInput(ev) {
+    if (!state.active || anim) return state.active;
+    const onSkipBtn = skipBtn && !skipBtn.hidden && !skipBtn.disabled && ev.x !== undefined && inRect({ x: skipBtn.x, y: skipBtn.y - 6, w: skipBtn.w, h: Math.max(40, skipBtn.h + 12) }, ev.x, ev.y);
+    if (ev.type === 'pointermove') {
+      skipHover = !!onSkipBtn;
+      touchMode = ev.pointerType === 'touch';
+      const i = indexAt(ev.x, ev.y);
+      if (i !== hover && i >= 0 && !touchMode) ctx.audio.playSfx('sfx_ui_hover');
+      hover = touchMode ? -1 : i;
+      return i >= 0;
+    }
+    if (ev.type === 'pointerdown' && ev.button === 0) {
+      touchMode = ev.pointerType === 'touch';
+      down = indexAt(ev.x, ev.y);
+      skipDown = !!onSkipBtn;
+      return down >= 0 || skipDown;
+    }
+    if (ev.type === 'pointerup') {
+      if (skipDown) { skipDown = false; if (onSkipBtn) doSkip(); return true; }
+      const i = indexAt(ev.x, ev.y);
+      const was = down;
+      down = -1;
+      if (i < 0 || i !== was || ev.afterLongPress || ev.dragged) return i >= 0;
+      if (ev.pointerType === 'touch' && sel !== i) { sel = i; ctx.audio.playSfx('sfx_ui_click'); return true; }
+      pick(i);
+      return true;
+    }
+    if (ev.type === 'longpress') {
+      const i = indexAt(ev.x, ev.y);
+      if (i >= 0) { sel = i; return true; }
+      return false;
+    }
+    if (ev.type === 'keydown') {
+      const n = entries.length;
+      if (!n) return false;
+      const k = ev.key;
+      const cur = hover >= 0 ? hover : sel >= 0 ? sel : -1;
+      const step = layout === 'rows' ? (k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0) : (k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0);
+      if (step) { sel = cur < 0 ? (step > 0 ? 0 : n - 1) : (cur + step + n) % n; hover = sel; ctx.audio.playSfx('sfx_ui_hover'); return true; }
+      if ((k === 'Enter' || k === ' ') && cur >= 0) { pick(cur); return true; }
+      if (/^[1-9]$/.test(k) && Number(k) <= n) { pick(Number(k) - 1); return true; }
+      if ((k === 's' || k === 'Escape') && skipBtn && !skipBtn.hidden) { doSkip(); return true; }
+    }
+    return false;
+  }
+
+  function renderCoinCol(g, i, c, a) {
+    const e = entries[i];
+    const v = views[i].view;
+    const hot = i === hover || i === sel;
+    const frame = hot && !ctx.cycle.reduceFx ? Math.floor(tick / 4) % 12 : 0;
+    const appear = Math.min(1, Math.max(0, (enterT - i * 4) / 10));
+    const dy = Math.round((1 - appear) * 14);
+    const alpha = a * appear;
+    const dis = opts.disabled ? opts.disabled(e, i) : false;
+    drawCoinCard(g, v, c.cardX, c.cardY + dy, { scale: c.scale, frame, hover: hot, selected: false, disabled: dis, alpha, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+    if (alpha < 0.3) return;
+    g.globalAlpha = alpha;
+    let ty = c.cardY + dy + CARD_H * c.scale + 6;
+    if (c.scale === 1) {
+      drawText(g, v.name, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: rarityColor(v.rarity), shadow: true });
+      ty += 12;
+    }
+    drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost}`, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+    drawFaceLines(g, v, c.x + 6, ty + 14, c.w - 10, { faces: ['H', 'T', 'E'] });
+    g.globalAlpha = 1;
+  }
+
+  function renderRow(g, i, c, a) {
+    const e = entries[i];
+    const hot = i === hover || i === sel;
+    const appear = Math.min(1, Math.max(0, (enterT - i * 4) / 10));
+    const alpha = a * appear;
+    const dx = Math.round((1 - appear) * 16);
+    g.globalAlpha = alpha;
+    const dis = opts.disabled ? opts.disabled(e, i) : false;
+    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', c.x + dx, c.y, c.w, c.h, { alpha });
+    const v = views[i];
+    const art = e.kind === 'relic' ? v.rel.art : v.item.art;
+    const name = e.kind === 'relic' ? v.rel.name : v.item.name;
+    const bob = hot && !ctx.cycle.reduceFx ? Math.round(Math.sin(tick / 8) * 2) : 0;
+    drawIcon(g, art, c.x + dx + 10, c.y + ((c.h - 48) >> 1) + bob, { scale: 2, recolor: dis ? 'mauve' : undefined });
+    const tx = c.x + dx + 68;
+    const tw = c.w - 76;
+    drawText(g, name, tx, c.y + 7, { font: 'md', color: dis ? C.mauve_1 : e.kind === 'relic' ? C.yellow_3 : C.cyan_3, shadow: true });
+    if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+    let ty = c.y + 22;
+    if (e.kind === 'relic') {
+      const gain = v.gain.join(', ');
+      const gl = wrapText(gain || v.rel.text, tw, 'sm');
+      drawText(g, gl.slice(0, 3).join('\n'), tx, ty, { font: 'sm', color: C.white, shadow: true });
+      ty += Math.min(3, gl.length) * 10 + 2;
+      if (v.cost.length) {
+        const cl = wrapText(`대가: ${v.cost.join(', ')}`, tw, 'sm');
+        drawText(g, cl.slice(0, 2).join('\n'), tx, ty, { font: 'sm', color: C.orange_3, shadow: true });
+      }
+    } else {
+      const il = wrapText(v.item.text, tw, 'sm');
+      drawText(g, il.slice(0, 3).join('\n'), tx, ty, { font: 'sm', color: C.white, shadow: true });
+    }
+    g.globalAlpha = 1;
+  }
+
+  function render(g) {
+    if (!state.active) return;
+    const cells = cellRects();
+    const fade = anim ? Math.max(0, 1 - anim.t / 10) : 1;
+    if (overlay) {
+      g.globalAlpha = Math.min(0.78, enterT / 8 * 0.78);
+      g.fillStyle = PAL[0];
+      g.fillRect(0, 0, 640, 360);
+      g.globalAlpha = 1;
+    }
+    if (opts.title) {
+      drawText(g, opts.title, rect.x + (rect.w >> 1), rect.y - 32, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
+      if (opts.sub) drawText(g, opts.sub, rect.x + (rect.w >> 1), rect.y - 13, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+    }
+    cells.forEach((c, i) => {
+      if (anim && anim.i === i) return;
+      if (layout === 'cols' && entries[i].kind === 'coin') renderCoinCol(g, i, c, fade);
+      else renderRow(g, i, c, fade);
+    });
+    if (anim) {
+      const e = entries[anim.i];
+      const c = cells[anim.i];
+      const u = Math.min(1, Math.max(0, (anim.t - 8) / (FLY_TICKS - 8)));
+      if (anim.t < 8) {
+        const lift = Math.round(Math.sin((anim.t / 8) * Math.PI) * 6);
+        if (e.kind === 'coin' && layout === 'cols') drawCoinCard(g, views[anim.i].view, c.cardX, c.cardY - lift, { scale: c.scale, selected: true, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles, frame: Math.floor(anim.t / 2) % 12 });
+        else renderRow(g, anim.i, c, 1);
+      } else {
+        const ex = u * u;
+        const x = Math.round(anim.from.x + (anim.to.x - anim.from.x) * ex);
+        const y = Math.round(anim.from.y + (anim.to.y - anim.from.y) * ex - Math.sin(u * Math.PI) * 40);
+        if (e.kind === 'coin') drawCoin(g, views[anim.i].view, { x: x - 16, y: y - 16, frame: Math.floor(anim.t / 2) % 12, scale: 1, clock: ctx.cycle.clock });
+        else drawIcon(g, e.kind === 'relic' ? views[anim.i].rel.art : views[anim.i].item.art, x - 12, y - 12, { scale: u > 0.7 ? 1 : 1 });
+      }
+    }
+    const tipI = hover >= 0 ? hover : sel;
+    if (!anim && tipI >= 0 && entries[tipI] && entries[tipI].kind === 'coin' && layout === 'cols') {
+      const c = cells[tipI];
+      drawCoinTip(g, views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
+    }
+    if (skipBtn && !skipBtn.hidden) {
+      const frame = skipBtn.disabled ? 2 : skipHover ? 1 : 0;
+      drawPanel(g, 'ui_button', skipBtn.x, skipBtn.y + (skipHover ? -1 : 0), skipBtn.w, skipBtn.h, { frame });
+      drawText(g, skipBtn.label, skipBtn.x + (skipBtn.w >> 1), skipBtn.y + ((skipBtn.h - 12) >> 1) + 1 + (skipHover ? -1 : 0), { font: 'md', align: 'center', color: skipBtn.disabled ? C.mauve_1 : C.white, shadow: true });
+    }
+  }
+
+  return { open, close, update, render, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get busy() { return !!anim; }, cellRects };
+}

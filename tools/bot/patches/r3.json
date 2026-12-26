@@ -1,0 +1,16 @@
+[
+  { "file": "species", "id": "SP_glim", "set": { "maxHp": 80, "modifiers.luckBase": 10, "desc": "행운 기본 +10, 턴당 콜 2회. 행운을 쌓고 예측해서 ×1.5 를 노린다." } },
+  { "file": "coins", "id": "GLM_fortune_dart", "set": { "faces.H.payout.0.n": 8, "faces.H.text": "피해 8", "up.H.payout.0.n": 11, "up.H.text": "피해 11" } },
+  { "file": "coins", "id": "GLM_star_chart", "set": { "faces.T.instant.0.n": 10, "faces.T.text": "행운 +10", "up.T.instant.0.n": 15, "up.T.text": "행운 +15" } },
+  { "file": "coins", "id": "ZIZ_eel_tail", "set": { "faces.T.payout": [ { "op": "block", "n": 3 } ], "faces.T.text": "드로우 1·방어 3", "up.T.payout": [ { "op": "block", "n": 4 } ], "up.T.text": "드로우 2·방어 4" } },
+  { "file": "coins", "id": "ZIZ_pulse", "set": { "faces.T.payout.0": { "op": "block", "n": 4 }, "faces.T.text": "방어 4 (TT 공명: 드로우 2)", "up.T.payout.0": { "op": "block", "n": 5 }, "up.T.text": "방어 5 (TT 공명: 드로우 3)" } },
+  { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30, "desc": "턴 시작에 방어도 30% 유지, 전투 시작 가시 1. 방어도를 쌓아 두고 박치기로 바꾼다." } },
+  { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7, "faces.H.text": "방어 7", "up.H.payout.0.n": 11, "up.H.text": "방어 11" } },
+  { "file": "coins", "id": "CAR_shell_slam", "set": { "faces.T.payout.0.n": 4, "faces.T.text": "방어 4", "up.T.payout.0.n": 7, "up.T.text": "방어 7" } },
+  { "file": "coins", "id": "CAR_spike_curl", "set": { "faces.H.payout.1.n": 3, "faces.H.text": "가시 2·방어 3", "up.H.payout.1.n": 5, "up.H.text": "가시 3·방어 5" } },
+  { "file": "species", "id": "SP_moog", "set": { "maxHp": 65 } },
+  { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6, "faces.H.text": "방어 6", "up.H.payout.0.n": 9, "up.H.text": "방어 9" } },
+  { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3, "faces.H.text": "피해 3×3", "up.H.payout.0.n": 4, "up.H.text": "피해 4×3", "faces.E.payout.0.n": 3, "faces.E.text": "피해 3×3·방어 5·과열 1" } },
+  { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.H.payout.0.n": 9, "faces.H.text": "피해 9·트립 +1", "up.H.payout.0.n": 13, "up.H.text": "피해 13·트립 +1" } },
+  { "file": "coins", "id": "MOG_chill_spore", "set": { "faces.T.instant.0.n": -1, "faces.T.text": "트립 −1", "up.T.instant.0.n": -2, "up.T.text": "트립 −2·드로우 1" } }
+]

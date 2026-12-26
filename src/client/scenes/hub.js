@@ -7,7 +7,6 @@ import { AlienActor } from '../gfx/aliens.js';
 import { drawText, PAL, C } from '../text.js';
 import { hasSavedRun, resumeRun } from '../resume.js';
 import { runSummaryLine } from '../nav.js';
-import { logout } from './account.js';
 
 /** 기록 합계(순수): records → { runs, wins, best }. */
 export function recordTotals(records) {
@@ -88,14 +87,7 @@ export function createHubScene(ctx) {
       ry += 40;
       ui.button({ x: R, y: ry, w: 168, h: 30, label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'hub' }) });
       ry += 40;
-      if (ctx.state.user) {
-        ui.button({
-          x: R, y: ry, w: 168, h: 30, label: '로그아웃', variant: 'danger',
-          onClick: () => ui.modal({ title: '로그아웃', body: '이 기기의 진행 데이터는 지워지고, 계정에는 그대로 남아요. 로그아웃할까요?', buttons: [{ label: '로그아웃', variant: 'danger', onClick: () => logout(ctx) }, { label: '취소' }] }),
-        });
-      } else {
-        ui.button({ x: R, y: ry, w: 168, h: 30, label: '로그인 / 가입', onClick: () => ctx.scenes.go('login', { back: 'hub', next: 'hub' }) });
-      }
+      ui.button({ x: R, y: ry, w: 168, h: 30, label: ctx.state.user ? '계정' : '계정 · 로그인', onClick: () => ctx.scenes.push('account') });
       ctx.audio.playBgm('bgm_hub');
     },
     update() {

@@ -1,0 +1,29 @@
+{
+  "car_keep20_hard": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 20 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } },
+    { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7 } },
+    { "file": "coins", "id": "CAR_shell_slam", "set": { "faces.T.payout.0.n": 4 } },
+    { "file": "coins", "id": "CAR_spike_curl", "set": { "faces.H.payout.1.n": 3 } } ] },
+  "car_keep0_hard": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 0 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } },
+    { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7 } },
+    { "file": "coins", "id": "CAR_shell_slam", "set": { "faces.T.payout.0.n": 4 } },
+    { "file": "coins", "id": "CAR_spike_curl", "set": { "faces.H.payout.1.n": 3 } } ] },
+  "car_keep30_plate2": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 2 } },
+    { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7 } },
+    { "file": "coins", "id": "CAR_shell_slam", "set": { "faces.T.payout.0.n": 4 } } ] },
+  "moog_max": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_chill_spore", "set": { "faces.T.instant.0.n": -1 } },
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } },
+    { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.H.payout.0.n": 9 } },
+    { "file": "species", "id": "SP_moog", "set": { "maxHp": 65 } } ] },
+  "moog_drumT3_cap6_bomb9": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6, "faces.T.payout.0.n": 2 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.T.payout.0.n": 3 } },
+    { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.H.payout.0.n": 9 } } ] }
+}

@@ -1,0 +1,34 @@
+{
+  "car_hard": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } },
+    { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7 } },
+    { "file": "coins", "id": "CAR_shell_slam", "set": { "faces.T.payout.0.n": 4 } },
+    { "file": "coins", "id": "CAR_spike_curl", "set": { "faces.H.payout.1.n": 3 } } ] },
+  "car_keep25_hard": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 25 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 3 } },
+    { "file": "coins", "id": "CAR_tide_pool", "set": { "faces.H.payout.0.n": 7 } },
+    { "file": "coins", "id": "CAR_shell_slam", "set": { "faces.T.payout.0.n": 4 } },
+    { "file": "coins", "id": "CAR_spike_curl", "set": { "faces.H.payout.1.n": 3 } } ] },
+  "moog_chill1": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_chill_spore", "set": { "faces.T.instant.0.n": -1 } } ] },
+  "moog_chill1_cap6_drum3": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_chill_spore", "set": { "faces.T.instant.0.n": -1 } },
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } } ] },
+  "moog_chill1_cap6_drum3_bombT1": { "species": "SP_moog", "patch": [
+    { "file": "coins", "id": "MOG_chill_spore", "set": { "faces.T.instant.0.n": -1 } },
+    { "file": "coins", "id": "MOG_cap_shield", "set": { "faces.H.payout.0.n": 6 } },
+    { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } },
+    { "file": "coins", "id": "MOG_spore_bomb", "set": { "faces.T.instant.0.n": 0 } } ] },
+  "glim_plus": { "species": "SP_glim", "patch": [
+    { "file": "coins", "id": "GLM_fortune_dart", "set": { "faces.H.payout.0.n": 8 } },
+    { "file": "coins", "id": "GLM_star_chart", "set": { "faces.T.instant.0.n": 10 } },
+    { "file": "relics", "id": "REL_lucky_antenna", "set": { "triggers.0.effects.0.n": 2 } } ] },
+  "glim_plus_hp80": { "species": "SP_glim", "patch": [
+    { "file": "coins", "id": "GLM_fortune_dart", "set": { "faces.H.payout.0.n": 8 } },
+    { "file": "coins", "id": "GLM_star_chart", "set": { "faces.T.instant.0.n": 10 } },
+    { "file": "relics", "id": "REL_lucky_antenna", "set": { "triggers.0.effects.0.n": 2 } },
+    { "file": "species", "id": "SP_glim", "set": { "maxHp": 80 } } ] }
+}

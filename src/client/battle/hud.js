@@ -1,0 +1,259 @@
+// 전투 HUD: 상단 줄(체력·방어·별빛·유물·소모품·메뉴), 트립 게이지·행운, 모조 구슬·콜·정산·더미, 정산 미리보기.
+import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
+import { drawText, measureText, PAL, C } from '../text.js';
+import { drawBar, fillEllipse } from './draw.js';
+import { luckText } from './model.js';
+import {
+  HUD_H, RELIC, ITEM, MENU, GOLD, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, VANISH_PILE, gaugeCellY, relicRect, itemRect, touchRect,
+} from './geom.js';
+
+export const HUD_H_PX = HUD_H;
+
+const stageOfCells = (trip, safe) => (trip <= safe ? 0 : trip <= safe + 3 ? 1 : trip <= 9 ? 2 : 3);
+
+/** 트립 게이지 칸 단계(ui_trip_cells 규칙: s0 trip<=safe, s1 safe+1..safe+3, s2 ..9, s3 >=10). */
+export const cellStage = stageOfCells;
+
+export function drawTopBar(g, v, hot) {
+  const { disp, content, t } = v;
+  const p = disp.player;
+  drawPanel(g, 'ui_frame_dark', -4, -6, 648, 34);
+  // 체력
+  drawBar(g, 'hp', 8, 6, 96, 8, v.hpShown / Math.max(1, p.maxHp), { ghost: v.hpGhost });
+  drawText(g, `${Math.max(0, Math.round(v.hpShown))}/${p.maxHp}`, 108, 4, { font: 'md', color: C.white, shadow: true });
+  hot.push({ x: 4, y: 2, w: 140, h: 14, kind: 'hp' });
+  // 방어
+  if (p.block > 0) {
+    drawIcon(g, 'icon_intent_defend', 150, 1);
+    drawText(g, `${p.block}`, 168, 4, { font: 'md', color: C.cyan_4, shadow: true });
+    hot.push({ x: 148, y: 0, w: 40, h: 20, kind: 'block' });
+  }
+  // 별빛 조각
+  drawIcon(g, 'icon_res_shard', GOLD.x - 2, GOLD.y - 1);
+  const gold = v.run.gold + disp.goldDelta;
+  drawText(g, `${gold}`, GOLD.x + 13, GOLD.y, { font: 'sm', color: C.yellow_3, shadow: true });
+  if (disp.goldDelta) drawText(g, `+${disp.goldDelta}`, GOLD.x + 14 + measureText(`${gold}`, 'sm') + 3, GOLD.y, { font: 'sm', color: C.lime_3, shadow: true });
+  hot.push({ x: 4, y: 15, w: 60, h: 13, kind: 'gold' });
+  // 턴
+  drawText(g, `${Math.max(1, disp.turn)}턴`, 72, 17, { font: 'sm', color: C.mauve_2, shadow: true });
+  // 유물 줄
+  const relics = disp.relics;
+  const shown = Math.min(relics.length, RELIC.max);
+  for (let i = 0; i < shown; i++) {
+    const id = relics[i];
+    const r = relicRect(i);
+    const def = content.getRelic(id);
+    const sealed = disp.sealed.includes(id);
+    const used = def.manual ? (v.real.relicUses[id] ?? 0) >= def.manual.perCombat : false;
+    const hov = v.hover && v.hover.kind === 'relic' && v.hover.id === id;
+    const pu = v.pulse.relic[id] > 0;
+    drawAsset(g, 'ui_slot_relic', r.x, r.y, { frame: hov || pu ? 1 : 0 });
+    drawIcon(g, def.art, r.x + 1, r.y + 1 - (pu && !v.reduceFx ? Math.round(Math.sin(v.pulse.relic[id] / 3)) : 0), { alpha: sealed || used ? 0.4 : 1 });
+    if (pu) { g.globalAlpha = Math.min(1, v.pulse.relic[id] / 12); g.fillStyle = PAL[28]; g.fillRect(r.x, r.y + r.h, r.w, 1); g.fillRect(r.x, r.y - 1, r.w, 1); g.globalAlpha = 1; }
+    if (def.manual && !sealed && !used) {
+      // 사용 가능한 수동 유물: 깜빡이지 않는 작은 점
+      g.fillStyle = PAL[17];
+      g.fillRect(r.x + r.w - 5, r.y + r.h - 5, 3, 3);
+    }
+    hot.push({ ...r, kind: 'relic', id, manual: !!def.manual && !sealed && !used });
+  }
+  if (relics.length > shown) {
+    drawText(g, `+${relics.length - shown}`, RELIC.x + shown * RELIC.pitch + 2, 8, { font: 'sm', color: C.mauve_2, shadow: true });
+    hot.push({ x: RELIC.x + shown * RELIC.pitch, y: 0, w: 22, h: 26, kind: 'relicMore' });
+  }
+  // 소모품
+  disp.items.forEach((id, i) => {
+    const r = itemRect(i);
+    const hov = v.hover && v.hover.kind === 'item' && v.hover.slot === i;
+    const target = v.itemTargetSlot === i;
+    const pu = v.pulse.item[i] > 0;
+    drawAsset(g, 'ui_slot_consum', r.x, r.y, { frame: id === null ? 2 : hov || target || pu ? 1 : 0 });
+    if (id !== null) drawIcon(g, content.getItem(id).art, r.x + 2, r.y + 2 + (hov ? -1 : 0) - (pu && !v.reduceFx ? 2 : 0));
+    hot.push({ ...r, kind: 'item', slot: i, id });
+  });
+  // 메뉴
+  const mh = v.hover && v.hover.kind === 'menu';
+  drawAsset(g, 'ui_button', 0, 0, { frame: 0, w: 0, h: 0 });
+  drawPanel(g, 'ui_button', MENU.x, MENU.y + (mh ? -1 : 0), MENU.w, MENU.h, { frame: mh ? 1 : 0 });
+  g.fillStyle = C.white;
+  for (let i = 0; i < 3; i++) g.fillRect(MENU.x + 9, MENU.y + 6 + i * 4 + (mh ? -1 : 0), 14, 2);
+  hot.push({ ...touchRect(MENU), kind: 'menu' });
+}
+
+/** 트립 게이지(ui_trip_gauge_bg_s4/s5 + ui_trip_cells) 와 옆 글자. */
+export function drawGauge(g, v, hot) {
+  const p = v.disp.player;
+  const safe = Math.max(1, Math.min(12, v.effSafe));
+  const bg = safe >= 5 ? 'ui_trip_gauge_bg_s5' : 'ui_trip_gauge_bg_s4';
+  const assetSafe = safe >= 5 ? 5 : 4;
+  const stage = cellStage(v.gaugeShown, safe);
+  drawAsset(g, bg, GAUGE.x, GAUGE.y);
+  const n = Math.max(0, Math.min(12, Math.floor(v.gaugeShown)));
+  const pulse = v.reduceFx ? 0 : Math.sin(v.t / 9.5);
+  for (let k = 0; k < n; k++) {
+    const danger = k >= safe;
+    const frame = (danger ? 4 : 0) + stage;
+    const cy = gaugeCellY(k);
+    drawAsset(g, 'ui_trip_cells', GAUGE.x + GAUGE.cellX, cy, { frame });
+    if (danger && pulse > 0.3) {
+      g.globalAlpha = 0.22;
+      g.fillStyle = PAL[31];
+      g.fillRect(GAUGE.x + GAUGE.cellX + 1, cy + 1, GAUGE.cellW - 2, 2);
+      g.globalAlpha = 1;
+    }
+  }
+  // 실제 안전선이 자산과 다르면 시안 선을 덧그린다
+  if (safe !== assetSafe) {
+    g.fillStyle = PAL[14];
+    g.fillRect(GAUGE.x + 4, gaugeCellY(safe - 1) - 1, 18, 1);
+  }
+  // 다음 토스로 늘어날 칸(외곽선 점선)
+  if (v.nextTrip != null && v.nextTrip > n && !v.locked) {
+    const to = Math.min(12, v.nextTrip);
+    for (let k = n; k < to; k++) {
+      const cy = gaugeCellY(k);
+      g.fillStyle = k >= safe ? PAL[9] : PAL[14];
+      const on = v.reduceFx || (Math.floor(v.t / 15) % 2 === 0);
+      if (on) {
+        g.fillRect(GAUGE.x + GAUGE.cellX, cy, GAUGE.cellW, 1);
+        g.fillRect(GAUGE.x + GAUGE.cellX, cy + GAUGE.cellH - 1, GAUGE.cellW, 1);
+        g.fillRect(GAUGE.x + GAUGE.cellX, cy, 1, GAUGE.cellH);
+        g.fillRect(GAUGE.x + GAUGE.cellX + GAUGE.cellW - 1, cy, 1, GAUGE.cellH);
+      }
+    }
+  }
+  // 글자: 트립 값 + 다음 토스 배드 트립 확률
+  const tc = stage >= 2 ? C.magenta_3 : stage === 1 ? C.orange_3 : C.cyan_3;
+  drawText(g, `트립 ${p.trip}`, 2, GAUGE.y + GAUGE.h + 3, { font: 'sm', color: tc, outline: PAL[0] });
+  const pct = v.bustPct;
+  if (pct > 0) {
+    drawText(g, '다음 토스', 2, GAUGE.y + GAUGE.h + 14, { font: 'sm', color: C.violet_4, outline: PAL[0] });
+    drawText(g, `배드 ${pct}%`, 2, GAUGE.y + GAUGE.h + 25, { font: 'sm', color: pct >= 40 ? C.magenta_3 : C.orange_3, outline: PAL[0] });
+  } else {
+    drawText(g, '안전', 2, GAUGE.y + GAUGE.h + 14, { font: 'sm', color: C.lime_3, outline: PAL[0] });
+  }
+  hot.push({ x: 0, y: GAUGE.y, w: 40, h: GAUGE.h + 36, kind: 'gauge' });
+}
+
+/** 행운 표시(☀ 앞면 유리 / ☾ 뒷면 유리). 값 변화 시 번쩍(맥박) — reduceFx 면 정지. */
+export function drawLuck(g, v, hot) {
+  const L = v.luckShown;
+  const pulse = v.luckPulse > 0 && !v.reduceFx ? 1 : 0;
+  // 배드 바이브가 확률을 건드리는 동안: 위젯이 떨리고 마젠타 테두리가 깜빡인다(초당 3회 이하)
+  const vib = v.pulse.vibe > 0 && !v.reduceFx;
+  const jx = vib ? (Math.floor(v.t / 3) % 2 ? 1 : -1) : 0;
+  if (vib && Math.floor(v.t / 10) % 2 === 0) {
+    g.fillStyle = PAL[9];
+    g.fillRect(LUCK.x - 3, LUCK.y - 4, LUCK.w + 8, 1);
+    g.fillRect(LUCK.x - 3, LUCK.y + 20, LUCK.w + 8, 1);
+    g.fillRect(LUCK.x - 3, LUCK.y - 4, 1, 25);
+    g.fillRect(LUCK.x + LUCK.w + 4, LUCK.y - 4, 1, 25);
+  }
+  drawIcon(g, 'icon_res_luck', LUCK.x - 1 + jx, LUCK.y - 2 - pulse);
+  const col = L > 0 ? C.orange_3 : L < 0 ? C.cyan_3 : C.mauve_2;
+  drawText(g, luckText(L), LUCK.x + 13 + jx, LUCK.y - 1, { font: 'md', color: vib ? C.magenta_3 : col, outline: PAL[0] });
+  // 중앙 0 기준 양방향 막대(−60..60)
+  const bx = LUCK.x + jx;
+  const by = LUCK.y + 13;
+  const w = LUCK.w;
+  g.fillStyle = PAL[0];
+  g.fillRect(bx - 1, by - 1, w + 2, 7);
+  g.fillStyle = PAL[3];
+  g.fillRect(bx, by, w, 5);
+  const half = w >> 1;
+  const f = Math.max(-1, Math.min(1, L / 60));
+  g.fillStyle = L >= 0 ? PAL[24] : PAL[13];
+  if (L >= 0) g.fillRect(bx + half, by + 1, Math.max(L > 0 ? 1 : 0, Math.round(half * f)), 3);
+  else g.fillRect(bx + half + Math.round(half * f), by + 1, Math.max(1, Math.round(half * -f)), 3);
+  g.fillStyle = PAL[31];
+  g.fillRect(bx + half, by - 1, 1, 7);
+  hot.push({ x: 0, y: LUCK.y - 4, w: 52, h: 22, kind: 'luck' });
+}
+
+/** 모조 구슬(세로 열, 6개 넘으면 +n) · 콜 버튼 · 더미 카운트. */
+export function drawBottomLeft(g, v, hot) {
+  const p = v.disp.player;
+  drawText(g, '모조', 8, 283, { font: 'sm', color: C.violet_4, outline: PAL[0] });
+  const max = Math.max(3, p.mojo);
+  const shown = Math.min(6, max);
+  for (let i = 0; i < shown; i++) {
+    const col = i < 3 ? 0 : 1;
+    const row = i % 3;
+    const x = MOJO.x + col * MOJO.pitch;
+    const y = MOJO.y + row * MOJO.pitch;
+    const on = i < p.mojo;
+    drawIcon(g, 'icon_res_mojo', x - 6, y - 6 + (on && v.mojoPulse > 0 && i === p.mojo - 1 ? -2 : 0), { alpha: on ? 1 : 0.28 });
+  }
+  if (p.mojo > 6) drawText(g, `+${p.mojo - 6}`, MOJO.x + MOJO.pitch + 8, MOJO.y + 14, { font: 'sm', color: C.violet_4, outline: PAL[0] });
+  hot.push({ x: 2, y: 280, w: 40, h: 56, kind: 'mojo' });
+  // 콜
+  drawText(g, `콜 ${p.callsLeft}`, 48, 281, { font: 'sm', color: p.callsLeft > 0 ? C.yellow_3 : C.mauve_1, outline: PAL[0] });
+  for (const f of ['H', 'T']) {
+    const r = CALL[f];
+    const dis = p.callsLeft <= 0 || v.locked;
+    const sel = v.callSel === f;
+    const hov = v.hover && v.hover.kind === 'call' && v.hover.face === f;
+    drawPanel(g, 'ui_button', r.x, r.y + (sel ? 1 : 0), r.w, r.h, { frame: dis ? 2 : sel ? 3 : hov ? 1 : 0 });
+    drawIcon(g, f === 'H' ? 'icon_face_h' : 'icon_face_t', r.x + 3, r.y + 4 + (sel ? 1 : 0), { alpha: dis ? 0.4 : 1 });
+    drawText(g, f === 'H' ? '앞' : '뒤', r.x + 17, r.y + 5 + (sel ? 1 : 0), { font: 'sm', color: dis ? C.mauve_1 : f === 'H' ? C.orange_3 : C.cyan_3, shadow: !dis });
+    if (sel) {
+      g.fillStyle = PAL[27];
+      g.fillRect(r.x - 1, r.y - 1, r.w + 2, 1);
+      g.fillRect(r.x - 1, r.y + r.h + 1, r.w + 2, 1);
+      g.fillRect(r.x - 1, r.y, 1, r.h + 1);
+      g.fillRect(r.x + r.w, r.y, 1, r.h + 1);
+    }
+    hot.push({ ...touchRect(r, 36), kind: 'call', face: f });
+  }
+  // 더미
+  const pile = (r, icon, n, key) => {
+    const hov = v.hover && v.hover.kind === 'pile' && v.hover.pile === key;
+    drawPanel(g, 'ui_badge_pill', r.x, r.y, r.w, r.h, { frame: hov ? 1 : 0, slice: 5 });
+    drawIcon(g, icon, r.x + 3, r.y + 2);
+    drawText(g, `${n}`, r.x + r.w - 5, r.y + 3, { font: 'sm', align: 'right', color: C.white });
+    hot.push({ ...touchRect(r, 36), kind: 'pile', pile: key });
+  };
+  pile(DRAW_PILE, 'icon_res_pouch', v.disp.drawN, 'draw');
+  pile(DISCARD_PILE, 'icon_res_discard', v.disp.discardN, 'discard');
+  if (v.disp.vanishN > 0) pile(VANISH_PILE, 'icon_res_exhaust', v.disp.vanishN, 'vanish');
+}
+
+/** 정산 버튼 + 예상 피해/방어/회복 + 배수. */
+export function drawCashout(g, v, hot) {
+  const r = CASHOUT;
+  const empty = v.disp.table.length === 0;
+  const dis = v.locked || v.pendingUi;
+  const hov = v.hover && v.hover.kind === 'cashout';
+  const press = v.pressKind === 'cashout' && hov;
+  drawPanel(g, 'ui_button', r.x, r.y + (press ? 1 : hov && !dis ? -1 : 0), r.w, r.h, { frame: dis ? 2 : press ? 3 : hov ? 1 : 0 });
+  const label = empty ? '턴 종료' : '정산';
+  drawText(g, label, r.x + (r.w >> 1), r.y + 8 + (press ? 1 : 0), { font: 'md', align: 'center', color: dis ? C.mauve_1 : C.yellow_4, shadow: !dis });
+  if (!dis && !empty && !v.reduceFx) {
+    const cyc = [9, 24, 27, 17, 13, 20];
+    const k = Math.floor(v.t / 10);
+    const tw = measureText(label, 'md');
+    const x0 = r.x + (r.w >> 1) - (tw >> 1);
+    for (let i = 0; i < tw; i += 4) { g.fillStyle = PAL[cyc[((i >> 2) + k) % 6]]; g.fillRect(x0 + i, r.y + 21, Math.min(4, tw - i), 1); }
+  }
+  hot.push({ ...touchRect(r), kind: 'cashout' });
+  // 예상
+  const pv = v.previewShown;
+  const lines = [];
+  if (!empty) {
+    if (pv.damage > 0) lines.push([`피해 ${Math.round(pv.damage)}`, C.orange_3]);
+    if (pv.block > 0) lines.push([`방어 ${Math.round(pv.block)}`, C.cyan_3]);
+    if (pv.heal > 0) lines.push([`회복 ${Math.round(pv.heal)}`, C.lime_3]);
+  }
+  const mult = v.mult;
+  let y = r.y - 12 - lines.length * 12;
+  if (!empty) {
+    const mcol = mult >= 1.5 ? C.magenta_3 : mult >= 1.3 ? C.orange_3 : C.mauve_2;
+    drawText(g, `배수 ×${mult.toFixed(1)}`, r.x + r.w, y - 12, { font: 'sm', align: 'right', color: mcol, outline: PAL[0] });
+  }
+  for (const [txt, col] of lines) {
+    drawText(g, txt, r.x + r.w, y, { font: 'md', align: 'right', color: col, outline: PAL[0] });
+    y += 12;
+  }
+}
+
+export { fillEllipse };

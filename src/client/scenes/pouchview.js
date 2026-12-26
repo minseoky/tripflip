@@ -1,4 +1,297 @@
-// [K3 가 교체] 코인 주머니 보기(push) — 임시 스텁.
-import { stubFactory } from './stub.js';
+// 코인 주머니(SCR_pouch_view, push 오버레이): 10열 격자(스크롤·드래그·휠) · 필터(희귀도·태그·강화)·정렬 · 전투 중 더미 탭(뽑기/버림/소멸)
+// · pick 모드(상점 서비스·휴식·이벤트 pending 의 코인 대상 선택: 단일/면/합성). 결과는 pop(result) 로 아래 씬의 onResume 에 전달.
+import { createUi } from '../gfx/widgets.js';
+import { drawPanel } from '../gfx/sprites.js';
+import { drawCoin } from '../gfx/coins.js';
+import { drawNumber } from '../gfx/sprites.js';
+import { drawText, wrapText, C, PAL } from '../text.js';
+import { rarityColor, rarityLabel } from '../runscreens/cards.js';
+import {
+  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, upgradePreview, mergePreview,
+} from '../runscreens/model.js';
 
-export const createPouchViewScene = stubFactory('pouchView', '코인 주머니');
+const COLS = 10;
+const CELL_W = 56;
+const CELL_H = 60;
+const GRID = { x: 24, y: 94, w: 592, h: 204 };
+const RARITIES = [['all', '희귀도: 전체'], ['basic', '희귀도: 기본'], ['common', '희귀도: 일반'], ['uncommon', '희귀도: 고급'], ['rare', '희귀도: 희귀'], ['curse', '희귀도: 저주']];
+const KIND_LABEL = { remove: '제거', upgrade: '강화', merge: '합성', transform: '변환', swap: '교환', reforge: '리포지' };
+
+export function createPouchViewScene(ctx) {
+  let ui = null;
+  let params = {};
+  let t = 0;
+  let tab = 'all';
+  let tabs = null;
+  let list = null;
+  let entries = [];
+  let shown = [];
+  let tagList = ['all'];
+  const filt = { rarity: 'all', tag: 'all', upgraded: false, sort: 'order' };
+  let mouse = { x: -1, y: -1, touch: false };
+  let focusInst = null;
+  let selA = null;
+  let selB = null;
+  let spec = null;
+  let cand = new Map();
+  let groupOf = new Map();
+  let btnA = null;
+  let btnB = null;
+  let btnC = null;
+  let closeBtn = null;
+  let filterBtns = {};
+
+  const run = () => ctx.state.run;
+
+  function cardsFor(id) {
+    const r = run();
+    if (params.piles) return (params.piles[id] || []).map((c) => (typeof c === 'string' ? r.pouch.cards.find((x) => x.inst === c) : c)).filter(Boolean);
+    if (id === 'all') return r ? r.pouch.cards : [];
+    const b = r && r.screen === 'battle' ? r.battle : null;
+    if (!b) return [];
+    return { draw: b.drawPile, discard: b.discardPile, exhaust: b.vanishPile }[id] || [];
+  }
+
+  function pileTabs() {
+    const r = run();
+    if (params.piles) return Object.keys(params.piles).length > 0;
+    return !!(r && r.screen === 'battle' && r.battle);
+  }
+
+  function recompute() {
+    const all = cardEntries(ctx.content, cardsFor(tab));
+    entries = all;
+    tagList = ['all', ...tagsOf(all)];
+    if (!tagList.includes(filt.tag)) filt.tag = 'all';
+    const sortMode = tab === 'draw' ? 'name' : filt.sort;
+    shown = sortEntries(filterEntries(all, filt), sortMode);
+    list.items = chunkRows(shown, COLS);
+    list.setScroll(0);
+    filterBtns.rarity.label = RARITIES.find((r) => r[0] === filt.rarity)[1];
+    filterBtns.tag.label = filt.tag === 'all' ? '태그: 전체' : `태그: #${filt.tag}`;
+    filterBtns.up.label = filt.upgraded ? '강화만 ✓' : '강화만';
+    filterBtns.sort.label = `정렬: ${SORT_MODES.find((s) => s[0] === filt.sort)[1]}`;
+  }
+
+  function cellAt(x, y) {
+    if (!list || x < list.x || x >= list.x + COLS * CELL_W + 8 || y < list.y || y >= list.y + list.h) return null;
+    const row = list.rowAt(list.x + 2, y);
+    if (row < 0) return null;
+    const col = Math.floor((x - list.x - 6) / CELL_W);
+    if (col < 0 || col >= COLS) return null;
+    return list.items[row][col] || null;
+  }
+
+  const isCand = (inst) => !spec || cand.has(inst);
+
+  function candidateAfter(inst) {
+    if (!spec) return true;
+    if (spec.mode === 'merge') {
+      if (!selA) return cand.has(inst);
+      const g = groupOf.get(selA);
+      return !!g && g.insts.includes(inst);
+    }
+    return cand.has(inst);
+  }
+
+  function select(e) {
+    const inst = e.card.inst;
+    focusInst = inst;
+    if (!spec) { ctx.scenes.push('coinDetail', { card: e.card }); return; }
+    if (!candidateAfter(inst)) { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast(spec.mode === 'merge' && selA ? '같은 코인만 고를 수 있어요' : '이 코인은 대상이 아니에요', { tone: 'warn' }); return; }
+    ctx.audio.playSfx('sfx_ui_click');
+    if (spec.mode === 'merge') {
+      if (!selA) selA = inst;
+      else if (inst === selA) { selA = null; selB = null; } else selB = inst;
+    } else selA = inst;
+    syncButtons();
+  }
+
+  function finish(result) {
+    ctx.audio.playSfx(result ? 'sfx_ui_click' : 'sfx_ui_cancel');
+    ctx.scenes.pop(result);
+  }
+
+  function entryOf(inst) { return entries.find((e) => e.card.inst === inst) || cardEntries(ctx.content, cardsFor('all')).find((e) => e.card.inst === inst) || null; }
+
+  function syncButtons() {
+    for (const b of [btnA, btnB, btnC]) b.hidden = true;
+    const sel = selA && entryOf(selA);
+    if (!spec) {
+      if (focusInst) { btnC.hidden = false; btnC.label = '자세히'; }
+      return;
+    }
+    if (focusInst) { btnC.hidden = false; btnC.label = '자세히'; }
+    const verb = KIND_LABEL[spec.kind] || '선택';
+    if (!sel) return;
+    if (spec.mode === 'single') { btnA.hidden = false; btnA.label = verb; btnA.variant = 'primary'; }
+    else if (spec.mode === 'face') {
+      const ent = spec.entries.find((x) => x.inst === selA);
+      btnA.hidden = false; btnA.label = `앞면 ${verb}`; btnA.disabled = !ent.faces.includes('H'); btnA.variant = 'primary';
+      btnB.hidden = false; btnB.label = `뒷면 ${verb}`; btnB.disabled = !ent.faces.includes('T'); btnB.variant = 'primary';
+    } else if (spec.mode === 'merge') {
+      btnA.hidden = !selB; btnA.label = '합성'; btnA.variant = 'primary'; btnA.disabled = false;
+    }
+  }
+
+  function onA() {
+    if (!spec) return;
+    if (spec.mode === 'single') finish({ inst: selA });
+    else if (spec.mode === 'face') finish({ inst: selA, face: 'H' });
+    else if (spec.mode === 'merge' && selA && selB) finish({ a: selA, b: selB });
+  }
+
+  function onB() {
+    if (spec && spec.mode === 'face') finish({ inst: selA, face: 'T' });
+  }
+
+  function drawCell(g, e, x, y) {
+    const inst = e.card.inst;
+    const hov = focusInst === inst && !spec ? true : mouse.inst === inst;
+    const dim = spec ? !candidateAfter(inst) : false;
+    const chosen = inst === selA || inst === selB;
+    const cand2 = spec && !dim;
+    if (hov || chosen) drawPanel(g, chosen ? 'ui_frame_warm' : 'ui_frame_neon', x + 1, y, CELL_W - 2, CELL_H - 2, { alpha: 0.9 });
+    else if (cand2) {
+      g.fillStyle = PAL[20];
+      g.globalAlpha = 0.35 + (ctx.cycle.reduceFx ? 0 : Math.sin(t / 10 + e.idx) * 0.15);
+      g.fillRect(x + 2, y + 1, CELL_W - 4, CELL_H - 4);
+      g.globalAlpha = 1;
+    }
+    const v = { ...e.view, up: e.card.up };
+    const frame = hov && !ctx.cycle.reduceFx ? Math.floor(t / 4) % 12 : 0;
+    drawCoin(g, v, { x: x + 12, y: y + (hov ? 1 : 3), frame, scale: 1, disabled: dim, clock: ctx.cycle.clock, alpha: dim ? 0.55 : 1 });
+    for (const [face, nx] of [['H', 6], ['T', 32]]) {
+      const sm = faceSummary(e.view, face);
+      if (sm) drawNumber(g, sm.n, x + nx + (sm.n < 10 ? 6 : 0), y + 42, { sheet: sm.sheet, alpha: dim ? 0.4 : 1 });
+      else drawText(g, '·', x + nx + 8, y + 41, { font: 'sm', color: C.mauve_2 });
+    }
+    if (e.view.merged) drawText(g, '합', x + 43, y + 4, { font: 'sm', color: C.lime_3, shadow: true });
+  }
+
+  function infoPanel(g) {
+    drawPanel(g, 'ui_frame_dark', 24, 302, 340, 46);
+    const inst = mouse.inst || focusInst;
+    const e = inst ? entryOf(inst) : null;
+    if (!e) {
+      const msg = spec ? (spec.sub || '대상을 눌러 고르세요') : '코인을 누르면 자세히 볼 수 있어요';
+      drawText(g, msg, 34, 318, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 320 });
+      return;
+    }
+    const v = e.view;
+    drawText(g, v.name, 34, 307, { font: 'md', color: rarityColor(v.rarity), shadow: true });
+    drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost} · 앞면 ${v.heads}%`, 356, 309, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+    let sx = 34;
+    for (const f of ['H', 'T']) {
+      const fv = v.faces[f];
+      const lines = wrapText(fv ? fv.text : '', 140, 'sm');
+      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''} ${lines.slice(0, 2).join('\n')}`, sx, 323, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: 165 });
+      sx += 166;
+    }
+  }
+
+  function previewPanel(g) {
+    if (!spec || !selA) return;
+    const e = entryOf(selA);
+    if (!e) return;
+    drawPanel(g, 'ui_frame_popup', 368, 232, 248, 66, { alpha: 0.96 });
+    let line = '';
+    if (spec.mode === 'face') {
+      const faces = spec.entries.find((x) => x.inst === selA).faces;
+      line = faces.map((f) => { const p = upgradePreview(ctx.content, e.card, f); return `${f === 'H' ? '앞' : '뒤'}: ${p.from} ▸ ${p.to}`; }).join('\n');
+      if (spec.kind === 'reforge') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
+    } else if (spec.mode === 'merge') {
+      const v = mergePreview(ctx.content, e.card);
+      line = selB ? `「${v.name}」 합성: 양면 강화 + 능력치 보너스` : '같은 코인을 하나 더 고르세요';
+    } else if (spec.kind === 'remove') line = `「${e.view.name}」을(를) 주머니에서 영구히 제거해요.`;
+    else if (spec.kind === 'transform') line = '같은 희귀도의 다른 코인으로 바뀌어요.';
+    else if (spec.kind === 'swap') line = `「${e.view.name}」의 앞면과 뒷면이 서로 바뀌어요.`;
+    drawText(g, line, 376, 240, { font: 'sm', color: C.white, shadow: true, maxWidth: 232 });
+  }
+
+  return {
+    enter(_c, p) {
+      params = p || {};
+      t = 0;
+      spec = params.mode === 'pick' && params.pick ? params.pick : null;
+      selA = null;
+      selB = null;
+      focusInst = null;
+      cand = new Map();
+      groupOf = new Map();
+      if (spec) {
+        if (spec.entries) for (const e of spec.entries) cand.set(e.inst, e);
+        if (spec.groups) for (const gr of spec.groups) for (const i of gr.insts) { cand.set(i, gr); groupOf.set(i, gr); }
+      }
+      tab = params.tab && pileTabs() ? params.tab : 'all';
+      ui = createUi(ctx);
+      list = ui.list({
+        x: GRID.x, y: GRID.y, w: GRID.w, h: GRID.h, rowH: CELL_H, items: [],
+        renderRow(g, row, x, y) { row.forEach((e, j) => drawCell(g, e, x + 6 + j * CELL_W, y)); },
+      });
+      list.activate = (x, y) => { const e = cellAt(x, y); if (e) select(e); };
+      const fy = 66;
+      filterBtns = {
+        rarity: ui.button({ x: 24, y: fy, w: 130, h: 22, label: '', font: 'sm', onClick: () => { const i = RARITIES.findIndex((r) => r[0] === filt.rarity); filt.rarity = RARITIES[(i + 1) % RARITIES.length][0]; recompute(); } }),
+        tag: ui.button({ x: 160, y: fy, w: 130, h: 22, label: '', font: 'sm', onClick: () => { const i = tagList.indexOf(filt.tag); filt.tag = tagList[(i + 1) % tagList.length]; recompute(); } }),
+        up: ui.button({ x: 296, y: fy, w: 84, h: 22, label: '', font: 'sm', onClick: () => { filt.upgraded = !filt.upgraded; recompute(); } }),
+        sort: ui.button({ x: 386, y: fy, w: 110, h: 22, label: '', font: 'sm', onClick: () => { const i = SORT_MODES.findIndex((s) => s[0] === filt.sort); filt.sort = SORT_MODES[(i + 1) % SORT_MODES.length][0]; recompute(); } }),
+      };
+      closeBtn = ui.button({ x: 556, y: 14, w: 60, h: 24, label: '닫기', font: 'sm', hidden: !!(spec && spec.required), onClick: () => finish(null) });
+      btnC = ui.button({ x: 372, y: 310, w: 66, h: 30, label: '자세히', font: 'sm', hidden: true, onClick: () => { const e = focusInst && entryOf(focusInst); if (e) ctx.scenes.push('coinDetail', { card: e.card, preview: spec && spec.mode === 'face' ? null : null }); } });
+      btnB = ui.button({ x: 442, y: 310, w: 84, h: 30, label: '', font: 'md', hidden: true, onClick: onB });
+      btnA = ui.button({ x: 532, y: 310, w: 84, h: 30, label: '', font: 'md', hidden: true, onClick: onA });
+      if (pileTabs()) {
+        const r = run();
+        const cnt = (id) => cardsFor(id).length;
+        const items = [{ id: 'all', label: `주머니 ${r ? r.pouch.cards.length : 0}` }];
+        if (!params.piles || params.piles.draw) items.push({ id: 'draw', label: `뽑기 ${cnt('draw')}` });
+        if (!params.piles || params.piles.discard) items.push({ id: 'discard', label: `버림 ${cnt('discard')}` });
+        if (!params.piles || params.piles.exhaust) items.push({ id: 'exhaust', label: `소멸 ${cnt('exhaust')}` });
+        tabs = ui.tabs({ x: 24, y: 42, items, active: Math.max(0, items.findIndex((i) => i.id === tab)), onChange: (id) => { tab = id; recompute(); } });
+      } else tabs = null;
+      recompute();
+      syncButtons();
+    },
+    update() {
+      if (!ui) return;
+      t++;
+      ui.update();
+      const e = mouse.touch ? null : cellAt(mouse.x, mouse.y);
+      mouse.inst = e ? e.card.inst : null;
+    },
+    render(g) {
+      if (!ui) return;
+      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.98 });
+      const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑기 더미', discard: '버림 더미', exhaust: '소멸 더미' }[tab];
+      drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
+      if (spec && spec.price) drawText(g, `비용 ${spec.price}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });
+      if (!tabs) drawText(g, `${shown.length}/${entries.length}장`, 28, 46, { font: 'sm', color: C.mauve_2, shadow: true });
+      else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });
+      drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.9 });
+      if (!shown.length) drawText(g, entries.length ? '조건에 맞는 코인이 없어요' : '비어 있어요', 320, 190, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
+      ui.render(g);
+      infoPanel(g);
+      previewPanel(g);
+    },
+    onInput(ev) {
+      if (!ui) return;
+      if (ev.type === 'pointermove' || ev.type === 'pointerdown') mouse = { ...mouse, x: ev.x, y: ev.y, touch: ev.pointerType === 'touch' };
+      if (ev.type === 'longpress') { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } return; }
+      if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } }
+      if (ev.type === 'keydown' && ev.key === 'Escape' && !(spec && spec.required) && !ui.hasModal()) { finish(null); return; }
+      ui.onInput(ev);
+    },
+    onResume() { recompute(); syncButtons(); },
+    /** QA: 보이는 칸의 [{inst, x, y, cand}] (논리 좌표, 칸 중심). */
+    debugCells() {
+      const out = [];
+      list.items.forEach((row, ri) => row.forEach((e, j) => {
+        const y = list.y + ri * CELL_H - list.scroll + 30;
+        if (y > list.y && y < list.y + list.h) out.push({ inst: e.card.inst, id: e.card.id, x: list.x + 6 + j * CELL_W + 28, y, cand: candidateAfter(e.card.inst) });
+      }));
+      return out;
+    },
+    exit() { ui = null; },
+  };
+}

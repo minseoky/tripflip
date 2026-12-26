@@ -1,0 +1,4 @@
+[
+  { "file": "species", "id": "SP_carapace", "set": { "maxHp": 70, "modifiers.keepBlockPct": 25, "desc": "턴 시작에 방어도 1/4 유지, 전투 시작 가시 1. 방어도를 쌓아 두고 박치기로 바꾼다." } },
+  { "file": "species", "id": "SP_moog", "set": { "modifiers.tripMulBonus": -1, "desc": "안전선 5, 트립 배수 −0.1. 배드 트립 자해 없음(대신 혼미 1). 한 번 더 던지는 쪽이 늘 조금 싸다." } }
+]

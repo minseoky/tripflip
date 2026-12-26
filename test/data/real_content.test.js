@@ -864,7 +864,7 @@ test('계약 §4.4 modifiersFor(실제): 6종족 전부 계산 가능, 종족 �
   }
   assert.equal(c.modifiersFor({ speciesId: 'SP_glim' }).luckBase, 10);
   assert.equal(c.modifiersFor({ speciesId: 'SP_moog' }).bustDamagePct, 0);
-  assert.equal(c.modifiersFor({ speciesId: 'SP_carapace' }).keepBlockPct, 50);
+  assert.equal(c.modifiersFor({ speciesId: 'SP_carapace' }).keepBlockPct, 25); // BAL1(2026-12-27): 50 → 25
   assert.equal(c.modifiersFor({ speciesId: 'SP_null' }).luckBase, -20);
 });
 

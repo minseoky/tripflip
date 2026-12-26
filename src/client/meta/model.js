@@ -1,0 +1,247 @@
+// 메타 화면 순수 모델: 도감 목록·완성률·업적 진행도·통계 집계·결과 점수 행. DOM 의존 없음(테스트됨).
+import { accountStats } from '../../shared/achievements.js';
+import { dateKey } from '../../shared/daily.js';
+
+export const CODEX_TABS = Object.freeze([
+  { id: 'coins', label: '코인' },
+  { id: 'relics', label: '유물' },
+  { id: 'items', label: '소모품' },
+  { id: 'enemies', label: '배드 바이브' },
+  { id: 'species', label: '종족' },
+  { id: 'achievements', label: '업적' },
+]);
+
+export const RARITY_LABEL = Object.freeze({ basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' });
+export const RARITY_ORDER = Object.freeze(['basic', 'common', 'uncommon', 'rare', 'curse']);
+export const KIND_LABEL = Object.freeze({ starter: '시작', common: '일반', boss: '보스', event: '이벤트', normal: '일반', elite: '정예' });
+
+const has = (list, id) => Array.isArray(list) && list.includes(id);
+
+/** 업적 이름·조건 한 줄(잠금 힌트용). 없으면 '???'. */
+export function achHint(content, achId) {
+  try { const a = content.getAchievement(achId); return `업적 「${a.name}」 — ${a.text}`; } catch { return '???'; }
+}
+
+/** 보상 한 줄. */
+export function rewardText(content, reward) {
+  if (!reward) return '';
+  const nameOf = { coin: (i) => content.getCoin(i).name, relic: (i) => content.getRelic(i).name, species: (i) => content.getSpecies(i).name };
+  const kind = { coin: '코인', relic: '유물', species: '종족', avatar: '아바타', title: '칭호' }[reward.type] || reward.type;
+  let name = reward.id;
+  try { if (nameOf[reward.type]) name = nameOf[reward.type](reward.id); } catch { /* 모르는 ID: 그대로 */ }
+  return `${kind}: ${name}`;
+}
+
+/** 이미 본 것으로 치는 시작 코인·시작 유물(발견한·열린 종족 것). */
+function startersSeen(content, save) {
+  const coins = new Set();
+  const relics = new Set();
+  for (const sp of content.listSpecies()) {
+    if (!has(save.codex.species, sp.id) && !has(save.unlocks.species, sp.id)) continue;
+    for (const p of sp.pouch || []) coins.add(p.id);
+    if (sp.relic) relics.add(sp.relic);
+  }
+  return { coins, relics };
+}
+
+/**
+ * 탭별 도감 항목. 각 항목 = { id, tab, name, group, rarity?, kind?, discovered, locked, lockText, art?, ref }.
+ * discovered = 도감에 등록됨(또는 시작 세트). locked = 해금 업적 미달성(잠금 힌트 표시).
+ */
+export function buildCodex(content, save, tab) {
+  const seen = startersSeen(content, save);
+  const ach = save.achievements || {};
+  const lockInfo = (item) => {
+    const a = item.unlock && item.unlock.ach;
+    return a && !(a in ach) ? { locked: true, lockText: `해금: ${achHint(content, a)}` } : { locked: false, lockText: '' };
+  };
+  if (tab === 'coins') {
+    return content.listCoins().map((c) => ({
+      id: c.id, tab, name: c.name, group: c.rarity, rarity: c.rarity, discovered: has(save.codex.coins, c.id) || seen.coins.has(c.id), ...lockInfo(c), ref: c,
+    }));
+  }
+  if (tab === 'relics') {
+    return content.listRelics().map((r) => ({
+      id: r.id, tab, name: r.name, group: r.kind, kind: r.kind, discovered: has(save.codex.relics, r.id) || seen.relics.has(r.id), ...lockInfo(r), art: r.art, ref: r,
+    }));
+  }
+  if (tab === 'items') {
+    return content.listItems().map((i) => ({ id: i.id, tab, name: i.name, group: 'item', discovered: has(save.codex.items, i.id), locked: false, lockText: '', art: i.art, ref: i }));
+  }
+  if (tab === 'enemies') {
+    return content.listEnemies().map((e) => ({
+      id: e.id, tab, name: e.name, group: e.kind, kind: e.kind, discovered: has(save.codex.enemies, e.id), locked: false, lockText: '', art: e.art, ref: e,
+    }));
+  }
+  if (tab === 'species') {
+    return content.listSpecies().map((s) => {
+      const open = has(save.unlocks.species, s.id);
+      return { id: s.id, tab, name: s.name, group: 'species', discovered: open || has(save.codex.species, s.id), locked: !open, lockText: open ? '' : `해금: ${s.unlock && s.unlock.ach ? achHint(content, s.unlock.ach) : '???'}`, art: s.sprite, ref: s };
+    });
+  }
+  return content.listAchievements().map((a) => ({
+    id: a.id, tab, name: a.name, group: 'ach', discovered: a.id in ach, locked: !(a.id in ach), lockText: a.text, art: a.icon, ref: a,
+  }));
+}
+
+/** 완성률: { found, total, pct(정수 0~100) }. */
+export function completion(entries) {
+  const total = entries.length;
+  const found = entries.filter((e) => e.discovered).length;
+  return { found, total, pct: total ? Math.floor((found * 100) / total) : 0 };
+}
+
+/** 필터: query(이름 부분 일치; 미발견은 이름이 가려져 있으므로 발견된 것만 검색), group, seen('all'|'found'|'missing'). */
+export function filterEntries(entries, { query = '', group = 'all', seen = 'all' } = {}) {
+  const q = query.trim().toLowerCase();
+  return entries.filter((e) => {
+    if (group !== 'all' && e.group !== group) return false;
+    if (seen === 'found' && !e.discovered) return false;
+    if (seen === 'missing' && e.discovered) return false;
+    if (q && !(e.discovered && e.name.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+/** 한 줄에 cols 개씩 묶기(스크롤 리스트용). */
+export function chunkRows(list, cols) {
+  const rows = [];
+  for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
+  return rows;
+}
+
+/** 탭에서 쓸 그룹 필터 선택지. */
+export function groupChoices(tab) {
+  if (tab === 'coins') return [['all', '전체'], ...RARITY_ORDER.map((r) => [r, RARITY_LABEL[r]])];
+  if (tab === 'relics') return [['all', '전체'], ['starter', '시작'], ['common', '일반'], ['boss', '보스'], ['event', '이벤트']];
+  if (tab === 'enemies') return [['all', '전체'], ['normal', '일반'], ['elite', '정예'], ['boss', '보스']];
+  return [['all', '전체']];
+}
+
+const CMP_TEXT = { '>=': '이상', '>': '초과', '<=': '이하', '<': '미만', '==': '', '!=': '아님' };
+const CUSTOM_PROGRESS = {
+  all_species_win: (acc) => [acc.speciesWins, 6],
+  daily_runs_7: (acc) => [acc.dailyRuns, 7],
+  codex_coins_full: (acc, content) => [acc.codexCoins, content.listCoins().length],
+};
+
+/** 업적 진행도: { cur, target, pct, done } 또는 측정 불가(null). 단일 런 조건은 계정 누적 스탯 대응이 있을 때만. */
+export function achProgress(content, save, ach) {
+  const done = ach.id in (save.achievements || {});
+  const acc = accountStats(save);
+  const c = ach.cond;
+  let cur = null;
+  let target = null;
+  if (c.custom !== undefined) {
+    const f = CUSTOM_PROGRESS[c.custom];
+    if (f) [cur, target] = f(acc, content);
+  } else if (c.scope === 'account' && c.op === '>=' && c.stat in acc) {
+    cur = acc[c.stat];
+    target = c.value;
+  }
+  if (target === null) return done ? { cur: 1, target: 1, pct: 100, done } : null;
+  cur = Math.min(cur, target);
+  return { cur, target, pct: done ? 100 : Math.floor((cur * 100) / target), done };
+}
+
+// ───────── 통계 ─────────
+/** 종족별 합산 기록: [{ id, name, runs, wins, rate(0~100), bestScore }] — 도즈 전체 합산. */
+export function speciesRates(save, speciesList) {
+  return speciesList.map((s) => {
+    const recs = Object.values((save.records || {})[s.id] || {});
+    const runs = recs.reduce((a, r) => a + r.runs, 0);
+    const wins = recs.reduce((a, r) => a + r.wins, 0);
+    const bestScore = recs.reduce((a, r) => Math.max(a, r.bestScore), 0);
+    return { id: s.id, name: s.name, runs, wins, rate: runs ? Math.round((wins * 100) / runs) : 0, bestScore };
+  });
+}
+
+/** 전체 통계 파생값. */
+export function statsSummary(save) {
+  const s = save.stats;
+  const flips = s.heads + s.tails + s.edges;
+  const daily = Object.values(save.daily || {});
+  return {
+    runs: s.runs, wins: s.wins, winRate: s.runs ? Math.round((s.wins * 100) / s.runs) : 0,
+    tosses: s.tosses, headRate: flips ? Math.round((s.heads * 100) / flips) : 0, tailRate: flips ? Math.round((s.tails * 100) / flips) : 0,
+    edgeRate: flips ? Math.round((s.edges * 1000) / flips) / 10 : 0,
+    edges: s.edges, maxStreak: s.maxStreak, busts: s.busts, maxTrip: s.maxTrip, playSec: s.playSec, kills: s.kills,
+    callRate: s.calls ? Math.round((s.callHits * 100) / s.calls) : 0, calls: s.calls,
+    dailyRuns: daily.length, dailyWins: daily.filter((v) => v.outcome === 'victory').length, dailyBest: daily.reduce((a, v) => Math.max(a, v.score), 0),
+  };
+}
+
+export function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const p2 = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${p2(m)}:${p2(r)}` : `${m}:${p2(r)}`;
+}
+
+/** 천 단위 쉼표. */
+export const fmtNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+// ───────── 결과 ─────────
+export const SCORE_LABELS = Object.freeze([
+  ['kills', '적 처치'], ['elites', '정예 격파'], ['bosses', '보스 격파'], ['floors', '돌파한 층'], ['hp', '남은 체력'],
+  ['gold', '별빛'], ['edges', '가장자리'], ['streak', '최고 공명'], ['time', '시간 보너스'],
+]);
+
+/** 점수 분해 행: [{ key, label, value, note }] — note = 개수 설명(예: '×12'). */
+export function scoreRows(summary) {
+  const st = summary.stats;
+  const notes = { kills: st.kills, elites: st.elites, bosses: st.bosses, floors: summary.floors, hp: summary.hp, gold: summary.gold, edges: st.edges, streak: st.maxStreak, time: summary.victory ? fmtTime(summary.timeSec) : '승리 시' };
+  return SCORE_LABELS.map(([key, label]) => ({ key, label, value: summary.score.parts[key] || 0, note: typeof notes[key] === 'number' ? `×${notes[key]}` : String(notes[key]) }));
+}
+
+/** 결과 스탯 칸: [{ label, value }]. */
+export function resultStatCells(summary) {
+  const st = summary.stats;
+  const flips = st.heads + st.tails + st.edges;
+  return [
+    { label: '시간', value: fmtTime(summary.timeSec) },
+    { label: '토스', value: String(st.tosses) },
+    { label: '앞면률', value: flips ? `${Math.round((st.heads * 100) / flips)}%` : '-' },
+    { label: '최고 공명', value: String(st.maxStreak) },
+    { label: '배드 트립', value: String(st.busts) },
+    { label: '가장자리', value: String(st.edges) },
+  ];
+}
+
+/** 신기록 여부: 적용 전 세이브의 같은 종족·도즈 기록과 비교. */
+export function newRecords(saveBefore, summary) {
+  const rec = ((saveBefore.records || {})[summary.speciesId] || {})[String(summary.dose)];
+  const total = summary.score.total;
+  return {
+    first: !rec,
+    score: !rec ? total > 0 : total > rec.bestScore,
+    time: summary.victory && (!rec || rec.bestTimeSec === null || summary.timeSec < rec.bestTimeSec),
+    floor: !rec ? summary.floors > 0 : summary.floors > rec.bestFloor,
+  };
+}
+
+/** 카운트업 값: 0 → target 을 frames 틱에 걸쳐 ease-out. */
+export function countUp(target, t, frames = 30) {
+  if (t <= 0) return 0;
+  if (t >= frames) return target;
+  const k = 1 - (1 - t / frames) ** 3;
+  return Math.round(target * k);
+}
+
+/** 이번 런으로 도감에 새로 등록될 것: { coins, relics, items, enemies, species } — 새것만. */
+export function codexGains(save, run, summary) {
+  const out = { coins: [], relics: [], items: [], enemies: [], species: [] };
+  const add = (k, id) => { if (id && !has(save.codex[k], id) && !out[k].includes(id)) out[k].push(id); };
+  if (run) {
+    for (const c of (run.pouch && run.pouch.cards) || []) add('coins', c.id);
+    for (const it of run.items || []) if (it) add('items', typeof it === 'string' ? it : it.id);
+    for (const key of run.seenElites || []) for (const e of String(key).split(',')) add('enemies', e);
+  }
+  for (const r of summary.relics || []) add('relics', r);
+  add('species', summary.speciesId);
+  return out;
+}
+
+export const todayKey = (now = Date.now()) => dateKey(now);

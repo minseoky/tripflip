@@ -1,0 +1,19 @@
+{
+  "car_base": { "species": "SP_carapace", "patch": [] },
+  "car_keep0": { "species": "SP_carapace", "patch": [ { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 0 } } ] },
+  "car_keep30": { "species": "SP_carapace", "patch": [ { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 30 } } ] },
+  "car_nospikes": { "species": "SP_carapace", "patch": [ { "file": "species", "id": "SP_carapace", "set": { "triggers.0.effects.0.n": 0 } } ] },
+  "car_plate0": { "species": "SP_carapace", "patch": [ { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 0 } } ] },
+  "car_hp70": { "species": "SP_carapace", "patch": [ { "file": "species", "id": "SP_carapace", "set": { "maxHp": 70 } } ] },
+  "moog_base": { "species": "SP_moog", "patch": [] },
+  "moog_safe0": { "species": "SP_moog", "patch": [ { "file": "species", "id": "SP_moog", "set": { "modifiers.tripSafe": 0 } } ] },
+  "moog_heal0": { "species": "SP_moog", "patch": [ { "file": "relics", "id": "REL_spore_cap", "set": { "triggers.0.effects.0.then.0.n": 0 } } ] },
+  "moog_hp65": { "species": "SP_moog", "patch": [ { "file": "species", "id": "SP_moog", "set": { "maxHp": 65 } } ] },
+  "moog_drum3": { "species": "SP_moog", "patch": [ { "file": "coins", "id": "MOG_mushroom_drum", "set": { "faces.H.payout.0.n": 3 } } ] },
+  "null_base": { "species": "SP_null", "patch": [] },
+  "null_tails1": { "species": "SP_null", "patch": [ { "file": "species", "id": "SP_null", "set": { "modifiers.tailsBonus": 1 } } ] },
+  "zizi_base": { "species": "SP_zizi", "patch": [] },
+  "zizi_streak2": { "species": "SP_zizi", "patch": [ { "file": "species", "id": "SP_zizi", "set": { "triggers.0.filter.min": 2 } } ] },
+  "zizi_hp75": { "species": "SP_zizi", "patch": [ { "file": "species", "id": "SP_zizi", "set": { "maxHp": 75 } } ] },
+  "glim_luck10": { "species": "SP_glim", "patch": [ { "file": "species", "id": "SP_glim", "set": { "modifiers.luckBase": 10 } } ] }
+}

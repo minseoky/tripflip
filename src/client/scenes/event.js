@@ -1,4 +1,324 @@
-// [K3 가 교체] 이벤트 — 임시 스텁.
-import { stubFactory } from './stub.js';
+// 이벤트(SCR_event): 640×200 포스터 프레임(64×64 일러스트 ×3, 정수 배율) · 타이핑 텍스트 · 선택지 2~3(조건 불충족 회색+이유)
+// · 확률 선택지는 코인 토스 연출(tosscinema 재사용) 뒤에 결과·효과 요약 · 이벤트 전투/특수 상점으로 이어짐.
+import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { drawCoin, drawCoinShadow } from '../gfx/coins.js';
+import { createUi } from '../gfx/widgets.js';
+import { drawText, wrapText, C, PAL } from '../text.js';
+import { eventView } from '../../shared/events.js';
+import { buildTossTimeline } from '../tosscinema.js';
+import { createRunHud } from '../runscreens/hud.js';
+import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
+import { createPendingFlow } from '../runscreens/pending.js';
+import { dimRect } from '../runscreens/cards.js';
+import { requireText, eventTossEvent, summarizeEvents } from '../runscreens/model.js';
+import { mulberry32 } from '../gfx/dissolve.js';
 
-export const createEventScene = stubFactory('event', '이벤트');
+const BAND_Y = 34;
+const ART = { x: 224, y: BAND_Y + 4 };
+const LEFT = { x: 6, y: BAND_Y + 2, w: 210, h: 196 };
+const RIGHT = { x: 424, y: BAND_Y + 2, w: 210, h: 196 };
+const CH_Y = 240;
+const COIN_AT = { x: 529, y: BAND_Y + 168 };
+const TONE = { good: C.lime_3, bad: C.orange_3, info: C.cyan_3 };
+
+export function createEventScene(ctx) {
+  let ui = null;
+  let hud = null;
+  let pending = null;
+  let t = 0;
+  let evDef = null;
+  let view = null;
+  let paras = [];
+  let typed = 0;
+  let totalChars = 0;
+  let textFont = 'md';
+  let phase = 'choose'; // choose | toss | result
+  let cinema = null;
+  let result = null; // { text, success, toss, effects[], nextScreen, face }
+  let motes = [];
+  let rnd = null;
+  let chBtns = [];
+  let contBtn = null;
+  let acc = [];
+  let hoverChoice = -1;
+
+  const run = () => ctx.state.run;
+  const speed = () => { const s = ctx.state.settings; return s && s.fastAnim ? 2 : s && s.animSpeed === 2 ? 2 : s && s.animSpeed === 1.5 ? 1.5 : 1; };
+
+  function layoutText() {
+    const ev = evDef;
+    const widthOf = (f) => paras.reduce((h, p) => h + wrapText(p, LEFT.w - 20, f).length * (f === 'md' ? 13 : 11) + 5, 0);
+    paras = ev.text.slice();
+    textFont = widthOf('md') <= LEFT.h - 46 ? 'md' : 'sm';
+    totalChars = paras.join('').length;
+  }
+
+  function choiceRect(i) { return { x: 6, y: CH_Y + i * 32, w: 628, h: 29 }; }
+
+  function buildChoices() {
+    chBtns = view.choices.map((c, i) => {
+      const reason = c.enabled ? '' : requireText(evDef.choices[i].require, ctx.content, (v) => { try { return v === 'gold' ? run().gold : v === 'hp' ? run().hp : v === 'maxHp' ? run().maxHp : v === 'pouchSize' ? run().pouch.cards.length : v === 'relicCount' ? run().relics.length : null; } catch { return null; } });
+      const r = choiceRect(i);
+      return ui.add({
+        x: r.x, y: r.y, w: r.w, h: r.h, idx: i, c, reason,
+        activate: () => { if (!c.enabled) { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast(reason || '지금은 고를 수 없어요', { tone: 'warn' }); return; } if (phase === 'choose' && typed >= totalChars - 1) pickChoice(i); else typed = totalChars; },
+        render: (g, st) => renderChoice(g, i, st),
+      });
+    });
+  }
+
+  function renderChoice(g, i, st) {
+    const w = chBtns[i];
+    const c = w.c;
+    const r = choiceRect(i);
+    const frame = !c.enabled ? 2 : st.pressed ? 3 : st.hover || st.focus ? 1 : 0;
+    const dy = c.enabled && st.hover ? -1 : 0;
+    drawPanel(g, 'ui_button', r.x, r.y + dy, r.w, r.h, { frame });
+    const textColor = c.enabled ? C.white : C.mauve_1;
+    let tx = r.x + 12;
+    if (c.chance && c.enabled) {
+      drawIcon(g, 'icon_face_h', tx, r.y + dy + 8);
+      tx += 16;
+    }
+    drawText(g, `${i + 1}. ${c.label}`, tx, r.y + dy + (c.enabled ? 8 : 3), { font: 'md', color: textColor, shadow: c.enabled, maxWidth: 590 });
+    if (!c.enabled) drawText(g, w.reason, r.x + 28, r.y + dy + 17, { font: 'sm', color: C.orange_3 });
+    if (c.chance && ctx.state.settings.showProb) drawText(g, `${c.chance.p}%`, r.x + r.w - 12, r.y + dy + (c.enabled ? 9 : 4), { font: 'sm', align: 'right', color: c.enabled ? C.yellow_3 : C.mauve_1, shadow: true });
+    if (st.focus && c.enabled) { g.fillStyle = C.yellow_3; g.fillRect(r.x + 2, r.y + dy + r.h - 3, r.w - 4, 1); }
+  }
+
+  function pickChoice(i) {
+    const res = runAct(ctx, { type: 'eventChoice', index: i });
+    if (!res) return;
+    for (const b of chBtns) b.hidden = true;
+    const evr = res.events.find((e) => e.t === 'eventResult');
+    acc = [...res.events];
+    result = { text: evr ? evr.text : '', success: evr ? evr.success : null, toss: evr ? evr.toss : null, run: res.run, index: i };
+    hud.hold(true);
+    if (result.toss) startCinema(result.toss);
+    else revealResult();
+  }
+
+  function startCinema(toss) {
+    const tl = buildTossTimeline(eventTossEvent(toss), { from: COIN_AT, to: COIN_AT, speed: speed(), reduceFx: ctx.cycle.reduceFx });
+    cinema = { tl, t: 0, toss, landed: false };
+    phase = 'toss';
+  }
+
+  function playCue(c) {
+    if (c.kind === 'sfx') ctx.audio.playSfx(c.id, { semitones: c.semitones });
+    else if (c.kind === 'fx' && c.id === 'fx_spark') ctx.fx.play('fx_spark', COIN_AT.x + (c.dx || 0), COIN_AT.y + 8, { scale: 2 });
+    else if (c.kind === 'fx' && c.id === 'fx_ring') ctx.fx.play('fx_ring', COIN_AT.x, COIN_AT.y, { recolor: c.color, scale: 1, static: ctx.cycle.reduceFx });
+  }
+
+  function revealResult() {
+    phase = 'result';
+    hud.hold(false);
+    hud.refresh();
+    typed = totalChars;
+    if (!pending.check()) finalize();
+  }
+
+  function finalize() {
+    const r = run();
+    result.effects = summarizeEvents(acc, ctx.content);
+    result.nextScreen = r.screen;
+    result.done = true;
+    contBtn.hidden = false;
+    contBtn.label = r.screen === 'battle' ? '전투 시작' : r.screen === 'shop' ? '상점으로' : r.screen === 'over' ? '결과 보기' : '계속';
+    ctx.audio.playSfx(result.success === false ? 'sfx_ui_cancel' : 'sfx_gold');
+    hud.snap();
+  }
+
+  function proceed() {
+    const r = run();
+    if (r.screen === 'event') {
+      const res = runAct(ctx, { type: 'proceed' });
+      if (res) routeRun(ctx, res.run);
+    } else routeRun(ctx, r);
+  }
+
+  function drawBand(g) {
+    const a = ctx.content.getAct(run().act);
+    g.save();
+    g.beginPath();
+    g.rect(0, BAND_Y, 640, 200);
+    g.clip();
+    drawBackground(g, a.bg, ctx.cycle.clock, { reduceFx: ctx.cycle.reduceFx, dim: 0.2, layers: ['far', 'mid'] });
+    dimRect(g, 0, BAND_Y, 640, 200, 0.35);
+    // 만화경 띠: 팔레트 사이클 색 가는 줄(가장자리)
+    const cyc = [9, 24, 27, 17, 13, 20];
+    const k = ctx.cycle.reduceFx ? 0 : Math.floor(t / 8);
+    for (let x = 0; x < 640; x += 8) { g.fillStyle = PAL[cyc[((x >> 3) + k) % 6]]; g.globalAlpha = 0.5; g.fillRect(x, BAND_Y, 8, 1); g.fillRect(x, BAND_Y + 199, 8, 1); }
+    g.globalAlpha = 1;
+    for (const m of motes) { g.fillStyle = PAL[m.c]; g.globalAlpha = 0.7; g.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s); }
+    g.globalAlpha = 1;
+    // 포스터: 64×64 ×3 정수 배율
+    drawPanel(g, 'ui_frame_dark', ART.x - 8, ART.y - 8, 208, 208);
+    drawAsset(g, evDef.art, ART.x, ART.y, { scale: 3 });
+    if (!ctx.cycle.reduceFx) {
+      // 천천히 지나가는 광택(저대비)
+      const gx = ((t * 2) % 520) - 160;
+      g.globalAlpha = 0.1;
+      g.fillStyle = C.white;
+      for (let y = 0; y < 192; y += 2) { const x = ART.x + gx + 192 - y; if (x >= ART.x && x < ART.x + 190) g.fillRect(x, ART.y + y, 3, 2); }
+      g.globalAlpha = 1;
+    }
+    drawPanel(g, 'ui_poster_frame', ART.x - 4, ART.y - 4, 200, 200, { slice: 8 });
+    g.restore();
+  }
+
+  function drawLeft(g) {
+    drawPanel(g, 'ui_frame_dark', LEFT.x, LEFT.y, LEFT.w, LEFT.h, { alpha: 0.92 });
+    drawText(g, evDef.name, LEFT.x + 10, LEFT.y + 8, { font: 'lg', color: C.yellow_3, shadow: true, maxWidth: LEFT.w - 20 });
+    let left = Math.floor(typed);
+    let y = LEFT.y + 30;
+    const lh = textFont === 'md' ? 13 : 11;
+    for (const p of paras) {
+      const txt = p.length <= left ? p : p.slice(0, Math.max(0, left));
+      const lines = wrapText(p, LEFT.w - 20, textFont);
+      const shown = wrapText(txt, LEFT.w - 20, textFont);
+      if (txt) drawText(g, shown.join('\n'), LEFT.x + 10, y, { font: textFont, color: C.white, shadow: true, lineHeight: lh });
+      y += lines.length * lh + 5;
+      left -= p.length;
+      if (left <= 0) break;
+    }
+  }
+
+  function drawRight(g) {
+    drawPanel(g, 'ui_frame_dark', RIGHT.x, RIGHT.y, RIGHT.w, RIGHT.h, { alpha: 0.92 });
+    const cx = RIGHT.x + (RIGHT.w >> 1);
+    if (phase === 'choose') {
+      const hov = hoverChoice >= 0 ? view.choices[hoverChoice] : null;
+      if (hov && hov.chance) {
+        drawText(g, '운명의 코인 토스', cx, RIGHT.y + 12, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+        const p = hov.chance.p;
+        drawCoin(g, ctx.content.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false }), { x: cx - 32, y: RIGHT.y + 40, frame: ctx.cycle.reduceFx ? 0 : Math.floor(t / 5) % 12, scale: 2, clock: ctx.cycle.clock });
+        if (ctx.state.settings.showProb) {
+          drawIcon(g, 'icon_face_h', cx - 56, RIGHT.y + 130);
+          drawText(g, `앞면 ${p}%`, cx - 40, RIGHT.y + 131, { font: 'md', color: C.orange_3, shadow: true });
+          drawIcon(g, 'icon_face_t', cx + 8, RIGHT.y + 130);
+          drawText(g, `뒷면 ${100 - p}%`, cx + 24, RIGHT.y + 131, { font: 'md', color: C.cyan_3, shadow: true });
+        }
+        drawText(g, '앞면이 나오면 성공!', cx, RIGHT.y + 156, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      } else {
+        drawText(g, '어떻게 할까요?', cx, RIGHT.y + 74, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, '확률이 걸린 선택지는\n코인을 던져 정해요', cx, RIGHT.y + 98, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      }
+      return;
+    }
+    if (phase === 'toss' && cinema) {
+      drawText(g, '코인 토스!', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+      const f = cinema.tl.frames[Math.min(cinema.t, cinema.tl.length - 1)];
+      const hgt = Math.max(0, COIN_AT.y - f.y);
+      drawCoinShadow(g, COIN_AT.x, COIN_AT.y + 14, hgt);
+      const v = ctx.content.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false });
+      drawCoin(g, v, { x: f.x - 16 * f.scale, y: f.y - 16 * f.scale, frame: f.frame, scale: f.scale, clock: ctx.cycle.clock });
+      if (cinema.t > cinema.tl.land + 8) {
+        const face = cinema.toss.face === 'H';
+        drawText(g, face ? '앞면!' : '뒷면…', cx, RIGHT.y + 30, { font: 'lg', align: 'center', color: face ? C.orange_3 : C.cyan_3, shadow: true });
+      }
+      return;
+    }
+    // 결과
+    if (result) {
+      if (result.toss) {
+        const face = result.toss.face === 'H';
+        drawText(g, face ? '앞면 — 성공!' : '뒷면 — 실패…', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: face ? C.orange_3 : C.cyan_3, shadow: true });
+      } else drawText(g, '결과', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+      const lines = wrapText(result.text || '…', RIGHT.w - 20, 'md');
+      drawText(g, lines.join('\n'), RIGHT.x + 10, RIGHT.y + 30, { font: 'md', color: C.white, shadow: true, lineHeight: 13 });
+    }
+  }
+
+  function drawEffects(g) {
+    if (phase !== 'result' || !result || !result.done) return;
+    drawPanel(g, 'ui_frame_neon', 6, CH_Y, 460, 88, { alpha: 0.95 });
+    drawText(g, '이번 일의 결과', 16, CH_Y + 6, { font: 'sm', color: C.mauve_2, shadow: true });
+    const fx = result.effects.length ? result.effects : [{ text: '아무 일도 없었어요', tone: 'info' }];
+    let x = 16;
+    let y = CH_Y + 24;
+    for (const e of fx.slice(0, 9)) {
+      const tw = e.text.length * 11 + 14;
+      if (x + tw > 460) { x = 16; y += 18; }
+      drawPanel(g, 'ui_badge_pill', x, y, tw, 16, { slice: 4 });
+      drawText(g, e.text, x + 7, y + 3, { font: 'sm', color: TONE[e.tone] || C.white, shadow: true });
+      x += tw + 6;
+    }
+  }
+
+  return {
+    enter() {
+      t = 0;
+      phase = 'choose';
+      cinema = null;
+      result = null;
+      acc = [];
+      hoverChoice = -1;
+      if (!guardScreen(ctx, 'event')) return;
+      ui = createUi(ctx);
+      hud = createRunHud(ctx, ui);
+      pending = createPendingFlow(ctx, { ui, refresh: () => hud.refresh(), onSettled: (res) => { acc.push(...res.events); finalize(); } });
+      evDef = ctx.content.getEvent(run().event.id);
+      view = eventView(ctx.content, run(), run().event.id);
+      layoutText();
+      typed = 0;
+      rnd = mulberry32(run().stats.floors + 11);
+      motes = Array.from({ length: 22 }, () => ({ x: rnd() * 640, y: BAND_Y + rnd() * 200, v: 0.1 + rnd() * 0.3, c: [13, 9, 20, 17, 27][Math.floor(rnd() * 5)], s: rnd() < 0.2 ? 2 : 1 }));
+      contBtn = ui.button({ x: 478, y: CH_Y + 28, w: 156, h: 40, label: '계속', variant: 'primary', hidden: true, hotkey: 'Enter', onClick: proceed });
+      buildChoices();
+      hud.refresh();
+      const ev = run().event;
+      if (ev.chosen !== null) {
+        // 이어하기: 이미 고른 상태 → 결과 화면으로
+        result = { text: ev.result || '', success: ev.success, toss: null, run: run(), index: ev.chosen };
+        for (const b of chBtns) b.hidden = true;
+        phase = 'result';
+        typed = totalChars;
+        if (!pending.check()) finalize();
+      }
+      ctx.audio.playBgm('bgm_hub', { loop: true });
+    },
+    onResume(res) { if (pending) { hud.snap(); pending.onResume(res); } },
+    update() {
+      if (!ui) return;
+      t++;
+      hud.update();
+      ui.update();
+      pending.update();
+      if (typed < totalChars) { typed += 1.6; if (t % 3 === 0 && !ctx.cycle.reduceFx) ctx.audio.playSfx('sfx_text_tick'); }
+      for (const m of motes) { m.y -= m.v; m.x += Math.sin((t + m.c * 9) / 40) * 0.2; if (m.y < BAND_Y) { m.y = BAND_Y + 200; m.x = rnd() * 640; } }
+      if (phase === 'choose') {
+        const w = ui.hovered();
+        hoverChoice = w && w.idx !== undefined ? w.idx : -1;
+      }
+      if (cinema) {
+        for (const c of cinema.tl.cues) if (c.tick === cinema.t) playCue(c);
+        cinema.t++;
+        if (cinema.t >= cinema.tl.land + 28) { cinema = null; revealResult(); }
+      }
+    },
+    render(g) {
+      if (!ui) return;
+      g.fillStyle = PAL[1];
+      g.fillRect(0, 0, 640, 360);
+      drawBand(g);
+      drawLeft(g);
+      drawRight(g);
+      drawEffects(g);
+      hud.render(g);
+      ui.render(g);
+      if (phase === 'choose' && typed < totalChars) drawText(g, '탭하면 빨리 읽어요', 320, CH_Y + 36, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      pending.render(g);
+    },
+    onInput(ev) {
+      if (!ui) return;
+      if (pending.active) { pending.onInput(ev); return; }
+      if (phase === 'toss' && cinema && (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) && cinema.t > 12) { cinema.t = Math.max(cinema.t, cinema.tl.land + 26); return; }
+      if (hud.onPointer(ev)) return;
+      if (phase === 'choose' && ev.type === 'keydown' && /^[1-3]$/.test(ev.key)) { const w = chBtns[Number(ev.key) - 1]; if (w) w.activate(); return; }
+      if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < CH_Y) { typed = totalChars; return; }
+      ui.onInput(ev);
+    },
+    exit() { ui = null; },
+  };
+}

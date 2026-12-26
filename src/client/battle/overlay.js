@@ -1,0 +1,152 @@
+// 전투 화면의 씬 단위 연출 레이어: 큰 글자(EDGE!·배드 트립!·턴 배너), 테이블 띠·플래시, 배드 트립 숫자 롤, 테이블 용해.
+import { drawTextScaled, drawText, measureText, PAL, C } from '../text.js';
+import { drawPanel } from '../gfx/sprites.js';
+import { drawCoin } from '../gfx/coins.js';
+import { TURN_BANNER_TICKS } from '../tosscinema.js';
+import { TABLE_PANEL, tableSlot } from './geom.js';
+import { strokeRect, fillEllipse } from './draw.js';
+import { ease } from '../tween.js';
+
+export function createOverlay({ reduceFx }) {
+  let tick = 0;
+  const texts = [];
+  let banner = null;
+  let flash = 0;
+  let bandUntil = 0;
+  let bandColor = PAL[24];
+  let roll = null;
+  let melt = null;
+  let boostUntil = 0;
+  let intro = null;
+
+  return {
+    update() {
+      tick++;
+      for (const q of texts) q.t++;
+      for (let i = texts.length - 1; i >= 0; i--) if (texts[i].t >= texts[i].ticks) texts.splice(i, 1);
+      if (banner && ++banner.t >= banner.ticks) banner = null;
+      if (flash > 0) flash--;
+      if (roll && ++roll.t >= roll.ticks + 14) roll = null;
+      if (melt && ++melt.t >= melt.ticks + 8) melt = null;
+      if (intro && ++intro.t >= intro.ticks) intro = null;
+    },
+    get tick() { return tick; },
+    /** 큰 글자 팝업: 크기 scale(정수), 색수차(chroma px), 잠깐 튀어 오르며 유지 후 사라짐. */
+    bigText(text, x, y, { ticks = 44, scale = 2, color = C.white, chroma = 0, outline = PAL[6], font = 'lg' } = {}) {
+      texts.push({ text, x, y, t: 0, ticks, scale, color, chroma: reduceFx() ? 0 : chroma, outline, font });
+    },
+    banner(text, color = C.yellow_3, tone = 'neon') { banner = { text, color, tone, t: 0, ticks: TURN_BANNER_TICKS + 20 }; },
+    intro(name, sub, ticks = 70) { intro = { name, sub, t: 0, ticks }; },
+    tableFlash() { flash = 2; }, // 큐가 update 안에서 불리므로 2 → 화면에는 정확히 1프레임(점멸 한도 §11.1)
+    tableBand(until, color = PAL[24]) { bandUntil = until; bandColor = color; },
+    bgBoost(until) { boostUntil = Math.max(boostUntil, until); },
+    boosting: () => tick < boostUntil,
+    bustRoll(pBust, r, bust, ticks = 18) { roll = { pBust, r, bust, t: 0, ticks }; },
+    startMelt(coins, ticks = 18) { melt = { t: 0, ticks, coins }; },
+    get melting() { return !!melt && melt.t < melt.ticks; },
+    get meltActive() { return !!melt; },
+    clearMelt() { melt = null; },
+    clear() { texts.length = 0; banner = null; flash = 0; roll = null; melt = null; intro = null; },
+    isIdle: () => !texts.length && !banner && !roll && !melt,
+
+    /** 테이블 아래 띠·플래시(점멸 없이 1틱 플래시 한 번만). */
+    drawTable(g, t) {
+      const r = TABLE_PANEL;
+      if (tick < bandUntil) {
+        const pulse = reduceFx() ? 1 : 0.55 + 0.25 * Math.sin(t / 5);
+        g.globalAlpha = pulse;
+        strokeRect(g, r.x - 2, r.y - 2, r.w + 4, r.h + 4, bandColor);
+        strokeRect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, bandColor);
+        g.globalAlpha = 1;
+      }
+      if (flash > 0) {
+        g.globalAlpha = 0.5;
+        g.fillStyle = PAL[31];
+        g.fillRect(r.x + 4, r.y + r.h - 6, r.w - 8, 2);
+        g.globalAlpha = 1;
+      }
+    },
+
+    /** 용해 중인 코인(테이블 위 코인들이 흘러내림). */
+    drawMelt(g, clock) {
+      if (!melt) return;
+      const k = Math.min(1, melt.t / melt.ticks);
+      for (const c of melt.coins) {
+        const slot = c.slot;
+        const h = Math.max(4, Math.round(32 * (1 - ease.inQuad(k) * 0.85)));
+        const fade = melt.t > melt.ticks ? 1 - (melt.t - melt.ticks) / 8 : 1;
+        g.globalAlpha = Math.max(0, fade);
+        // 웅덩이
+        fillEllipse(g, slot.cx, slot.cy + 14, Math.round(10 + 8 * k), Math.max(2, Math.round(4 * k + 1)), PAL[7]);
+        g.save();
+        g.beginPath();
+        g.rect(slot.x - 1, slot.y + (32 - h), 34, h + 1);
+        g.clip();
+        drawCoin(g, c.view, { x: slot.x, y: slot.y + (32 - h) + Math.round(k * 4), frame: c.frame, clock, disabled: false, alpha: 0.9 });
+        g.restore();
+        // 방울
+        g.fillStyle = PAL[9];
+        for (let i = 0; i < 3; i++) {
+          const dx = slot.cx - 8 + i * 8;
+          const dy = slot.cy + 6 + Math.round(((melt.t * (1 + i * 0.4)) % 16));
+          g.fillRect(dx, dy, 2, 3);
+        }
+        g.globalAlpha = 1;
+      }
+    },
+
+    draw(g) {
+      // 턴 배너
+      if (banner) {
+        const t = banner.t;
+        const total = banner.ticks;
+        const inK = Math.min(1, t / 6);
+        const outK = Math.min(1, (total - t) / 6);
+        const k = ease.outCubic(Math.min(inK, outK));
+        const w = Math.max(150, measureText(banner.text, 'lg') + 40);
+        const x = Math.round(320 - w / 2 + (1 - k) * (t < total / 2 ? -240 : 240));
+        drawPanel(g, banner.tone === 'danger' ? 'ui_frame_danger' : 'ui_frame_neon', x, 34, w, 26);
+        drawText(g, banner.text, x + (w >> 1), 38, { font: 'lg', align: 'center', color: banner.color, shadow: true });
+      }
+      for (const q of texts) {
+        const p = q.t / q.ticks;
+        const pop = q.t < 6 ? [0, 8, 12, 8, 3, 0][q.t] : 0;
+        const a = p > 0.8 ? 1 - (p - 0.8) / 0.2 : 1;
+        g.globalAlpha = a;
+        const y = Math.round(q.y - pop - (p > 0.6 ? (p - 0.6) * 20 : 0));
+        const wide = measureText(q.text, q.font) * q.scale;
+        if (q.chroma) {
+          drawTextScaled(g, q.text, q.x - (wide >> 1) - q.chroma, y, q.scale, { font: q.font, color: PAL[9] });
+          drawTextScaled(g, q.text, q.x - (wide >> 1) + q.chroma, y, q.scale, { font: q.font, color: PAL[13] });
+        }
+        drawTextScaled(g, q.text, q.x - (wide >> 1), y, q.scale, { font: q.font, color: q.color, outline: q.outline });
+        g.globalAlpha = 1;
+      }
+      // 배드 트립 숫자 롤: 위험 임계 대비 굴린 값
+      if (roll) {
+        const x = 256;
+        const y = 90;
+        const settled = roll.t >= roll.ticks || reduceFx();
+        const shown = settled ? roll.r : Math.floor(((tick * 37 + roll.t * 11) % 100));
+        drawPanel(g, 'ui_frame_dark', x - 52, y, 104, 22);
+        drawText(g, '배드 트립', x - 46, y + 5, { font: 'sm', color: C.orange_3 });
+        const col = settled ? (roll.bust ? C.magenta_3 : C.cyan_3) : C.white;
+        drawText(g, `${String(shown).padStart(2, '0')}`, x + 14, y + 4, { font: 'md', color: col, outline: PAL[0] });
+        drawText(g, `/${roll.pBust}`, x + 28, y + 6, { font: 'sm', color: C.violet_4 });
+      }
+      // 보스 등장·전투 시작 배너
+      if (intro) {
+        const k = Math.min(1, intro.t / 8) * Math.min(1, (intro.ticks - intro.t) / 10);
+        g.globalAlpha = k;
+        g.fillStyle = PAL[0];
+        g.fillRect(0, 118, 640, 52);
+        g.globalAlpha = 1;
+        const off = Math.round((1 - Math.min(1, intro.t / 8)) * 40);
+        drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 124, 2, { font: 'lg', color: C.yellow_3, outline: PAL[6] });
+        if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.mauve_2 });
+      }
+    },
+  };
+}
+
+export { tableSlot };

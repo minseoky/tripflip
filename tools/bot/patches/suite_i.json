@@ -1,0 +1,13 @@
+{
+  "car_r3_v400": { "species": "SP_carapace", "patch": [] },
+  "car_claw5_3": { "species": "SP_carapace", "patch": [
+    { "file": "coins", "id": "CAR_claw", "set": { "faces.H.payout.0.n": 5, "faces.T.payout.0.n": 3 } } ] },
+  "car_keep20_plate2_claw5_3": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 20 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 2 } },
+    { "file": "coins", "id": "CAR_claw", "set": { "faces.H.payout.0.n": 5, "faces.T.payout.0.n": 3 } } ] },
+  "car_hp70_keep20_plate2": { "species": "SP_carapace", "patch": [
+    { "file": "species", "id": "SP_carapace", "set": { "modifiers.keepBlockPct": 20, "maxHp": 70 } },
+    { "file": "relics", "id": "REL_chitin_plate", "set": { "triggers.0.effects.0.then.0.n": 2 } } ] },
+  "others_r3_v400": { "species": "SP_glim,SP_zizi,SP_null,SP_echo", "patch": [] }
+}

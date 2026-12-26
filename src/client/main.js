@@ -16,6 +16,7 @@ import { makeCycles, createClock, tickClock } from './palettecycle.js';
 import { stubFactory } from './scenes/stub.js';
 import { createContent } from '../shared/content.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
+import { installAchievementWatcher } from './meta/achwatch.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs'];
 const BG_META = ['bg_title', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
@@ -43,6 +44,7 @@ export const SCENE_MODULES = {
   stats: ['./scenes/stats.js', 'createStatsScene', '통계'],
   result: ['./scenes/result.js', 'createResultScene', '결과'],
   daily: ['./scenes/daily.js', 'createDailyScene', '일일 도전'],
+  account: ['./scenes/account.js', 'createAccountScene', '계정'],
 };
 
 async function fetchJson(url) {
@@ -209,7 +211,7 @@ export async function start() {
     const ok = assets.status('ui_cursor') === 'loaded';
     canvas.style.cursor = ok ? 'none' : '';
     if (!ok || !p.inside) return;
-    renderer.drawFrame(g, 'ui_cursor', 0, p.x - 1, p.y - 1, 16);
+    renderer.drawFrame(g, 'ui_cursor', ctx.cursorFrame || 0, p.x - (ctx.cursorFrame === 1 ? 8 : 1), p.y - (ctx.cursorFrame === 1 ? 8 : 1), 16);
   }
   win.requestAnimationFrame(frame);
   if (splash) { splash.classList.add('done'); win.setTimeout(() => { splash.hidden = true; }, 300); }
@@ -266,6 +268,7 @@ export async function start() {
       if (fresh && win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches) state.patchSettings({ reduceFx: true });
     } catch { /* 미지원 */ }
     state.run = state.savedRun();
+    installAchievementWatcher(ctx); // 플레이 중 업적 달성 토스트(K5)
     boot.progress = 1;
     boot.label = '완료';
 

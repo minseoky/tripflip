@@ -2,26 +2,26 @@
   "relics": [
     {
       "id": "REL_lucky_antenna", "name": "행운 안테나", "kind": "starter", "species": "SP_glim", "art": "relic_lucky_antenna",
-      "text": "전투 시작 시 축복 1.",
-      "triggers": [ { "on": "combatStart", "effects": [ { "op": "apply", "status": "blessed", "n": 1, "target": "player" } ] } ],
+      "text": "전투 시작 시 축복 2.",
+      "triggers": [ { "on": "combatStart", "effects": [ { "op": "apply", "status": "blessed", "n": 2, "target": "player" } ] } ],
       "flavor": "수신 감도 1칸. 우주에서 오는 좋은 소식은 원래 한 칸이면 충분하다."
     },
     {
       "id": "REL_spore_cap", "name": "포자 갓", "kind": "starter", "species": "SP_moog", "art": "relic_spore_cap",
-      "text": "정산 시 트립이 5 이상이면 체력 2 회복.",
-      "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "if", "cond": { "var": "trip", "op": ">=", "value": 5 }, "then": [ { "op": "heal", "n": 2, "target": "player" } ] } ] } ],
+      "text": "정산 시 트립이 5 이상이면 체력 1 회복.",
+      "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "if", "cond": { "var": "trip", "op": ">=", "value": 5 }, "then": [ { "op": "heal", "n": 1, "target": "player" } ] } ] } ],
       "flavor": "깊이 들어갈수록 포자가 잘 자란다. 버섯의 사업 모델이다."
     },
     {
       "id": "REL_chitin_plate", "name": "키틴 판", "kind": "starter", "species": "SP_carapace", "art": "relic_chitin_plate",
-      "text": "정산 시 테이블에 뒷면이 2장 이상이면 방어 4.",
-      "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "if", "cond": { "var": "tailsOnTable", "op": ">=", "value": 2 }, "then": [ { "op": "block", "n": 4, "target": "player" } ] } ] } ],
+      "text": "정산 시 테이블에 뒷면이 2장 이상이면 방어 2.",
+      "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "if", "cond": { "var": "tailsOnTable", "op": ">=", "value": 2 }, "then": [ { "op": "block", "n": 2, "target": "player" } ] } ] } ],
       "flavor": "뒷면이 나오면 등을 돌린다. 등이 제일 단단하니까."
     },
     {
       "id": "REL_eel_coil", "name": "뱀장어 코일", "kind": "starter", "species": "SP_zizi", "art": "relic_eel_coil",
-      "text": "공명 2 이상이 될 때마다 무작위 적에게 피해 2.",
-      "triggers": [ { "on": "streak", "filter": { "min": 2 }, "effects": [ { "op": "damage", "n": 2, "target": "randomEnemy" } ] } ],
+      "text": "공명 2 이상이 될 때마다 무작위 적에게 피해 3.",
+      "triggers": [ { "on": "streak", "filter": { "min": 2 }, "effects": [ { "op": "damage", "n": 3, "target": "randomEnemy" } ] } ],
       "flavor": "같은 면이 두 번 이어지면 전류가 흐른다. 세 번이면 누군가 감전된다."
     },
     {

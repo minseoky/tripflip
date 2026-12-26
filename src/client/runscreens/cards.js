@@ -1,0 +1,129 @@
+// 런 화면 공용 그리기: 코인 카드(48×64 프레임 + 엔진이 얹는 이름·면 요약)·면 효과 줄·유물/소모품 아이콘 슬롯.
+import { drawAsset, drawIcon, drawNumber, drawPanel } from '../gfx/sprites.js';
+import { drawCoin, RARITY_COLOR, RARITY_LABEL } from '../gfx/coins.js';
+import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
+import { rainbowIndex } from '../palettecycle.js';
+import { faceSummary } from './model.js';
+
+export const CARD_W = 48;
+export const CARD_H = 64;
+const FACE_TXT = { H: C.orange_3, T: C.cyan_3, E: C.yellow_3 };
+
+export const rarityColor = (r) => col(RARITY_COLOR[r] ?? 31);
+export const rarityLabel = (r) => RARITY_LABEL[r] || r;
+
+/** 코인 이름 색: 강화(어느 한 면이라도 up)면 lime_3, 아니면 희귀도 색. */
+export function nameColor(view) {
+  const up = view.up && (view.up.H === 1 || view.up.T === 1);
+  return up || view.merged ? C.lime_3 : rarityColor(view.rarity);
+}
+
+/**
+ * 코인 카드. (x,y) = 카드 좌상단, 크기 = 48×64 × scale.
+ * o: { scale=2, frame=0(코인 회전 프레임), hover, selected, disabled, alpha, clock, cycles }
+ * 호버/선택이면 위로 떠오르고 노란 링이 둘러진다. disabled 면 mauve 치환.
+ */
+export function drawCoinCard(g, view, x, y, o = {}) {
+  const s = o.scale || 2;
+  const lift = o.selected ? 4 : o.hover ? 3 : 0;
+  const yy = y - lift;
+  const rar = view.rarity === 'basic' ? 'common' : view.rarity;
+  const alpha = o.alpha === undefined ? 1 : o.alpha;
+  if (o.hover || o.selected) {
+    g.fillStyle = C.yellow_3;
+    const w = CARD_W * s;
+    const h = CARD_H * s;
+    g.globalAlpha = alpha;
+    g.fillRect(x - 1, yy - 1, w + 2, 1);
+    g.fillRect(x - 1, yy + h, w + 2, 1);
+    g.fillRect(x - 1, yy, 1, h);
+    g.fillRect(x + w, yy, 1, h);
+    g.globalAlpha = 1;
+  }
+  drawAsset(g, `ui_coin_card_${rar}`, x, yy, { scale: s, recolor: o.disabled ? 'mauve' : undefined, alpha });
+  drawCoin(g, view, { x: x + 8 * s, y: yy + 4 * s, frame: o.frame || 0, scale: s, disabled: o.disabled, clock: o.clock, alpha });
+  const prevA = g.globalAlpha;
+  g.globalAlpha = prevA * alpha;
+  if (s >= 2) {
+    const nw = measureText(view.name, 'md') <= CARD_W * s - 12 * s / 2 ? 'md' : 'sm';
+    drawText(g, view.name, x + 24 * s, yy + 40 * s + ((8 * s - (nw === 'md' ? 12 : 10)) >> 1) + (nw === 'md' ? 0 : 1), { font: nw, align: 'center', color: o.disabled ? C.mauve_1 : nameColor(view), shadow: true });
+  }
+  // 면 요약(앞 / 뒤)
+  for (const [face, cx] of [['H', 4], ['T', 24]]) {
+    const sm = faceSummary(view, face);
+    const bx = x + cx * s;
+    const by = yy + 50 * s;
+    if (s >= 2) drawIcon(g, `icon_face_${face.toLowerCase()}`, bx + 2, by + 4, o.disabled ? { recolor: 'mauve' } : {});
+    if (sm) {
+      const nx = s >= 2 ? bx + 17 : bx + 10 - ((String(sm.n).length * 6) >> 1);
+      drawNumber(g, sm.n, nx, by + (s >= 2 ? 6 : 1), { sheet: sm.sheet, alpha: o.disabled ? 0.45 : 1 });
+    } else drawText(g, '·', bx + (s >= 2 ? 22 : 10), by + (s >= 2 ? 4 : 0), { font: 'sm', color: C.mauve_2 });
+  }
+  if (view.hasEdgeFace || view.edgeFx) {
+    const k = o.clock && o.cycles ? rainbowIndex(o.cycles, o.clock, 0) : 27;
+    const ex = x + 22 * s;
+    const ey = yy + 56 * s;
+    g.fillStyle = PAL[k];
+    g.fillRect(ex + 1, ey, 2, 1);
+    g.fillRect(ex, ey + 1, 4, 2);
+    g.fillRect(ex + 1, ey + 3, 2, 1);
+  }
+  g.globalAlpha = prevA;
+  return { x, y: yy, w: CARD_W * s, h: CARD_H * s };
+}
+
+/** 면 효과 줄(앞/뒤/에지). faces 에 없는 면·null 면은 건너뜀. 반환 그려진 높이. */
+export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font = 'sm', gap = 3, color = null } = {}) {
+  let cy = y;
+  const lh = font === 'sm' ? 10 : 12;
+  for (const f of faces) {
+    const fv = view.faces[f];
+    if (!fv) continue;
+    const lines = wrapText(fv.text || '효과 없음', w - 15, font);
+    drawIcon(g, `icon_face_${f.toLowerCase()}`, x, cy - 1);
+    drawText(g, lines.join('\n'), x + 15, cy, { font, color: color || (fv.up ? C.lime_3 : C.white), shadow: true });
+    cy += Math.max(12, lines.length * lh) + gap;
+  }
+  return cy - y;
+}
+
+/** 면 효과 줄이 차지할 높이(그리지 않고 계산). */
+export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm', gap = 3 } = {}) {
+  const lh = font === 'sm' ? 10 : 12;
+  let h = 0;
+  for (const f of faces) {
+    const fv = view.faces[f];
+    if (!fv) continue;
+    h += Math.max(12, wrapText(fv.text || '효과 없음', w - 15, font).length * lh) + gap;
+  }
+  return h;
+}
+
+/** 유물/소모품 슬롯(26×26 / 28×28 프레임 + 24×24 아이콘). kind 'relic'|'item'. hover 면 프레임 1. */
+export function drawSlotIcon(g, kind, art, x, y, { hover = false, empty = false, alpha = 1 } = {}) {
+  const sheet = kind === 'item' ? 'ui_slot_consum' : 'ui_slot_relic';
+  const sz = kind === 'item' ? 28 : 26;
+  drawAsset(g, empty ? 'ui_slot_empty' : sheet, x, y, empty ? { w: sz, h: sz } : { frame: hover ? 1 : 0, alpha });
+  if (!empty && art) drawIcon(g, art, x + ((sz - 24) >> 1), y + ((sz - 24) >> 1), { alpha });
+  return sz;
+}
+
+/** 이름표 패널: 반투명 어두운 바탕 + 텍스트. */
+export function dimRect(g, x, y, w, h, a = 0.6) {
+  g.globalAlpha = a;
+  g.fillStyle = PAL[0];
+  g.fillRect(x, y, w, h);
+  g.globalAlpha = 1;
+}
+
+/** 별빛 조각 숫자 표기(아이콘 + 숫자). 반환 오른쪽 끝 x. */
+export function drawGold(g, n, x, y, { color = C.yellow_3, font = 'md', align = 'left' } = {}) {
+  const txt = String(n);
+  const w = measureText(txt, font) + 14;
+  const x0 = align === 'right' ? x - w : x;
+  drawIcon(g, 'icon_res_shard', x0, y + (font === 'lg' ? 3 : font === 'md' ? 0 : -1));
+  drawText(g, txt, x0 + 14, y, { font, color, shadow: true });
+  return x0 + w;
+}
+
+export { drawPanel, FACE_TXT };
