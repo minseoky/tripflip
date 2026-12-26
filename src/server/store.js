@@ -1,11 +1,11 @@
-// JSON 저장소(계약 §15.2). 계정·세션은 rlyeh.json, 세이브는 saves/<uid>.json.
+// JSON 저장소(계약 §17). 계정·세션은 tripflip.json, 세이브는 saves/<uid>.json.
 // 쓰기: 임시파일 → fsync → 이전본(.prev) → rename. 쓰기 큐로 직렬화·합치기.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
 const fsp = fs.promises;
-const MAIN = 'rlyeh.json';
+const MAIN = 'tripflip.json';
 const UID_RE = /^[0-9a-f]{16}$/;
 let seq = 0;
 

@@ -1,4 +1,4 @@
-// 비밀번호·복구 코드 해시(scrypt), 세션(무작위 토큰 + 서버에는 sha256 만 저장). 계약 §15.3.
+// 비밀번호·복구 코드 해시(scrypt), 세션(무작위 토큰 + 서버에는 sha256 만 저장). 계약 §17.
 import crypto from 'node:crypto';
 
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };

@@ -1,7 +1,6 @@
 // 키워드 툴팁: 패널 레이아웃(순수)·배치(순수)·호버/길게 누르기 상태머신(순수)·그리기.
 // 좌표는 640×360 논리 좌표. 최상위에서 DOM 접근 없음(Node 테스트가 import 한다).
 import { drawText, measureText, wrapText, C } from './text.js';
-import { cardIconRects, cardIconAt } from './cardview.js';
 
 export const HOLD_MS = 350; // 터치 길게 누르기(툴팁)
 const SLOP = 6; // 이만큼 움직이면 드래그
@@ -257,21 +256,4 @@ export function iconTip(kw, id) {
   const e = kw && kw.get ? kw.get(id) : null;
   if (!e) return null;
   return { title: e.name, sub: '', text: e.long, icon: e.icon || null, selfId: id, kwText: '' };
-}
-
-/**
- * 카드 키워드 패널(카드 사각형 옆) + 맨 위 태그 줄. 키워드·태그가 없으면 아무것도 그리지 않는다.
- * opts.pointer({x,y}, 기본 ctx.input.pointer) 가 카드 하단 아이콘(태그·코스트·희귀도·종류) 위면 패널 대신 그 아이콘 설명을 띄운다.
- * opts.iconCard({x,y,w}) = 아이콘이 그려진 실제 카드 위치(기본 rect).
- */
-export function drawCardKeywords(g, ctx, def, upgraded, rect, opts = {}) {
-  const kw = ctx.keywords;
-  const card = opts.iconCard || rect;
-  const ptr = opts.pointer || (ctx.input && ctx.input.pointer);
-  if (ptr && ptr.inside !== false && kw && def) {
-    const id = cardIconAt(cardIconRects(card, def), ptr.x, ptr.y);
-    const tip = id && iconTip(kw, id);
-    if (tip) return drawInfoTip(g, ctx, tip, rect, opts);
-  }
-  return drawKeywordPanel(g, ctx, cardKeywords(kw, def, upgraded), rect, { ...opts, tags: cardTagEntries(kw, def) });
 }

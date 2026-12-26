@@ -1,4 +1,4 @@
-// 계약 §16.7 — 로컬 우선 세이브 동기화(디바운스·오프라인 재시도·409 병합·401 게스트 전환).
+// 계약 §18.6 — 로컬 우선 세이브 동기화(디바운스·오프라인 재시도·409 병합·401 게스트 전환).
 import { createSave, migrateSave, validateSave, mergeSaves } from '../shared/save.js';
 
 const DEBOUNCE_MS = 2000;
@@ -14,7 +14,7 @@ function deepEqual(a, b) {
   return ka.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));
 }
 
-export function createSaveSync({ api, storage, now, timers = { setTimeout, clearTimeout }, key = 'dsr.save' }) {
+export function createSaveSync({ api, storage, now, timers = { setTimeout, clearTimeout }, key = 'tripflip.save' }) {
   let guest = false;
   let status = 'synced';
   let timer = null;

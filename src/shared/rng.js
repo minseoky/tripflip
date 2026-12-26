@@ -1,7 +1,7 @@
 // 시드 PRNG — RULES §11 (mulberry32 + fnv1a32 스트림), 계약 §3.
 // 순수 모듈: Math.random·Date.now 사용 금지(계약 §0.2).
 
-const STREAM_NAMES = ['map', 'combat', 'rewards', 'shop', 'events'];
+const STREAM_NAMES = ['map', 'combat', 'toss', 'bust', 'rewards', 'shop', 'events'];
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -39,6 +39,18 @@ export function mulberry32Step(state) {
   return { value: ((t ^ (t >>> 14)) >>> 0) / 4294967296, state: a >>> 0 };
 }
 
+// foresight 미리보기: 상태 변화 없이 다음 n 개의 next() 값(순수).
+export function peekValues(state, n) {
+  const out = [];
+  let s = state >>> 0;
+  for (let i = 0; i < n; i++) {
+    const r = mulberry32Step(s);
+    out.push(r.value);
+    s = r.state;
+  }
+  return out;
+}
+
 export function createRng(seedOrState) {
   if (!Number.isInteger(seedOrState)) throw err('BAD_ARG', 'createRng: 정수 시드가 필요하다');
   let a = seedOrState >>> 0;
@@ -55,6 +67,10 @@ export function createRng(seedOrState) {
     int(min, max) {
       if (!isInt(min) || !isInt(max) || min > max) throw err('BAD_ARG', 'int: 잘못된 범위');
       return min + Math.floor(next() * (max - min + 1));
+    },
+    // RULES §6.4: 확률 비교 전용 0..99 (소비 1회)
+    pct() {
+      return Math.floor(next() * 100);
     },
     pick(arr) {
       if (!arr || arr.length === 0) throw err('EMPTY', 'pick: 빈 배열');

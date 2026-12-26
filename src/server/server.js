@@ -1,4 +1,4 @@
-// 딥 스테이트 오브 르뤼에 서버(계약 §15): HTTP·라우팅·정적 서빙·보안 헤더. 의존성 0.
+// TRIPFLIP 서버(계약 §17): HTTP·라우팅·정적 서빙·보안 헤더. 의존성 0.
 // 서버는 세이브 블롭을 저장·검증·반환만 하고, 진행 계산은 클라이언트가 한다.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -25,14 +25,14 @@ const COOKIE_SECURE = process.env.COOKIE_SECURE !== 'false';
 const TICK_MS = Number(process.env.TICK_MS) || 60000;
 const LOCK_MS = Number(process.env.LOCK_MS) || 900000;
 
-const SERVICE_NAME = '딥 스테이트 오브 르뤼에';
+const SERVICE_NAME = 'TRIPFLIP';
 const MAX_BODY_AUTH = 16 * 1024;
 const MAX_BODY_SAVE = 300 * 1024;
 const MAX_DRAIN = 8 * 1024 * 1024;
 const FUTURE_SKEW_MS = 300000;
 const CONFIRM_DELETE = '모든 데이터를 지울게요';
 const CONFIRM_RESET = '진행을 초기화할게요';
-const COOKIE_NAME = 'dsr_sid';
+const COOKIE_NAME = 'tf_sid';
 
 const SEC_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -42,8 +42,8 @@ const SEC_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
-// §15.7 허용 접두와 MIME
-const STATIC_PREFIXES = ['/web/', '/src/shared/', '/src/client/', '/data/', '/assets/'];
+// §17.4 허용 접두와 MIME
+const STATIC_PREFIXES = ['/src/shared/', '/src/client/', '/data/', '/assets/', '/palette/'];
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -56,6 +56,7 @@ const MIME = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
 };
 const NO_CACHE_EXT = new Set(['.html', '.js', '.json']);
@@ -252,7 +253,7 @@ function loadSave(user) {
   return store.readSave(user.id) || newSave(user, 0);
 }
 
-// §15.6 PUT /api/save 처리 순서 ①~⑧
+// §17.3 PUT /api/save 처리 순서 ①~⑧
 function checkIncomingSave(raw) {
   if (!isPlainObject(raw)) throw E.badSave([{ path: '', code: 'BAD_TYPE' }]);
   let incoming;
@@ -376,8 +377,6 @@ const handlers = {
     await withUserLock(user.id, async () => {
       const stored = store.readSave(user.id);
       if (stored) {
-        // 구버전 클라이언트(v1 블롭)가 서버의 archive 를 지우지 못하게 한다(BOSS_CHALLENGE §4·§9-1). version 없는 옛 블롭은 제외.
-        if (Number.isInteger(b.save.version) && b.save.version >= 1 && b.save.version < stored.version) throw conflict(stored);
         if (incoming.updatedAt <= stored.updatedAt) throw conflict(stored);
         if (!checkMonotonic(stored, incoming).ok) throw conflict(stored);
       }
@@ -489,13 +488,9 @@ async function api(ctx, pathname) {
   await handlers[key](ctx, body);
 }
 
-// ---------- 정적 서빙(§15.7) ----------
+// ---------- 정적 서빙(§17.4) ----------
 function resolveStatic(pathname) {
-  if (pathname === '/') {
-    // 배포 이미지에는 web/ 이 없다 — 클라이언트 셸(src/client/index.html)로 폴백
-    const web = path.join(ROOT_DIR, 'web', 'index.html');
-    return fs.existsSync(web) ? web : path.join(ROOT_DIR, 'src', 'client', 'index.html');
-  }
+  if (pathname === '/') return path.join(ROOT_DIR, 'src', 'client', 'index.html');
   let p;
   try {
     p = decodeURIComponent(pathname);

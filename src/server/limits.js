@@ -1,4 +1,4 @@
-// 레이트리밋·잠금(계약 §15.4). 메모리 전용 — IP 는 HMAC 키로만 보관한다.
+// 레이트리밋·잠금(계약 §17). 메모리 전용 — IP 는 HMAC 키로만 보관한다.
 import crypto from 'node:crypto';
 
 const MAX_BUCKETS = 100000;
