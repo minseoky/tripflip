@@ -3,6 +3,7 @@
 !src
 !data
 !assets
+!palette
 data/_src
 **/__pycache__
 **/*.pyc

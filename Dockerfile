@@ -11,6 +11,7 @@ COPY package.json ./
 COPY src ./src
 COPY data ./data
 COPY assets ./assets
+COPY palette ./palette
 USER 1024:100
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
