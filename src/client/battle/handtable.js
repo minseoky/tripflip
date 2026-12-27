@@ -154,7 +154,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       const dim = v.pendingOpts && !opt;
       if (v.melting) continue;
       drawCoinShadow(g, s.cx, s.cy + 14, hop, 1);
-      drawCoin(g, view, { x: s.x, y: s.y - (opt ? 2 : 0) - hop - rise, frame, clock, selected: false, disabled: dim, alpha: e.miss ? 0.55 : rise ? 1 - rise / 10 : 1 });
+      drawCoin(g, view, { x: s.x, y: s.y - (opt ? 2 : 0) - hop - rise, frame, clock, selected: false, disabled: dim, alpha: e.miss ? 0.55 : rise ? 1 - rise / 10 : 1, aura: e.anim || rise ? false : 'subtle' });
       if (e.face === 'E' && !e.anim) {
         // 세워진 코인: 무지개 후광(색만 천천히 돈다)
         for (let k = 0; k < 3; k++) pxEllipse(g, s.cx, s.cy, 5 + k * 2, 15 + (k === 2 ? 1 : 0), PAL[rainbowIndex(ctx.cycle.cycles, clock, k * 2)]);
@@ -246,7 +246,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       const disabled = v.locked ? false : v.pendingHand ? !optPending : !info.ok;
       if (!dragging) drawCoinShadow(g, cx, cy + 15, lift ? 12 : 0, 0.8);
       else drawCoinShadow(g, cx, s.cy + 15, 30, 0.7);
-      drawCoin(g, view, { x: cx - 16 * scale, y: cy - 16 * scale + (dragging ? 0 : -lift) + idle, frame: 0, scale, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock });
+      drawCoin(g, view, { x: cx - 16 * scale, y: cy - 16 * scale + (dragging ? 0 : -lift) + idle, frame: 0, scale, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock, aura: 'subtle', hover: hov });
       // 비용 배지
       if (!dragging) {
         const bx = cx + 5;

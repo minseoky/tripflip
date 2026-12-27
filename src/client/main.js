@@ -19,6 +19,7 @@ import { createContent } from '../shared/content.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
+import { auraTick, auraBeginFrame } from './gfx/aura.js';
 import { setKeywords } from './keywords/index.js';
 import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
@@ -196,6 +197,7 @@ export async function start() {
       fx.update();
       toasts.update();
       renderer.update();
+      auraTick(cycle.reduceFx);
       cycle.clock = tickClock(cycle.clock, cycles, { ticks: 1, stage: cycle.stage, reduceFx: cycle.reduceFx });
     },
   });
@@ -248,6 +250,7 @@ export async function start() {
     const g = renderer.g;
     g.fillStyle = '#05030f';
     g.fillRect(0, 0, 640, 360);
+    auraBeginFrame();
     scenes.render(g);
     fx.render(g);
     toasts.render(g);
@@ -358,7 +361,7 @@ export async function start() {
       scene: () => (scenes.current() ? scenes.current().id : null),
       /** 상황 해설 디버그: force(id, at) 로 현재 씬에 카드를 강제 표시, glossary() 로 용어 사전 확인. */
       explain: {
-        force: (id, at) => ctx.explain.force(id, at),
+        force: (id, at, instId, info) => ctx.explain.force(id, at, instId, info),
         glossary: () => ctx.explain.glossary(),
         queued: () => ctx.explain.queued(),
         card: () => (ctx.explain.host && ctx.explain.host.card ? ctx.explain.host.card() : null),

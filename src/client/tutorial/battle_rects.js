@@ -12,6 +12,11 @@ export function hpRect(headY = PLAYER_HEAD_Y) {
   const by = Math.max(PLAYER_HP.minTop, headY) - 10;
   return { x: PLAYER.cx - (PLAYER_HP.w >> 1) - 4, y: by - 6, w: PLAYER_HP.w + 8 + 40, h: 22 };
 }
+/** 플레이어 방어도 배지(체력 막대 오른쪽: stage.drawPlayerOverhead 의 bx = cx + w/2 + 3, 아이콘 + 숫자). */
+export function playerBlockRect(headY = PLAYER_HEAD_Y) {
+  const by = Math.max(PLAYER_HP.minTop, headY) - 10;
+  return { x: PLAYER.cx + (PLAYER_HP.w >> 1) - 2, y: by - 8, w: 52, h: 22 };
+}
 /** 플레이어 발밑 상태이상 줄. */
 export const playerStatusRect = () => ({ x: PLAYER.cx - 60, y: FLOOR + 14, w: 120, h: 20 });
 /** 별빛(골드)·현재 막/층·턴 표시(상단 바 왼쪽). */

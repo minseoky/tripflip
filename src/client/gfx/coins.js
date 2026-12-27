@@ -3,6 +3,7 @@
 import { coinDrawList, COIN_FRAMES, shadowSize } from '../coinrender.js';
 import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites.js';
 import { drawText, measureText, wrapText, C, col } from '../text.js';
+import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { tagText } from '../tags.js';
 import { kwIndex } from '../keywords/index.js';
@@ -104,7 +105,14 @@ export function drawCoin(g, view, opts = {}) {
   if (opts.shadow !== undefined && opts.shadow !== null) drawCoinShadow(g, x + 16 * scale, y + 30 * scale, opts.shadow, opts.alpha === undefined ? 1 : opts.alpha);
   const ops = coinDrawList(view, { x, y, frame, scale, selected, disabled, spinning, rainbowPhase: phase });
   const side = COIN_FRAMES[frame].side;
-  runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha: opts.alpha === undefined ? 1 : opts.alpha });
+  let alpha = opts.alpha === undefined ? 1 : opts.alpha;
+  // FX6 등급 오라: opts.aura = 'full' | 'subtle'(전투) — 지정한 곳에서만(코인 뒤에 먼저 그린다)
+  if (opts.aura && !disabled && !spinning) {
+    const subtle = opts.aura === 'subtle';
+    drawAura(g, { k: 'c', r: 16 * scale }, x + 16 * scale, y - (selected ? 2 : 0) + 16 * scale, { rarity: view.rarity, hover: opts.hover, selected: opts.auraSelected, subtle, scale, seed: seedOf(view.id || view.name || ''), clip: opts.auraClip, alpha });
+    if (!subtle) alpha *= coinFlicker(view.rarity);
+  }
+  runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha });
   if (!spinning && opts.rarityMark !== false) drawRarityMark(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
   return ops;
 }

@@ -78,7 +78,7 @@ export function createCoinDetailScene(ctx) {
       // 확대 코인
       drawPanel(g, 'ui_frame_dark', 56, 30, 176, 232);
       const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 24) * 3);
-      drawCoin(g, { ...view, up: card.up }, { x: 64, y: 64 + bob, frame: angle, scale: 5, clock: ctx.cycle.clock, shadow: 0 });
+      drawCoin(g, { ...view, up: card.up }, { x: 64, y: 64 + bob, frame: angle, scale: 5, clock: ctx.cycle.clock, shadow: 0, aura: 'full', auraClip: { x: -86, y: -112, w: 172, h: 210 } });
       drawText(g, '드래그해서 돌려 보세요', 144, 246, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 정보
       const X = 248;

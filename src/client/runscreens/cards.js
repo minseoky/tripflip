@@ -1,6 +1,7 @@
 // 런 화면 공용 그리기: 코인 카드(48×64 프레임 + 엔진이 얹는 이름·면 요약)·면 효과 줄·유물/소모품 아이콘 슬롯.
 import { drawAsset, drawIcon, drawNumber, drawPanel } from '../gfx/sprites.js';
 import { drawCoin, RARITY_COLOR, RARITY_LABEL } from '../gfx/coins.js';
+import { drawAura, auraTier, seedOf, coinFlicker } from '../gfx/aura.js';
 import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
 import { rainbowIndex } from '../palettecycle.js';
 import { faceSummary } from './model.js';
@@ -41,8 +42,14 @@ export function drawCoinCard(g, view, x, y, o = {}) {
     g.fillRect(x + w, yy, 1, h);
     g.globalAlpha = 1;
   }
+  // FX6 등급 오라: 카드 둘레(바깥, 입자) → 카드 → 코인 둘레(카드 안, 이름 줄 위로 잘림) → 코인
+  const tier = o.aura === false || o.disabled ? 0 : auraTier(view.rarity);
+  const seed = tier ? seedOf(view.id || view.name || '') : 0;
+  const auraOpts = { rarity: view.rarity, hover: o.hover, selected: o.selected, scale: s, seed, alpha };
+  if (tier) drawAura(g, { k: 'r', w: CARD_W * s, h: CARD_H * s, rad: 2 * s }, x + 24 * s, yy + 32 * s, { ...auraOpts, particles: true });
   drawAsset(g, `ui_coin_card_${rar}`, x, yy, { scale: s, recolor: o.disabled ? 'mauve' : undefined, alpha });
-  drawCoin(g, view, { x: x + 8 * s, y: yy + 4 * s, frame: o.frame || 0, scale: s, disabled: o.disabled, clock: o.clock, alpha });
+  if (tier) drawAura(g, { k: 'c', r: 16 * s }, x + 24 * s, yy + 20 * s, { ...auraOpts, particles: false, clip: { x: -24 * s, y: -20 * s, w: 48 * s, h: 38 * s } });
+  drawCoin(g, view, { x: x + 8 * s, y: yy + 4 * s, frame: o.frame || 0, scale: s, disabled: o.disabled, clock: o.clock, alpha: tier ? alpha * coinFlicker(view.rarity) : alpha, aura: false });
   const prevA = g.globalAlpha;
   g.globalAlpha = prevA * alpha;
   if (s >= 2) {

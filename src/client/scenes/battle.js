@@ -515,7 +515,7 @@ export function createBattleScene(baseCtx) {
         loading = false;
         exCard = createExplainCard(ctx);
         exCalm = 0;
-        ctx.explain.host = { scene: 'battle', show: (id, at) => showExplain({ id, at }, false), card: () => exCard.debug() };
+        ctx.explain.host = { scene: 'battle', show: (id, at, instId = null, info = null) => showExplain({ id, at, ...(at ? { subject: at } : {}), ...(instId ? { instId } : {}), ...(info ? { info } : {}) }, false), card: () => exCard.debug() };
         if (!isTutorial) {
           ctx.explain.startBattle();
           S.onEvents = (evs) => ctx.explain.offerEvents(evs, t);

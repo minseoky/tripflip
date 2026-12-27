@@ -33,9 +33,12 @@ const BATTLE = [
   { id: 'retoss', name: '다시 던지기', what: '다시 던지기', rule: '이미 던진 코인을 한 번 더 굴려서 새 면을 정하는 효과야.', tip: '나쁜 결과를 만회할 기회지만 새 결과가 더 나쁠 수도 있는 도박이야.', target: ['table'], prefer: 'top', prio: 8 },
   { id: 'clone', name: '복제', what: '복제', rule: '테이블 위의 코인을 똑같이 한 장 더 만들어 올리는 효과야.', tip: '복제된 코인도 정산 때 똑같이 터지는 진짜 코인이야.', target: ['table'], prefer: 'top', prio: 8 },
   { id: 'vibe', name: '확률 간섭', what: '확률 간섭', rule: '적이 내가 던지는 확률에 끼어드는 공격(보라색 표시)이야.', tip: '징크스·저주·글리치·틸트 같은 상태이상이 따라오는 게 특징이야.', target: ['enemyIntent'], prefer: 'bottom', prio: 7 },
-  { id: 'block', name: '방어도', what: '방어도', rule: '적의 공격을 먼저 막아 주는 파란 방패 수치야.', tip: '내 턴이 시작되면 사라지니까 적의 공격 직전에 쌓는 게 정석이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
-  { id: 'blockHit', name: '방어 차단', what: '방어 차단', rule: '방어도가 적의 공격 피해를 대신 맞아 준 일이야.', tip: '막고 남은 피해만 체력이 깎이니까 의도 숫자를 보고 방어를 쌓는 게 핵심이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
-  { id: 'heal', name: '회복', what: '회복', rule: '잃은 체력을 채우는 효과야.', tip: '최대 체력보다 많이 채울 수는 없는 게 규칙이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
+  { id: 'block', name: '방어도', what: '내 방어도', rule: '내가 쌓은, 상대의 공격을 먼저 막아 주는 파란 방패 수치야.', tip: '내 턴이 시작되면 사라지니까 상대의 공격 직전에 쌓는 게 정석이야.', target: ['myBlock'], prefer: 'bottom', prio: 9 },
+  { id: 'blockHit', name: '방어 차단', what: '내 방어 차단', rule: '내 방어도가 상대의 공격 피해를 대신 맞아 준 일이야.', tip: '막고 남은 피해만 내 체력이 깎이니까 의도 숫자를 보고 방어를 쌓는 게 핵심이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
+  { id: 'enemyBlock', name: '상대 방어도', what: '상대의 방어도 획득', rule: '상대가 자기 몸 앞에 파란 방패 수치를 쌓은 일이야.', tip: '내 정산 피해가 이 수치만큼 먼저 깎이고, 상대 방어도는 상대 차례가 시작되면 사라지는 게 규칙이야.', target: ['enemyBlock'], prefer: 'bottom', prio: 9 },
+  { id: 'enemyBlockHit', name: '상대 방어 차단', what: '상대의 방어 차단', rule: '내 공격 피해를 상대 방어도가 대신 맞아 준 일이야.', tip: '막고 남은 피해만 상대 체력이 깎이니까 방어가 두꺼운 상대에겐 한 방을 크게 모으는 게 이득이야.', target: ['enemyBlock'], prefer: 'bottom', prio: 9 },
+  { id: 'enemyHeal', name: '상대 회복', what: '상대의 회복', rule: '상대가 잃은 체력을 채운 일이야.', tip: '회복은 최대 체력까지만 차니까 상대 체력바가 꽉 찼다면 헛수고야.', target: ['enemyHp'], prefer: 'bottom', prio: 9 },
+  { id: 'heal', name: '회복', what: '내 회복', rule: '내가 잃은 체력을 채우는 효과야.', tip: '최대 체력보다 많이 채울 수는 없는 게 규칙이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
   { id: 'bigMult', name: '정산 배수', what: '정산 배수', rule: '트립이 높을수록 정산 피해에 붙는 배수가 ×1.5 이상으로 커진 일이야.', tip: '방어에는 배수가 안 붙고, 트립은 피해를 키우는 대신 위험도 키우는 거래야.', target: ['gauge', 'cashout'], prefer: 'left', prio: 6 },
   { id: 'item', name: '소모품 사용', what: '소모품 사용', rule: '한 번 쓰면 사라지는 일회용 아이템의 효과야.', tip: '전투 중 언제든 쓸 수 있으니까 위기 때를 위해 아껴 두는 것도 작전이야.', target: ['items'], prefer: 'bottom', prio: 8 },
   { id: 'relic', name: '유물 발동', what: '유물 발동', rule: '가지고 있는 유물이 조건이 맞아서 스스로 작동한 일이야.', tip: '유물은 항상 켜져 있는 효과라서 따로 누를 필요가 없는 게 특징이야.', target: ['relics'], prefer: 'bottom', prio: 8 },
@@ -65,11 +68,18 @@ const STATUS_TEXT = {
   chill: ['냉정', '토스마다 트립이 덜 오르는 버프야.', '턴이 끝나면 1 줄어드는 값이야.'],
   hype: ['과열', '정산 배수가 더 커지는 버프야.', '턴이 끝날 때마다 1 줄어서 오래 두면 식는 값이야.'],
 };
-export const STATUS_KEYS = Object.freeze(Object.keys(STATUS_TEXT));
+const BUFF_KEYS = new Set(['strength', 'dexterity', 'spikes', 'regen', 'blessed', 'chill', 'hype']);
+export const STATUS_KEYS =Object.freeze(Object.keys(STATUS_TEXT));
 export const statusConceptId = (key) => `st${key[0].toUpperCase()}${key.slice(1)}`;
 const STATUS = STATUS_KEYS.map((key) => {
   const [name, rule, tip] = STATUS_TEXT[key];
-  return { id: statusConceptId(key), name, what: `${name} 상태이상`, rule, tip, target: ['status'], prefer: 'bottom', prio: 7, status: key };
+  // 주체(FX5): info.side = 상태가 걸린 쪽. 버프는 "얻은", 디버프는 걸린 쪽 기준으로 "건" 사람을 밝힌다.
+  const dyn = (i) => {
+    const mine = i.side === 'player';
+    const who = BUFF_KEYS.has(key) ? (mine ? '내가 얻은' : '상대가 얻은') : (mine ? '상대가 내게 건' : '내가 상대에게 건');
+    return { what: `${who} ${name} 상태이상` };
+  };
+  return { id: statusConceptId(key), name, what: `${name} 상태이상`, rule, tip, target: ['status'], prefer: 'bottom', prio: 7, status: key, dyn };
 });
 
 /** 런 화면 해설(화면당 1장). rects = 씬이 startCoach 로 넘기는 이름. */

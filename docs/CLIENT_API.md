@@ -232,6 +232,7 @@ state.savedRun() / state.loadSave()
 - **엔딩**: `result.js` 가 승리 정산 직후 컷을 `push` 하고(`cutEnd`), 컷이 `pop` 되면 `onResume` 에서 승리 연출·점수표를 시작한다. 요약을 직접 넘긴 결과(`params.summary`)에서는 컷을 건너뛴다.
 - **사망 카드**: `result.js` 패배 시 점수 타임라인을 멈추고(`t` 정지) 카드(쓰러뜨린 쪽 한마디 + 종족 한 줄)를 3초(탭으로 넘김) 보여 준 뒤 점수표. 전투 화면이 `ctx.storyMemo = { bossId, kind, act }` 를 남겨 보스·정예를 구분한다(새로 고침 뒤엔 막 문구).
 - **보스 컷인**: `overlay.say({name,portrait,text}, ticks)` / `speaking` / `endSpeech()`. 전투 시작(첫 만남만 `cutBoss<슬러그>`), 페이즈 진입(`phaseN`)·다개체 보스 아군 쓰러짐(`ally`)·격파(`death`)에서 `Director.bossSay`. 튜토리얼 전투 제외, 연출 중 탭/Esc 로 넘김, 컷인 동안 던지기·정산은 막힘(`S.canThrow/canAct`).
+- **QA 게이트**: `?debug=1` 페이지는 서사 컷(인트로·엔딩·보스 첫 만남 대사 컷인)이 뜨지 않는다(기존 스모크가 막히지 않게). 컷을 보려면 페이지 로드 전에 `window.__tfStory = true`(`story.js cutsMuted`). 일반 접속·pt 세션은 영향 없음.
 - **막 쪽지·팁**: 런 맵 막 소개(탭 건너뜀)가 `flavor.actBridge` 를 노란 줄로 덧붙임, 허브 팁은 `hubTip`, 부트 로딩 화면은 세계관 한 줄.
 
 ## 14. FX3 그래픽·연출 보강

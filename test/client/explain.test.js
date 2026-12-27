@@ -94,14 +94,14 @@ describe('이벤트 → 개념', () => {
     assert.deepEqual(ids([{ t: 'flip' }, { t: 'retoss' }, { t: 'clone' }]), ['flip', 'retoss', 'clone']);
   });
   test('상태이상: 부여(delta>0)만, 내 쪽/적 쪽 구분, 18종 모두 개념으로 이어진다', () => {
-    assert.deepEqual(conceptsFromEvents([{ t: 'status', target: 'e0', status: 'weak', delta: 2, value: 2 }]), [{ id: 'stWeak', at: 'enemy' }]);
-    assert.deepEqual(conceptsFromEvents([{ t: 'status', target: 'player', status: 'jinx', delta: 1, value: 1 }]), [{ id: 'stJinx', at: 'player' }]);
+    assert.deepEqual(conceptsFromEvents([{ t: 'status', target: 'e0', status: 'weak', delta: 2, value: 2 }]), [{ id: 'stWeak', at: 'enemy', subject: 'enemy', instId: 'e0', info: { side: 'enemy' } }]);
+    assert.deepEqual(conceptsFromEvents([{ t: 'status', target: 'player', status: 'jinx', delta: 1, value: 1 }]), [{ id: 'stJinx', at: 'player', subject: 'player', info: { side: 'player' } }]);
     assert.deepEqual(ids([{ t: 'status', target: 'player', status: 'jinx', delta: -1, value: 0 }]), []);
     for (const k of STATUS_KEYS) assert.deepEqual(ids([{ t: 'status', target: 'player', status: k, delta: 1 }]), [statusConceptId(k)]);
-    assert.deepEqual(conceptsFromEvents([{ t: 'stunned', instId: 'e0' }]), [{ id: 'stStun', at: 'enemy' }]);
+    assert.deepEqual(conceptsFromEvents([{ t: 'stunned', instId: 'e0' }]), [{ id: 'stStun', at: 'enemy', subject: 'enemy', instId: 'e0', info: { side: 'enemy' } }]);
   });
   test('방어·차단·회복·배수·소모품·유물·단계·리셔플·드로우·vibe', () => {
-    assert.deepEqual(ids([{ t: 'block', target: 'player', delta: 5 }, { t: 'block', target: 'e0', delta: 5 }]), ['block']);
+    assert.deepEqual(ids([{ t: 'block', target: 'player', delta: 5 }, { t: 'block', target: 'e0', delta: 5 }]), ['block', 'enemyBlock'], '적 방어는 별개 개념(FX5)');
     assert.deepEqual(ids([{ t: 'damage', target: 'player', blocked: 3, kind: 'attack' }]), ['blockHit']);
     assert.deepEqual(ids([{ t: 'damage', target: 'player', blocked: 0, kind: 'attack' }]), []);
     assert.deepEqual(ids([{ t: 'heal', target: 'player', amount: 3 }]), ['heal']);

@@ -36,7 +36,7 @@ export function createExplain(ctx) {
     mark(id) { try { ctx.state.patchSettings(seenPatch(settings(), id)); } catch { /* 저장 실패해도 진행 */ } },
     seen: (id) => isSeen(settings(), id),
     /** 디버그: 현재 씬에 임의 카드를 강제로 띄운다(본 기록은 건드리지 않음). */
-    force(id, at = null) { return api.host && CONCEPT_BY_ID[id] ? !!api.host.show(id, at) : false; },
+    force(id, at = null, instId = null, info = null) { return api.host && CONCEPT_BY_ID[id] ? !!api.host.show(id, at, instId, info) : false; },
     /** 용어 사전 목록: 본 개념은 이름·본문, 못 본 것은 ???. */
     glossary() {
       return CONCEPTS.map((c) => {
