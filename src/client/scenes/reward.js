@@ -11,6 +11,7 @@ import { drawCoinCard, dimRect, drawGold } from '../runscreens/cards.js';
 import { splitRelicText } from '../runscreens/model.js';
 import { COIN_AREA, rewardRight } from '../runscreens/reward_layout.js';
 import { startCoach } from '../tutorial/run_coach.js';
+import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 
 const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격파!', event: '이벤트 보상' };
 
@@ -43,7 +44,8 @@ export function createRewardScene(ctx) {
   function refresh() {
     const r = rw();
     if (!r) { routeRun(ctx); return; }
-    hud.refresh();
+    // 정예 자동 유물 패널: 가리키면 키워드 패널(보스 3택1·소모품은 picker 가 처리)
+    hud.refresh((u) => { if (r.relics.length && r.relicAuto && hasKeywords([ctx.content.getRelic(r.relics[0]).text])) u.tipRegion(rl().relic, keywordPanelTip([ctx.content.getRelic(r.relics[0]).text]), 'auto_relic'); });
     hud.syncLabels();
     // 코인
     if (!r.taken.coins && r.coins.length) {
@@ -100,7 +102,7 @@ export function createRewardScene(ctx) {
     drawIcon(g, rel.art, rc.x + 10, rc.y + 22 + bob, { scale: 2 });
     drawText(g, rel.name, rc.x + 66, rc.y + 21, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: rc.w - 74 });
     const { gain } = splitRelicText(rel.text);
-    drawText(g, (gain.length ? gain.join(', ') : rel.text), rc.x + 66, rc.y + 37, { font: 'sm', color: C.white, shadow: true, maxWidth: rc.w - 74 });
+    drawKeywordText(g, (gain.length ? gain.join(', ') : rel.text), rc.x + 66, rc.y + 37, { font: 'sm', color: C.white, shadow: true, maxWidth: rc.w - 74 });
   }
 
   return {

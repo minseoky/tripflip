@@ -8,6 +8,7 @@ import { drawText, wrapText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
 import { splitRelicText } from './model.js';
+import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { coinColumns, coinDescLayout } from './reward_layout.js';
 
 const FLY_TICKS = 26;
@@ -199,6 +200,9 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     g.globalAlpha = 1;
   }
 
+  /** 줄 수를 n 으로 자른 키워드 레이아웃(영역 높이에 맞춤; 전체 설명은 키워드 패널). */
+  const clipKw = (kl, n) => ({ ...kl, lines: kl.lines.slice(0, n), segs: kl.segs.slice(0, n) });
+
   function renderRow(g, i, c, a) {
     const e = entries[i];
     const hot = i === hover || i === sel;
@@ -220,16 +224,12 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     let ty = c.y + 22;
     if (e.kind === 'relic') {
       const gain = v.gain.join(', ');
-      const gl = wrapText(gain || (v.cost.length ? '' : v.rel.text), tw, 'sm');
-      drawText(g, gl.slice(0, 3).join('\n'), tx, ty, { font: 'sm', color: C.white, shadow: true });
-      ty += Math.min(3, gl.length) * 10 + 2;
-      if (v.cost.length) {
-        const cl = wrapText(`대가: ${v.cost.join(', ')}`, tw, 'sm');
-        drawText(g, cl.slice(0, 2).join('\n'), tx, ty, { font: 'sm', color: C.orange_3, shadow: true });
-      }
+      const gl = clipKw(layoutKeywordText(gain || (v.cost.length ? '' : v.rel.text), tw, 'sm'), 3);
+      drawKeywordLayout(g, gl, tx, ty, { font: 'sm', color: C.white, shadow: true });
+      ty += gl.lines.length * 10 + 2;
+      if (v.cost.length) drawKeywordLayout(g, clipKw(layoutKeywordText(`대가: ${v.cost.join(', ')}`, tw, 'sm'), 2), tx, ty, { font: 'sm', color: C.orange_3, shadow: true });
     } else {
-      const il = wrapText(v.item.text, tw, 'sm');
-      drawText(g, il.slice(0, 3).join('\n'), tx, ty, { font: 'sm', color: C.white, shadow: true });
+      drawKeywordLayout(g, clipKw(layoutKeywordText(v.item.text, tw, 'sm'), 3), tx, ty, { font: 'sm', color: C.white, shadow: true });
     }
     g.globalAlpha = 1;
   }
@@ -285,6 +285,10 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     if (!anim && tipI >= 0 && entries[tipI] && entries[tipI].kind === 'coin' && layout === 'cols') {
       const c = cells[tipI];
       drawCoinTip(g, views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
+    } else if (!anim && tipI >= 0 && entries[tipI] && layout === 'rows') {
+      // 유물·소모품 행: 본문 전체의 키워드 패널을 행 옆에
+      const v = views[tipI];
+      drawKeywordPanel(g, keywordsFor([entries[tipI].kind === 'relic' ? v.rel.text : v.item.text]), cells[tipI], null);
     }
   }
 

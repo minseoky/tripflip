@@ -7,6 +7,7 @@ import { drawText, wrapText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { CONCEPTS } from '../explain/concepts.js';
 import { createGlossaryTab } from '../keywords/glossary_tab.js';
+import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 export const HELP_CARDS = Object.freeze([
   { id: 'toss', title: '1. 코인 던지기', text: '손패의 코인을 위로 끌어 던져요. 던질 때 모조 1을 써요. 모조가 없으면 트립 +2 로 한 번 더(푸시)!' },
@@ -137,7 +138,7 @@ export function createHelpScene(ctx) {
     if (!e) return;
     const dy = GLOSS.y + GLOSS.rows * (GLOSS.h + GLOSS.gapY) + 4;
     drawText(g, e.seen ? e.title : '???', SLIDE.x + 24, dy, { font: 'md', color: C.yellow_3, shadow: true });
-    wrapText(e.body, SLIDE.w - 48, 'md').slice(0, 4).forEach((ln, j) => drawText(g, ln, SLIDE.x + 24, dy + 20 + j * 15, { font: 'md', color: e.seen ? C.white : C.mauve_2, shadow: true }));
+    drawKeywordText(g, e.body, SLIDE.x + 24, dy + 20, { font: 'md', color: e.seen ? C.white : C.mauve_2, shadow: true, lineHeight: 15, maxWidth: SLIDE.w - 48, hi: e.seen ? undefined : C.cyan_2 });
   }
 
   return {
@@ -151,6 +152,11 @@ export function createHelpScene(ctx) {
       page = 0;
       mode = 'rules'; gpage = 0; gsel = 0;
       kwTab = createGlossaryTab(ctx);
+      // 규칙 슬라이드·용어 사전 본문 안 키워드 → 호버/길게 누르기 패널
+      ui.tipRegion({ x: SLIDE.x, y: SLIDE.y + 130, w: SLIDE.w, h: SLIDE.h - 130 }, (g, anchor) => {
+        const texts = mode === 'rules' ? [HELP_CARDS[page].text] : mode === 'glossary' && gloss[gsel] && gloss[gsel].seen ? [gloss[gsel].body] : [];
+        drawKeywordPanel(g, keywordsFor(texts), anchor, null);
+      }, 'help_body');
       gloss = ctx.explain ? ctx.explain.glossary() : CONCEPTS.map((c) => ({ id: c.id, group: c.group, seen: false, name: '???', title: '???', body: '' }));
       ui.tabs({ x: 380, y: 10, items: [{ id: 'rules', label: '규칙' }, { id: 'glossary', label: '용어 사전' }, { id: 'keywords', label: '키워드' }], active: 0, onChange: (id) => { mode = id; ctx.audio.playSfx('sfx_ui_click'); sync(); } });
       prevBtn = ui.button({ x: 150, y: 314, w: 100, h: 32, label: '◀ 이전', hotkey: 'ArrowLeft', onClick: () => go(-1) });
@@ -175,7 +181,7 @@ export function createHelpScene(ctx) {
       ART[card.id](g, 0, 0);
       g.restore();
       drawText(g, card.title, SLIDE.x + 24, SLIDE.y + 138, { font: 'lg', color: C.yellow_3, shadow: true });
-      wrapped[page].slice(0, 5).forEach((ln, j) => drawText(g, ln, SLIDE.x + 24, SLIDE.y + 166 + j * 15, { font: 'md', color: C.white, shadow: true }));
+      drawKeywordText(g, card.text, SLIDE.x + 24, SLIDE.y + 166, { font: 'md', color: C.white, shadow: true, lineHeight: 15, maxWidth: SLIDE.w - 48 });
       // 진행 점
       for (let i = 0; i < HELP_CARDS.length; i++) {
         g.fillStyle = i === page ? PAL[27] : PAL[3];

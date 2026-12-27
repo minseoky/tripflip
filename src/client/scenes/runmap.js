@@ -8,6 +8,7 @@ import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { dimRect } from '../runscreens/cards.js';
 import { installDebugHooks } from '../runscreens/debug.js';
 import { startCoach } from '../tutorial/run_coach.js';
+import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
@@ -51,6 +52,8 @@ export function createRunMapScene(ctx) {
       b.hit = { x: b.x, y: b.y - 2, w: b.w, h: 40 };
     });
     hud.refresh((u) => {
+      const boss = ctx.content.getEnemy(run().map.bossId);
+      if (boss.vibe && hasKeywords([boss.vibe.text])) u.tipRegion({ x: 8, y: 110, w: 184, h: 104 }, keywordPanelTip([boss.vibe.text]), 'boss_vibe');
       reach.forEach((id) => {
         const p = place.pos[id];
         u.tipRegion({ x: p.x - 20, y: p.y - 20, w: 40, h: 40 }, nodeLines(ctx.content, nodeById(id)), `node_${id}`);
@@ -189,7 +192,7 @@ export function createRunMapScene(ctx) {
     drawAsset(g, pid, 18, 134 + bob, {});
     drawText(g, boss.name, 92, 134, { font: 'md', color: C.white, shadow: true, maxWidth: 96 });
     drawText(g, `HP ${boss.hp}`, 92, 166, { font: 'sm', color: C.orange_3, shadow: true });
-    drawText(g, boss.vibe ? boss.vibe.text : '', 92, 177, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96 });
+    drawKeywordText(g, boss.vibe ? boss.vibe.text : '', 92, 177, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96 });
     // 범례
     drawPanel(g, 'ui_frame_dark', 8, 220, 184, 112, { alpha: 0.92 });
     drawText(g, '길 표시', 18, 227, { font: 'sm', color: C.mauve_2, shadow: true });

@@ -45,6 +45,20 @@ export function createResultScene(ctx) {
 
   const victory = () => summary.victory;
 
+  /** 보이는 해금 카드(현재 페이지·이미 등장한 것)에 이름+설명 툴팁(설명 안 키워드는 패널). */
+  let tipSig = '';
+  function syncCardTips() {
+    const sig = `${page}|${shown}|${cards.length}`;
+    if (sig === tipSig) return;
+    tipSig = sig;
+    ui.clearTips();
+    const first = page * CARD.per;
+    cards.slice(first, first + CARD.per).forEach((c, k) => {
+      if (first + k >= shown || !c.text) return;
+      ui.tipRegion({ x: CARD.x + k * (CARD.w + CARD.gap), y: CARD.y, w: CARD.w, h: CARD.h }, [c.title, c.text], `unlock${first + k}`);
+    });
+  }
+
   function say(i) {
     const c = cards[i];
     if (!c) return;
@@ -91,6 +105,7 @@ export function createResultScene(ctx) {
       const run = p.run || ctx.state.run;
       summary = p.summary || (run && run.outcome ? summarizeRun(ctx.content, run) : null);
       if (!summary) { ctx.scenes.go('hub'); return; }
+      tipSig = '';
       t = 0; left = false; skipped = false; shown = 0; totalDone = false; page = 0; snap = { ...ctx.cycle.clock };
       ui = createUi(ctx);
       ctx.cycle.stage = 0;
@@ -150,6 +165,7 @@ export function createResultScene(ctx) {
       if (t === 8) ctx.audio.playSfx(victory() ? 'sfx_mult_up' : 'sfx_trip_down');
       // 카드 페이지 자동 넘김
       if (cards.length > CARD.per && shown >= cards.length && t % 200 === 0) page = (page + 1) % Math.ceil(cards.length / CARD.per);
+      syncCardTips();
       ui.update();
     },
     render(g) {

@@ -182,7 +182,7 @@ export function createCodexScene(ctx) {
       let y = DET.y + 92;
       if (page === 0) {
         if (tab === 'enemies') {
-          if (r.vibe) { drawText(g, `배드 바이브 · ${r.vibe.text}`, x, y, { font: 'sm', color: C.magenta_4, shadow: true, maxWidth: w }); y += 14; }
+          if (r.vibe) { drawKeywordText(g, `배드 바이브 · ${r.vibe.text}`, x, y, { font: 'sm', color: C.magenta_4, shadow: true, maxWidth: w }); y += 14; }
           drawText(g, '패턴 힌트', x, y, { font: 'sm', color: C.violet_3, shadow: true }); y += 12;
           y = lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white, 'sm', 10, true);
           kwBelow(g, [r.mechanic, r.vibe && r.vibe.text].filter(Boolean), y, r.vibe ? ['vibe'] : []);
@@ -197,10 +197,11 @@ export function createCodexScene(ctx) {
         }
       } else {
         const lore = ((ctx.raw.lore || {})[tab === 'species' ? 'species' : 'enemies'] || {})[e.id];
-        y = lines(g, lore || '기록이 없어요.', x, y, w, C.white);
-        if (r.quote) y = lines(g, `"${r.quote}"`, x, y + 8, w, C.cyan_3);
-        if (r.flavor) lines(g, r.flavor, x, y + 8, w, C.violet_4);
-        if (r.lines && r.lines[0]) lines(g, `"${r.lines[0]}"`, x, y + 8, w, C.cyan_3);
+        y = lines(g, lore || '기록이 없어요.', x, y, w, C.white, 'sm', 10, true);
+        if (r.quote) y = lines(g, `"${r.quote}"`, x, y + 8, w, C.cyan_3, 'sm', 10, true);
+        if (r.flavor) y = lines(g, r.flavor, x, y + 8, w, C.violet_4, 'sm', 10, true);
+        if (r.lines && r.lines[0]) y = lines(g, `"${r.lines[0]}"`, x, y + 8, w, C.cyan_3);
+        kwBelow(g, [lore, r.quote, r.flavor].filter(Boolean), y + 8);
       }
     }
   }

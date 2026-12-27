@@ -5,6 +5,7 @@ import { drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, wrapText, PAL, C } from '../text.js';
+import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { createRun } from '../../shared/run.js';
 import { createStartingPouch } from '../../shared/pouch.js';
 import { sceneForRunScreen } from '../nav.js';
@@ -53,12 +54,26 @@ export function createSpeciesSelectScene(ctx) {
     big = new AlienActor({ id: s.sprite, x: 92, y: 334, scale: 2, seed: 7 + i });
     const pouch = createStartingPouch(ctx.content, s.id);
     coinViews = pouch.cards.map((c) => ctx.content.coinView(c));
+    rebuildTips();
+    updateControls();
+  }
+
+  /** 코인 툴팁 + 종족 설명·시작 유물·도즈 문구의 키워드(가리키거나 길게 누르면 패널; 유물은 이름+텍스트 툴팁 포함). */
+  function rebuildTips() {
+    const s = list[sel];
     ui.clearTips();
     coinViews.forEach((v, k) => {
       const r = { x: 184 + k * 38, y: 244, w: 34, h: 34 };
       ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`);
     });
-    updateControls();
+    const relic = ctx.content.getRelic(s.relic);
+    ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');
+    ui.tipRegion({ x: 184, y: 280, w: 90, h: 12 }, keywordPanelTip(['난이도(도즈)']), 'lbl_dose');
+    const descText = unlocked(s) ? s.desc : unlockHint(ctx.content, s);
+    if (hasKeywords([descText])) ui.tipRegion({ x: 180, y: 122, w: 448, h: 44 }, keywordPanelTip([descText]), 'desc');
+    ui.tipRegion({ x: 184, y: 184, w: 250, h: 34 }, [relic.name, relic.text], 'relic');
+    const d = dose ? ctx.content.getDose(dose) : null;
+    if (d && hasKeywords([d.text])) ui.tipRegion({ x: 290, y: 296, w: 170, h: 24 }, keywordPanelTip([d.text]), 'dose');
   }
 
   function updateControls() {
@@ -100,8 +115,8 @@ export function createSpeciesSelectScene(ctx) {
         cardW.push(w);
       });
       goBtn = ui.button({ x: 468, y: 318, w: 160, h: 34, label: '출발', font: 'lg', variant: 'primary', hotkey: 'Enter', onClick: go });
-      doseMinus = ui.button({ x: 186, y: 296, w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(0, dose - 1); updateControls(); } });
-      dosePlus = ui.button({ x: 252, y: 296, w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(save().unlocks.doseMax, dose + 1); updateControls(); } });
+      doseMinus = ui.button({ x: 186, y: 296, w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(0, dose - 1); rebuildTips(); updateControls(); } });
+      dosePlus = ui.button({ x: 252, y: 296, w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(save().unlocks.doseMax, dose + 1); rebuildTips(); updateControls(); } });
       pickSpecies(0);
       ctx.audio.playBgm('bgm_hub');
     },
@@ -142,16 +157,16 @@ export function createSpeciesSelectScene(ctx) {
       // 오른쪽: 설명
       drawPanel(g, 'ui_frame_dark', 180, 122, 448, 44);
       if (lock) {
-        drawText(g, unlockHint(ctx.content, s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
+        drawKeywordText(g, unlockHint(ctx.content, s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
       } else {
-        drawText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
+        drawKeywordText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
       }
       const relic = ctx.content.getRelic(s.relic);
-      drawText(g, '시작 유물', 184, 172, { font: 'sm', color: C.violet_3, shadow: true });
+      drawKeywordText(g, '시작 유물', 184, 172, { font: 'sm', color: C.violet_3, shadow: true });
       drawAsset(g, 'ui_slot_relic', 184, 184, { frame: 0 });
       drawIcon(g, relic.art, 185, 185);
       drawText(g, relic.name, 218, 186, { font: 'md', color: C.yellow_3, shadow: true });
-      drawText(g, relic.text, 218, 201, { font: 'sm', color: C.white, shadow: true, maxWidth: 400 });
+      drawKeywordText(g, relic.text, 218, 201, { font: 'sm', color: C.white, shadow: true, maxWidth: 400 });
       drawText(g, `체력 ${s.maxHp}`, 628, 172, { font: 'md', align: 'right', color: C.orange_3, shadow: true });
       // 주머니
       drawText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { font: 'sm', color: C.violet_3, shadow: true });
@@ -161,11 +176,11 @@ export function createSpeciesSelectScene(ctx) {
         drawCoin(g, v, { x: 185 + k * 38, y: 246 + bob, frame: 0, scale: 1, clock: ctx.cycle.clock, selected: false, shadow: hovering ? 6 : 0 });
       });
       // 도즈
-      drawText(g, '난이도(도즈)', 184, 282, { font: 'sm', color: C.violet_3, shadow: true });
+      drawKeywordText(g, '난이도(도즈)', 184, 282, { font: 'sm', color: C.violet_3, shadow: true });
       drawText(g, String(dose), 231, 301, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
       const d = dose ? ctx.content.getDose(dose) : null;
       const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
-      drawText(g, doseText, 290, 296, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
+      drawKeywordText(g, doseText, 290, 296, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
       if (save().unlocks.doseMax === 0) drawText(g, '승리하면 다음 도즈가 열려요', 184, 326, { font: 'sm', color: C.mauve_2, shadow: true });
       ui.render(g);
     },

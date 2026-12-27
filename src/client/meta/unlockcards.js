@@ -12,6 +12,17 @@ const GET = {
 const LABEL = { species: '종족 해금', coin: '코인 해금', relic: '유물 해금', avatar: '아바타 해금', title: '칭호 해금', ach: '업적 달성', codex: '도감 등록' };
 const TOAST = { species: '새 종족 해금', coin: '새 코인 해금', relic: '새 유물 해금', avatar: '새 아바타', title: '새 칭호' };
 
+/** 카드 호버 설명(키워드 패널 대상): 종족 = desc, 코인 = 앞/뒷면 효과, 유물 = text. */
+function cardText(content, type, id, def) {
+  if (type === 'species') return def.desc || '';
+  if (type === 'relic') return def.text || '';
+  if (type === 'coin') {
+    const v = content.coinView({ id });
+    return ['H', 'T'].map((f) => v.faces[f] && v.faces[f].text && `${f === 'H' ? '앞면' : '뒷면'}: ${v.faces[f].text}`).filter(Boolean).join(' ');
+  }
+  return '';
+}
+
 /** 카드 목록: 종족·코인·유물 해금 → 업적 → 아바타·칭호 → 도감 신규 등록 요약. 각 카드 { type, id, title, label, toast, fresh }. */
 export function buildUnlockCards(content, res) {
   const cards = [];
@@ -19,13 +30,14 @@ export function buildUnlockCards(content, res) {
   const sorted = [...res.unlocked].sort((a, b) => (order.indexOf(a.type) + 1 || 9) - (order.indexOf(b.type) + 1 || 9));
   const push = (u) => {
     let name = u.id;
-    try { if (GET[u.type]) name = GET[u.type](content, u.id).name; } catch { /* 모르는 ID */ }
-    cards.push({ type: u.type, id: u.id, title: name, label: LABEL[u.type] || '해금', toast: `${TOAST[u.type] || '해금'}: ${name}`, fresh: true });
+    let text = '';
+    try { if (GET[u.type]) { const d = GET[u.type](content, u.id); name = d.name; text = cardText(content, u.type, u.id, d); } } catch { /* 모르는 ID */ }
+    cards.push({ type: u.type, id: u.id, title: name, text, label: LABEL[u.type] || '해금', toast: `${TOAST[u.type] || '해금'}: ${name}`, fresh: true });
   };
   sorted.filter((u) => order.includes(u.type)).forEach(push);
   for (const id of res.achievements) {
     const a = content.getAchievement(id);
-    cards.push({ type: 'ach', id, title: a.name, label: LABEL.ach, toast: `업적 달성! ${a.name}`, fresh: true });
+    cards.push({ type: 'ach', id, title: a.name, text: a.text || '', label: LABEL.ach, toast: `업적 달성! ${a.name}`, fresh: true });
   }
   sorted.filter((u) => !order.includes(u.type)).forEach(push);
   const g = res.gains;

@@ -9,6 +9,7 @@ import { dailySetup, canStartDaily, dailyStatus, dailyHistory } from '../../shar
 import { sceneForRunScreen } from '../nav.js';
 import { fmtNum, todayKey } from '../meta/model.js';
 import { rainbowAt } from '../meta/draw.js';
+import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 
 const REASON = {
   locked: '런을 한 번 끝내면 열려요(승패 무관).',
@@ -64,6 +65,8 @@ export function createDailyScene(ctx) {
       ui.button({ x: 12, y: 6, w: 64, h: 22, label: '뒤로', font: 'sm', hotkey: 'Escape', onClick: () => { ctx.audio.playSfx('sfx_ui_cancel'); ctx.scenes.go('hub'); } });
       go = ui.button({ x: 396, y: 304, w: 220, h: 36, label: status.attempted ? '오늘은 완료' : '도전', font: 'lg', variant: 'primary', hotkey: 'Enter', disabled: !can.ok, onClick: begin });
       if (!can.ok) ui.tipRegion({ x: go.x, y: go.y, w: go.w, h: go.h }, REASON[can.reason], 'why');
+      const dz = setup.dose ? ctx.content.getDose(setup.dose) : null;
+      if (dz && hasKeywords([dz.text])) ui.tipRegion({ x: 265, y: 126, w: 350, h: 20 }, keywordPanelTip([dz.text]), 'dose');
       ctx.audio.playBgm('bgm_hub');
     },
     update() { t++; backdrop.update(); actor.setReduceFx(ctx.cycle.reduceFx); actor.update(); ui.update(); },
@@ -86,7 +89,7 @@ export function createDailyScene(ctx) {
       drawText(g, `시드 #${setup.seed}`, 440, 96, { font: 'md', align: 'center', color: C.cyan_3, shadow: true });
       const dose = setup.dose ? ctx.content.getDose(setup.dose) : null;
       drawText(g, `도즈 ${setup.dose}${dose ? ` — ${dose.name}` : ''}`, 440, 114, { font: 'md', align: 'center', color: setup.dose ? C.orange_3 : C.white, shadow: true });
-      drawText(g, dose ? dose.text : '기본 난이도', 440, 130, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 350 });
+      drawKeywordText(g, dose ? dose.text : '기본 난이도', 0, 130, { font: 'sm', align: 'center', cx: 440, color: C.mauve_2, shadow: true, maxWidth: 350 });
       drawText(g, `다음 도전까지 ${untilReset(ctx.now())} (UTC 기준)`, 440, 148, { font: 'sm', align: 'center', color: C.violet_3, shadow: true });
       // 기록
       drawPanel(g, 'ui_frame_dark', 252, 172, 376, 122);

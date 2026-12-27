@@ -6,6 +6,7 @@ import { drawCoin } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, PAL, C } from '../text.js';
 import { hasSavedRun, resumeRun } from '../resume.js';
+import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { runSummaryLine } from '../nav.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
@@ -80,6 +81,7 @@ export function createHubScene(ctx) {
       coinView = c.coinView({ id: 'BAS_jab' });
       const tips = (ctx.raw.flavor && ctx.raw.flavor.tips) || [];
       tip = tips.length ? tips[(Date.now() / 60000 | 0) % tips.length] : '';
+      if (tip && hasKeywords([tip])) ui.tipRegion({ x: 0, y: 334, w: 640, h: 26 }, keywordPanelTip([tip]), 'tip');
 
       const L = 20;
       let y = 44;
@@ -175,7 +177,7 @@ export function createHubScene(ctx) {
       g.fillStyle = PAL[0];
       g.fillRect(0, 334, 640, 26);
       g.globalAlpha = 1;
-      if (tip) drawText(g, tip, 320, 340, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 600, align: 'center' });
+      if (tip) drawKeywordText(g, tip, 0, 340, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 600, align: 'center', cx: 320 });
       if (tour && tour.active) tour.render(g);
     },
     onInput(ev) { if (tour && tour.active && tour.onInput(ev)) return; ui.onInput(ev); },

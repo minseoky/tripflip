@@ -48,6 +48,15 @@ export function createEventScene(ctx) {
   const run = () => ctx.state.run;
   const speed = () => { const s = ctx.state.settings; return s && s.fastAnim ? 2 : s && s.animSpeed === 2 ? 2 : s && s.animSpeed === 1.5 ? 1.5 : 1; };
 
+  /** 본문·결과 문구·효과 요약의 키워드 패널(가리키거나 길게 누르면). HUD 툴팁을 다시 등록할 때마다 같이 건다. */
+  const panelOf = (texts) => (g, anchor) => drawKeywordPanel(g, keywordsFor(texts()), anchor, null);
+  function evTips(u) {
+    u.tipRegion(LEFT, panelOf(() => paras), 'ev_text');
+    u.tipRegion(RIGHT, panelOf(() => (phase === 'result' && result ? [result.text] : [])), 'ev_result');
+    u.tipRegion({ x: 6, y: CH_Y, w: 460, h: 88 }, panelOf(() => (phase === 'result' && result && result.effects ? result.effects.map((e) => e.text) : [])), 'ev_effects');
+  }
+  const refreshHud = () => hud.refresh(evTips);
+
   function layoutText() {
     const ev = evDef;
     const widthOf = (f) => paras.reduce((h, p) => h + wrapText(p, LEFT.w - 20, f).length * (f === 'md' ? 13 : 11) + 5, 0);
@@ -121,7 +130,7 @@ export function createEventScene(ctx) {
   function revealResult() {
     phase = 'result';
     hud.hold(false);
-    hud.refresh();
+    refreshHud();
     typed = totalChars;
     if (!pending.check()) finalize();
   }
@@ -184,8 +193,7 @@ export function createEventScene(ctx) {
     for (const p of paras) {
       const txt = p.length <= left ? p : p.slice(0, Math.max(0, left));
       const lines = wrapText(p, LEFT.w - 20, textFont);
-      const shown = wrapText(txt, LEFT.w - 20, textFont);
-      if (txt) drawText(g, shown.join('\n'), LEFT.x + 10, y, { font: textFont, color: C.white, shadow: true, lineHeight: lh });
+      if (txt) drawKeywordText(g, txt, LEFT.x + 10, y, { font: textFont, color: C.white, shadow: true, lineHeight: lh, maxWidth: LEFT.w - 20 });
       y += lines.length * lh + 5;
       left -= p.length;
       if (left <= 0) break;
@@ -235,8 +243,7 @@ export function createEventScene(ctx) {
         const face = result.toss.face === 'H';
         drawText(g, face ? '앞면 — 성공!' : '뒷면 — 실패…', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: face ? C.orange_3 : C.cyan_3, shadow: true });
       } else drawText(g, '결과', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
-      const lines = wrapText(result.text || '…', RIGHT.w - 20, 'md');
-      drawText(g, lines.join('\n'), RIGHT.x + 10, RIGHT.y + 30, { font: 'md', color: C.white, shadow: true, lineHeight: 13 });
+      drawKeywordText(g, result.text || '…', RIGHT.x + 10, RIGHT.y + 30, { font: 'md', color: C.white, shadow: true, lineHeight: 13, maxWidth: RIGHT.w - 20 });
     }
   }
 
@@ -267,7 +274,7 @@ export function createEventScene(ctx) {
       if (!guardScreen(ctx, 'event')) return;
       ui = createUi(ctx);
       hud = createRunHud(ctx, ui);
-      pending = createPendingFlow(ctx, { ui, refresh: () => hud.refresh(), onSettled: (res) => { acc.push(...res.events); finalize(); } });
+      pending = createPendingFlow(ctx, { ui, refresh: refreshHud, onSettled: (res) => { acc.push(...res.events); finalize(); } });
       evDef = ctx.content.getEvent(run().event.id);
       view = eventView(ctx.content, run(), run().event.id);
       layoutText();
@@ -276,7 +283,7 @@ export function createEventScene(ctx) {
       motes = Array.from({ length: 22 }, () => ({ x: rnd() * 640, y: BAND_Y + rnd() * 200, v: 0.1 + rnd() * 0.3, c: [13, 9, 20, 17, 27][Math.floor(rnd() * 5)], s: rnd() < 0.2 ? 2 : 1 }));
       contBtn = ui.button({ x: 478, y: CH_Y + 28, w: 156, h: 40, label: '계속', variant: 'primary', hidden: true, hotkey: 'Enter', onClick: proceed });
       buildChoices();
-      hud.refresh();
+      refreshHud();
       const ev = run().event;
       if (ev.chosen !== null) {
         // 이어하기: 이미 고른 상태 → 결과 화면으로

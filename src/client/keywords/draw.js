@@ -81,6 +81,7 @@ function dwellMs(sig, now) {
 export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), detail, avoid, at } = {}) {
   if (!entries || !entries.length) return null;
   const sig = entries.map((k) => k.id).join(',');
+  if (globalThis.__tf) globalThis.__tf.kwPanel = { ids: entries.map((k) => k.id), at: Date.now() }; // 디버그 훅(?debug=1): 스모크가 "어떤 키워드 패널이 떴나"를 읽는다
   const det = detail !== undefined ? detail : dwellMs(sig, now) >= DETAIL_MS;
   let m = panelModel(entries, { detail: det, w: at ? at.w : undefined });
   if (at && at.maxH) {
@@ -110,3 +111,14 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
   }
   return { x: p.x, y: p.y, w: m.w, h: m.h, side: p.side, detail: det };
 }
+
+/** 텍스트(들)에 패널로 띄울 키워드가 있는가(tipRegion 등록 여부 판단). */
+export const hasKeywords = (texts, opts) => keywordsFor(texts, opts).length > 0;
+
+/**
+ * tipRegion 콘텐츠: 화면에 이미 있는 본문(texts)의 키워드 패널만 그린다(메인 툴팁 없음). texts 는 문자열[] 또는 () => 문자열[].
+ * 패널은 호버한 영역(anchor) 옆에 놓인다. 키워드가 없으면 아무것도 안 그린다.
+ */
+export const keywordPanelTip = (texts, opts = {}) => (g, anchor) => {
+  drawKeywordPanel(g, keywordsFor(typeof texts === 'function' ? texts() : texts, opts), anchor, null);
+};

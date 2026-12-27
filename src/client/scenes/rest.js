@@ -11,6 +11,7 @@ import { drawCoinCard, dimRect } from '../runscreens/cards.js';
 import { upgradePreview, mergedKeepInst } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
 import { dlog, runSummary } from '../diag.js';
+import { drawKeywordText, keywordPanelTip } from '../keywords/draw.js';
 
 const CARD = { y: 250, w: 188, h: 82, xs: [28, 226, 424] };
 
@@ -60,6 +61,13 @@ export function createRestScene(ctx) {
     ];
   }
 
+  /** 선택 카드(제목+설명)·결과 문구의 키워드 패널을 HUD 툴팁과 함께 다시 건다. */
+  function restTips(u) {
+    if (!result) options().forEach((o, i) => u.tipRegion({ x: CARD.xs[i], y: CARD.y, w: CARD.w, h: CARD.h }, keywordPanelTip([o.title, o.line]), `rest_opt${i}`));
+    else if (result.text) u.tipRegion({ x: 160, y: 236, w: 320, h: 96 }, keywordPanelTip([result.text]), 'rest_result');
+  }
+  const refreshHud = () => hud.refresh(restTips);
+
   function choose(id) {
     if (result) return;
     const r = run();
@@ -91,7 +99,7 @@ export function createRestScene(ctx) {
     ctx.fx.play('fx_heal', 320, 150, { scale: 2, ticksPer: 3 });
     ctx.fx.burst('star', 320, 150, { count: 12 });
     if (info.kind === 'heal') ctx.fx.popup(info.amount, 320, 120, { kind: 'heal', scale: 2 });
-    hud.refresh();
+    refreshHud();
   }
 
   function drawFire(g) {
@@ -129,7 +137,7 @@ export function createRestScene(ctx) {
     } else {
       drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : Math.floor(rs.t / 4) % 12, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
       drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성!` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화!`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
-      drawText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
+      drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       drawText(g, pickLine(rs.kind), 236, 300, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 236 });
     }
     drawText(g, '탭하면 계속해요', 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
@@ -174,11 +182,11 @@ export function createRestScene(ctx) {
           const sc = o.id === 'upgrade' ? 3 : 2;
           drawIcon(g, o.icon, CARD.xs[i] + 14, CARD.y + lift + 14 + (o.id === 'upgrade' ? 6 : 0), { scale: sc, recolor: o.ok ? undefined : 'mauve' });
           drawText(g, o.title, CARD.xs[i] + 56, CARD.y + lift + 12, { font: 'lg', color: o.ok ? o.color : C.mauve_1, shadow: true });
-          drawText(g, o.line, CARD.xs[i] + 12, CARD.y + lift + 48, { font: 'sm', color: o.ok ? C.white : C.mauve_1, shadow: true, maxWidth: CARD.w - 24 });
+          drawKeywordText(g, o.line, CARD.xs[i] + 12, CARD.y + lift + 48, { font: 'sm', color: o.ok ? C.white : C.mauve_1, shadow: true, maxWidth: CARD.w - 24 });
           if (st.focus || st.hover) { g.fillStyle = C.yellow_3; g.fillRect(CARD.xs[i] + 8, CARD.y + lift + CARD.h - 6, CARD.w - 16, 1); }
         },
       }));
-      hud.refresh();
+      refreshHud();
       ctx.audio.playBgm('bgm_hub', { loop: true });
       coach = startCoach(ctx, 'rest', {
         cards: { x: CARD.xs[0], y: CARD.y, w: CARD.xs[2] + CARD.w - CARD.xs[0], h: CARD.h },
@@ -186,7 +194,7 @@ export function createRestScene(ctx) {
       }, { gate: () => !result && !ui.hasModal() });
     },
     onResume(res) {
-      hud.refresh();
+      refreshHud();
       const action = svc;
       svc = null;
       rl('resume', { svc: action, cancel: !res, hasInst: !!(res && res.inst), a: !!(res && res.a), b: !!(res && res.b), face: res && res.face ? res.face : null, result: !!result, screen: run() ? run().screen : null }, true);
