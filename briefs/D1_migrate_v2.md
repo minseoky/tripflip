@@ -1,0 +1,8 @@
+`briefs/K_common.md` 를 먼저 읽고 따르라. **담당 D1(Sonnet): Rules v2 데이터 이전 — `migrateContentV2`·`tools/migrate_v2.mjs`.** 정본: `docs/REDESIGN_V2.md` §6(데이터 이전 규칙: 변환표 §6.1, 코인 90 §6.2, 유물 §6.3, 소모품·적·이벤트·종족 패시브 §6.4~6.7, 수동 33건 §6.8)·§5.2(키워드 36)·§4.6~4.7(DSL·type), 계약 `docs/API_CONTRACT_V2.md`, 테스트 `test/shared/v2/migrate.test.js`·`keywords_v2.test.js`(Opus 가 선작성 — **테스트를 약화시키지 마라**, 이의는 보고). v1 데이터·엔진 수정 금지.
+## 해야 할 일
+1. `src/shared/v2/migrate.js`: `migrateContentV2(rawV1) → { content: rawV2, manual: [{kind,id,reason}], warnings: [] }` 순수 함수(메모리 변환). 코인 90(면 열기 자동 산정 `D≥9→3 …`, `type` 산정, 면 텍스트 재생성 `faceText()` — 한 줄·아이콘+효과·변수 n 금지)·유물 60·소모품·적 42+보스 7·이벤트 25·종족 패시브 6·`constants` 교체(`HAND_SIZE` 등 부록 A)·키워드 사전 36(`data/v2/keywords.json`)·`help.json` 5문장. ID·이름·art·flavor 는 보존. 자동 불가는 `manual[]` 로 보고(기대 33건 안팎 — 테스트가 정한 집합과 일치).
+2. `tools/migrate_v2.mjs`: `data/*.json` → `data/v2/*.json` 생성(+ `data/v2/MANUAL.md` 자동 생성: 수동 항목 ID·이유·현행 효과·권장 v2 효과 제안), 재실행 시 동일 출력(결정적).
+3. **수동 33건은 임시 규칙 기반 대체안을 `manual-resolved` 맵(`data/v2/manual_resolved.json`)에 채워 넣어** 엔진이 돌아가게 한다(콜·예지·비전 코인은 §6.2 규칙대로 `draw`/`heal` 등으로, 유물은 §6.3 의 대체 효과). 정체성이 걸린 것은 `needsReview:true` 표시 — 이후 Fable 이 문구·정체성을 다듬는다.
+4. 변환 결과를 v2 엔진(E1 이 구현 중 — 완성 전이면 계약서 스키마 검증기만)으로 검증하는 `tools/v2_content_check.mjs`(모든 코인·유물·적·이벤트의 op 가 DSL v2 에 존재, 열기 정수, 면 텍스트 길이·금지어(트립·안전선·모조·콜·행운·예지·가장자리·공명 전역보너스) 검사). 통계 보고(자동 변환 개수/수동/경고)를 `docs/V2_MIGRATION_REPORT.md` 에.
+5. `node --test test/shared/v2/migrate.test.js test/shared/v2/keywords_v2.test.js` 통과(E1 의존 테스트는 E1 완료 후 재실행해 확인할 목록으로 표기). `npm test` v1 부분 무영향. 커밋 금지. 최종 응답 8줄 이내.
+**병렬**: E1 이 `src/shared/v2/{toss,heat,battle,dsl,content,run,index,constants}.js` 를 작업한다 — 건드리지 말 것.
