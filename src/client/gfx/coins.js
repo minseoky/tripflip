@@ -175,6 +175,10 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
     rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines, kl, text: fv.text || '', from: fv.from && fv.from !== view.id ? fv.from : null });
     y += 10 * lines.length + 5;
   }
+  if (view.rarity === 'curse' && !compact) {
+    rows.push({ y, kind: 'tags', text: '뽑히면 저절로 던져져요' });
+    y += 11;
+  }
   if (view.tags && view.tags.length && !compact) {
     rows.push({ y, kind: 'tags', text: tagText(view.tags) });
     y += 11;
@@ -207,6 +211,10 @@ function coinTipModelV2(view, { odds = null, compact = false } = {}) {
     const lines = wrapText(JACKPOT_TIP, INNER - 16, 'sm');
     rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: JACKPOT_TIP, dim: true });
     y += 10 * lines.length + 5;
+  }
+  if (view.rarity === 'curse' && !compact) {
+    rows.push({ y, kind: 'tags', text: '뽑히면 저절로 던져져요' });
+    y += 11;
   }
   if (view.tags && view.tags.length && !compact) {
     rows.push({ y, kind: 'tags', text: tagText(view.tags) });

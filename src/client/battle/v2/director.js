@@ -43,6 +43,7 @@ export class DirectorV2 extends Director {
     const ev = events[i];
     const tail = tossTailLength(events, i);
     const tailEvs = events.slice(i + 1, i + 1 + tail);
+    if (ev.auto) yield* this.curseIntro(ev);
     const fl = E.flights.get(ev.inst);
     if (fl && !this.fast) yield () => fl.t >= fl.land;
     this.apply(ev);
@@ -57,6 +58,7 @@ export class DirectorV2 extends Director {
       if (t.t === 'heat') yield* this.doHeat(t, job);
       else if (t.t === 'streak') { this.apply(t); if (!this.fast) this.streakFx(t); } else this.apply(t);
     }
+    if (ev.auto) yield* this.curseLand(ev);
     if (fl && !this.fast) yield () => fl.t >= fl.land + 6;
     return i + 1 + tail;
   }

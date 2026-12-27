@@ -204,13 +204,13 @@
       ],
       "faces": {
         "H": {
-          "heat": 0,
+          "heat": 1,
           "instant": [],
           "payout": [],
-          "text": "없음"
+          "text": "🔥1 없음"
         },
         "T": {
-          "heat": 1,
+          "heat": 2,
           "instant": [
             {
               "op": "apply",
@@ -219,7 +219,7 @@
             }
           ],
           "payout": [],
-          "text": "🔥1 징크스 1"
+          "text": "🔥2 징크스 1"
         }
       },
       "type": "prep",
@@ -238,20 +238,20 @@
       ],
       "faces": {
         "H": {
-          "heat": 0,
+          "heat": 1,
           "instant": [
             {
               "op": "apply",
-              "status": "ember",
+              "status": "weak",
               "n": 1,
               "target": "self"
             }
           ],
           "payout": [],
-          "text": "불씨 1"
+          "text": "🔥1 약화 1"
         },
         "T": {
-          "heat": 0,
+          "heat": 2,
           "instant": [
             {
               "op": "apply",
@@ -261,7 +261,7 @@
             }
           ],
           "payout": [],
-          "text": "징크스 1"
+          "text": "🔥2 징크스 1"
         }
       },
       "type": "safe",

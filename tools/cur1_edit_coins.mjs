@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const p = 'data/v2/coins.json';
+const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+const list = Array.isArray(d) ? d : d.coins;
+const lead = list.find((c) => c.id === 'CUR_lead_slug');
+lead.faces.H = { heat: 1, instant: [], payout: [], text: '🔥1' };
+lead.faces.T = { heat: 2, instant: [{ op: 'apply', status: 'jinx', n: 1 }], payout: [], text: '🔥2 징크스 1' };
+const bad = list.find((c) => c.id === 'CUR_bad_vibe');
+bad.faces.H = { heat: 1, instant: [{ op: 'apply', status: 'weak', n: 1, target: 'self' }], payout: [], text: '🔥1 약화 1' };
+bad.faces.T = { heat: 2, instant: [{ op: 'apply', status: 'jinx', n: 1, target: 'self' }], payout: [], text: '🔥2 징크스 1' };
+fs.writeFileSync(p, JSON.stringify(d, null, 2) + '\n');

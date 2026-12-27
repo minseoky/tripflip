@@ -1119,7 +1119,7 @@ function tossCheck(content, s, inst) {
   return { ok: true, reason: null, mode, cost: v.cost };
 }
 
-function actToss(env, action) {
+function actToss(env, action, auto = false) {
   const { s, K } = env;
   const p = s.player;
   const m = s.modifiers;
@@ -1127,9 +1127,9 @@ function actToss(env, action) {
   const coin = s.hand[handIdx];
   const { pH, pE, view: v } = tossChances(env, coin);
   const costs = s.hand.map((c) => coinViewOf(env.content, s, c).cost);
-  const mode = tossMode(v.cost, p.mojo, costs);
+  const mode = auto ? 'auto' : tossMode(v.cost, p.mojo, costs);
   const pushed = mode === 'push';
-  const call = action.call ?? null;
+  const call = auto ? null : action.call ?? null;
   const target = action.target ?? firstAlive(s)?.instId ?? null;
   const hexBefore = stat(p, 'hex');
   const foresightBefore = p.foresight;
@@ -1166,7 +1166,7 @@ function actToss(env, action) {
   emit(env, {
     t: 'toss', inst: entry.inst, id: entry.id, handIndex: handIdx, tableIndex: s.table.length - 1, order: entry.order, mode, cost: v.cost,
     called: call, target, face, pH, pE, r1: roll.r1, r2: roll.r2, hexUsed: roll.hexUsed, edge: face === 'E', hit: cr.hit, miss: cr.miss,
-    luckBefore, luckAfter, tripBefore, tripAfter, tripGain: gain, safe, streakAt: rw.streakAt, bonus: entry.bonus, foresight: foresightBefore, bustRisk,
+    luckBefore, luckAfter, tripBefore, tripAfter, tripGain: gain, safe, streakAt: rw.streakAt, bonus: entry.bonus, foresight: foresightBefore, bustRisk, ...(auto ? { auto: true } : {}),
   });
   if (roll.hexUsed) addStatus(env, 'player', 'hex', -1);
   if (foresightBefore > 0) changeForesight(env, -1);
@@ -1204,6 +1204,19 @@ function ownTossChill(env, fr) {
   const d = changeTrip(env, -Math.min(back, fr.rise), 'chill');
   fr.rise += d;
   fr.inc = fr.rise > 0; // 가산이 0 이 되면 판정 없음(§8.2 "그 토스로 trip 이 실제로 증가했을 때만")
+}
+
+// 저주 코인 강제 토스(CUR1): 손에 든 저주 코인을 손 순서대로 비용·콜 없이 일반 토스 절차(트립 가산·배드 트립 판정 동일)로 판에 올린다.
+// 판이 가득이면 손에 남고 다음 기회(자리가 생길 때·다음 턴 시작)에 다시 시도된다. 선택 대기가 끼면 멈춘다.
+function flushCurses(env) {
+  const { s, content } = env;
+  while (!env.over && s.pending === null && s.phase === 'toss') {
+    const c = s.hand.find((h) => content.getCoin(h.id).rarity === 'curse');
+    if (!c || s.table.length >= content.constants.TABLE_MAX + s.modifiers.tableMax) return;
+    actToss(env, { inst: c.inst }, true);
+    drain(env);
+    checkOutcome(env);
+  }
 }
 
 function runTossRest(env, fr) {
@@ -1471,6 +1484,8 @@ function startPlayerTurn(env) {
   if (dazed > 0) addStatus(env, 'player', 'dazed', 0 - dazed);
   drain(env);
   if (env.over) return;
+  flushCurses(env);
+  if (env.over) return;
   s.rewind = null;
   if (s.relics.some((id) => (env.content.getRelic(id).manual?.effects ?? []).some((e) => e.op === 'rewindTurn'))) s.rewind = structuredClone(s);
 }
@@ -1600,6 +1615,7 @@ function conclude(env) {
   const { s } = env;
   if (!env.over && s.pending === null) drain(env);
   checkOutcome(env);
+  flushCurses(env);
   if (env.over) {
     finalizeOver(env);
   } else {

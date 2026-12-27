@@ -1002,7 +1002,7 @@ function tossChances(env, c) {
 }
 
 // 토스 절차 1~5 단계(REDESIGN §4.4): 면 결정 → 열기 가산 → 연속 → 즉시 효과. 선택 대기가 끼면 여기서 멈춘다.
-function actToss(env, action) {
+function actToss(env, action, auto = false) {
   const { s, K } = env;
   const p = s.player;
   const handIdx = s.hand.findIndex((c) => c.inst === action.inst);
@@ -1030,7 +1030,7 @@ function actToss(env, action) {
 
   emit(env, {
     t: 'toss', inst: entry.inst, id: entry.id, handIndex: handIdx, tableIndex: s.table.length - 1, order: entry.order, target, face, pH, pJ,
-    r1: roll.r1, r2: roll.r2, heatBefore, heatAdded, heatAfter: p.heat, streakAt: sa, bonus: entry.bonus,
+    r1: roll.r1, r2: roll.r2, heatBefore, heatAdded, heatAfter: p.heat, streakAt: sa, bonus: entry.bonus, ...(auto ? { auto: true } : {}),
   });
   if (heatAdded !== 0) emit(env, { t: 'heat', value: p.heat, delta: heatAdded, cause: 'face' });
   if (face === 'J') emit(env, { t: 'jackpot', inst: entry.inst, id: entry.id });
@@ -1042,6 +1042,19 @@ function actToss(env, action) {
   if (s.pending !== null || env.over) return;
   env.active.pop();
   runTossRest(env, frame);
+}
+
+// 저주 코인 강제 토스(CUR1): 손에 든 저주 코인을 뽑힌(손) 순서대로 일반 토스 절차(열기·터짐 판정 동일)로 판에 올린다.
+// 판이 가득이면 손에 남고 다음 기회(자리가 생길 때·다음 턴 시작)에 다시 시도된다. 선택 대기가 끼면 멈춘다.
+function flushCurses(env) {
+  const { s, content } = env;
+  while (!env.over && s.pending === null && s.phase === 'toss') {
+    const c = s.hand.find((h) => content.getCoin(h.id).rarity === 'curse');
+    if (!c || !tossCheck(content, s, c.inst).ok) return;
+    actToss(env, { inst: c.inst }, true);
+    drain(env);
+    checkOutcome(env);
+  }
 }
 
 // 토스 절차 6~8 단계: 트리거 → 터짐 판정 → 터짐 절차
@@ -1296,6 +1309,8 @@ function startPlayerTurn(env) {
   drawCards(env, Math.max(0, K.HAND_SIZE + m.drawPerTurn + (s.turn === 1 ? m.firstTurnDraw : 0)));
   drain(env);
   if (env.over) return;
+  flushCurses(env);
+  if (env.over) return;
   s.rewind = null;
   if (s.relics.some((id) => (env.content.getRelic(id).manual?.effects ?? []).some((e) => e.op === 'rewindTurn'))) s.rewind = structuredClone(s);
 }
@@ -1419,6 +1434,7 @@ function conclude(env) {
   const { s } = env;
   if (!env.over && s.pending === null) drain(env);
   checkOutcome(env);
+  flushCurses(env);
   if (env.over) {
     finalizeOver(env);
   } else {
