@@ -29,7 +29,6 @@ export function createShopScene(ctx) {
   let lines = null;
   let talkCount = 0;
   let sel = null; // 터치 첫 탭 선택
-  let lastPtype = 'mouse';
   let lastHoverKey = null;
   let lastBrowse = -999;
   let svcAction = null;
@@ -146,7 +145,7 @@ export function createShopScene(ctx) {
 
   function slotClick(kind, i, rect) {
     const key = slotKey(kind, i);
-    if (lastPtype === 'touch' && sel !== key) { sel = key; ctx.audio.playSfx('sfx_ui_click'); return; }
+    if (sel !== key) { sel = key; ctx.audio.playSfx('sfx_ui_click'); return; } // 첫 클릭=선택·미리보기, 같은 곳 재클릭=구매(마우스·터치 공통, FX16-7)
     sel = null;
     buy(kind, i, rect);
   }
@@ -209,9 +208,9 @@ export function createShopScene(ctx) {
   function drawDetail(g) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
     const d = detailFor(hoverKey || sel);
-    drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
-    if (!d) { drawText(g, ctx.touch ? '진열대의 물건을 눌러 보세요. 한 번 더 누르면 사요.' : '진열대의 물건에 올려 보세요. 눌러서 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
-    if (sel && !hoverKey && d.kind !== 'service' && !d.sold) drawText(g, `한 번 더 누르면 사요 · ${d.price}`, 520, 338, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+    if (!(coach && coach.card && coach.card.active)) drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
+    if (!d) { drawText(g, ctx.touch ? '진열대의 물건을 눌러 보세요. 한 번 더 누르면 사요.' : '진열대의 물건을 눌러 보세요. 한 번 더 누르면 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
+    if (sel && (!hoverKey || hoverKey === sel) && d.kind !== 'service' && !d.sold) drawText(g, `한 번 더 누르면 사요 · ${d.price}`, 520, 338, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
     if (d.kind === 'coin') {
       const v = d.view;
       drawText(g, v.name, 176, 268, { font: 'md', color: rarityColor(v.rarity), shadow: true });
@@ -251,6 +250,7 @@ export function createShopScene(ctx) {
     drawPanel(g, 'ui_frame_dark', 8, 150, 152, 150, { alpha: 0.6 });
     drawAsset(g, 'portrait_octopus_dealer', 16 + sway, 158 + bob, { scale: 2 });
     drawText(g, '문어 딜러', 84, 286, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+    if (coach && coach.card && coach.card.active) return; // 해설 카드가 떠 있는 동안은 말풍선을 숨긴다(설명 레이어 1개, FX16-3)
     // 말풍선
     const bw = 152;
     const bh = 106;
@@ -380,7 +380,6 @@ export function createShopScene(ctx) {
     onInput(ev) {
       if (!ui || leaving) return;
       if (coach && coach.onInput(ev)) return;
-      if (ev.pointerType) lastPtype = ev.pointerType;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'pointerdown' && !ui.widgetAt(ev.x, ev.y)) sel = null;

@@ -39,6 +39,14 @@ function faceParts(face, label, pct, view, info, { compact }) {
   return out;
 }
 
+/** 열기를 안 올리는 코인(방어 등)을 골랐는데 열기가 남아 있어 그래도 터질 수 있을 때의 한 줄(KID2 TOP1). 아니면 null. */
+export function heatLeftNote(od) {
+  if (!od || !(od.bustTotal > 0)) return null;
+  const fs = Object.values(od.faces || {}).filter(Boolean);
+  if (!fs.length || fs.some((f) => (f.heatAdded || 0) > 0)) return null;
+  return `열기가 남아서 ${od.bustTotal}%로 터질 수 있어요`;
+}
+
 /**
  * 막대 모델. od = tossOdds(...) 결과(null 이면 null), view = coinView. compact = 효과 문구 생략(좁을 때).
  * 반환 { segments:[[{text,color}…]…], total:{ text, pct, color, approx }, hasJackpot }.
@@ -56,8 +64,9 @@ export function oddsBarModel(od, view, { compact = false } = {}) {
   }
   const pct = od.bustTotal;
   return {
+    note: heatLeftNote(od),
     segments,
-    total: { text: `터질 확률 ${od.uncertain ? '약 ' : ''}${pct}%`, pct, approx: !!od.uncertain, color: STAGE_COLOR[bustStage(pct)] },
+    total: { text: `이번 토스 터질 확률 ${od.uncertain ? '약 ' : ''}${pct}%`, pct, approx: !!od.uncertain, color: STAGE_COLOR[bustStage(pct)] },
     hasJackpot: !!od.faces.J,
   };
 }
@@ -104,5 +113,6 @@ export function drawOddsBar(g, od, view, { cx: cx0, y, maxW = 400, minLeft = 0, 
   });
   const t = model.total;
   drawText(g, t.text, Math.round(cx), y + 12, { font: 'md', align: 'center', color: tokenColor(t.color), outline: C.void });
+  if (model.note) drawText(g, model.note, Math.round(cx), y + 31, { font: 'sm', align: 'center', color: C.yellow_3, outline: C.void });
   return { model, w, x0: Math.round(cx - w / 2) };
 }

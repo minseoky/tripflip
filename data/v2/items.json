@@ -2,7 +2,7 @@
   "items": [
     {
       "id": "ITM_trip_candy",
-      "name": "트립 캔디",
+      "name": "식힘 캔디",
       "price": 40,
       "art": "consum_trip_candy",
       "target": "none",
@@ -13,7 +13,7 @@
           "n": 3
         }
       ],
-      "flavor": "트립을 끊는 트립 캔디. 이름을 지은 사람은 아직 안 돌아왔다."
+      "flavor": "열기를 끊는 식힘 캔디. 이름을 지은 사람은 아직 안 돌아왔다."
     },
     {
       "id": "ITM_luck_drop",
@@ -63,7 +63,7 @@
     },
     {
       "id": "ITM_mojo_soda",
-      "name": "모조 소다",
+      "name": "뽑기 소다",
       "price": 50,
       "art": "consum_mojo_soda",
       "target": "none",
@@ -74,7 +74,7 @@
           "n": 2
         }
       ],
-      "flavor": "탄산이 빠지면 그냥 모조다. 모조는 원래 빠진 탄산이다."
+      "flavor": "탄산이 빠지면 그냥 설탕물이다. 설탕물은 원래 빠진 탄산이다."
     },
     {
       "id": "ITM_heal_jelly",
@@ -173,7 +173,7 @@
     },
     {
       "id": "ITM_oracle_lens",
-      "name": "예지 렌즈",
+      "name": "축복 렌즈",
       "price": 40,
       "art": "consum_oracle_lens",
       "target": "none",
@@ -202,7 +202,7 @@
           "target": "player"
         }
       ],
-      "flavor": "배드 바이브 해독제. 배드 트립에는 안 듣는다. 그건 네 선택이니까."
+      "flavor": "나쁜 기운 해독제. 터짐에는 안 듣는다. 그건 네 선택이니까."
     },
     {
       "id": "ITM_firecracker",
@@ -223,7 +223,7 @@
     },
     {
       "id": "ITM_call_token",
-      "name": "콜 토큰",
+      "name": "뽑기 토큰",
       "price": 40,
       "art": "consum_call_token",
       "target": "none",

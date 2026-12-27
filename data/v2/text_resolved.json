@@ -105,7 +105,7 @@
     "BOSS_choir_static_bass": { "set": [{ "path": "mechanic", "value": "베이스 — 불씨 1 / 12 / 모두 힘 +1 순환. 불씨 다음 턴은 열기 1 로 시작. 오래 두면 셋 다 강해지니 우선 처치 후보." }] }
   },
   "events": {
-    "EV_melting_clock": { "set": [{ "path": "choices.0.label", "value": "사탕을 챙긴다 (트립 캔디 2 — 식히기 3 짜리 소모품)" }] },
+    "EV_melting_clock": { "set": [{ "path": "choices.0.label", "value": "사탕을 챙긴다 (식힘 캔디 2 — 식히기 3 짜리 소모품)" }] },
     "EV_mushroom_tea_house": { "set": [{ "path": "choices.1.label", "value": "진한 차 (최대 체력 +5, 앞면 확률 −5%)" }] },
     "EV_moon_pool": { "set": [{ "path": "choices.0.label", "value": "몸을 담근다 (체력 전부 회복, 앞면 확률 −10%)" }] },
     "EV_street_flipper": { "set": [{ "path": "choices.1.label", "value": "코인 한 장을 건다 (50%: 희귀 코인 1택 / 실패: 코인 상실)" }] },

@@ -298,3 +298,13 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 ### 16.7 검증 도구
 `tools/c1_srv.sh start|stop`(포트 8272) · `tools/c1_shots.py [pc|touch] [장면]` · `tools/c1_flow.py` · `tools/c1_nodes.py`(모든 노드 종류 v2 열기) · `tools/smoke_c1.py`(v2 전투 자동 진행 + 위젯 존재·범위 + 서스펜스·터짐·정산·이어하기·효과 줄이기, PC·터치) · `ui_audit.py --only battle_v2`·`tooltip_audit.py --only battle_v2`(상태 `battle_v2*` 4종). 디버그 훅 `window.__tf.c1`(`state/rects/force/setHeat/step/freeze/thaw/throwCoin`, `tf.autoWinV2`). 해설 카드를 검수하려면 페이지 시작 전에 `window.__tfTutorial = true`.
 
+
+## FX16 (하준 v2 재플레이 반영)
+- **입력 잠금**: `createSceneManager(ctx, { lockMs })` — `go/push/pop` 직후 `lockMs`(main.js 에서 400) 동안 `pointerdown/up` 을 버린다(이동·키는 통과, 잠금 중 버려진 누름의 뗌도 버림). `scenes.lockInput(ms)`·`scenes.inputLocked()` 로 수동 잠금(해설 카드 `close()` 가 400ms). 기본 `lockMs=0` 이라 단위 테스트·도구는 그대로.
+- **상점**: 마우스·터치 모두 첫 클릭=선택·미리보기, 같은 곳 재클릭=구매(`slotClick`). 해설 카드가 떠 있는 동안 용어 패널(카드)·딜러 말풍선·상점 용어 패널은 숨긴다(설명 레이어 1개).
+- **손 칸 배정**(`battle/v2/handtable.js`): 이미 있던 코인은 칸을 지키고 새 코인은 빈 칸부터 채운다. `ht.settling(v)`(미끄러지는 중이면 손 입력 무시), `ht.instAtSlot(v, n)`(숫자 키 = 화면 칸 번호).
+- **정산 결과 문장**(`battle/v2/turnlog.js`): `dealtSentence/takenSentence/settleLines/SHIELDED_NOTE` — "내가 7 때림 · 적이 8 때림, 방어로 6 막음 → 체력 −2". v1 `turnlog.js` 는 그대로.
+- **툴팁**: `tipForV2` 의 `enemy`·`intent` 는 `enemyTipV2` 한 패널(이름·체력·다음 행동·상태·대상 안내, `panel:false`), `cashout`·`settleLine` 도 `panel:false` + 판 위쪽 앵커. `drawTip` 은 `tip.panel === false` 면 용어 패널을 그리지 않는다.
+- **막대·안내**: `oddsbar.heatLeftNote(od)`(열기를 안 올리는 코인 + 열기 남음 → "열기가 남아서 N%로 터질 수 있어요"), `model.nextGoalLine(table, heat)`(다음 목표 한 줄), "안전!" 배너는 25% 미만이면 작게.
+- **쉬운 말**: `src/client/plain_v2.js` `plainText/plainVibe`(징크스·약화·취약·용해·축복 줄) — 보상·상점 코인 줄(`runscreens/cards.js`), 보스 카드(`runmap.js`·`codex.js`).
+- **데이터 개명**(ID·아트 유지): `tools/fx16_rename.mjs`(트립 캔디→식힘 캔디 등), 폐기어 스캔 `tools/fx16_terms.mjs`.

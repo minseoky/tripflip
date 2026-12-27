@@ -444,7 +444,7 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 3. 방어: `block = floor(block × keepBlockPct / 100)`(변화 시 `blockReset`).
 4. 용해 틱.
 5. `turnStart` 트리거(유물 → 종족).
-6. 손 보충: `HAND_SIZE + drawPerTurn + (turn==1 ? firstTurnDraw : 0)` 장(최소 0). 드로우 더미가 비면 버림 더미를 `rng.combat` 셔플해 이어서(`shuffle{initial:false}`), 둘 다 비면 `drawStop{reason:'empty'}`. 손 상한(`HAND_MAX + handMax`)이면 `drawStop{reason:'handFull'}`(남은 드로우 버림).
+6. (FX17) 손 보충 직후 손에 공격 코인(적 대상 `damage` 를 가진 면)이 0장이면 뽑을 더미의 첫 공격 코인과 마지막 보충 코인을 교체(결정적, rng 소비 없음, `draw` 이벤트 inst/id 치환, 상수 `ATTACK_HAND_GUARANTEE=false` 로 끔). 손 보충: `HAND_SIZE + drawPerTurn + (turn==1 ? firstTurnDraw : 0)` 장(최소 0). 드로우 더미가 비면 버림 더미를 `rng.combat` 셔플해 이어서(`shuffle{initial:false}`), 둘 다 비면 `drawStop{reason:'empty'}`. 손 상한(`HAND_MAX + handMax`)이면 `drawStop{reason:'handFull'}`(남은 드로우 버림).
 7. `rewind` 저장(`rewindTurn` manual 유물이 있을 때만) → 입력 대기.
 
 ### 7.6 토스 절차(한 코인, 원자적 — REDESIGN §4.4)
@@ -896,3 +896,4 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
   - `src/shared/v2/index.js` 는 `migrate.js` 를 최상위 `await import` 로 읽는다(병렬 개발 중 파일 부재만 허용). 3단계에서 정적 재수출로 되돌려도 된다.
   - 테스트 수정 1건: `dsl.test.js` "flip choose → pending" 은 시드 셔플 결과(손 순서)에 기대고 있어 `arrangeHand` 로 손을 고정(`// E1-NOTE`).
 - 2026-12-28 sonnet(SW1): **기본 규칙 v2 전환**(사용자 결정). `DEFAULT_RULES_VERSION` 1→2, `DAILY_V2_FROM` null→`'2026-12-28'`(12-27 까지 v1·같은 날 모두 같은 규칙), URL `?rules=1`(예전 규칙)·`?rules=2`, 설정 「새 규칙」(기본 켜짐). 구세이브·진행 중 v1 런은 v1 유지(허브에 「예전 규칙으로 진행 중인 런이에요」 표시). `settings.tutorialV2Seen` 선택 키 추가(save.js). 클라이언트: 도감·결과 카드는 `ctx.viewContent`(런이 없으면 새 런이 따를 규칙의 콘텐츠), 통계·결과 화면 용어를 v2(잭팟·터짐·열기)로, v2 결과 점수 분해(`scoreRows` 의 `jackpots`·`heat` 행). v1 회귀 스모크·감사는 모두 `&rules=1` 로 고정.
+- 2026-12-28 sonnet(FX17): **엔진 후속 2건**. ① 턴 시작 손 보충 뒤 손에 공격 코인이 0장이면 뽑을 더미의 첫 공격 코인과 마지막 보충 코인을 맞바꾼다(`ensureAttackInHand`, rng 소비 없음, 상수 `ATTACK_HAND_GUARANTEE` 기본 true, `draw` 이벤트 inst/id 치환) — §7.5 6. ② 소프트락 수정: `UNC_blink` 처럼 flip 선택이 flip 선택을 낳는 연쇄는 `choose` 마다 `coinDepth` 가 초기화돼 끝나지 않았다(2장 이상이면 서로를 무한히 뒤집음). `pending.chain`(flip 연쇄 횟수, 0 이면 키 없음)을 이어 세어 `MAX_TRIGGER_DEPTH`(16) 에 닿으면 `fizzle{op:flip, reason:chainDepth}` 로 끊는다. 테스트 `test/shared/v2/fx17.test.js`.

@@ -1,4 +1,5 @@
-// 도감(push): 코인/유물/소모품/배드 바이브/종족/업적 탭, 미발견 = 실루엣 + ???, 클릭 → 상세 카드, 검색·필터, 완성률.
+// 도감(push): 코인/유물/소모품/적/종족/업적 탭, 미발견 = 실루엣 + ???, 클릭 → 상세 카드, 검색·필터, 완성률.
+import { plainVibe } from '../plain_v2.js';
 import { spinOpts } from '../coinrender.js';
 import { createBackdrop, drawHeader } from './common.js';
 import { createUi } from '../gfx/widgets.js';
@@ -183,10 +184,10 @@ export function createCodexScene(ctx) {
       let y = DET.y + 92;
       if (page === 0) {
         if (tab === 'enemies') {
-          if (r.vibe) { drawKeywordText(g, `배드 바이브 · ${r.vibe.text}`, x, y, { font: 'sm', color: C.magenta_4, shadow: true, maxWidth: w }); y += 14; }
+          if (r.vibe) { drawKeywordText(g, `방해 · ${plainVibe(r.vibe.text)}`, x, y, { font: 'sm', color: C.magenta_4, shadow: true, maxWidth: w }); y += 14; }
           drawText(g, '패턴 힌트', x, y, { font: 'sm', color: C.violet_3, shadow: true }); y += 12;
           y = lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white, 'sm', 10, true);
-          kwBelow(g, [r.mechanic, r.vibe && r.vibe.text].filter(Boolean), y, r.vibe ? ['vibe'] : []);
+          kwBelow(g, [r.mechanic, r.vibe && plainVibe(r.vibe.text)].filter(Boolean), y, r.vibe ? ['vibe'] : []);
         } else {
           const relic = (ctx.viewContent || ctx.content).getRelic(r.relic);
           drawIcon(g, relic.art, x, y);

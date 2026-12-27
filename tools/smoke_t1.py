@@ -97,16 +97,32 @@ def main():
     with sync_playwright() as p:
         q = T1(p, vp)
         page = q.page
-        q.boot(url_extra='&rules=2', guest=True, wait=1.2)
+        q.boot(url_extra='&rules=2', guest=False, wait=1.2)
+        if page.is_visible('#rotate-skip'):  # 세로 폰 회전 안내(의도)는 실제 사용자처럼 「세로로 계속하기」 로 닫는다(FX17: 오버레이 뒤에선 게스트 버튼이 눌리지 않는다)
+            page.click('#rotate-skip')
+            time.sleep(0.4)
+            check(f'[{vp}] 세로 오버레이 닫힘', not page.is_visible('#rotate'))
+        q.click('시작하기')
+        time.sleep(0.4)
+        try:
+            page.click('text=게스트로 시작', timeout=3000)
+        except Exception:
+            pass
+        q.wait_scene('hub')
         check(f'[{vp}] 허브 도착', q.scene() == 'hub')
         labels = page.evaluate("() => window.__tf.widgets().map(w => w.label)")
         check(f'[{vp}] 첫 접속 모달(네/건너뛰기)', '네' in labels and '건너뛰기' in labels, str(labels))
         before = page.evaluate(SNAP_JS)
         q.shot('hub_modal')
         page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0 })")
-        q.click('네')
-        time.sleep(2.5)
-        check(f'[{vp}] 튜토리얼 전투 진입', q.scene() == 'battle')
+        for _ in range(4):  # 모달이 열리는 동안(입력 잠금)엔 눌러도 무시된다 — 전투로 넘어갈 때까지 다시 누른다
+            time.sleep(0.8)
+            q.click('네')
+            if q.wait_scene('battle', 3):
+                break
+        q.wait_scene('battle', 10)
+        time.sleep(1.0)
+        check(f'[{vp}] 튜토리얼 전투 진입', q.scene() == 'battle', str(q.scene()))
         check(f'[{vp}] 진짜 런을 만들지 않음', page.evaluate('() => window.__tf.state.save.run') is None)
         seen = []
         last_act = 0

@@ -375,7 +375,7 @@ function playRun(content, ctx, st, { seed, speciesId, policy }) {
         }
       }
       action = { type: 'battle', action: ba };
-      if (ba.type === 'choose') { if (++chooseStreak > 100) { st.softlocks += 1; break; } } else chooseStreak = 0;
+      if (ba.type === 'choose') { if (++chooseStreak > 100) { st.softlocks += 1; console.error(`softlock seed=${seed} species=${speciesId} policy=${policy} floor=${run.floor} pending=${JSON.stringify(b.pending)} table=${JSON.stringify(b.table.map((c) => c.id + ':' + c.face))}`); break; } } else chooseStreak = 0;
     } else {
       action = randomMetaOn ? randomMeta(legal, rng) : metaAction(content, run, legal);
     }
@@ -413,6 +413,10 @@ function playRun(content, ctx, st, { seed, speciesId, policy }) {
   const s = V.summarizeRun(content, run);
   if (s.victory) st.wins += 1;
   st.floors += s.floors;
+  // FX17: 런 끝 시점 주머니·유물 보유별 (런 수, 승리 수) — 승률 기여 이상치 분석용(tools/bot/fx17_outliers.mjs)
+  const own = new Set([...run.pouch.cards.map((c) => `C:${c.id}`), ...run.relics.map((r) => `R:${r}`)]);
+  st.items ??= {};
+  for (const k of own) { const it = (st.items[k] ??= { n: 0, w: 0 }); it.n += 1; if (s.victory) it.w += 1; }
 }
 
 async function runJob(job) {

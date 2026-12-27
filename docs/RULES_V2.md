@@ -23,7 +23,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 ## 2. 전투 절차
 **시작**: 적 생성(+적 `combatStart`) → 플레이어 초기화(방어 0, 열기 0, 상태 = `playerStatus`, `jinxShield = ignoreFirstJinx`, `startSpikes`) → 주머니 셔플(`rng.combat`) → 유물 `combatStart` → 종족 `combatStart` → 첫 의도 → 턴 1.
 
-**턴 시작**(순서 고정): ① `turn+1` ② 열기 = `clamp(floor(열기×50/100) + 불씨, 0..10)`(턴 1 은 불씨만, `noHeat` 면 0) ③ 방어 = `floor(방어 × keepBlockPct/100)` ④ 용해 틱 ⑤ `turnStart` 트리거 ⑥ 손 보충 `HAND_SIZE + drawPerTurn (+ firstTurnDraw)`(손 상한 10).
+**턴 시작**(순서 고정): ① `turn+1` ② 열기 = `clamp(floor(열기×50/100) + 불씨, 0..10)`(턴 1 은 불씨만, `noHeat` 면 0) ③ 방어 = `floor(방어 × keepBlockPct/100)` ④ 용해 틱 ⑤ `turnStart` 트리거 ⑥ 손 보충 `HAND_SIZE + drawPerTurn (+ firstTurnDraw)`(손 상한 10) → **공격 코인 보장(FX17)**: 보충 뒤 손에 공격 코인(어느 면의 instant/payout 에 적 대상 `damage` 가 있는 코인)이 0장이면, 뽑을 더미에서 **가장 먼저 뽑힐 공격 코인 1장**을 손의 마지막 보충 코인과 맞바꾼다(바뀐 코인은 더미 같은 자리로). 난수 소비 없음·더미에 공격 코인이 없으면 그대로·`draw` 이벤트의 inst/id 를 바꿔 새 이벤트는 없다. 끄기: 상수 `ATTACK_HAND_GUARANTEE: false`.
 
 **저주 코인 강제 토스(CUR1)**: 손에 있는 `rarity: curse` 코인은 **손에 들어온 즉시 자동으로 토스된다**(비용·조작 없음, 대상은 기본 대상). 발동 시점 = ⑥ 손 보충 직후(턴 시작) · 모든 행동 직후(전투 중 `draw`·`addCoin` 으로 손에 들어왔거나 판에 자리가 생겼을 때). 손(앞쪽)부터 차례로 **일반 토스 절차 1~8 단계 그대로**(열기 가산·`tossed` 트리거·터짐 판정 포함, `toss` 이벤트에 `auto: true`). 터짐이 자동 토스 중에 나면 규칙대로 판이 사라지고, 남은 저주는 이어서 토스된다. 판이 가득이면 남은 저주는 손에 남고 다음 기회(자리가 생길 때·다음 턴 시작)에 토스된다. 저주는 payout 이 없어 판의 한 자리를 차지하고 면 효과(열기·상태)만 낸다 — 정산 시 판 코인과 같이 버려진다. 면: `CUR_bad_vibe` H = 🔥1 + 약화 1 / T = 🔥2 + 징크스 1, `CUR_lead_slug` H = 🔥1 / T = 🔥2 + 징크스 1(`data/v2/coins.json`). 구현 `flushCurses`(`src/shared/v2/battle.js`).
 
@@ -57,7 +57,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 
 ## 4. 잭팟·뒤집기·복제
 - 잭팟(J): 양면 `instant`/`payout` 모두(H → T 순), 열기 +0, 판정 없음, 연속 와일드.
-- `flip`: H↔T(J→H), 새 면 `instant` 발동, **열기·`heatAdded` 재계산 없음**, 판정 없음. `choose` 는 `pending`.
+- `flip`: H↔T(J→H), 새 면 `instant` 발동, **열기·`heatAdded` 재계산 없음**, 판정 없음. `choose` 는 `pending`. 뒤집은 면이 또 뒤집기 선택을 부르는 연쇄(점멸 코인 2장 등)는 16 번째에서 끊긴다(`pending.chain`, FX17).
 - `clone`: temp 코인(`heatAdded 0`), 연속 재계산(`streak` 이벤트) → `cloned` 트리거. 판 가득이면 `fizzle tableFull`.
 - 트리거 깊이: 행동이 직접 일으킨 트리거 = 깊이 1, `> 16` 이면 실행하지 않고 `triggerDepth`.
 

@@ -37,7 +37,7 @@ function makeEnv(content, s) {
   return {
     content, K: content.constants, s, events: [], over: s.outcome !== null,
     rngs: { toss: createRng(s.rng.toss), bust: createRng(s.rng.bust), combat: createRng(s.rng.combat) },
-    trigQ: [], active: [], curDepth: 0, coinDepth: 0, bustFlags: null, phaseChanged: new Set(), uncertain: false,
+    trigQ: [], active: [], curDepth: 0, coinDepth: 0, chainDepth: 0, bustFlags: null, phaseChanged: new Set(), uncertain: false,
   };
 }
 
@@ -584,6 +584,41 @@ function drawCards(env, n) {
   }
 }
 
+// 공격 수단 = 어느 면의 instant/payout 에 적 대상 damage 가 있는 코인(FX17: 시작 손패 공격 보장)
+function hasAttackEffect(list) {
+  return (list ?? []).some((e) => (e.op === 'damage' && (e.target ?? 'enemy') !== 'player')
+    || (e.op === 'if' && (hasAttackEffect(e.then) || hasAttackEffect(e.else))) || (e.op === 'repeat' && hasAttackEffect(e.effects)));
+}
+
+function isAttackCoin(env, c) {
+  const v = coinViewOf(env.content, env.s, c);
+  return ['H', 'T'].some((f) => hasAttackEffect(v.faces[f].instant) || hasAttackEffect(v.faces[f].payout));
+}
+
+// 턴 시작 손 보충 뒤 손에 공격 코인이 0장이면, 뽑을 더미에서 가장 먼저 뽑힐 공격 코인 1장을 마지막 보충 코인과 맞바꾼다.
+// 난수 소비 없음. 기존 draw 이벤트의 inst/id 를 바꿔 클라이언트가 새 이벤트 없이 따라가게 한다.
+function ensureAttackInHand(env) {
+  const { s } = env;
+  if (env.K.ATTACK_HAND_GUARANTEE === false || s.hand.length === 0 || s.hand.some((c) => isAttackCoin(env, c))) return;
+  const last = s.hand[s.hand.length - 1];
+  let ev = null;
+  for (let i = env.events.length - 1; i >= 0; i--) {
+    const e = env.events[i];
+    if (e.t === 'draw' && e.inst === last.inst) { ev = e; break; }
+    if (e.t === 'turnStart') break;
+  }
+  if (ev === null) return;
+  for (let i = s.drawPile.length - 1; i >= 0; i--) {
+    if (!isAttackCoin(env, s.drawPile[i])) continue;
+    const pick = s.drawPile[i];
+    s.drawPile[i] = last;
+    s.hand[s.hand.length - 1] = pick;
+    ev.inst = pick.inst;
+    ev.id = pick.id;
+    return;
+  }
+}
+
 // ── 판 코인 조작 ───────────────────────────────────────
 
 function tableCoin(s, inst) {
@@ -617,8 +652,15 @@ function selectCoins(env, kind, options, n, ctx, mode, from) {
     emit(env, { t: 'fizzle', op: kind, reason: 'selfOnly' });
     return [];
   }
+  // flip 선택이 flip 선택을 낳는 연쇄(UNC_blink 2장 등)는 선택마다 coinDepth 가 초기화되므로 pending.chain 으로 이어 세어 끊는다(FX17 소프트락)
+  const chain = kind === 'flip' ? env.chainDepth : 0;
+  if (mode === 'choose' && ctx.allowChoice && chain >= env.K.MAX_TRIGGER_DEPTH) {
+    emit(env, { t: 'fizzle', op: kind, reason: 'chainDepth' });
+    return [];
+  }
   if (mode === 'choose' && ctx.allowChoice) {
     env.s.pending = { kind, options: options.slice(), source: { ...ctx.source }, remaining: n, from: from ?? null };
+    if (chain > 0) env.s.pending.chain = chain;
     emit(env, { t: 'choiceRequest', kind, options: options.slice() });
     return null;
   }
@@ -1307,6 +1349,7 @@ function startPlayerTurn(env) {
   drain(env);
   if (env.over) return;
   drawCards(env, Math.max(0, K.HAND_SIZE + m.drawPerTurn + (s.turn === 1 ? m.firstTurnDraw : 0)));
+  ensureAttackInHand(env);
   drain(env);
   if (env.over) return;
   flushCurses(env);
@@ -1357,6 +1400,7 @@ function actChoose(env, action) {
     // 건너뛰기: 선택 효과를 취소(남은 선택 횟수도 포기)하고 나머지 효과를 이어 간다.
   } else if (pend.kind === 'flip') {
     const c = tableCoin(s, inst);
+    env.chainDepth = (pend.chain ?? 0) + 1;
     if (c) flipCoin(env, c, true);
   } else {
     applyVanish(env, inst, pend.from ?? 'hand');

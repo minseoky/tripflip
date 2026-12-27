@@ -202,5 +202,5 @@ export function drawTip(g, tip, anchor, prefer) {
     drawKeywordPanel(g, keywordsFor(r.texts), box, anchor);
     return;
   }
-  drawLinesTip(g, tip.lines, anchor, prefer, { kwIds: tip.kwIds, exclude: tip.exclude });
+  drawLinesTip(g, tip.lines, anchor, prefer, { kwIds: tip.kwIds, exclude: tip.exclude, panel: tip.panel });
 }

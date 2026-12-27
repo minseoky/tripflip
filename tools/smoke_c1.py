@@ -61,6 +61,7 @@ def run(mode):
         check(len(rc['hand']) == 5, f'손 5장 ({len(rc["hand"])})')
 
         # 코인 선택 → 던지기 직전 막대
+        time.sleep(1.2)  # FX16: 화면 전환 뒤 0.4초 입력 잠금 + 손 코인이 제자리에 닿을 때까지
         h0 = rc['hand'][0]
         tap(h0['cx'], h0['cy'])
         time.sleep(0.3)
@@ -154,6 +155,7 @@ def run(mode):
             if not st['canThrow']:
                 time.sleep(0.2)
                 continue
+            time.sleep(0.5)  # FX16: 새 손이 제자리에 닿을 때까지(재정렬 중 입력 잠금)
             rc = c.rects()
             if st['hand'] > 0 and st['table'] < 2 and st['heat'] < 4 and n % 5 != 4:
                 h = rc['hand'][0]
@@ -208,6 +210,7 @@ def run(mode):
         c.wait_idle()
         time.sleep(0.5)
         before = c.state()
+        time.sleep(1.5)  # 런 세이브 기록(비동기)이 끝난 뒤 새로고침 — 부하가 높을 때 저장 전에 새로고침하면 이어하기 대상이 없다(FX17)
         page.reload()
         page.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(1.5)

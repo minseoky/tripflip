@@ -5,7 +5,7 @@ import { forceTossV2 } from './force.js';
 
 export const TUT_SPECIES = 'SP_glim';
 export const TUT_ENEMY_ID = 'EN_tutorial_dummy';
-export const TUT_ENEMY_NAME = '연습용 배드 바이브';
+export const TUT_ENEMY_NAME = '연습용 나쁜 기운';
 export const TUT_ENEMY_HP = 30;
 export const TUT_ENEMY_HIT = 8;
 export const TUT_HP = 40;

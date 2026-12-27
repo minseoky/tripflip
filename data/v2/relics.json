@@ -187,7 +187,7 @@
     },
     {
       "id": "REL_insurance",
-      "name": "트립 보험 증서",
+      "name": "터짐 보험 증서",
       "kind": "common",
       "art": "relic_insurance",
       "text": "전투마다 첫 터짐을 무효로 한다(열기와 판은 그대로).",
@@ -282,7 +282,7 @@
     },
     {
       "id": "REL_callers_ring",
-      "name": "콜 반지",
+      "name": "뽑기 반지",
       "kind": "common",
       "art": "relic_callers_ring",
       "text": "턴마다 첫 앞면이 나오면 뽑기 1.",
@@ -346,7 +346,7 @@
     },
     {
       "id": "REL_edge_grinder",
-      "name": "가장자리 연마기",
+      "name": "잭팟 연마기",
       "kind": "common",
       "art": "relic_edge_grinder",
       "text": "잭팟 확률 +5%.",
@@ -401,7 +401,7 @@
     },
     {
       "id": "REL_mojo_jar",
-      "name": "모조 단지",
+      "name": "뽑기 단지",
       "kind": "common",
       "art": "relic_mojo_jar",
       "text": "턴당 뽑기 +1. 터질 확률이 열기 1칸 높아진다.",
@@ -409,7 +409,7 @@
         "drawPerTurn": 1,
         "safeHeat": -1
       },
-      "flavor": "단지 안에 모조가 가득하다. 뚜껑을 열면 손이 먼저 들어간다."
+      "flavor": "단지 안에 코인이 가득하다. 뚜껑을 열면 손이 먼저 들어간다."
     },
     {
       "id": "REL_first_sip",
@@ -741,7 +741,7 @@
     },
     {
       "id": "REL_bust_battery",
-      "name": "배드 트립 배터리",
+      "name": "터짐 배터리",
       "kind": "common",
       "art": "relic_bust_battery",
       "text": "터진 직후 뽑기 2.",
@@ -828,7 +828,7 @@
       "modifiers": {
         "jackpotBonus": 5
       },
-      "flavor": "두 코인을 붙이면 두꺼워진다. 두꺼우면 가장자리로 선다. 접착제의 논리."
+      "flavor": "두 코인을 붙이면 두꺼워진다. 두꺼우면 옆으로 선다. 접착제의 논리."
     },
     {
       "id": "REL_house_chip",
@@ -893,7 +893,7 @@
     },
     {
       "id": "REL_edge_lord",
-      "name": "가장자리 왕관",
+      "name": "잭팟 왕관",
       "kind": "boss",
       "art": "relic_edge_lord",
       "text": "잭팟 확률 +15%. 앞면 확률 −10%.",

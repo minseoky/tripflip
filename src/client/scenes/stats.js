@@ -107,7 +107,7 @@ export function createStatsScene(ctx) {
       // 수치 목록
       drawPanel(g, 'ui_frame_dark', 328, 178, 300, 96);
       const lines = [
-        ['잭팟', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 공명', String(sum.maxStreak)],
+        ['잭팟', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 연속', String(sum.maxStreak)],
         ['터짐(누적)', `${sum.busts}회`], ['최고 열기', String(sum.maxTrip)],
         // 예전 규칙(v1)으로 콜을 한 적이 있을 때만 콜 적중률을 보여 준다(새 규칙엔 콜이 없다)
         sum.calls ? ['콜 적중률(예전 규칙)', `${sum.callRate}% (${sum.calls}회)`] : ['던질 때 터짐', sum.tosses ? `${Math.round((sum.busts * 1000) / sum.tosses) / 10}%` : '-'], ['처치한 적', fmtNum(sum.kills)],

@@ -6,7 +6,7 @@ export const CODEX_TABS = Object.freeze([
   { id: 'coins', label: '코인' },
   { id: 'relics', label: '유물' },
   { id: 'items', label: '소모품' },
-  { id: 'enemies', label: '배드 바이브' },
+  { id: 'enemies', label: '적' },
   { id: 'species', label: '종족' },
   { id: 'achievements', label: '업적' },
 ]);
@@ -216,7 +216,7 @@ export function resultStatCells(summary) {
       { label: '플레이 시간', value: fmtTime(summary.timeSec) },
       { label: '토스', value: String(st.tosses) },
       { label: '앞면률', value: f2 ? `${Math.round((st.heads * 100) / f2)}%` : '-' },
-      { label: '최고 공명', value: String(st.maxStreak) },
+      { label: '최고 연속', value: String(st.maxStreak) },
       { label: '터짐', value: String(st.busts) },
       { label: '잭팟', value: String(st.jackpots) },
     ];

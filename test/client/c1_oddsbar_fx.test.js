@@ -30,7 +30,7 @@ describe('던지기 직전 막대', () => {
   test('문구: 앞 69% 피해 6 🔥→2 (5%) │ 뒤 29% 피해 3 🔥→1 (2%) │ 잭팟 2%', () => {
     const m = oddsBarModel(od, view);
     assert.equal(barString(m), '앞 69% 피해 6 🔥→2 (5%) │ 뒤 29% 피해 3 🔥→1 (2%) │ 잭팟 2%');
-    assert.equal(m.total.text, `터질 확률 ${od.bustTotal}%`);
+    assert.equal(m.total.text, `이번 토스 터질 확률 ${od.bustTotal}%`);
     assert.equal(m.total.pct, od.bustTotal);
     assert.equal(od.bustTotal, 4);
   });
@@ -60,7 +60,7 @@ describe('던지기 직전 막대', () => {
     const compact = oddsBarModel(od, view, { compact: true });
     assert.ok(barWidth(compact) < barWidth(full));
     assert.ok(!barString(compact).includes('피해'));
-    assert.equal(oddsBarModel({ ...od, uncertain: true }, view).total.text, `터질 확률 약 ${od.bustTotal}%`);
+    assert.equal(oddsBarModel({ ...od, uncertain: true }, view).total.text, `이번 토스 터질 확률 약 ${od.bustTotal}%`);
     assert.equal(oddsBarModel(null, view), null);
   });
 

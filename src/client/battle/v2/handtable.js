@@ -53,14 +53,39 @@ export function createHandTable({ ctx, content, viewOf }) {
     return l;
   };
 
+  /** 손 칸 배정(순수에 가깝게): 이미 있던 코인은 제자리를 지키고, 새로 들어온 코인은 빈 칸부터 채운다(FX16-2 — 한 장이 들어올 때 나머지가 우르르 밀리지 않게). */
   function layout(v) {
     const hand = v.disp.hand;
-    if (!hand.length || hand.some((c) => !slotMap.has(c.inst))) {
+    const fresh = hand.filter((c) => !slotMap.has(c.inst));
+    if (!hand.length || fresh.length === hand.length) {
       slotMap = new Map(hand.map((c, i) => [c.inst, i]));
       slotN = hand.length;
+    } else if (fresh.length) {
+      const used = new Set(hand.filter((c) => slotMap.has(c.inst)).map((c) => slotMap.get(c.inst)));
+      for (const c of fresh) {
+        let k = 0;
+        while (k < slotN && used.has(k)) k++;
+        if (k >= slotN) slotN = k + 1;
+        used.add(k);
+        slotMap.set(c.inst, k);
+      }
     }
     const all = handSlots(slotN || 1);
     return hand.map((c) => all[slotMap.get(c.inst)]);
+  }
+  /** 손 코인이 아직 제자리로 미끄러지는 중인가(이 동안 손 입력을 잠근다 — 노린 코인이 아닌 코인이 눌리는 것을 막는다). */
+  function settling(v) {
+    const slots = layout(v);
+    return v.disp.hand.some((c, i) => {
+      const p = pos.get(c.inst);
+      return !!p && v.dragInst !== c.inst && (Math.abs(slots[i].cx - p.x) > 2 || Math.abs(slots[i].cy - p.y) > 2);
+    });
+  }
+  /** 손 칸 번호(0부터)의 코인 inst — 숫자 키가 보이는 칸 순서를 따르게 한다. 없으면 null. */
+  function instAtSlot(v, n) {
+    layout(v);
+    for (const c of v.disp.hand) if (slotMap.get(c.inst) === n) return c.inst;
+    return null;
   }
   function posOf(inst, tx, ty) {
     let p = pos.get(inst);
@@ -239,5 +264,5 @@ export function createHandTable({ ctx, content, viewOf }) {
     }
   }
 
-  return { update, spawnAt, handCenter, slotOf, leaveGhost, setLabel, hitHand, hitTable, drawTable, drawHand, pos, labels };
+  return { update, settling, instAtSlot, spawnAt, handCenter, slotOf, leaveGhost, setLabel, hitHand, hitTable, drawTable, drawHand, pos, labels };
 }

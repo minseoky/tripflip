@@ -228,7 +228,7 @@
     },
     {
       "id": "CUR_bad_vibe",
-      "name": "배드 바이브",
+      "name": "나쁜 기운",
       "rarity": "curse",
       "species": null,
       "heads": 50,
@@ -702,7 +702,7 @@
         }
       },
       "art": "coin_mog_mushroom_drum",
-      "flavor": "둥. 둥. 북소리에 맞춰 포자가 춤추기 시작한다. 구경하다 보면 트립이 슬쩍 올라 있는데, 북이 먼저인지 춤이 먼저인지는 무그도 모른다."
+      "flavor": "둥. 둥. 북소리에 맞춰 포자가 춤추기 시작한다. 구경하다 보면 열기가 슬쩍 올라 있는데, 북이 먼저인지 춤이 먼저인지는 무그도 모른다."
     },
     {
       "id": "MOG_chill_spore",
@@ -1985,7 +1985,7 @@
     },
     {
       "id": "ECH_resonator",
-      "name": "공명기",
+      "name": "울림통",
       "rarity": "common",
       "species": "SP_echo",
       "heads": 50,
@@ -2801,7 +2801,7 @@
     },
     {
       "id": "COM_mojo_bean",
-      "name": "모조 콩",
+      "name": "뽑기 콩",
       "rarity": "common",
       "species": null,
       "heads": 50,
@@ -3249,7 +3249,7 @@
     },
     {
       "id": "COM_call_card",
-      "name": "콜 카드",
+      "name": "뽑기 카드",
       "rarity": "common",
       "species": null,
       "heads": 50,
@@ -3869,7 +3869,7 @@
     },
     {
       "id": "COM_edge_file",
-      "name": "가장자리 줄칼",
+      "name": "잭팟 줄칼",
       "rarity": "common",
       "species": null,
       "heads": 50,
@@ -4201,7 +4201,7 @@
     },
     {
       "id": "UNC_hot_streak",
-      "name": "뜨거운 공명",
+      "name": "뜨거운 연속",
       "rarity": "uncommon",
       "species": null,
       "heads": 50,
@@ -4298,7 +4298,7 @@
         }
       },
       "art": "coin_unc_hot_streak",
-      "flavor": "정산 때 테이블 끝의 공명을 본다. 식으면 2, 달아오르면 12. 이름값은 한다."
+      "flavor": "정산 때 판 끝의 연속을 본다. 식으면 2, 달아오르면 12. 이름값은 한다."
     },
     {
       "id": "UNC_jackpot_lever",
@@ -5054,7 +5054,7 @@
         }
       },
       "art": "coin_unc_time_warp",
-      "flavor": "시간을 접으면 코인이 더 들어간다. 트립도 더 들어간다."
+      "flavor": "시간을 접으면 코인이 더 들어간다. 열기도 더 들어간다."
     },
     {
       "id": "UNC_glitch_coin",
@@ -5114,7 +5114,7 @@
         }
       },
       "art": "coin_unc_glitch_coin",
-      "flavor": "앞뒤가 같다. 렌더링 오류다. 가장자리는 세 배로 오류다."
+      "flavor": "앞뒤가 같다. 렌더링 오류다. 잭팟은 세 배로 오류다."
     },
     {
       "id": "UNC_chill_pill",
@@ -5528,7 +5528,7 @@
     },
     {
       "id": "RAR_golden_edge",
-      "name": "황금 가장자리",
+      "name": "황금 잭팟",
       "rarity": "rare",
       "species": null,
       "heads": 50,
@@ -5900,7 +5900,7 @@
         }
       },
       "art": "coin_rar_chain_lightning",
-      "flavor": "착지한 순간의 공명 수만큼 친다. 다섯 번째가 제일 아프다."
+      "flavor": "착지한 순간의 연속 수만큼 친다. 다섯 번째가 제일 아프다."
     },
     {
       "id": "RAR_wild_coin",
@@ -5961,7 +5961,7 @@
         }
       },
       "art": "coin_rar_wild_coin",
-      "flavor": "절반은 가장자리로 서고 나머지 절반은 눕는 척한다. 척하는 쪽이 더 오래 살아남는다는 통계가 있는데 출처는 코인 본인이다."
+      "flavor": "절반은 잭팟으로 서고 나머지 절반은 눕는 척한다. 척하는 쪽이 더 오래 살아남는다는 통계가 있는데 출처는 코인 본인이다."
     },
     {
       "id": "RAR_phoenix",
@@ -6115,7 +6115,7 @@
     },
     {
       "id": "RAR_overdose",
-      "name": "오버도즈",
+      "name": "과복용",
       "rarity": "rare",
       "species": null,
       "heads": 50,

@@ -251,7 +251,7 @@ export function createResultScene(ctx) {
         const jx = !victory() && !rf && t < 36 && t % 4 < 2 ? 2 : 0;
         drawTextScaled(g, bannerText, 320 + jx, 2 + (3 - sc) * 4, sc, { font: 'lg', align: 'center', color: hue, shadow: true });
       }
-      const sub = `${species.name} · 도즈 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${summary.act}막 ${summary.floors}층${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
+      const sub = `${species.name} · 난이도 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${summary.act}막 ${summary.floors}층${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
       drawText(g, sub, 320, 49, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 왼쪽: 외계인
       drawPanel(g, victory() ? 'ui_frame_neon' : 'ui_frame_dark', 12, 62, 200, 172);
@@ -306,7 +306,7 @@ export function createResultScene(ctx) {
         if (best.time) extras.push('최단 시간');
         if (best.floor && !best.score) extras.push('최고 층');
         if (extras.length) drawText(g, extras.join(' · '), tx, 176, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
-        drawText(g, `도즈 ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, `난이도 ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
         drawText(g, abandonedRun(summary) ? '포기한 판은 기록 제외' : '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
       if (causeView && defeatInfo) drawCausePanel(g, defeatInfo);

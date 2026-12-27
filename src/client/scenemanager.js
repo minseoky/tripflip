@@ -7,11 +7,15 @@ function err(code, msg) {
   return e;
 }
 
-export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 120, onStep, snapshot, onEvent } = {}) {
+export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 120, onStep, snapshot, onEvent, lockMs = 0 } = {}) {
   const factories = new Map();
   let stack = []; // { id, scene, params }
   let acc = 0;
   let fade = null; // { img, t, dur }
+  // 화면 전환·해설 닫힘 직후 입력 잠금(FX16-7): 닫으려 누른 같은 자리의 연타가 다음 화면의 버튼을 누르지 않게 한다. 포인터 누름·뗌만 막는다(이동·키는 통과).
+  let lockLeft = 0;
+  let swallowUp = false;
+  const armLock = (ms = lockMs) => { lockLeft = Math.max(lockLeft, Math.round(ms / (step * 1000))); };
 
   function make(id) {
     const f = factories.get(id);
@@ -44,6 +48,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
     go(id, params) {
       const scene = make(id); // 실패하면 현재 스택 유지
       note('scene:go', id);
+      armLock();
       startFade();
       const old = stack;
       stack = [];
@@ -55,6 +60,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
 
     push(id, params) {
       note('scene:push', id);
+      armLock();
       const e = { id, scene: make(id), params };
       stack.push(e);
       call(e, 'enter', ctx, params);
@@ -63,6 +69,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
     pop(result) {
       if (!stack.length) return;
       note('scene:pop', stack[stack.length - 1].id, { res: result ? 'y' : 'n' });
+      armLock();
       call(stack.pop(), 'exit');
       const under = stack[stack.length - 1];
       if (under) call(under, 'onResume', result);
@@ -78,6 +85,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
       while (acc >= step - 1e-9 && n < maxSteps) {
         acc -= step;
         n++;
+        if (lockLeft > 0) lockLeft--;
         const top = stack[stack.length - 1];
         if (top) call(top, 'update', step);
         if (fade) {
@@ -105,8 +113,14 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
       }
     },
 
+    /** 입력 잠금을 건다(기본 lockMs). 해설 카드를 닫을 때 등. */
+    lockInput: (ms) => armLock(ms),
+    inputLocked: () => lockLeft > 0,
+
     dispatchInput(ev) {
       if (ev.pointerType) ctx.touch = ev.pointerType !== 'mouse';
+      if (ev.type === 'pointerdown' && lockLeft > 0) { swallowUp = true; return; }
+      if (ev.type === 'pointerup' && (lockLeft > 0 || swallowUp)) { swallowUp = false; return; }
       const top = stack[stack.length - 1];
       if (top) call(top, 'onInput', ev);
     },

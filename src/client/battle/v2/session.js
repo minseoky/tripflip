@@ -374,7 +374,7 @@ export function createSessionV2(ctx, params = {}) {
 /** 틱마다: 표시 보조값(게이지·체력·미리보기) 갱신 + 비행 진행. */
 export function tickSession(S) {
   S.tick++;
-  if (S.note && ++S.note.t > 130) S.note = null;
+  if (S.note && ++S.note.t > 170) S.note = null;
   const d = S.disp;
   const p = d.player;
   if (S.heatShown < p.heat) { if (S.reduce() || S.tick % 2 === 0) S.heatShown += 1; } else if (S.heatShown > p.heat) S.heatShown = Math.max(p.heat, S.heatShown - 1);

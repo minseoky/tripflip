@@ -238,3 +238,26 @@ Rules v2 기본 전환 뒤 정리·회귀 방지 (서버 8278, 접속 URL 에 �
 | **미통과(이전부터 낡은 검사 — S1 단순화로 v1 휴식 카드 2장·해설 4장이 됨)** | k9(휴식 합성 카드 188×82 없음), k10 92/101(휴식 합성·이벤트 키워드 호버), k11 10/12(해설 mojoRefill·streak 카드). v1 은 동결이라 고치지 않음 |
 | smoke_t1 VP=port | 11/22 — 세로 오버레이에서 허브 미도착(T1 소관, 보고만) |
 | v1 감사 보정 | tooltip_audit `--v1 --quick --res 1280x720` 13건 위반 0 · resume_audit `--v1 --only s` 16건 불일치 0(전체 v1 resume 은 시간 제한으로 일부만 확인) |
+
+## FX16
+KID2(하준 v2 재플레이) 막힌 지점 TOP 10 + 스릴. 서버 8279, pt 세션 `fx16`, 캡처 `out/pt/fx16/shots/`(전/후), 클라이언트·문구만(엔진 `src/shared/v2/*` 미수정). 회귀 테스트 `test/client/fx16.test.js`(25건).
+- FX16-1 방어 코인도 터질 수 있음(TOP1) | 고침 | tutorial/v2/copy.js(4/5 "방어 코인은 열기를 안 올려요. 열기가 남으면 던질 때마다 터질 수 있어요."), battle/v2/oddsbar.js(`heatLeftNote` — 열기를 안 올리는 코인+열기 남음 → 노란 한 줄 "열기가 남아서 N%로 터질 수 있어요"; 앞/뒤 막대의 터질 확률 합계는 기존 그대로 항상 표시) | fx16.test.js · 캡처 0088(튜토 4/5)
+- FX16-2 손패가 밀려 엉뚱한 코인(TOP2) | 고침 | battle/v2/handtable.js(새 코인은 빈 칸부터·기존 코인 칸 유지, `settling()` 이 true 인 동안 손 입력 무시, 숫자 키는 화면 칸 번호 `instAtSlot`), scenes/battle_v2.js | fx16.test.js(칸 유지·settling·instAtSlot). 던진 자리는 이미 이번 턴 동안 빈칸으로 남는다(원인은 새 코인이 들어올 때 전체 재배치+미끄러지는 중 클릭 판정)
+- FX16-3 첫 진입 설명 과다(TOP3) | 고침 | explain/card.js(카드가 떠 있는 동안 용어 패널 안 그림), scenes/shop.js(카드 중 딜러 말풍선·상점 용어 패널 숨김) | 캡처 0144(상점 첫 진입: 카드 1장만)
+- FX16-4 호버 툴팁 겹침(TOP4) | 고침 | battle/v2/tips.js(`enemyTipV2`: 이름·체력·다음 행동·상태·대상 안내를 한 패널로, enemy/intent 공통, 용어 패널 없음; cashout·settleLine `panel:false`), battle/tips.js(`tip.panel`), scenes/battle_v2.js(정산 호버는 판 위쪽 앵커, 적 호버는 손 영역 금지 `HAND_ZONE`, 정산 결과 줄이 떠 있는 동안 정산 툴팁 숨김) | fx16.test.js · 캡처 0051·0059 · tooltip_audit(아래)
+- FX16-5 두 마리 적 대상(TOP5) | 고침 | scenes/battle_v2.js(대상 ▼ 옆 "← 공격 대상", 두 마리 전투 첫 2번만 손 위 노란 줄 "적을 눌러 공격 대상을 바꿔요 (▼ 가 지금 대상)", 방어에 막혀 피해 0 이면 정산 줄에 "방패에 막혔어요 — 방패가 풀린 턴에 몰아쳐요") | 캡처 0036·0041 · fx16.test.js(방패 안내)
+- FX16-6 정산 결과 화살표(TOP6) | 고침 | battle/v2/turnlog.js(`dealtSentence/takenSentence/settleLines/turnLine` — "내가 7 때림 · 적이 8 때림, 방어로 6 막음 → 체력 −2"; v1 turnlog.js 는 그대로), session.js(결과 줄 표시 2.2초→2.8초), scenes/battle_v2.js(줄 폭 자동) | fx16.test.js · 캡처 0134
+- FX16-7 한 번 클릭 구매·전환 직후 더블클릭(TOP7) | 고침 | scenemanager.js(`lockMs`, go/push/pop 뒤 0.4초 포인터 누름·뗌 잠금 + `lockInput`), main.js(`lockMs: 400`), explain/card.js(카드 닫힘 뒤 0.4초), scenes/shop.js(마우스·터치 공통 첫 클릭=선택·미리보기 / 재클릭=구매, 소모품 포함, 힌트 "한 번 더 누르면 사요 · 가격"), 이벤트는 잠금만 | fx16.test.js(잠금·누름 없는 뗌 방지) · 캡처 0148(1클릭=선택, 골드 불변)·0150(2클릭=구매)
+- FX16-8 v1 용어 잔존(TOP8) | 고침 | data/v2/{items,relics,coins,events,enemies,bosses,acts,text_resolved}.json(`tools/fx16_rename.mjs` — ID·아트 유지: 트립 캔디→식힘 캔디, 모조 소다→뽑기 소다, 콜 토큰·반지·카드→뽑기 …, 가장자리 ○○→잭팟 ○○, 배드 바이브→나쁜 기운, 배드 트립→터짐, 오버도즈→과복용, 공명기→울림통 등 94건), scenes/{result,hub,stats,boot,codex}.js·meta/model.js(도즈→난이도, 최고 공명→최고 연속, 도감 탭 「배드 바이브」→「적」), tutorial/v2/scenario.js(연습 적 이름) | `tools/fx16_terms.mjs` 스캔 + fx16.test.js(이름·이벤트·유물·코인 폐기어 0) · 캡처 0156·0165(결과)·0168·0172(도감). 남긴 것: 키워드 사전 aliases(검색용), 「안전선」(v2 용어), 난이도 선택 화면의 「난이도(도즈)」(제품 용어)
+- FX16-9 적 상태·보스 문구(TOP9) | 고침 | src/client/plain_v2.js(`plainText/plainVibe`), runscreens/cards.js(보상·상점 코인 줄: 징크스→"내 앞면 확률 −10%p", 적 약화→"적 공격 −25%", 적 취약→"적이 받는 피해 +50%", 적 용해→"적 체력 −N(턴마다 줄어듦)", 축복→"내 앞면 확률 +10%p"), runmap.js·codex.js(보스 카드 "내 앞면 확률 −10%p → 탈피 후 −20%p"), data/v2 bosses·enemies vibe.text | fx16.test.js · 캡처 0154(보스 카드). 손패 요약·툴팁 상세는 용어 사전을 쓰므로 그대로
+- FX16-10 연습 전투 중단(TOP10) | 고침 | tutorial/v2/copy.js(끝 카드 "연습 전투는 여기서 끝나요."), scenes/battle_v2.js(적이 남은 채 끝내기 → 토스트 + 1.2초 뒤 허브) | 캡처 0107·0108
+- FX16-11 스릴 | 고침 | battle/v2/director.js("안전!" 25%↑ 크게·미만 작게), battle/v2/model.js(`nextGoalLine`), scenes/battle_v2.js(손 위 안내 줄 묶음 — 열기 0·터짐 0% 종족도 "열기 N↑는 ×배수 (터질 확률 P%)" 한 줄) | fx16.test.js · 캡처 0041·0134
+- 보류(범위 밖): 시작 손패에 공격 코인 최소 1장 보장(엔진 규칙 — FX17), 보스 방패 턴 기믹 추가(밸런스)
+
+## FX17
+- FX17-1 시작 손패 공격 코인 0장(KID2 #19) | 고침 | shared/v2/battle.js(`ensureAttackInHand`)·constants.js(`ATTACK_HAND_GUARANTEE`) | test/shared/v2/fx17.test.js(결정성·JSON 왕복·퍼저 1,000판), 밸런스 전/후 docs/BALANCE_V2.md §FX17(d 클리어 43.9→45.0%, 정책 격차 변화 ≤1%p — 튜닝 불필요)
+- FX17-2 소프트락(BAL2 540런 중 1) | 고침 — 원인: `UNC_blink`(flip 선택)을 2장 이상 판에 두면 flip 선택이 서로를 끝없이 부른다(`choose` 마다 `coinDepth` 초기화) → `pending.chain` 으로 16 에서 끊음 | shared/v2/battle.js, tools/bot/depth_audit_v2.mjs(소프트락 시 상태 출력), tools/fx17_blink_repro.mjs | fx17.test.js(연쇄 종료·모든 pending 합법 행동 ≥1 퍼저)
+- FX17-3a CUR1 smoke_c1 터치 이어하기 2건 | 재현 안 됨(현재 pc·touch FAILS 0) — 부하(load 10) 중 새로고침이 런 세이브 기록보다 먼저였던 타이밍으로 판단, 새로고침 전 1.5초 대기 추가 | tools/smoke_c1.py | smoke_c1 FAILS 0
+- FX17-3b smoke_t1 VP=port 11/22 | 제품 버그 아님(테스트 순서): 오버레이 뒤에서 게스트 버튼이 안 눌려 허브 미도착. 실제 터치 경로(세로로 계속하기 → 시작하기 → 게스트 → 튜토리얼 네)는 pt 세션으로 직접 확인해 막힘 없음 | tools/smoke_t1.py(오버레이 먼저 닫기·모달 재클릭) | smoke_t1 port 28/28·pc 27/27·land 27/27
+- FX17-3c 저주 자동 토스 이어하기 | 고정 | test/shared/v2/fx17.test.js(도즈 8 런을 진행하며 매 단계 serialize/restore 왕복·복원본 이어하기 동일) | resume_audit 36상태 불일치 0
+- FX17-4 정체성 변경 7건 BOT 확인 | 완료 | tools/bot/fx17_outliers.mjs·depth_audit_v2.mjs(items 집계) | docs/BALANCE_V2.md §FX17

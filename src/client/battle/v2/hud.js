@@ -69,7 +69,7 @@ export function drawHeatGauge(g, v, hot) {
   const cur = rows[heat];
   const st = bustStage(cur.bust);
   const by = GAUGE_BOTTOM + 4;
-  drawText(g, '터짐', 3, by, { font: 'md', color: C.mauve_2, outline: PAL[0] });
+  drawText(g, '현재 터짐', 3, by, { font: 'md', color: C.mauve_2, outline: PAL[0] });
   drawText(g, `${cur.bust}%`, 3, by + 12, { font: 'lg', color: TEXT[st], outline: PAL[0] });
   drawText(g, `열기 ${heat} ${multText(cur.mult)}`, 3, by + 31, { font: 'sm', color: TEXT[st], outline: PAL[0] });
   hot.push({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: by + 42 - (GAUGE2.y - 4), kind: 'gauge' });

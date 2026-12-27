@@ -213,7 +213,9 @@ export class DirectorV2 extends Director {
       E.ctx.fx.text(`${ev.pBust}% 확률에 걸렸어요`, TABLE_CENTER.x, 146, { font: 'sm', color: C.violet_4, ticks: 70 });
       yield 6;
     } else {
-      E.overlay.bigText('안전!', x, 96, { scale: 2, color: C.cyan_4, chroma: 0, ticks: 44, outline: PAL[11] });
+      // 25% 이상은 크게, 그보다 낮아도 작게는 띄운다(KID2 스릴: 낮은 위험을 넘긴 순간도 보이게).
+      const big = ev.pBust >= 25;
+      E.overlay.bigText('안전!', x, big ? 96 : 104, { scale: big ? 2 : 1, color: C.cyan_4, chroma: 0, ticks: big ? 44 : 34, outline: PAL[11] });
       this.sfx('sfx_safe');
       yield ev.pBust >= 25 ? 12 : 4; // 아슬아슬하게 넘긴 뒤에는 한 박자 쉬어 준다
     }

@@ -4,7 +4,7 @@ import { drawPanel } from '../gfx/sprites.js';
 import { drawText, wrapText, measureText, PAL, C } from '../text.js';
 import { mergeRects, clipRect, padRect, placePanel, arrowFor, inRect, overlapArea, SCREEN } from '../tutorial/spotlight.js';
 import { titleOf, bodyOf } from './concepts.js';
-import { drawKeywordLines, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { drawKeywordLines } from '../keywords/draw.js';
 
 export const DIM = 0.35;
 export const PANEL_W = 316;
@@ -75,6 +75,7 @@ export function createExplainCard(ctx) {
     if (!active) return;
     active = false;
     sfx('sfx_ui_click');
+    if (ctx.scenes && ctx.scenes.lockInput) ctx.scenes.lockInput(400);
     onDone({ id: concept.id, off: !!off });
   }
 
@@ -147,7 +148,7 @@ export function createExplainCard(ctx) {
       drawText(g, title, panel.x + PAD + 2, panel.y + PAD + (titleFont === 'lg' ? 0 : 3), { font: titleFont, color: C.yellow_3, shadow: true });
       const ty = panel.y + PAD + 26;
       drawKeywordLines(g, lines, bodyOf(concept), panel.x + PAD + 2, ty, { font: 'md', color: C.white, lineHeight: LINE_H });
-      drawKeywordPanel(g, keywordsFor([bodyOf(concept)]), rect, null, { avoid: holes, detail: false });
+      // 설명 레이어는 한 화면에 하나(FX16-3): 카드가 떠 있는 동안 용어 패널은 그리지 않는다(카드를 닫은 뒤 호버 때만).
       drawBtn(g, btn.off, '해설 끄기', hover === 'off', false);
       drawBtn(g, btn.ok, '알겠어', hover === 'ok', true, 'md');
       g.globalAlpha = 1;

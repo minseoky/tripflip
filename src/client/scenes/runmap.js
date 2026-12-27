@@ -1,4 +1,5 @@
 // 노드 맵(SCR_run_map): 막 배경(사이클링) · 층 노드 그래프(흐르는 점선·펄스·호버) · 말 이동 연출 · 선택지 목록 · 막 도입 배너.
+import { plainVibe } from '../plain_v2.js';
 import { drawBackground, drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, drawTextScaled, wrapText, clampText, C, PAL } from '../text.js';
@@ -56,7 +57,7 @@ export function createRunMapScene(ctx) {
     });
     hud.refresh((u) => {
       const boss = ctx.content.getEnemy(run().map.bossId);
-      if (boss.vibe && hasKeywords([boss.vibe.text])) u.tipRegion({ x: 8, y: 110, w: 184, h: 104 }, keywordPanelTip([boss.vibe.text]), 'boss_vibe');
+      if (boss.vibe && hasKeywords([plainVibe(boss.vibe.text)])) u.tipRegion({ x: 8, y: 110, w: 184, h: 104 }, keywordPanelTip([plainVibe(boss.vibe.text)]), 'boss_vibe');
       reach.forEach((id) => {
         const p = place.pos[id];
         u.tipRegion({ x: p.x - 20, y: p.y - 20, w: 40, h: 40 }, nodeLines(ctx.content, nodeById(id)), `node_${id}`);
@@ -209,7 +210,7 @@ export function createRunMapScene(ctx) {
     drawAsset(g, pid, 18, 134 + bob, {});
     drawText(g, boss.name, 92, 134, { font: 'md', color: C.white, shadow: true, maxWidth: 96 });
     drawText(g, `HP ${boss.hp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
-    drawKeywordText(g, boss.vibe ? boss.vibe.text : '', 92, 162, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96, maxLines: 5 });
+    drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96, maxLines: 5 });
     // 범례
     drawPanel(g, 'ui_frame_dark', 8, 220, 184, 112, { alpha: 0.92 });
     drawText(g, '길 표시', 18, 227, { font: 'sm', color: C.mauve_2, shadow: true });

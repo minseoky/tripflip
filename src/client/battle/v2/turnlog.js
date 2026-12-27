@@ -1,17 +1,47 @@
 // 턴 기록·패배 원인 문구(v2 용어: 터짐·열기). 집계는 v1 turnlog.js 와 같고, 화면에 나가는 말만 바꾼다.
-import { createTurnLog, summarizeEvents, settleLines, damageChain } from '../turnlog.js';
+import { createTurnLog, summarizeEvents } from '../turnlog.js';
 
-export { createTurnLog, summarizeEvents, settleLines };
+export { createTurnLog, summarizeEvents };
 
-/** 한 턴 기록 → 한 줄("2턴  입힌 피해 6 · 터짐(코인 3장, 체력 −3) · 받은 피해 7 → 3"). */
+/** 문장형 피해 요약(화살표 없이, FX16-6). 내 공격: "내가 7 때림"(막혔으면 "… 적 방어가 6 막음 → 적 체력 −1"). */
+export function dealtSentence(amount, blocked, hpLoss) {
+  if (blocked > 0) return `내가 ${amount} 때림, 적 방어가 ${blocked} 막음 → 적 체력 ${hpLoss > 0 ? `−${hpLoss}` : '그대로'}`;
+  return `내가 ${amount} 때림`;
+}
+/** 적의 공격: "적이 8 때림, 방어로 6 막음 → 체력 −2". */
+export function takenSentence(amount, blocked, hpLoss) {
+  const lost = hpLoss > 0 ? `체력 −${hpLoss}` : '체력 그대로';
+  return blocked > 0 ? `적이 ${amount} 때림, 방어로 ${blocked} 막음 → ${lost}` : `적이 ${amount} 때림 → ${lost}`;
+}
+export const SHIELDED_NOTE = '방패에 막혔어요 — 방패가 풀린 턴에 몰아쳐요';
+
+/** 정산 직후 요약 줄들(색 힌트 포함). 일어난 일이 없으면 []. */
+export function settleLines(sum, { multi = false } = {}) {
+  const lines = [];
+  let shielded = false;
+  for (const d of sum.dealt) {
+    if (d.amount <= 0) continue;
+    const base = dealtSentence(d.amount, d.blocked, d.hpLoss);
+    const zero = d.blocked > 0 && d.hpLoss === 0;
+    if (zero) shielded = true;
+    lines.push({ text: multi && d.target ? `${d.target}: ${base}` : base, tone: zero ? 'warn' : 'good' });
+  }
+  if (shielded) lines.push({ text: SHIELDED_NOTE, tone: 'warn' });
+  const t = { amount: 0, blocked: 0, hpLoss: 0 };
+  for (const x of sum.taken) { t.amount += x.amount; t.blocked += x.blocked; t.hpLoss += x.hpLoss; }
+  if (t.amount > 0) lines.push({ text: takenSentence(t.amount, t.blocked, t.hpLoss), tone: t.hpLoss > 0 ? 'bad' : 'good' });
+  return lines;
+}
+
+/** 한 턴 기록 → 한 줄("2턴  내가 6 때림 · 터짐(코인 3장, 체력 −3) · 적이 7 때림, 방어로 4 막음 → 체력 −3"). */
 export function turnLine(t) {
   const parts = [];
-  if (t.dealt > 0 || t.blocked > 0) parts.push(t.blocked > 0 ? `입힌 피해 ${t.dealt}(방어 ${t.blocked} 흡수)` : `입힌 피해 ${t.dealt}`);
-  else parts.push('입힌 피해 0');
+  if (t.dealt > 0 || t.blocked > 0) parts.push(t.blocked > 0 ? `내가 ${t.dealt + t.blocked} 때림(적 방어가 ${t.blocked} 막음)` : `내가 ${t.dealt} 때림`);
+  else parts.push('내가 0 때림');
   if (t.bust) parts.push(`터짐(코인 ${t.bust.lost}장${t.bust.selfDamage > 0 ? `, 체력 −${t.bust.selfDamage}` : ''})`);
   const tk = { a: 0, b: 0, h: 0 };
   for (const x of t.taken) { tk.a += x.amount; tk.b += x.blocked; tk.h += x.hpLoss; }
-  if (tk.a > 0) parts.push(damageChain('받은 피해', tk.a, tk.b, tk.h));
+  if (tk.a > 0) parts.push(takenSentence(tk.a, tk.b, tk.h));
   const oh = t.other.reduce((a, x) => a + x.hpLoss, 0);
   if (oh > 0) parts.push(`상태 피해 ${oh}`);
   return `${t.turn}턴  ${parts.join(' · ')}`;

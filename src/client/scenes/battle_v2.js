@@ -3,12 +3,12 @@
 // 입력: 포인터(드래그로 던지기·클릭)·터치·키보드. 연출 시퀀서·적 턴 연출(FX7)·스테이지는 v1 구조를 그대로 상속한다.
 import { createUi } from '../gfx/widgets.js';
 import { drawBackground, drawPanel } from '../gfx/sprites.js';
-import { drawText, PAL, C } from '../text.js';
+import { drawText, measureText, PAL, C } from '../text.js';
 import { createHoldMachine, avoid as setTipAvoid } from '../tooltip.js';
 import { sceneForRunScreen } from '../nav.js';
 import { bossRep } from '../story.js';
 import { createSessionV2, tickSession } from '../battle/v2/session.js';
-import { handKeyIndex, dragState } from '../battle/v2/model.js';
+import { handKeyIndex, dragState, nextGoalLine } from '../battle/v2/model.js';
 import { drawTopBar, drawRelicCell, drawHeatGauge, drawSettleLine, drawPouchButton } from '../battle/v2/hud.js';
 import { drawButtons, THROW_BTN, CASHOUT_BTN } from '../battle/v2/buttons.js';
 import { drawOddsBar } from '../battle/v2/oddsbar.js';
@@ -16,12 +16,13 @@ import { tipForV2, drawTip } from '../battle/v2/tips.js';
 import { drawEdgePulse } from '../battle/v2/fx.js';
 import { installDebugV2 } from '../battle/v2/debug.js';
 import { createRelicTray } from '../gfx/relictray.js';
-import { HUD_H, RELIC, tableSlot, TABLE_HIT, MENU, inRect, PENDING_Y, touchRect } from '../battle/geom.js';
+import { HUD_H, RELIC, TABLE_PANEL, tableSlot, TABLE_HIT, MENU, inRect, PENDING_Y, touchRect } from '../battle/geom.js';
 import { strokeRect } from '../battle/draw.js';
 import { createExplainCardV2 } from '../battle/v2/explain.js';
 import { createBattleTutorialV2 } from '../tutorial/v2/controller.js';
 import { makeTutorialCtxV2 } from '../tutorial/v2/sandbox.js';
 import { markTaught } from '../tutorial/v2/taught.js';
+import { COPY_V2 } from '../tutorial/v2/copy.js';
 import { needsV2Prompt, tutorialSuppressed } from '../tutorial/progress.js';
 
 /** 튜토리얼 전투용 해설 카드 자리표(해설 없음). */
@@ -42,6 +43,10 @@ const NEED_ART = (content, run, bosses) => {
   return ids;
 };
 
+/** 적 호버 툴팁이 가리지 않을 영역: 손 위 안내 줄 + 손패(FX16-4). */
+const HAND_ZONE = Object.freeze({ x: 130, y: 246, w: 400, h: 114 });
+let multiBattlesSeen = 0; // 두 마리 이상 전투를 이 세션에서 몇 번 치렀나(대상 안내 한도)
+
 export function createBattleSceneV2(baseCtx, self = null) {
   let ctx = baseCtx; // 튜토리얼 전투(params.tutorial)에서는 메모리 전용 샌드박스 ctx 로 바뀐다
   let isTutorial = false;
@@ -58,6 +63,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
   let loading = true;
   let t = 0;
   let leaving = false;
+  let multiTargetHint = false;
   let V = null;
   let tray = null;
   let ex = null; // 해설 카드 컨트롤러(battle/v2/explain.js)
@@ -187,6 +193,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     if (ev.pointerType && ev.pointerType !== 'mouse') hover = p;
     hold.down(ev.x, ev.y, keyOf(p), ev.pointerType || 'mouse');
     if (p && (p.kind === 'cashout' || p.kind === 'throw')) V.pressKind = p.kind;
+    if (p && p.kind === 'handCoin' && S.ht.settling(V)) { press = null; return; } // 손 재정렬 중(≈0.25s)에는 코인을 못 집는다(FX16-2)
     if (p && p.kind === 'handCoin') {
       const c = S.disp.hand[p.index];
       const ctr = S.ht.handCenter(c.inst, p.index, S.disp.hand.length);
@@ -263,8 +270,11 @@ export function createBattleSceneV2(baseCtx, self = null) {
     }
     if (S.resolving && S.dir.busy && (k === ' ' || k === 'Enter' || k === 'e')) { S.dir.skip(); return; }
     const hi = handKeyIndex(k);
-    if (hi >= 0 && hi < S.disp.hand.length) {
-      const c = S.disp.hand[hi];
+    if (hi >= 0 && hi < S.disp.hand.length + 10) {
+      const inst = S.ht.instAtSlot(V, hi); // 숫자 = 화면의 칸 번호
+      const c = inst ? S.disp.hand.find((x) => x.inst === inst) : null;
+      if (!c) return;
+      if (S.ht.settling(V)) return;
       const pend = S.disp.pending;
       if (pend) { const i = pend.options.indexOf(c.inst); if (i >= 0) S.choose(i); return; }
       selectCoin(c.inst);
@@ -309,6 +319,11 @@ export function createBattleSceneV2(baseCtx, self = null) {
     leaving = true;
     try { baseCtx.state.patchSettings({ tutorialDone: true, tutorialV2Seen: true }); } catch { /* 저장 실패해도 진행 */ }
     if (result === 'finished') markTaught(baseCtx);
+    if (result === 'finished' && S.disp.enemies.some((e) => e.alive)) { // 적이 남은 채 끝나는 연습 — 안내 한 줄을 보여 주고 1.2초 뒤에 이동(FX16-10)
+      baseCtx.ui.toast(COPY_V2.finishToast, { tone: 'info', frames: 72 });
+      setTimeout(() => baseCtx.scenes.go('hub', { tutorial: result }), 1200);
+      return;
+    }
     baseCtx.scenes.go('hub', { tutorial: result });
   }
 
@@ -352,8 +367,8 @@ export function createBattleSceneV2(baseCtx, self = null) {
   function drawSettleNote(g) {
     const n = S.note;
     if (!n) return;
-    const fade = n.t > 110 ? (130 - n.t) / 20 : Math.min(1, (n.t + 1) / 6);
-    const w = 232;
+    const fade = n.t > 150 ? (170 - n.t) / 20 : Math.min(1, (n.t + 1) / 6); // 문장 2~3줄이라 읽을 시간을 조금 더(FX16-6)
+    const w = Math.max(232, ...n.lines.map((l) => measureText(l.text, 'sm') + 20));
     const h = 8 + n.lines.length * 12;
     const x = 320 - (w >> 1);
     const y = 112;
@@ -402,14 +417,20 @@ export function createBattleSceneV2(baseCtx, self = null) {
       drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (tut && tut.active) {
       // 튜토리얼 중에는 안내 패널이 같은 말을 하므로 아래 한 줄 안내는 쉰다.
-    } else if (d.hand.length && !S.locked() && d.table.length === 0) {
-      drawText(g, '코인을 골라 위로 끌어 던지세요', 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    } else if (!S.locked()) {
+      // 안내 줄 쌓기(위에서 아래로 12px 간격): 상황 안내 → 대상 바꾸는 법(첫 두 번의 두 마리 전투) → 소모품 → 다음 목표(열기 배수).
+      const rows = [];
+      if (d.hand.length && d.table.length === 0) rows.push({ text: '코인을 골라 위로 끌어 던지세요', color: C.mauve_2 });
+      else if (d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
+        // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
+        rows.push({ text: d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요', color: C.yellow_3 });
+      }
+      if (multiTargetHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: '적을 눌러 공격 대상을 바꿔요 (▼ 가 지금 대상)', color: C.yellow_3 });
       // KID #9: 소모품(젤리)을 받고도 쓰는 법을 몰랐다 → 소모품이 있고 아직 한 번도 안 던졌으면 한 줄 더.
-      if ((d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) drawText(g, '위쪽 칸의 소모품은 눌러서 써요', 250, 270, { font: 'sm', align: 'center', color: C.lime_3, outline: PAL[0] });
-    } else if (!S.locked() && d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
-      // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
-      const txt = d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요';
-      drawText(g, txt, 250, 258, { font: 'sm', align: 'center', color: C.yellow_3, outline: PAL[0] });
+      if (d.hand.length && d.table.length === 0 && (d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) rows.push({ text: '위쪽 칸의 소모품은 눌러서 써요', color: C.lime_3 });
+      const goal = d.hand.length && S.hv ? nextGoalLine(S.hv.table, S.real.player.heat) : null;
+      if (goal) rows.push({ text: goal.text, color: C.cyan_3 });
+      rows.forEach((r, k) => drawText(g, r.text, 250, 258 + k * 12, { font: 'sm', align: 'center', color: r.color, outline: PAL[0] }));
     }
   }
 
@@ -428,6 +449,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
         const y = Math.max(36, S.stage.head(e.instId).y - 46) + bob;
         g.fillStyle = PAL[27];
         for (let k = 0; k < 4; k++) g.fillRect(cx - 4 + k, y + k, 9 - k * 2, 1);
+        drawText(g, '← 공격 대상', cx + 8, y - 1, { font: 'sm', color: C.yellow_3, outline: PAL[0] });
       }
     }
   }
@@ -456,6 +478,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       t = 0;
       leaving = false;
       loading = true;
+      multiTargetHint = false;
       isTutorial = !!(params && params.tutorial);
       ctx = isTutorial ? makeTutorialCtxV2(baseCtx) : baseCtx;
       tut = null;
@@ -479,6 +502,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
           onCell: (id) => { if (ctx.content.getRelic(id).manual) S.useRelic(id); },
         });
         loading = false;
+        if (!isTutorial && S.alive().length >= 2) multiTargetHint = ++multiBattlesSeen <= 2; // 두 마리 전투 첫 두 번만 대상 바꾸는 법 안내(FX16-5)
         // 튜토리얼은 자기 안내만 쓴다(상황 해설 카드·큐 없음).
         ex = isTutorial ? NO_EXPLAIN : createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
         tut = isTutorial ? createBattleTutorialV2(ctx, S, { onSkip: () => endTutorial('skipped'), onDone: () => endTutorial('finished') }) : null;
@@ -554,12 +578,15 @@ export function createBattleSceneV2(baseCtx, self = null) {
       }
       const hs = hold.state();
       const cur = ctx.scenes.current();
-      setTipAvoid(cur && cur.scene !== me() ? [] : [THROW_BTN, CASHOUT_BTN, MENU, ...(oddsRect ? [oddsRect] : []), ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
+      const tip0 = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
+      const overEnemy = !!tip0 && (tip0.kind === 'enemy' || tip0.kind === 'intent');
+      setTipAvoid(cur && cur.scene !== me() ? [] : [THROW_BTN, CASHOUT_BTN, MENU, ...(overEnemy ? [HAND_ZONE] : []), ...(oddsRect ? [oddsRect] : []), ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
       if (!ui.hasModal() && !tray.isOpen() && !(ex && ex.active) && !(tut && tut.active)) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
-        if (target) {
+        if (target && !((target.kind === 'cashout' || target.kind === 'settleLine') && (S.note || S.resolving))) { // 정산 결과 줄을 툴팁이 가리지 않게
           const tip = tipForV2(V, target);
-          drawTip(g, tip, target.rect || target, hs.touch ? 'above' : 'right');
+          const overTable = target.kind === 'cashout' || target.kind === 'settleLine'; // 정산 호버: 툴팁 1개를 판 위쪽에(손패·버튼을 안 가린다, FX16-4)
+          drawTip(g, tip, overTable ? TABLE_PANEL : (target.rect || target), overTable || hs.touch ? 'above' : 'right');
           if (tip && ctx.explain) ctx.explain.noteTip(tip);
         }
       }

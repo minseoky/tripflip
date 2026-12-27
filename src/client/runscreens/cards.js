@@ -1,4 +1,5 @@
 // 런 화면 공용 그리기: 코인 카드(48×64 프레임 + 엔진이 얹는 이름·면 요약)·면 효과 줄·유물/소모품 아이콘 슬롯.
+import { plainText } from '../plain_v2.js';
 import { drawAsset, drawIcon, drawNumber, drawPanel } from '../gfx/sprites.js';
 import { drawCoin, RARITY_COLOR, RARITY_LABEL } from '../gfx/coins.js';
 import { drawAura, auraTier, seedOf, coinFlicker } from '../gfx/aura.js';
@@ -88,7 +89,7 @@ export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font 
   for (const f of faces) {
     const fv = view.faces[f];
     if (!fv) continue;
-    const kl = layoutKeywordText(fv.text || '효과 없음', w - 15, font);
+    const kl = layoutKeywordText(plainText(fv.text || '효과 없음'), w - 15, font);
     const lines = kl.lines;
     drawIcon(g, `icon_face_${f.toLowerCase()}`, x, cy - 1);
     drawKeywordLayout(g, kl, x + 15, cy, { font, color: color || (fv.up ? C.lime_3 : C.white), shadow: true, lineHeight: lh });
@@ -104,7 +105,7 @@ export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm',
   for (const f of faces) {
     const fv = view.faces[f];
     if (!fv) continue;
-    h += Math.max(12, wrapText(fv.text || '효과 없음', w - 15, font).length * lh) + gap;
+    h += Math.max(12, wrapText(plainText(fv.text || '효과 없음'), w - 15, font).length * lh) + gap;
   }
   return h;
 }

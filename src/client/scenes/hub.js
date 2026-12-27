@@ -167,7 +167,7 @@ export function createHubScene(ctx) {
         drawPanel(g, 'ui_frame_dark', 20, panelY, 168, ph);
         drawText(g, '내 기록', 32, panelY + 9, { font: 'md', color: C.yellow_3, shadow: true });
         const rate = totals.runs ? Math.round((totals.wins * 100) / totals.runs) : 0;
-        const rows = [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ['열린 도즈', `${save().unlocks.doseMax}`]];
+        const rows = [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ['열린 난이도', `${save().unlocks.doseMax}`]];
         rows.slice(0, Math.floor((ph - 26) / 14)).forEach(([k, v], i) => {
           drawText(g, k, 32, panelY + 28 + i * 14, { font: 'sm', color: C.mauve_2, shadow: true });
           drawText(g, v, 176, panelY + 28 + i * 14, { font: 'sm', color: C.white, align: 'right', shadow: true });
@@ -181,7 +181,7 @@ export function createHubScene(ctx) {
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
         drawText(g, `별빛 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
         if (legacyRun) drawText(g, '예전 규칙으로 진행 중인 런이에요', 30, 82, { font: 'sm', color: C.yellow_3, shadow: true });
-        else drawText(g, summary.dose ? `도즈 ${summary.dose}` : '도즈 0', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
+        else drawText(g, summary.dose ? `난이도 ${summary.dose}` : '난이도 0', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
       }
       ui.render(g);
       // 하단 요약 + 팁

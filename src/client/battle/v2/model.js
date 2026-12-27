@@ -106,6 +106,17 @@ export function gaugeRows(table) {
 /** 배수 문구 "×1.6"(정수 분수 분모 100 → 소수 한 자리). */
 export const multText = (mult) => `×${(mult / 100).toFixed(1)}`;
 
+/** 다음 목표 한 줄(KID2 스릴): 지금 열기보다 배수가 오르는 가장 가까운 열기 칸 — "열기 5↑는 ×1.4 (터질 확률 12%)". 더 오를 곳이 없으면 null. table = heatView().table. */
+export function nextGoalLine(table, heat) {
+  const h = Math.max(0, Math.min(10, Math.round(heat)));
+  const cur = table[h];
+  if (!cur) return null;
+  for (let k = h + 1; k <= 10 && table[k]; k++) {
+    if (table[k].mult > cur.mult) return { heat: k, bust: table[k].bust, mult: table[k].mult, text: `열기 ${k}↑는 ${multText(table[k].mult)} (터질 확률 ${table[k].bust}%)` };
+  }
+  return null;
+}
+
 /** "지금 정산하면" 합계: 피해·방어·회복이 있는 것만 + 배수. */
 export function settleSummary(total, mult) {
   const parts = [];
