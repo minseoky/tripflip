@@ -3,6 +3,7 @@
 // 단계 종류: info(다음 버튼) · action(구멍 안 대상만 입력 허용, 지정 행동이 끝나면 진행) · watch(연출을 보여 주며 자동 진행).
 import { drawPanel } from '../gfx/sprites.js';
 import { drawText, wrapText, PAL, C } from '../text.js';
+import { drawKeywordLines, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 export const SCREEN = Object.freeze({ w: 640, h: 360 });
 export const DIM_ALPHA = 0.65; // 효과 줄이기와 무관: 가독성이 목적이라 항상 같다
@@ -351,7 +352,9 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     });
     drawText(g, cd.label, panel.x + size.w - PAD, panel.y + PAD + 9, { font: 'sm', align: 'right', color: C.mauve_2 });
     const ty = panel.y + PAD + 24;
-    lines.forEach((ln, k) => drawText(g, ln, panel.x + PAD + 2, ty + k * LINE_H, { font: 'md', color: C.white, shadow: true }));
+    const bodyText = typeof s.body === 'function' ? s.body() : s.body;
+    drawKeywordLines(g, lines, bodyText, panel.x + PAD + 2, ty, { font: 'md', color: C.white, lineHeight: LINE_H });
+    drawKeywordPanel(g, keywordsFor([bodyText]), rect, null, { avoid: holes, detail: false });
     if (s.draw) s.draw(g, { x: panel.x + PAD, y: ty + lines.length * LINE_H + 2, w: size.w - PAD * 2, h: s.extraH || 0 }, t);
     // 버튼
     drawButton(g, layoutBtn.skip, '건너뛰기', hoverBtn === 'skip', false);

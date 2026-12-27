@@ -1,0 +1,84 @@
+// "방금 일어난 일" 해설 카드 데이터(개념 44개). 문구만 고치면 되도록 로직과 분리했다.
+// 카드 본문 = "방금 발생한 건 <what>이야." + " 이건 <rule>" + (tip 있으면 " <tip>")  — 전부 "~야." 체, 총 2~3문장(test/client/explain.test.js 가 강제).
+//  - id: settings.tutorialSeen 키(영문 시작 영숫자 ≤ 24자). 화면 해설 5개는 옛 코치마크 키(map·reward·shop·rest·event)를 그대로 쓴다.
+//  - target: 전투 UI 대상 이름(targets.js) 또는 런 화면이 넘기는 사각형 이름(rects). prefer: 카드 위치 선호. prio: 작을수록 먼저(한 전투 최대 2장).
+//  - 상태이상 18종은 아래 STATUS_TEXT 에서 만든다(RULES 상태표 전부).
+export const MAX_PER_BATTLE = 2;
+
+const BATTLE = [
+  { id: 'bust', name: '배드 트립', what: '배드 트립', rule: '트립이 안전선을 넘은 상태에서 던지면, 확률로 테이블에 쌓인 판돈을 전부 잃어버리는 일이야.', tip: '멈추는 것도 실력이야.', target: ['table', 'gauge'], prefer: 'top', prio: 1 },
+  { id: 'overSafe', name: '안전선 돌파', what: '안전선 돌파', rule: '트립이 안전선을 넘었다는 뜻이야.', tip: '지금부터는 던질 때마다 배드 트립 확률이 붙으니까 욕심낼지 정산할지 고르는 게 승부처야.', target: ['gauge'], prefer: 'right', prio: 2 },
+  { id: 'push', name: '푸시', what: '푸시', rule: '모조가 없어도 코인을 한 번 더 던질 수 있는 방법이야.', tip: '대신 트립이 +2 올라가서 배드 트립 위험이 커지는 게 대가야.', target: ['mojo', 'gauge'], prefer: 'right', prio: 3 },
+  { id: 'edge', name: '가장자리', what: '가장자리', rule: '코인이 옆으로 서서 앞면과 뒷면 효과가 둘 다 발동하는 드문 결과(약 2%)야.', tip: '콜은 항상 적중이고, 공명에서는 어느 면과도 이어지는 만능 면이야.', target: ['tableLast'], prefer: 'top', prio: 4 },
+  { id: 'callHit', name: '콜 적중', what: '콜 적중', rule: '던지기 전에 예측한 면이 맞아서 그 코인의 효과가 ×1.5가 된 일이야.', tip: '가장자리는 어느 쪽을 콜해도 적중이야.', target: ['call', 'tableLast'], prefer: 'top', prio: 5 },
+  { id: 'callMiss', name: '콜 빗나감', what: '콜 빗나감', rule: '예측한 면이 틀려서 그 코인의 효과가 사라진 일이야.', tip: '앞면 확률이 대략 67% 이상일 때만 콜하는 게 이득이야.', target: ['call', 'tableLast'], prefer: 'top', prio: 5 },
+  { id: 'streak', name: '공명', what: '공명', rule: '같은 면이 연속으로 나올 때 붙는 보너스야.', tip: '2연속부터 판돈이 늘고, 3연속이면 코인 1장 뽑기, 4연속이면 모조 +1이 보상이야.', target: ['table'], prefer: 'top', prio: 6 },
+  { id: 'luck', name: '행운 변화', what: '행운 변화', rule: '앞면이 나올 확률에 더해지는 보정치가 바뀐 일이야.', tip: '행운은 새 턴이 되면 기본값으로 돌아오니까, 먼저 쌓고 던지는 게 조작의 기본이야.', target: ['luck'], prefer: 'right', prio: 7 },
+  { id: 'flip', name: '뒤집기', what: '뒤집기', rule: '테이블에 놓인 코인의 면을 앞뒤로 바꾸는 효과야.', tip: '이미 나온 결과도 정산 전에는 바꿀 수 있다는 게 핵심이야.', target: ['table'], prefer: 'top', prio: 8 },
+  { id: 'retoss', name: '다시 던지기', what: '다시 던지기', rule: '이미 던진 코인을 한 번 더 굴려서 새 면을 정하는 효과야.', tip: '나쁜 결과를 만회할 기회지만 새 결과가 더 나쁠 수도 있는 도박이야.', target: ['table'], prefer: 'top', prio: 8 },
+  { id: 'clone', name: '복제', what: '복제', rule: '테이블 위의 코인을 똑같이 한 장 더 만들어 올리는 효과야.', tip: '복제된 코인도 정산 때 똑같이 터지는 진짜 코인이야.', target: ['table'], prefer: 'top', prio: 8 },
+  { id: 'vibe', name: '확률 간섭', what: '확률 간섭', rule: '적이 내가 던지는 확률에 끼어드는 공격(보라색 표시)이야.', tip: '징크스·저주·글리치·틸트 같은 상태이상이 따라오는 게 특징이야.', target: ['enemyIntent'], prefer: 'bottom', prio: 7 },
+  { id: 'block', name: '방어도', what: '방어도', rule: '적의 공격을 먼저 막아 주는 파란 방패 수치야.', tip: '내 턴이 시작되면 사라지니까 적의 공격 직전에 쌓는 게 정석이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
+  { id: 'blockHit', name: '방어 차단', what: '방어 차단', rule: '방어도가 적의 공격 피해를 대신 맞아 준 일이야.', tip: '막고 남은 피해만 체력이 깎이니까 의도 숫자를 보고 방어를 쌓는 게 핵심이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
+  { id: 'heal', name: '회복', what: '회복', rule: '잃은 체력을 채우는 효과야.', tip: '최대 체력보다 많이 채울 수는 없는 게 규칙이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
+  { id: 'bigMult', name: '정산 배수', what: '정산 배수', rule: '트립이 높을수록 정산 피해에 붙는 배수가 ×1.5 이상으로 커진 일이야.', tip: '방어에는 배수가 안 붙고, 트립은 피해를 키우는 대신 위험도 키우는 거래야.', target: ['gauge', 'cashout'], prefer: 'left', prio: 6 },
+  { id: 'item', name: '소모품 사용', what: '소모품 사용', rule: '한 번 쓰면 사라지는 일회용 아이템의 효과야.', tip: '전투 중 언제든 쓸 수 있으니까 위기 때를 위해 아껴 두는 것도 작전이야.', target: ['items'], prefer: 'bottom', prio: 8 },
+  { id: 'relic', name: '유물 발동', what: '유물 발동', rule: '가지고 있는 유물이 조건이 맞아서 스스로 작동한 일이야.', tip: '유물은 항상 켜져 있는 효과라서 따로 누를 필요가 없는 게 특징이야.', target: ['relics'], prefer: 'bottom', prio: 8 },
+  { id: 'phase', name: '보스 단계 전환', what: '보스 단계 전환', rule: '보스가 체력이 줄어서 새로운 모습과 행동으로 바뀌는 일이야.', tip: '단계가 바뀌면 의도 패턴도 달라지는 게 보스의 특징이야.', target: ['enemyIntent'], prefer: 'bottom', prio: 3 },
+  { id: 'reshuffle', name: '더미 리셔플', what: '더미 리셔플', rule: '뽑을 더미가 비어서 버린 더미를 섞어 다시 채운 일이야.', tip: '소멸한 코인은 돌아오지 않는 게 규칙이야.', target: ['piles'], prefer: 'top', prio: 8 },
+  { id: 'draw', name: '드로우', what: '드로우', rule: '효과로 코인을 뽑을 더미에서 손패로 더 가져온 일이야.', tip: '손패에는 한도가 있어서 가득 차면 더 뽑지 못하는 게 규칙이야.', target: ['hand'], prefer: 'top', prio: 8 },
+];
+
+/** 상태이상 18종(RULES 상태표 전부). what 은 "<이름> 상태이상". */
+const STATUS_TEXT = {
+  strength: ['힘', '공격 피해 1타마다 수치만큼 더 세지는 버프야.', '쌓일수록 여러 번 때리는 공격이 강해지는 게 장점이야.'],
+  dexterity: ['민첩', '방어도를 얻을 때마다 수치만큼 더 얻는 버프야.', '방어 코인이 많을수록 효과가 커지는 게 장점이야.'],
+  weak: ['약화', '공격 피해가 3/4로 줄어드는 디버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  vulnerable: ['취약', '받는 공격 피해가 1.5배가 되는 디버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  frail: ['허약', '얻는 방어도가 3/4로 줄어드는 디버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  melt: ['용해', '턴이 시작할 때마다 방어도로도 막을 수 없는 체력 손실을 주는 디버프야.', '잃는 양은 턴마다 1씩 줄어드는 게 특징이야.'],
+  spikes: ['가시', '공격 피해를 받을 때 공격한 쪽에게 수치만큼 피해를 돌려주는 버프야.', '가시가 있는 적은 많이 때릴수록 내가 아픈 게 특징이야.'],
+  regen: ['재생', '턴이 끝날 때 체력을 회복하는 버프야.', '회복량은 턴마다 1씩 줄어드는 게 특징이야.'],
+  stun: ['기절', '다음 행동을 건너뛰게 만드는 디버프야.', '기절한 적은 한 번 쉬어 가는 게 특징이야.'],
+  marked: ['표적', '받는 공격 1타마다 피해가 수치만큼 늘어나는 디버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  blessed: ['축복', '수치 1당 앞면이 나올 확률이 5%p씩 올라가는 버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  jinx: ['징크스', '수치 1당 앞면이 나올 확률이 5%p씩 내려가는 디버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  glitch: ['글리치', '행운·축복·징크스를 무시하고 코인의 기본 확률로만 던지게 되는 디버프야.', '확률 조작이 안 먹히니까 기본 확률이 좋은 코인이 유리한 게 특징이야.'],
+  hex: ['저주', '다음 몇 번의 토스를 굴리지 않고 무조건 뒷면으로 만드는 디버프야.', '수치만큼의 던지기에만 걸려 있는 게 특징이야.'],
+  dazed: ['혼미', '다음 턴에 뽑는 코인이 줄어드는 디버프야.', '손패가 적어지니까 코인을 아껴 던져야 하는 게 포인트야.'],
+  tilt: ['틸트', '트립 안전선이 낮아지는 디버프야.', '평소보다 일찍 배드 트립 위험이 시작되는 게 무서운 점이야.'],
+  chill: ['냉정', '토스마다 트립이 덜 오르는 버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+  hype: ['과열', '정산 배수가 더 커지는 버프야.', '턴이 끝날 때마다 수치가 1씩 줄어드는 게 특징이야.'],
+};
+export const STATUS_KEYS = Object.freeze(Object.keys(STATUS_TEXT));
+export const statusConceptId = (key) => `st${key[0].toUpperCase()}${key.slice(1)}`;
+const STATUS = STATUS_KEYS.map((key) => {
+  const [name, rule, tip] = STATUS_TEXT[key];
+  return { id: statusConceptId(key), name, what: `${name} 상태이상`, rule, tip, target: ['status'], prefer: 'bottom', prio: 7, status: key };
+});
+
+/** 런 화면 해설(화면당 1장). rects = 씬이 startCoach 로 넘기는 이름. */
+const RUN = [
+  { id: 'map', name: '지도', what: '지도 화면', rule: '반짝이는 노드를 눌러 갈 길을 골라 올라가는 화면이야.', tip: '전투·정예·이벤트·상점·휴식·보스가 섞여 있고, 정예를 이기면 유물을 받는 게 특징이야.', rects: ['legend'], prefer: 'right' },
+  { id: 'reward', name: '보상', what: '보상 화면', rule: '이긴 대가로 코인 3장 중 1장을 주머니에 넣는 화면이야.', tip: '마음에 드는 게 없으면 건너뛰고 별빛 조각을 받는 선택도 있는 게 포인트야.', rects: ['coins', 'skip'], prefer: 'top' },
+  { id: 'shop', name: '상점', what: '상점', rule: '별빛 조각으로 코인·유물·소모품을 사고 서비스 4종(코인 제거·면 강화·합성·리포지)을 받는 곳이야.', tip: '코인을 줄이면 좋은 코인이 더 자주 나오는 게 포인트야.', rects: ['services'], prefer: 'top' },
+  { id: 'rest', name: '휴식', what: '휴식', rule: '회복·강화·합성 중 딱 하나만 고르는 쉼터야.', tip: '체력이 위험하면 회복이 정답인 게 보통이야.', rects: ['cards'], prefer: 'top' },
+  { id: 'event', name: '이벤트', what: '이벤트', rule: '선택지를 골라 결과를 맞이하는 짧은 이야기이고, 어떤 선택지는 코인 토스로 결과가 정해지는 거야.', tip: '회색 선택지는 조건이 안 맞는 거야.', rects: ['choices'], prefer: 'top' },
+];
+
+export const CONCEPTS = Object.freeze([...BATTLE.map((c) => ({ group: 'battle', ...c })), ...STATUS.map((c) => ({ group: 'status', ...c })), ...RUN.map((c) => ({ group: 'run', prio: 0, ...c }))].map((c) => Object.freeze(c)));
+export const CONCEPT_BY_ID = Object.freeze(Object.fromEntries(CONCEPTS.map((c) => [c.id, c])));
+export const RUN_KEYS = Object.freeze(RUN.map((c) => c.id));
+
+/** 받침 유무로 "이야"/"야". */
+export function iya(noun) {
+  const ch = String(noun).trim().slice(-1);
+  const code = ch.charCodeAt(0) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0 ? '이야' : '야';
+}
+
+/** 카드 제목: 「방금 일어난 일 — 이름」 */
+export const titleOf = (c) => `방금 일어난 일 — ${c.name}`;
+/** 카드 본문 문장 목록(정확히 2~3문장). */
+export const sentencesOf = (c) => [`방금 발생한 건 ${c.what}${iya(c.what)}.`, `이건 ${c.rule}`, ...(c.tip ? [c.tip] : [])];
+export const bodyOf = (c) => sentencesOf(c).join(' ');

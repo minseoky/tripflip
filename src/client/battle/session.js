@@ -75,6 +75,7 @@ export function createSession(ctx, params = {}) {
   S.stage.sync(S.disp, { appear: false });
   if (fresh) {
     const events = introEvents(content, run0.battle);
+    S.introEv = events; // 상황 해설(explain/)이 시작 연출 이벤트(적 의도 등)도 읽는다
     S.dir.enqueue({ events, coinIdx: coinIndex(run0.battle), final: run0.battle, intro: true });
     S.resolving = true;
     const boss = S.disp.enemies.find((e) => e.size === 'boss' && e.kind === 'boss');
@@ -242,6 +243,7 @@ export function createSession(ctx, params = {}) {
     if (r.run.battle && r.run.battle.pending) ctx.state.run = r.run;
     else ctx.state.commitRun(r.run);
     S.real = r.run.battle || before;
+    if (S.onEvents) S.onEvents(r.battleEvents); // 상황 해설 후보 수집(연출이 끝난 뒤 scenes/battle.js 가 띄운다)
     S.infoCache.clear();
     const idx = coinIndex(before, r.run.battle);
     const job = { events: r.battleEvents, coinIdx: idx, final: r.run.battle };

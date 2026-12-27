@@ -4,6 +4,12 @@ import { drawCoinTip } from '../gfx/coins.js';
 import { drawText, measureText, wrapText, C } from '../text.js';
 import { placePanel } from '../tooltip.js';
 import { STATUS_INFO, describeEffects, intentIcons } from './model.js';
+import { kwIndex } from '../keywords/index.js';
+import { keywordLines } from '../keywords/layout.js';
+import { drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { statusNowLine } from '../keywords/status_tip.js';
+
+const kwSpans = (t) => kwIndex().spans(t);
 
 const W = 170;
 
@@ -13,20 +19,42 @@ export function measureLines(lines) {
   const out = [];
   for (const l of lines) {
     const font = l.font || 'sm';
-    const wrapped = wrapText(l.text, W - 16, font);
-    out.push({ ...l, font, wrapped, y: h });
+    const kl = font === 'sm' && l.kw !== false ? keywordLines(l.text, W - 16, font, kwSpans) : null;
+    const wrapped = kl ? kl.lines : wrapText(l.text, W - 16, font);
+    out.push({ ...l, font, wrapped, kl, y: h });
     h += wrapped.length * (font === 'md' ? 13 : 11) + (l.gap || 0);
   }
   const w = Math.max(60, Math.min(W, Math.max(...out.map((o) => Math.max(...o.wrapped.map((s) => measureText(s, o.font)))), 40) + 16));
   return { w, h: h + 4, rows: out };
 }
 
-export function drawLinesTip(g, lines, anchor, prefer = 'right') {
+/** 줄 목록 툴팁 + 키워드 패널. opts: { kwIds(추가 키워드 id), exclude(패널에서 뺄 id), panel:false, avoid }. 반환 툴팁 사각형. */
+export function drawLinesTip(g, lines, anchor, prefer = 'right', opts = {}) {
   const m = measureLines(lines);
   const p = placePanel({ w: m.w, h: m.h }, anchor, { prefer });
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
-  for (const r of m.rows) drawText(g, r.wrapped.join('\n'), p.x + 8, p.y + r.y, { font: r.font, color: r.color || C.white, lineHeight: r.font === 'md' ? 13 : 11 });
-  return p;
+  for (const r of m.rows) {
+    const o = { font: r.font, color: r.color || C.white, lineHeight: r.font === 'md' ? 13 : 11 };
+    if (r.kl && r.kl.n) drawKeywordLayout(g, r.kl, p.x + 8, p.y + r.y, o);
+    else drawText(g, r.wrapped.join('\n'), p.x + 8, p.y + r.y, o);
+  }
+  const rect = { x: p.x, y: p.y, w: m.w, h: m.h };
+  if (opts.panel !== false) {
+    const texts = m.rows.filter((r) => r.kl).map((r) => r.text);
+    drawKeywordPanel(g, keywordsFor(texts, { extraIds: opts.kwIds || [], exclude: opts.exclude || [] }), rect, anchor, { avoid: opts.avoid });
+  }
+  return rect;
+}
+
+/** 적 의도 아이콘 → 사전 id(공격 예고·배드 바이브 등). */
+function intentKeywordIds(view, mv) {
+  if (!view || view.hidden || view.icon === 'unknown') return ['intent_unknown'];
+  const ids = [];
+  const map = { attack: 'intent_attack', defend: 'intent_defend', buff: 'intent_buff', debuff: 'intent_debuff', summon: 'intent_summon', stun: 'intent_stun' };
+  if (map[view.icon]) ids.push(map[view.icon]);
+  if (view.vibe || view.icon === 'vibe') ids.push('vibe');
+  void mv;
+  return ids;
 }
 
 const luckLine = (v) => {
@@ -34,8 +62,17 @@ const luckLine = (v) => {
   return L === 0 ? '행운 0: 코인 기본 확률 그대로.' : `행운 ${L > 0 ? '+' : '−'}${Math.abs(L)}: 모든 코인의 앞면 확률 ${L > 0 ? '+' : '−'}${Math.abs(L)}%p.`;
 };
 
-/** 핫 영역 → 툴팁 내용({coin} | {lines}). */
+// 그 항목 자신을 설명하는 툴팁은 패널에서 자기 키워드를 뺀다.
+const SELF_KW = { gauge: ['trip'], luck: ['luck'], mojo: ['mojo'], call: ['call'], pile: ['pile'] };
+
+/** 핫 영역 → 툴팁 내용({coin} | {lines, kwIds?, exclude?}). */
 export function tipFor(v, h) {
+  const t = tipForRaw(v, h);
+  if (t && SELF_KW[h.kind]) t.exclude = [...(t.exclude || []), ...SELF_KW[h.kind]];
+  return t;
+}
+
+function tipForRaw(v, h) {
   const { content, disp } = v;
   switch (h.kind) {
     case 'handCoin': {
@@ -70,7 +107,7 @@ export function tipFor(v, h) {
       const ic = intentIcons(view, mv);
       if (view && (view.vibe || ic.badge) && def.vibe) lines.push({ text: `배드 바이브: ${def.vibe.text}`, color: C.magenta_3, gap: 2 });
       else if (view && view.vibe) lines.push({ text: '배드 바이브: 확률을 건드려요.', color: C.magenta_3 });
-      return { lines };
+      return { lines, kwIds: intentKeywordIds(view, mv) };
     }
     case 'enemy': {
       const e = disp.enemies.find((x) => x.instId === h.id);
@@ -86,7 +123,11 @@ export function tipFor(v, h) {
     case 'status': {
       const info = STATUS_INFO[h.status];
       if (!info) return null;
-      return { lines: [{ text: `${info.name} ${h.n}`, color: info.kind === 'buff' ? C.lime_3 : C.magenta_3, font: 'md' }, { text: info.desc, color: C.white }] };
+      const k = kwIndex().status(h.status);
+      const lines = [{ text: `${info.name} ${h.n}`, color: info.kind === 'buff' ? C.lime_3 : C.magenta_3, font: 'md' }, { text: k ? k.long : info.desc, color: C.white }];
+      const now = statusNowLine(h.status, h.n);
+      if (now) lines.push({ text: now, color: info.kind === 'buff' ? C.lime_4 : C.orange_3, gap: 2, kw: false });
+      return { lines, exclude: [h.status] };
     }
     case 'relic': {
       const def = content.getRelic(h.id);
@@ -133,19 +174,23 @@ function reasonText(r) {
   }
 }
 
-/** 툴팁 그리기. anchor = 핫 영역. 코인은 gfx/coins.drawCoinTip, 나머지는 줄 목록 패널. */
+/** 툴팁 그리기. anchor = 핫 영역. 코인은 gfx/coins.drawCoinTip, 나머지는 줄 목록 패널. 키워드 패널은 툴팁(과 코인의 보조 상자) 옆에 붙는다. */
 export function drawTip(g, tip, anchor, prefer) {
   if (!tip) return;
   if (tip.coin) {
-    const r = drawCoinTip(g, tip.coin, anchor, { odds: tip.odds, prefer: prefer === 'above' ? 'above' : undefined });
+    const r = drawCoinTip(g, tip.coin, anchor, { odds: tip.odds, prefer: prefer === 'above' ? 'above' : undefined, panel: false });
+    let extraRect = null;
     if (tip.extra) {
       const lines = [{ text: tip.extra, color: C.yellow_4 }];
       const m = measureLines(lines);
       const y = r.y + r.h + 2 + m.h <= 356 ? r.y + r.h + 2 : r.y - m.h - 2;
       drawPanel(g, 'ui_frame_tooltip', r.x, y, r.w, m.h);
       drawText(g, m.rows[0].wrapped.join('\n'), r.x + 8, y + 6, { font: 'sm', color: C.yellow_4, lineHeight: 11 });
+      extraRect = { x: r.x, y, w: r.w, h: m.h };
     }
+    const box = extraRect ? { x: r.x, y: Math.min(r.y, extraRect.y), w: r.w, h: Math.max(r.y + r.h, extraRect.y + extraRect.h) - Math.min(r.y, extraRect.y) } : r;
+    drawKeywordPanel(g, keywordsFor(r.texts), box, anchor);
     return;
   }
-  drawLinesTip(g, tip.lines, anchor, prefer);
+  drawLinesTip(g, tip.lines, anchor, prefer, { kwIds: tip.kwIds, exclude: tip.exclude });
 }

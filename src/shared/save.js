@@ -31,12 +31,12 @@ const DEFAULT_SETTINGS = Object.freeze({
 const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'showProb'];
 // 선택 키: 없어도 유효(옛 세이브 호환).
 //  tutorialDone  = 튜토리얼 전투를 끝냈거나 건너뜀(없으면 false → 허브가 첫 접속 안내 모달을 띄운다)
-//  tutorialHints = 런 화면 코치마크(처음 들어올 때 한 번) 켜기(없으면 true; "모든 안내 끄기" = false)
-//  tutorialSeen  = 화면별로 코치마크를 본 기록 { map:true, reward:true, … }(값은 true 만, 키 ≤ 24개)
+//  tutorialHints = 상황 해설(처음 일어났을 때 한 번 뜨는 카드) 켜기(없으면 true; 설정 「상황 해설」 끄기 = false)
+//  tutorialSeen  = 상황 해설(개념 ID)·화면 해설을 본 기록 { bust:true, map:true, … }(값은 true 만, 키 ≤ 64개; 옛 화면 키 map·reward·shop·rest·event 를 그대로 재사용)
 const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints'];
 const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen'];
 const SEEN_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
-const SEEN_MAX = 24;
+const SEEN_MAX = 64;
 const validSeen = (v) => isObj(v) && Object.keys(v).length <= SEEN_MAX && Object.entries(v).every(([k, x]) => SEEN_KEY_RE.test(k) && x === true);
 
 function err(code, msg) {
@@ -338,7 +338,7 @@ export function addCodex(save, add = {}) {
 
 export function setSettings(save, patch, now) {
   for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_KEYS.includes(k)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
-  if ('tutorialSeen' in patch && !validSeen(patch.tutorialSeen)) throw err('BAD_ARG', 'setSettings: tutorialSeen 은 { 이름: true } 객체(최대 24개)');
+  if ('tutorialSeen' in patch && !validSeen(patch.tutorialSeen)) throw err('BAD_ARG', 'setSettings: tutorialSeen 은 { 이름: true } 객체(최대 64개)');
   const out = clone(save);
   out.settings = { ...out.settings, ...patch };
   out.updatedAt = now;

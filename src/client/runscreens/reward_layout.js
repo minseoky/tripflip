@@ -1,0 +1,90 @@
+// 보상 화면 레이아웃(순수): 왼쪽 코인 영역과 오른쪽 패널(골드·유물·소모품·버튼)의 좌표를 한곳에서 정한다.
+// 코인 설명 텍스트는 자기 열 안에서 줄바꿈하고, 카드 아래 영역(bottom)을 넘으면 줄 수를 줄여 …으로 끝낸다(전체는 툴팁).
+// 회귀 테스트: test/client/reward_layout.test.js — 설명 상자와 오른쪽 패널이 절대 교차하지 않는다.
+import { wrapText, measureText } from '../text.js';
+
+export const CARD_W = 48;
+export const CARD_H = 64;
+export const COIN_AREA = Object.freeze({ x: 12, y: 112, w: 416, h: 220 });
+export const RIGHT_X = 440;
+export const RIGHT_W = 192;
+const LINE_H = 10;
+const FACE_GAP = 3;
+
+/** 코인 카드 열(layout 'cols'): n 장을 rect 안에 가운데 정렬. */
+export function coinColumns(rect, n) {
+  if (!n) return [];
+  const scale = n <= 4 ? 2 : 1;
+  const cw = Math.min(136, Math.floor(rect.w / n));
+  const x0 = rect.x + ((rect.w - cw * n) >> 1);
+  const h = (scale === 2 ? 128 : 64) + 10 + 80;
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + i * cw, y: rect.y, w: cw, h, scale, cardX: x0 + i * cw + ((cw - CARD_W * scale) >> 1), cardY: rect.y }));
+}
+
+/** 줄을 maxW 안에 맞추고 끝에 …을 붙인다. */
+function ellipsize(line, maxW) {
+  let s = line.replace(/[\s…]+$/, '');
+  while (s && measureText(`${s}…`, 'sm') > maxW) s = s.slice(0, -1);
+  return `${s}…`;
+}
+
+/** 열 하나의 설명 줄 배치. view.faces[H|T|E].text 를 면별로 줄바꿈, 합계 높이가 bottom 을 넘지 않게 줄 수를 줄인다. */
+export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'] } = {}) {
+  const nameLine = col.scale === 1 ? 12 : 0;
+  const top = col.cardY + CARD_H * col.scale + 6 + nameLine + 14; // 이름(작은 카드)·희귀도 줄 아래
+  const textX = col.x + 6;
+  const innerW = col.w - 10;
+  const wrapW = innerW - 15;
+  const rows = [];
+  for (const f of faces) {
+    const fv = view.faces && view.faces[f];
+    if (!fv) continue;
+    rows.push({ face: f, all: wrapText(fv.text || '효과 없음', wrapW, 'sm'), up: !!fv.up });
+  }
+  const avail = Math.max(0, bottom - top);
+  const used = () => rows.reduce((s, r) => s + Math.max(12, (r.n ?? r.all.length) * LINE_H) + FACE_GAP, 0);
+  for (const r of rows) r.n = r.all.length;
+  while (used() > avail) {
+    let big = null;
+    for (const r of rows) if (r.n > 1 && (!big || r.n > big.n)) big = r;
+    if (!big) break;
+    big.n -= 1;
+  }
+  let y = top;
+  let truncated = false;
+  for (const r of rows) {
+    r.lines = r.all.slice(0, r.n);
+    if (r.n < r.all.length) { r.lines[r.n - 1] = ellipsize(r.lines[r.n - 1], wrapW); truncated = true; }
+    r.y = y;
+    y += Math.max(12, r.n * LINE_H) + FACE_GAP;
+    r.x = textX;
+    r.textX = textX + 15;
+    r.w = innerW;
+  }
+  return { rows, truncated, box: { x: textX, y: top, w: innerW, h: Math.max(0, y - top - FACE_GAP) }, top };
+}
+
+/** 오른쪽 패널 좌표. mode: 유물 'none'|'auto'|'pick'. 반환 사각형들은 서로·코인 영역과 겹치지 않는다. */
+export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, hasGold = true } = {}) {
+  const LIMIT = 318; // 버튼 줄(324) 위 여백
+  const out = { gold: hasGold ? { x: RIGHT_X, y: 38, w: RIGHT_W, h: 44 } : null, relic: null, item: null, rowH: 64 };
+  let y = 92;
+  if (relicMode === 'auto') {
+    out.relic = { x: RIGHT_X, y, w: RIGHT_W, h: 76 };
+    y += 82;
+  } else if (relicMode === 'pick' && relicN) {
+    const rows = relicN + (hasItem ? 1 : 0);
+    out.rowH = Math.max(52, Math.min(64, Math.floor((LIMIT - y - 6 * (rows - 1)) / rows)));
+    out.relic = { x: RIGHT_X, y, w: RIGHT_W, h: relicN * (out.rowH + 6) - 6 };
+    y += relicN * (out.rowH + 6);
+  }
+  if (hasItem) out.item = { x: RIGHT_X, y, w: RIGHT_W, h: out.rowH };
+  out.skip = { x: RIGHT_X, y: 324, w: 100, h: 28 };
+  out.go = { x: 546, y: 324, w: 86, h: 28 };
+  return out;
+}
+
+/** 오른쪽 영역 사각형 전부(테스트·z-순서 점검용). */
+export const rightRects = (r) => [r.gold, r.relic, r.item, r.skip, r.go].filter(Boolean);
+
+export const rectsOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

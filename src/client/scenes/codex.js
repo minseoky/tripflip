@@ -8,7 +8,7 @@ import { drawText, wrapText, measureText, PAL, C } from '../text.js';
 import {
   CODEX_TABS, KIND_LABEL, buildCodex, completion, filterEntries, chunkRows, groupChoices, achProgress, rewardText,
 } from '../meta/model.js';
-import { startCoach } from '../tutorial/run_coach.js';
+import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { drawEntryIcon, drawAchBadge, drawBar, rainbowAt, RARITY_COLOR } from '../meta/draw.js';
 
 const GRID = { x: 12, y: 92, w: 388, h: 258 };
@@ -19,7 +19,6 @@ const GEOM = {
 };
 
 export function createCodexScene(ctx) {
-  let coach = null;
   const backdrop = createBackdrop(ctx, { dim: 0.55, seed: 51, motes: 10 });
   let ui = null;
   let tab = 'coins';
@@ -109,12 +108,14 @@ export function createCodexScene(ctx) {
     });
   }
 
+  let achHover = null;
   function renderAch(g, e, x, y, w, h, hover) {
     drawPanel(g, 'ui_frame_dark', x, y, w, h - 2, { slice: 5 });
     drawAchBadge(g, x + 6, y + 5, { done: e.discovered, t, reduceFx: ctx.cycle.reduceFx });
     const a = e.ref;
     drawText(g, a.name, x + 38, y + 5, { font: 'md', color: e.discovered ? C.yellow_3 : C.mauve_2, shadow: true });
-    drawText(g, a.text, x + 38, y + 20, { font: 'sm', color: e.discovered ? C.white : C.mauve_1, shadow: true, maxWidth: 290 });
+    drawKeywordText(g, a.text, x + 38, y + 20, { font: 'sm', color: e.discovered ? C.white : C.mauve_1, shadow: true, maxWidth: 290, hi: e.discovered ? undefined : C.cyan_2 });
+    if (hover) achHover = { texts: [a.text], rect: { x, y, w, h } };
     const p = achProgress(ctx.content, save(), a);
     if (p) {
       drawBar(g, x + 346, y + 7, 70, 8, p.pct / 100, e.discovered ? 'ui_bar_hp' : 'ui_bar_mojo');
@@ -124,10 +125,19 @@ export function createCodexScene(ctx) {
     if (hover) { g.fillStyle = PAL[27]; g.fillRect(x, y + 1, 1, h - 4); }
   }
 
-  function lines(g, text, x, y, w, color, font = 'sm', lh = 10) {
+  function lines(g, text, x, y, w, color, font = 'sm', lh = 10, kw = false) {
+    if (kw) {
+      const kl = layoutKeywordText(text, w, font);
+      drawKeywordLayout(g, kl, x, y, { font, color, shadow: true, lineHeight: lh });
+      return y + kl.lines.length * lh;
+    }
     const out = wrapText(text, w, font);
     drawText(g, out.join('\n'), x, y, { font, color, shadow: true, lineHeight: lh });
     return y + out.length * lh;
+  }
+  /** 본문 바로 아래(y)부터 상세 칸 바닥까지에 키워드 패널을 붙박이로 그린다. */
+  function kwBelow(g, texts, y, extraIds = [], w = DET.w - 20) {
+    drawKeywordPanel(g, keywordsFor(texts, { extraIds }), null, null, { at: { x: DET.x + 10, y: y + 4, w, maxH: DET.y + DET.h - 8 - (y + 4) } });
   }
 
   function drawDetail(g) {
@@ -147,8 +157,9 @@ export function createCodexScene(ctx) {
     if (tab === 'coins') {
       const view = ctx.content.coinView({ id: e.id });
       const f = ctx.cycle.reduceFx ? 0 : Math.floor(t / 6) % 12;
-      drawCoin(g, view, { x: DET.x + ((DET.w - 64) >> 1), y: DET.y + 8, frame: f, scale: 2, clock: ctx.cycle.clock });
-      drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, {});
+      drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: f, scale: 2, clock: ctx.cycle.clock });
+      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false });
+      drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: 66 } });
       const yy = DET.y + 232;
       if (r.flavor) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.violet_4, shadow: true, lineHeight: 10 });
     } else if (tab === 'relics' || tab === 'items') {
@@ -157,8 +168,9 @@ export function createCodexScene(ctx) {
       drawText(g, r.name, DET.x + 80, DET.y + 16, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 72 });
       const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${ctx.content.getSpecies(r.species).name}` : ''}` : `소모품 · 별빛 ${r.price}`;
       drawText(g, sub, DET.x + 80, DET.y + 34, { font: 'sm', color: C.mauve_2, shadow: true });
-      let y = lines(g, r.text, x, DET.y + 80, w, C.white, 'md', 13);
-      if (r.flavor) lines(g, r.flavor, x, y + 10, w, C.violet_4);
+      let y = lines(g, r.text, x, DET.y + 80, w, C.white, 'md', 13, true);
+      kwBelow(g, [r.text], y);
+      if (r.flavor) lines(g, r.flavor, x, DET.y + DET.h - 34, w, C.violet_4);
     } else {
       // 적/종족: 움직이는 스프라이트 + 정보/로어 2쪽
       drawPanel(g, 'ui_frame_dark', DET.x + 8, DET.y + 8, 76, 76, { slice: 5 });
@@ -172,14 +184,16 @@ export function createCodexScene(ctx) {
         if (tab === 'enemies') {
           if (r.vibe) { drawText(g, `배드 바이브 · ${r.vibe.text}`, x, y, { font: 'sm', color: C.magenta_4, shadow: true, maxWidth: w }); y += 14; }
           drawText(g, '패턴 힌트', x, y, { font: 'sm', color: C.violet_3, shadow: true }); y += 12;
-          lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white);
+          y = lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white, 'sm', 10, true);
+          kwBelow(g, [r.mechanic, r.vibe && r.vibe.text].filter(Boolean), y, r.vibe ? ['vibe'] : []);
         } else {
           const relic = ctx.content.getRelic(r.relic);
           drawIcon(g, relic.art, x, y);
           drawText(g, relic.name, x + 28, y + 2, { font: 'sm', color: C.yellow_3, shadow: true, maxWidth: w - 30 });
           drawText(g, '시작 유물', x + 28, y + 13, { font: 'sm', color: C.mauve_2, shadow: true });
           y += 34;
-          lines(g, r.desc, x, y, w, C.white);
+          y = lines(g, r.desc, x, y, w, C.white, 'sm', 10, true);
+          kwBelow(g, [r.desc], y);
         }
       } else {
         const lore = ((ctx.raw.lore || {})[tab === 'species' ? 'species' : 'enemies'] || {})[e.id];
@@ -212,9 +226,8 @@ export function createCodexScene(ctx) {
       for (const c of CODEX_TABS) { const cc = completion(buildCodex(ctx.content, save(), c.id)); f += cc.found; n += cc.total; }
       overall = { found: f, total: n, pct: n ? Math.floor((f * 100) / n) : 0 };
       ctx.audio.playSfx('sfx_ui_click');
-      coach = startCoach(ctx, 'codex', { tabs: { x: 10, y: 36, w: 350, h: 24 }, grid: { x: GRID.x, y: GRID.y, w: GRID.w, h: GRID.h }, detail: { x: DET.x, y: DET.y, w: DET.w, h: DET.h } });
     },
-    update() { t++; if (coach) coach.update(); backdrop.update(); if (actor) actor.update(); ui.update(); },
+    update() { t++; backdrop.update(); if (actor) actor.update(); ui.update(); },
     render(g) {
       backdrop.render(g);
       drawHeader(g, ctx, '도감', `전체 ${overall.pct}%`);
@@ -228,11 +241,11 @@ export function createCodexScene(ctx) {
       if (query && ((t >> 4) & 1) === 0) drawText(g, '|', 374 + Math.min(134, measureText(query, 'sm')), 44, { font: 'sm', color: C.yellow_3 });
       drawText(g, `${filtered.length}개`, 628, 46, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
       if (tab !== 'achievements') drawDetail(g);
+      achHover = null;
       ui.render(g);
-      if (coach) coach.render(g);
+      if (achHover) drawKeywordPanel(g, keywordsFor(achHover.texts), achHover.rect, achHover.rect);
     },
     onInput(ev) {
-      if (coach && coach.onInput(ev)) return;
       if (ev.type === 'pointermove') mouse = { x: ev.x, y: ev.y };
       if (ev.type === 'keydown' && !ui.hasModal()) {
         if (ev.key === 'Backspace' && query) { query = query.slice(0, -1); refresh(false); return; }
@@ -242,6 +255,6 @@ export function createCodexScene(ctx) {
       }
       ui.onInput(ev);
     },
-    exit() { coach = null; },
+    exit() { },
   };
 }

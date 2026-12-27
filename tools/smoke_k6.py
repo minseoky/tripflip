@@ -93,6 +93,8 @@ def main():
             path = f'{OUT}/step_{n:02d}.png'
             qq.page.screenshot(path=path)
             files.append(path)
+            if d['id'] == 'welcome':
+                check('튜토리얼 총 단계 수 ≤ 12(요청 상한)', d['total'] <= 12, str(d['total']))
             # 입력 차단 검사: 첫 던지기 단계에서 정산 버튼·다른 코인을 눌러도 아무 일도 없어야 한다
             if d['id'] == 'throw1':
                 r = qq.rects()
@@ -102,17 +104,12 @@ def main():
                 time.sleep(0.6)
                 st = qq.tut()['state']
                 check('action 단계: 구멍 밖(정산·다른 코인) 입력은 차단된다', st['table'] == 0 and st['turn'] == 1, str(st))
-            if d['id'] == 'callpick':
-                r = qq.rects()
-                qq.mclick(r['callT']['cx'], r['callT']['cy'])
-                time.sleep(0.3)
-                check('콜 단계: 「뒤」 버튼(구멍 밖)은 눌리지 않는다', qq.page.evaluate('() => window.__tf.k2.S.callSel') in (None, 'H') and qq.tut()['id'] == 'callpick')
 
         seen = q.run_tutorial(shots=False, on_step=on_step)
         ids = [s[0] for s in seen]
         kinds = {s[1] for s in seen}
-        check(f'튜토리얼 {len(seen)}단계 통과(info·action·watch 모두 사용)', len(seen) == 41 and kinds == {'info', 'action', 'watch'}, str(ids))
-        for need in ['hp', 'intent', 'hand', 'table', 'mojo', 'luck', 'gauge', 'call', 'cashout', 'piles', 'throw1', 'instant', 'streak', 'callhit', 'cashout1', 'enemyturn', 'push', 'bust', 'edge', 'finish']:
+        check(f'튜토리얼 {len(seen)}단계(≤12) 통과(info·action 사용)', len(seen) == 8 and len(seen) <= 12 and kinds == {'info', 'action'}, str(ids))
+        for need in ['welcome', 'intent', 'throw1', 'stake', 'gauge', 'throw2', 'cashout', 'finish']:
             check(f'  단계 "{need}" 방문', need in ids)
         time.sleep(1.5)
         check('튜토리얼 승리 → 허브로 복귀', q.scene() == 'hub')
@@ -195,64 +192,62 @@ def main():
         time.sleep(0.4)
         check('도움말 닫기 → 허브', q.scene() == 'hub')
 
-        # ── 6. 런 화면 코치마크: 맵·보상·상점 각 1회, 재방문 시 미표시 ──
+        # ── 6. 런 화면 해설: 맵·보상·상점·휴식·이벤트 각 1장(카드 형식), 재방문 시 미표시 ──
         page.evaluate("() => window.__tf.state.patchSettings({ tutorialSeen: {}, tutorialHints: true })")
         q.inject('map', wait=1.0)
         time.sleep(4.8)
         ids_map = q.run_coach(f'{vp}_k6_map')
-        check('맵 첫 진입: 코치마크 4단계', len(ids_map) == 4, str(ids_map))
+        check('맵 첫 진입: 해설 카드 1장', len(ids_map) == 1 and ids_map[0] == 'map', str(ids_map))
         check('맵 본 기록(tutorialSeen.map)', page.evaluate('() => window.__tf.state.settings.tutorialSeen.map') is True)
         q.go('runMap', {'noIntro': True}, wait=1.2)
-        check('맵 재방문: 코치마크 없음', q.coach() is None)
+        check('맵 재방문: 카드 없음', q.coach() is None)
         q.inject('shop', wait=1.6)
         ids_shop = q.run_coach(f'{vp}_k6_shop')
-        check('상점 첫 진입: 코치마크 3단계', len(ids_shop) == 3, str(ids_shop))
+        check('상점 첫 진입: 해설 카드 1장', ids_shop == ['shop'], str(ids_shop))
         q.inject('shop', wait=1.6)
-        check('상점 재방문: 코치마크 없음', q.coach() is None)
+        check('상점 재방문: 카드 없음', q.coach() is None)
         q.inject('combat', wait=1.5)
         page.evaluate('() => window.__tf.autoWin()')
         time.sleep(2.0)
         ids_rw = q.run_coach(f'{vp}_k6_reward')
-        check('보상 첫 진입: 코치마크 3단계', len(ids_rw) == 3, str(ids_rw))
+        check('보상 첫 진입: 해설 카드 1장', ids_rw == ['reward'], str(ids_rw))
         q.inject('combat', wait=1.5)
         page.evaluate('() => window.__tf.autoWin()')
         time.sleep(2.0)
-        check('보상 재방문: 코치마크 없음', q.coach() is None)
+        check('보상 재방문: 카드 없음', q.coach() is None)
         for kind in ['rest', 'event']:
             q.inject(kind, wait=1.6)
-            check(f'{kind} 첫 진입 코치마크', len(q.run_coach(f'{vp}_k6_{kind}')) >= 2)
+            check(f'{kind} 첫 진입 해설 카드 1장', q.run_coach(f'{vp}_k6_{kind}') == [kind])
         q.push('pouchView', {'mode': 'view'}, wait=0.8)
-        check('주머니 첫 진입 코치마크', len(q.run_coach(f'{vp}_k6_pouch')) == 2)
-        card = page.evaluate('() => window.__tf.state.run.pouch.cards[2]')
-        q.push('coinDetail', {'card': card}, wait=0.8)
-        check('코인 상세 첫 진입 코치마크', len(q.run_coach(f'{vp}_k6_coindetail')) == 2)
-        q.pop(); q.pop()
+        check('주머니: 해설 카드 없음(삭제됨)', q.coach() is None)
+        q.pop()
         q.push('codex', wait=1.0)
-        check('도감 첫 진입 코치마크', len(q.run_coach(f'{vp}_k6_codex')) == 3)
+        check('도감: 해설 카드 없음(삭제됨)', q.coach() is None)
         q.pop()
         seen_map = page.evaluate('() => window.__tf.state.settings.tutorialSeen')
-        check('화면별 본 기록 8개', sorted(seen_map) == ['codex', 'coinDetail', 'event', 'map', 'pouch', 'rest', 'reward', 'shop'], str(seen_map))
+        check('화면별 본 기록 5개(전투 해설 개념이 함께 쌓일 수 있음)', {'event', 'map', 'rest', 'reward', 'shop'} <= set(seen_map) and not ({'pouch', 'coinDetail', 'codex'} & set(seen_map)), str(seen_map))
 
-        # ── 7. 「안내 끄기」·설정 토글 ──
+        # ── 7. 「해설 끄기」·설정 토글 ──
         page.evaluate("() => window.__tf.state.patchSettings({ tutorialSeen: {}, tutorialHints: true })")
         q.inject('rest', wait=1.6)
         d = None
         for _ in range(30):
             d = q.coach()
-            if d and d['phase'] == 'show':
+            if d:
                 break
             time.sleep(0.2)
+        time.sleep(0.5)
         b = d['buttons']['off']
         q.mclick(b['x'] + b['w'] // 2, b['y'] + b['h'] // 2)
         time.sleep(0.6)
-        check('코치마크 「안내 끄기」 → tutorialHints=false', page.evaluate('() => window.__tf.state.settings.tutorialHints') is False and q.coach() is None)
+        check('카드 「해설 끄기」 → tutorialHints=false', page.evaluate('() => window.__tf.state.settings.tutorialHints') is False and q.coach() is None)
         q.inject('shop', wait=1.6)
-        check('안내 끈 뒤 새 화면에도 코치마크 없음', q.coach() is None)
+        check('해설 끈 뒤 새 화면에도 카드 없음', q.coach() is None)
         q.push('settings', {'returnTo': None}, wait=0.6)
         q.shot('k6_settings')
-        q.click('안내 말풍선')
+        q.click('상황 해설')
         time.sleep(0.4)
-        check('설정 「안내 말풍선」 켜기 → 안내 다시(tutorialHints=true, 본 기록 초기화)', page.evaluate('() => window.__tf.state.settings.tutorialHints') is True and not page.evaluate('() => window.__tf.state.settings.tutorialSeen || {}') )
+        check('설정 「상황 해설」 켜기 → tutorialHints=true(본 기록은 유지)', page.evaluate('() => window.__tf.state.settings.tutorialHints') is True and page.evaluate('() => window.__tf.state.settings.tutorialSeen.rest') is True)
         q.click('닫기')
 
         check('콘솔 에러 0', not q.errors, str(q.errors[:3]))

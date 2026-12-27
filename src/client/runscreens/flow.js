@@ -25,6 +25,12 @@ export function runAct(ctx, action, { quiet = false } = {}) {
   if (rej) {
     if (!quiet) ctx.ui.toast(REJECT_TEXT[rej.reason] || `할 수 없어요 (${rej.reason})`, { tone: 'warn' });
     ctx.audio.playSfx('sfx_ui_cancel');
+    // 화면 불일치(엔진은 이미 다른 화면인데 씬이 남아 있음) → 갇히지 않게 엔진 화면의 씬으로 보낸다.
+    if (rej.reason === 'wrongScreen') {
+      const want = sceneForRunScreen(run.screen);
+      const cur = ctx.scenes.current && ctx.scenes.current();
+      if (want && cur && cur.id !== want) ctx.scenes.go(want);
+    }
     return null;
   }
   ctx.state.commitRun(res.run);

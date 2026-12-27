@@ -9,6 +9,7 @@ import { createPicker } from '../runscreens/picker.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, dimRect, drawGold } from '../runscreens/cards.js';
 import { splitRelicText } from '../runscreens/model.js';
+import { COIN_AREA, rewardRight } from '../runscreens/reward_layout.js';
 import { startCoach } from '../tutorial/run_coach.js';
 
 const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격파!', event: '이벤트 보상' };
@@ -33,13 +34,10 @@ export function createRewardScene(ctx) {
   const rw = () => run().reward;
   const pick = (arr, n) => arr[n % arr.length];
 
-  function layoutRight() {
+  /** 오른쪽 패널 좌표(코인 영역 x12~428 과 겹치지 않는다 — reward_layout.js). */
+  function rl() {
     const r = rw();
-    let y = 92;
-    const rows = [];
-    if (r.relics.length && !r.relicAuto) { rows.push('relic'); y += r.relics.length * 70; }
-    else if (r.relics.length && r.relicAuto) y += 70;
-    return { itemY: y, rows };
+    return rewardRight({ relicMode: !r.relics.length ? 'none' : r.relicAuto ? 'auto' : 'pick', relicN: r.relics.length, hasItem: !!r.item, hasGold: r.gold > 0 });
   }
 
   function refresh() {
@@ -62,10 +60,8 @@ export function createRewardScene(ctx) {
       });
     } else relicPicker.close();
     // 소모품
-    const { itemY } = layoutRight();
     if (r.item && !r.taken.item) {
-      const dst = createPickerRect(itemY);
-      itemPicker.setRect(dst);
+      itemPicker.setRect(rl().item);
       itemPicker.open({
         title: '', entries: [{ kind: 'item', id: r.item, tag: '소모품' }], target: () => hud.itemTarget(),
         onPick: () => { const res = runAct(ctx, { type: 'takeItem' }); itemPicker.close(); if (res && !pending.check()) refresh(); },
@@ -76,8 +72,6 @@ export function createRewardScene(ctx) {
     const allDone = r.taken.coins && r.taken.item && r.taken.relic;
     goBtn.variant = allDone ? 'primary' : 'normal';
   }
-
-  const createPickerRect = (y) => ({ x: 440, y, w: 192, h: 70 });
 
   function proceed() {
     const r = rw();
@@ -96,16 +90,17 @@ export function createRewardScene(ctx) {
     } else go();
   }
 
-  function drawAutoRelic(g, y) {
+  function drawAutoRelic(g, rc) {
     const r = rw();
     const rel = ctx.content.getRelic(r.relics[0]);
-    drawPanel(g, 'ui_frame_warm', 440, y, 192, 64);
+    drawPanel(g, 'ui_frame_warm', rc.x, rc.y, rc.w, rc.h);
+    // 라벨은 패널 맨 윗줄 배지로 분리(이름과 같은 줄에 두지 않는다)
+    drawText(g, '★ 유물 획득!', rc.x + 10, rc.y + 6, { font: 'sm', color: C.lime_3, shadow: true });
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 10) * 2);
-    drawIcon(g, rel.art, 450, y + 8 + bob, { scale: 2 });
-    drawText(g, rel.name, 506, y + 7, { font: 'md', color: C.yellow_3, shadow: true });
-    drawText(g, '유물 획득!', 626, y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+    drawIcon(g, rel.art, rc.x + 10, rc.y + 22 + bob, { scale: 2 });
+    drawText(g, rel.name, rc.x + 66, rc.y + 21, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: rc.w - 74 });
     const { gain } = splitRelicText(rel.text);
-    drawText(g, (gain.length ? gain.join(', ') : rel.text), 506, y + 23, { font: 'sm', color: C.white, shadow: true, maxWidth: 120 });
+    drawText(g, (gain.length ? gain.join(', ') : rel.text), rc.x + 66, rc.y + 37, { font: 'sm', color: C.white, shadow: true, maxWidth: rc.w - 74 });
   }
 
   return {
@@ -119,22 +114,23 @@ export function createRewardScene(ctx) {
       const r = rw();
       const lines = (ctx.raw.flavor && ctx.raw.flavor.reward) || {};
       flavor = lines.coin ? pick(lines.coin, run().stats.floors + run().act) : '';
-      coinPicker = createPicker(ctx, ui, { x: 12, y: 112, w: 416, h: 220 }, { layout: 'cols' });
-      relicPicker = createPicker(ctx, ui, { x: 440, y: 92, w: 192, h: 210 }, { layout: 'rows', rowH: 64 });
-      itemPicker = createPicker(ctx, ui, createPickerRect(92), { layout: 'rows', rowH: 64 });
+      const L = rl();
+      coinPicker = createPicker(ctx, ui, COIN_AREA, { layout: 'cols', deferTip: true });
+      relicPicker = createPicker(ctx, ui, L.relic || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH });
+      itemPicker = createPicker(ctx, ui, L.item || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH });
       pending = createPendingFlow(ctx, { ui, refresh, onSettled: () => refresh() });
-      skipBtn = ui.button({ x: 440, y: 324, w: 100, h: 28, label: '건너뛰기', font: 'sm', onClick: () => {
+      skipBtn = ui.button({ ...L.skip, label: '건너뛰기', font: 'sm', onClick: () => {
         const res = runAct(ctx, { type: 'skipCoins' });
         if (res) { ctx.audio.playSfx('sfx_gold'); hud.snap(); refresh(); }
       } });
-      goBtn = ui.button({ x: 546, y: 324, w: 86, h: 28, label: '계속', variant: 'normal', hotkey: 'c', onClick: proceed });
+      goBtn = ui.button({ ...L.go, label: '계속', variant: 'normal', hotkey: 'c', onClick: proceed });
       goldPop = r.gold > 0 ? { n: r.gold, shown: 0, hold: 0 } : null;
       refresh();
       coach = startCoach(ctx, 'reward', {
-        coins: () => (coinPicker.active ? { x: 12, y: 112, w: 416, h: 220 } : null),
-        skip: () => (skipBtn.hidden ? null : { x: 440, y: 324, w: 100, h: 28 }),
-        gold: () => (goldPop ? { x: 440, y: 38, w: 192, h: 44 } : null),
-        go: { x: 546, y: 324, w: 86, h: 28 },
+        coins: () => (coinPicker.active ? { ...COIN_AREA } : null),
+        skip: () => (skipBtn.hidden ? null : { ...L.skip }),
+        gold: () => (goldPop ? { ...L.gold } : null),
+        go: { ...L.go },
       }, { gate: () => !pending.active && !ui.hasModal() });
       if (r.kind === 'boss') ctx.audio.playBgm('bgm_victory', { loop: false });
       if (!ctx.cycle.reduceFx && r.kind !== 'normal') ctx.fx.burst('star', 220, 44, { count: 14, speed: 1.6 });
@@ -185,12 +181,13 @@ export function createRewardScene(ctx) {
         drawText(g, '이번에는 코인이 없어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       }
       // 유물·소모품
-      if (r.relics.length && r.relicAuto) drawAutoRelic(g, 92);
+      if (r.relics.length && r.relicAuto) drawAutoRelic(g, rl().relic);
       if (relicPicker.active) relicPicker.render(g);
       if (itemPicker.active) itemPicker.render(g);
-      if (r.taken.item && r.item && !itemPicker.active) drawText(g, '소모품을 받았어요', 536, 330 - 2, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true });
+      if (r.taken.item && r.item && !itemPicker.active) { const ir = rl().item; if (ir) drawText(g, '소모품을 받았어요', ir.x + (ir.w >> 1), ir.y + 24, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true }); }
       hud.render(g);
       ui.render(g);
+      coinPicker.renderTip(g); // 코인 툴팁은 오른쪽 패널·버튼 위(최상단)
       pending.render(g);
       if (coach) coach.render(g);
       void PAL;

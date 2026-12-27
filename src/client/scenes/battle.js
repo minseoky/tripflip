@@ -13,6 +13,9 @@ import { handKeyIndex, dragState } from '../battle/model.js';
 import { tableSlot, TABLE_HIT, CALL, CASHOUT, MENU, inRect, INFO_Y, PENDING_Y, touchRect } from '../battle/geom.js';
 import { strokeRect } from '../battle/draw.js';
 import { installDebug } from '../battle/debug.js';
+import { createExplainCard } from '../explain/card.js';
+import { CONCEPT_BY_ID } from '../explain/concepts.js';
+import { battleTargets } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
 
@@ -47,6 +50,8 @@ export function createBattleScene(baseCtx) {
   let V = null;
   let tut = null; // 튜토리얼 전투의 스포트라이트 컨트롤러
   let isTutorial = false;
+  let exCard = null; // 상황 해설 카드("방금 일어난 일")
+  let exCalm = 0;
 
   const keyOf = (p) => {
     if (!p) return null;
@@ -267,6 +272,28 @@ export function createBattleScene(baseCtx) {
     else if (S.callSel === 'H') { S.callSel = 'T'; ctx.audio.playSfx('sfx_ui_click'); } else { S.callSel = null; ctx.audio.playSfx('sfx_ui_click'); }
   }
 
+  /** 상황 해설 카드 표시. auto 면 본 기록에 남기고(한 번만), 디버그 force 는 기록하지 않는다. */
+  function showExplain(item, auto = true) {
+    const c = CONCEPT_BY_ID[item.id];
+    if (!c || !c.target || !S) return false;
+    hold.cancel(); hover = null; pin = null;
+    exCard.show({
+      concept: c, rects: () => battleTargets(S, c.target, item),
+      onDone: ({ off }) => { if (off) { try { ctx.state.patchSettings({ tutorialHints: false }); ctx.explain.clearQueue(); } catch { /* 무시 */ } } },
+    });
+    if (auto) ctx.explain.mark(c.id);
+    return true;
+  }
+  /** 연출이 모두 끝나 입력 가능한 조용한 순간(큐가 비었을 때)에만, 한 전투 최대 2장. */
+  function explainTick() {
+    if (!exCard || exCard.active || isTutorial || ui.hasModal() || (tut && tut.active)) return;
+    const calm = S.canAct() && !S.dir.busy && S.dir.jobs.length === 0 && !S.disp.pending && !S.ending && !S.buffered && !(drag && drag.active);
+    if (!calm) { exCalm = 0; return; }
+    if (++exCalm < 30) return;
+    const it = ctx.explain.nextBattle();
+    if (it) showExplain(it);
+  }
+
   function leave() {
     if (leaving) return;
     leaving = true;
@@ -398,6 +425,14 @@ export function createBattleScene(baseCtx) {
         ctx.fx.resetCounters();
         ctx.audio.playBgm(S.style.bgm, { stage: 0 });
         loading = false;
+        exCard = createExplainCard(ctx);
+        exCalm = 0;
+        ctx.explain.host = { scene: 'battle', show: (id, at) => showExplain({ id, at }, false), card: () => exCard.debug() };
+        if (!isTutorial) {
+          ctx.explain.startBattle();
+          S.onEvents = (evs) => ctx.explain.offerEvents(evs);
+          if (S.introEv) ctx.explain.offerEvents(S.introEv);
+        }
         tut = isTutorial ? createBattleTutorial(ctx, S, { onSkip: () => endTutorial('skipped') }) : null;
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebug(ctx, S, scene, { pick: () => hot, hand: () => S.disp.hand.map((c, i) => handRect(i)) });
@@ -407,6 +442,7 @@ export function createBattleScene(baseCtx) {
     update() {
       t++;
       if (loading) return;
+      if (exCard && exCard.active) { exCard.update(); return; } // 해설 카드가 떠 있는 동안 게임 시계(자동 진행·타이머)를 멈춘다
       tickSession(S);
       buildView();
       S.dir.update();
@@ -420,8 +456,9 @@ export function createBattleScene(baseCtx) {
       if (S.style.bgm === 'bgm_house') ctx.audio.setBgmStage(ctx.cycle.stage);
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
       if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
-      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) leave(); }
+      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy && !(tut && tut.active)) leave(); } // 튜토리얼은 마지막 안내가 끝난 뒤 퇴장
       if (tut && !ui.hasModal()) tut.update();
+      explainTick();
     },
     render(g) {
       if (loading || !S) {
@@ -467,10 +504,12 @@ export function createBattleScene(baseCtx) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
         if (target) drawTip(g, tipFor(V, target), target.rect || target, hs.touch ? 'above' : 'right');
       }
+      if (exCard && exCard.active) exCard.render(g);
       ui.render(g);
     },
     onInput(ev) {
       if (loading) return;
+      if (exCard && exCard.active) { exCard.onInput(ev); return; }
       if (ui.hasModal()) { ui.onInput(ev); return; }
       if (tut && tut.active && tut.onInput(ev)) {
         if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }

@@ -5,6 +5,11 @@ import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites
 import { drawText, measureText, wrapText, C, col } from '../text.js';
 import { faceOdds } from '../../shared/toss.js';
 import { tagText } from '../tags.js';
+import { kwIndex } from '../keywords/index.js';
+import { keywordLines } from '../keywords/layout.js';
+import { drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+
+const kwSpans = (t) => kwIndex().spans(t);
 
 const RARITY_COLOR = { basic: 30, common: 31, uncommon: 13, rare: 27, curse: 9 };
 const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
@@ -104,7 +109,7 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
   flags.push(RARITY_LABEL[view.rarity] || view.rarity);
   if (view.vanish) flags.push('소멸');
   if (view.retain) flags.push('보유');
-  rows.push({ y, kind: 'sub', text: `${flags.join(' · ')}  ·  트립 +${view.trip ?? 1}` });
+  rows.push({ y, kind: 'sub', flags: flags.join(' · '), text: `${flags.join(' · ')}  ·  트립 +${view.trip ?? 1}`, tail: `  ·  트립 +${view.trip ?? 1}` });
   y += 12;
   if (!compact) {
     rows.push({ y, kind: 'odds', pct, live: !!odds });
@@ -118,8 +123,9 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
       y += 10 * rows[rows.length - 1].lines.length + 5;
       continue;
     }
-    const lines = wrapText(fv.text || '효과 없음', INNER - 16, 'sm');
-    rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines, from: fv.from && fv.from !== view.id ? fv.from : null });
+    const kl = keywordLines(fv.text || '효과 없음', INNER - 16, 'sm', kwSpans);
+    const lines = kl.lines;
+    rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines, kl, text: fv.text || '', from: fv.from && fv.from !== view.id ? fv.from : null });
     y += 10 * lines.length + 5;
   }
   if (view.tags && view.tags.length && !compact) {
@@ -148,7 +154,10 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       const cw = 8 + 8 * 3;
       drawText(g, `코스트 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
       void cw;
-    } else if (r.kind === 'sub') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.mauve_2 });
+    } else if (r.kind === 'sub') {
+      drawKeywordText(g, r.flags, x + 8, ry, { font: 'sm', color: C.mauve_2, maxWidth: 400 });
+      drawText(g, r.tail, x + 8 + measureText(r.flags, 'sm'), ry, { font: 'sm', color: C.mauve_2 });
+    }
     else if (r.kind === 'odds') {
       let cx = x + 8;
       for (const f of ['H', 'T', 'E']) {
@@ -160,11 +169,20 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       if (r.live) drawText(g, '현재', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
     } else if (r.kind === 'face') {
       drawIcon(g, `icon_face_${r.face.toLowerCase()}`, x + 8, ry - 1);
-      drawText(g, r.lines.join('\n'), x + 8 + 16, ry, { font: 'sm', color: r.face === 'E' && r.lines[0].startsWith('기본') ? C.mauve_2 : C.white });
+      const fc = r.face === 'E' && r.lines[0].startsWith('기본') ? C.mauve_2 : C.white;
+      if (r.kl) drawKeywordLayout(g, r.kl, x + 8 + 16, ry, { font: 'sm', color: fc });
+      else drawText(g, r.lines.join('\n'), x + 8 + 16, ry, { font: 'sm', color: fc });
       if (r.up) drawText(g, '▲', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
     } else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.violet_3 });
   }
-  return { x, y, w: m.w, h: m.h };
+  const rect = { x, y, w: m.w, h: m.h, texts: coinTipTexts(m) };
+  if (opts.panel !== false) drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid });
+  return rect;
+}
+
+/** 키워드 패널 후보 텍스트: 표기 줄(합성·소멸·보유)과 면 효과 문장(트립 +n·태그는 모든 코인에 있어 뺀다). */
+export function coinTipTexts(m) {
+  return m.rows.filter((r) => r.kind === 'face' || r.kind === 'sub').map((r) => (r.kind === 'face' ? r.text : r.flags));
 }
 
 export { shadowSize, RARITY_COLOR, RARITY_LABEL, FACE_LABEL, recolorLut, assetInfo };

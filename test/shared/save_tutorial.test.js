@@ -25,17 +25,17 @@ test('tutorialDone·tutorialHints 는 불리언만', () => {
   }
 });
 
-test('tutorialSeen: { 화면키: true } 만 허용(값 true·키 형식·24개 이하)', () => {
+test('tutorialSeen: { 화면키: true } 만 허용(값 true·키 형식·64개 이하)', () => {
   assert.equal(validateSave(withSettings({ tutorialSeen: {} })).ok, true);
-  assert.equal(validateSave(withSettings({ tutorialSeen: { map: true, coinDetail: true } })).ok, true);
+  assert.equal(validateSave(withSettings({ tutorialSeen: { map: true, coinDetail: true, bust: true, stWeak: true } })).ok, true, '화면 키(옛 세이브)와 개념 ID 가 함께 있어도 유효');
   for (const bad of [{ map: false }, { map: 1 }, { '1map': true }, { 'a-b': true }, { map: true, x: 'y' }, [], 'map', null]) {
     const r = validateSave(withSettings({ tutorialSeen: bad }));
     assert.equal(r.ok, false, JSON.stringify(bad));
     assert.ok(r.errors.some((e) => e.path === 'settings.tutorialSeen'));
   }
-  const many = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`k${i}`, true]));
-  assert.equal(validateSave(withSettings({ tutorialSeen: many })).ok, false, '25개');
-  assert.equal(validateSave(withSettings({ tutorialSeen: Object.fromEntries(Object.entries(many).slice(0, 24)) })).ok, true, '24개');
+  const many = Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`k${i}`, true]));
+  assert.equal(validateSave(withSettings({ tutorialSeen: many })).ok, false, '65개');
+  assert.equal(validateSave(withSettings({ tutorialSeen: Object.fromEntries(Object.entries(many).slice(0, 64)) })).ok, true, '64개(개념 ID 한도)');
 });
 
 test('알 수 없는 설정 키는 여전히 거부', () => {

@@ -10,6 +10,7 @@ import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarit
 import { splitRelicText } from '../runscreens/model.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { tagText } from '../tags.js';
+import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할수록 다음엔 더 비싸져요. (이번 상점에서는 한 번만)'] },
@@ -185,9 +186,16 @@ export function createShopScene(ctx) {
     return { kind: 'service', svc: SERVICES[i] };
   }
 
+  /** 설명에 나온 용어(딜러 말풍선 자리에 패널로 뜬다). */
+  function shopKeywords(d) {
+    const texts = !d ? [] : d.kind === 'coin' ? ['H', 'T', 'E'].map((f) => d.view.faces[f] && d.view.faces[f].text) : d.kind === 'service' ? d.svc.text : [d.def.text];
+    return keywordsFor(texts);
+  }
+
   function drawDetail(g) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
     const d = detailFor(hoverKey || sel);
+    drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
     if (!d) { drawText(g, '진열대의 물건에 올려 보세요. 눌러서 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
     if (d.kind === 'coin') {
       const v = d.view;
@@ -197,17 +205,17 @@ export function createShopScene(ctx) {
     } else if (d.kind === 'relic') {
       const { gain, cost } = splitRelicText(d.def.text);
       drawText(g, d.def.name, 176, 268, { font: 'md', color: C.yellow_3, shadow: true });
-      drawText(g, gain.join(', ') || d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
-      if (cost.length) drawText(g, `대가: ${cost.join(', ')}`, 176, 311, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 340 });
+      drawKeywordText(g, gain.join(', ') || d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
+      if (cost.length) drawKeywordText(g, `대가: ${cost.join(', ')}`, 176, 311, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 340 });
       if (d.def.flavor) drawText(g, d.def.flavor, 176, 325, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });
     } else if (d.kind === 'item') {
       drawText(g, d.def.name, 176, 268, { font: 'md', color: C.cyan_3, shadow: true });
-      drawText(g, d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
+      drawKeywordText(g, d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
       if (d.def.flavor) drawText(g, d.def.flavor, 176, 311, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });
       drawText(g, '전투 중에 한 번 쓸 수 있어요', 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
     } else {
       drawText(g, d.svc.label, 176, 268, { font: 'md', color: C.yellow_3, shadow: true });
-      drawText(g, d.svc.text.join('\n'), 176, 286, { font: 'sm', color: C.white, shadow: true, maxWidth: 344, lineHeight: 12 });
+      d.svc.text.reduce((yy, line) => yy + drawKeywordText(g, line, 176, yy, { font: 'sm', color: C.white, shadow: true, maxWidth: 344, lineHeight: 12 }), 286);
     }
   }
 
@@ -223,7 +231,7 @@ export function createShopScene(ctx) {
     drawPanel(g, 'ui_bubble', 8, 38, bw, bh, { slice: 8 });
     drawAsset(g, 'ui_bubble_tail', 40, 38 + bh - 2, { frame: 0 });
     const shown = say.text.slice(0, Math.floor(say.shown));
-    drawText(g, shown, 18, 47, { font: 'sm', color: C.paper, maxWidth: bw - 20, lineHeight: 12 });
+    if (!shopKeywords(detailFor(hoverKey || sel)).length) drawText(g, shown, 18, 47, { font: 'sm', color: C.paper, maxWidth: bw - 20, lineHeight: 12 });
     void PAL;
   }
 

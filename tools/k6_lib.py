@@ -17,8 +17,8 @@ os.makedirs(OUT, exist_ok=True)
 
 TUT_JS = "() => (window.__tf.tutorial ? window.__tf.tutorial() : null)"
 # 단계 id → (던질 코인 id) / 'any' 첫 손패 / 'call' / 'cashout'
-THROW = {'throw1': 'BAS_jab', 'throw2': 'GLM_star_chart', 'throw3': 'GLM_fortune_dart', 'throw4': 'BAS_shell', 'risk1': 'any', 'risk2': 'any', 'risk3': 'any'}
-CASHOUT = {'cashout1', 'endturn', 'finish'}
+THROW = {'throw1': 'BAS_jab', 'throw2': 'GLM_fortune_dart'}
+CASHOUT = {'cashout'}
 
 
 class K6(Q):
@@ -41,7 +41,7 @@ class K6(Q):
                     break
                 time.sleep(0.2)
                 continue
-            if d['phase'] != 'show' or d['gated']:
+            if d.get('gated'):
                 time.sleep(0.15)
                 continue
             if d['id'] not in ids:

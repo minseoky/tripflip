@@ -4,6 +4,7 @@
 import { drawPanel, drawIcon, drawAsset } from './sprites.js';
 import { drawText, measureText, wrapText, C, PAL } from '../text.js';
 import { createHoldMachine, placePanel } from '../tooltip.js';
+import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 export const MIN_TOUCH = 40;
 
@@ -419,12 +420,15 @@ export function createUi(ctx) {
     if (!t) return;
     const anchor = t.rect;
     if (typeof t.content === 'function') { t.content(g, anchor, hold.state().touch ? 'above' : 'right'); return; }
-    const lines = (Array.isArray(t.content) ? t.content : [t.content]).flatMap((s) => wrapText(s, 150, 'sm'));
+    const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, 150, 'sm'));
+    const lines = kls.flatMap((k) => k.lines);
     const w = Math.max(...lines.map((l) => measureText(l, 'sm'))) + 16;
     const h = lines.length * 10 + 12;
     const p = placePanel({ w, h }, anchor, { prefer: hold.state().touch ? 'above' : 'right' });
     drawPanel(g, 'ui_frame_tooltip', p.x, p.y, w, h);
-    drawText(g, lines.join('\n'), p.x + 8, p.y + 6, { font: 'sm', color: C.white });
+    let ly = p.y + 6;
+    for (const k of kls) ly += drawKeywordLayout(g, k, p.x + 8, ly, { font: 'sm', color: C.white });
+    drawKeywordPanel(g, keywordsFor(Array.isArray(t.content) ? t.content : [t.content]), { x: p.x, y: p.y, w, h }, anchor);
   }
 
   function render(g) {

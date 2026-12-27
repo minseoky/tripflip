@@ -5,7 +5,6 @@ import {
   SCREEN, mergeRects, clipRect, unionRect, overlapArea, placePanel, panelCovers, arrowFor, panelSize, canGoBack, chapterDots, fingerAt, PANEL_W,
 } from '../../src/client/tutorial/spotlight.js';
 import * as R from '../../src/client/tutorial/battle_rects.js';
-import { RUN_COACH, buildCoachSteps } from '../../src/client/tutorial/run_coach.js';
 import { COACH_KEYS, needsTutorial, hintsOn, coachSeen, shouldCoach, seenPatch, resetCoachPatch } from '../../src/client/tutorial/progress.js';
 
 test('mergeRects: 겹치거나 맞닿은 구멍은 하나로, 떨어진 구멍은 그대로', () => {
@@ -158,19 +157,8 @@ test('진행 기록(progress.js): 첫 접속·안내 켬/끔·화면별 본 기�
   assert.deepEqual(resetCoachPatch(), { tutorialSeen: {}, tutorialHints: true });
 });
 
-test('RUN_COACH: 8개 화면 모두 2~4단계, 키가 COACH_KEYS 와 같다', () => {
-  assert.deepEqual(Object.keys(RUN_COACH).sort(), [...COACH_KEYS].sort());
-  for (const [k, steps] of Object.entries(RUN_COACH)) {
-    assert.ok(steps.length >= 2 && steps.length <= 4, `${k} ${steps.length}단계`);
-    const ids = new Set();
-    for (const s of steps) { assert.ok(s.title && s.body && s.rects.length, `${k}.${s.id}`); assert.ok(!ids.has(s.id)); ids.add(s.id); assert.ok(s.body.length <= 120, `${k}.${s.id} 본문 길이`); }
-  }
-});
-
-test('buildCoachSteps: 대상이 없는 단계는 빠지고, 있는 단계만 남는다(예: 휴식 카드만)', () => {
-  const steps = buildCoachSteps('shop', { coins: { x: 1, y: 1, w: 5, h: 5 }, leave: () => ({ x: 9, y: 9, w: 5, h: 5 }) });
-  assert.deepEqual(steps.map((s) => s.id), ['shop_shelf', 'shop_leave']);
-  assert.deepEqual(steps[0].targets(), [{ x: 1, y: 1, w: 5, h: 5 }]);
-  assert.equal(buildCoachSteps('map', {}).length, 0);
-  assert.equal(steps.every((s) => s.kind === 'info' && s.ch === 'shop'), true);
+test('화면 해설 키(COACH_KEYS): 맵·보상·상점·휴식·이벤트 5개뿐(주머니·코인 상세·도감은 삭제)', () => {
+  assert.deepEqual([...COACH_KEYS].sort(), ['event', 'map', 'rest', 'reward', 'shop']);
+  assert.equal(shouldCoach({}, 'pouch'), false);
+  assert.equal(shouldCoach({}, 'codex'), false);
 });

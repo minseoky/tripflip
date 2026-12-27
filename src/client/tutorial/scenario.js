@@ -7,7 +7,7 @@ import { forceToss } from './force.js';
 export const TUT_SPECIES = 'SP_glim';
 export const TUT_ENEMY_ID = 'EN_tutorial_dummy';
 export const TUT_ENEMY_NAME = '연습용 배드 바이브';
-export const TUT_ENEMY_HP = 28;
+export const TUT_ENEMY_HP = 18;
 export const TUT_ENEMY_HIT = 8;
 export const TUT_HP = 80;
 /** 헤드리스 탐색(tools/k6_seedsearch.mjs)으로 찾은 combat 스트림 시작값: 첫 손패·2턴째 손패·3턴째 손패가 시나리오와 맞는다. */
@@ -22,13 +22,8 @@ export const TUT_POUCH_IDS = Object.freeze([
 /** 첫 손패(순서 무관). */
 export const TUT_HAND1 = Object.freeze(['BAS_jab', 'GLM_star_chart', 'GLM_fortune_dart', 'BAS_shell', 'BAS_jab']);
 
-/** 단계별로 고정할 토스 결과. face = 착지 면, bust = 배드 트립 판정(위험이 있을 때만 의미). */
-export const FORCE = Object.freeze({
-  jab: { face: 'H' }, star: { face: 'H' }, dart: { face: 'H' }, shell: { face: 'H' },
-  t2a: { face: 'H' }, t2b: { face: 'T' }, t2c: { face: 'H' },
-  push1: { face: 'T', bust: false }, push2: { face: 'H', bust: true },
-  edge: { face: 'E' },
-});
+/** 단계별로 고정할 토스 결과(최소한): 첫 던지기·두 번째 던지기 모두 앞면. face = 착지 면. */
+export const FORCE = Object.freeze({ jab: { face: 'H' }, dart: { face: 'H' } });
 
 /** 허수아비 적 정의: 기존 적 하나를 바탕으로 이름·체력·행동을 고정한다(데이터 파일은 건드리지 않는다). */
 export function tutorialEnemyDef(base) {
@@ -68,12 +63,11 @@ export function buildTutorialRun(tcontent, { combat = TUT_COMBAT_SEED } = {}) {
 }
 
 // ── 헤드리스 시뮬레이션 ──
-const costOf = (content, c) => content.getCoin(c.id).cost;
 const find = (state, id) => state.hand.find((c) => c.id === id);
 
 /**
- * 계획 전체를 엔진으로 돌려 본다. 반환 { ok, why, hands, enemyAfterT1, hpAfterT2, finalOutcome }.
- * ok 조건: 1턴 손패 일치·2턴 손패가 모두 비용≥1(푸시 가능)·3턴 손패에 피해 코인(네온 잽/운세 다트)·마지막 정산으로 승리.
+ * 계획 전체를 엔진으로 돌려 본다(1회 전투, 1턴): 네온 잽(앞) → 운세 다트(앞) → 정산 → 승리.
+ * 반환 { ok, why, hands, damage, finalOutcome }. ok 조건: 첫 손패 일치·정산 한 번으로 허수아비 처치.
  */
 export function simulate(content, combat = TUT_COMBAT_SEED) {
   const tc = tutorialContent(content);
@@ -89,37 +83,13 @@ export function simulate(content, combat = TUT_COMBAT_SEED) {
   };
   const sortedIds = (arr) => [...arr].sort().join(',');
   if (sortedIds(hands[0]) !== sortedIds(TUT_HAND1)) return bad('hand1');
-  // 1턴
-  const J = find(state, 'BAS_jab'); const ST = find(state, 'GLM_star_chart'); const DT = find(state, 'GLM_fortune_dart'); const SH = find(state, 'BAS_shell');
+  const J = find(state, 'BAS_jab'); const DT = find(state, 'GLM_fortune_dart');
+  if (!J || !DT) return bad('coins');
   if (!act({ type: 'toss', inst: J.inst }, FORCE.jab)) return bad('jab');
-  if (!act({ type: 'toss', inst: ST.inst }, FORCE.star)) return bad('star');
   if (!act({ type: 'toss', inst: DT.inst }, FORCE.dart)) return bad('dart');
-  if (!act({ type: 'toss', inst: SH.inst, call: 'H' }, FORCE.shell)) return bad('shell');
-  if (!act({ type: 'cashout' })) return bad('cashout1');
-  if (state.phase === 'over') return bad('over1');
-  const enemyAfterT1 = state.enemies[0].hp;
-  hands.push(state.hand.map((c) => c.id));
-  if (state.turn !== 2) return bad('turn2');
-  // 2턴: 3장 모조 → 푸시(안전) → 푸시(배드 트립)
-  if (state.hand.length !== 5 || state.hand.some((c) => costOf(tc, c) < 1)) return bad('hand2');
-  const t2 = [FORCE.t2a, FORCE.t2b, FORCE.t2c];
-  for (let i = 0; i < 3; i++) if (!act({ type: 'toss', inst: state.hand[0].inst }, t2[i])) return bad(`t2-${i}`);
-  if (state.player.mojo !== 0) return bad('mojo0');
-  if (!act({ type: 'toss', inst: state.hand[0].inst }, FORCE.push1)) return bad('push1');
-  if (state.table.length !== 4) return bad('push1-bust');
-  if (!act({ type: 'toss', inst: state.hand[0].inst }, FORCE.push2)) return bad('push2');
-  if (state.table.length !== 0 || state.stats.busts !== 1) return bad('bust');
-  if (!act({ type: 'cashout' })) return bad('cashout2');
-  if (state.phase === 'over') return bad('over2');
-  const hpAfterT2 = state.player.hp;
-  hands.push(state.hand.map((c) => c.id));
-  if (state.turn !== 3) return bad('turn3');
-  // 3턴: 가장자리 + 마무리
-  const dmg = state.hand.find((c) => c.id === 'BAS_jab' || c.id === 'GLM_fortune_dart');
-  if (!dmg) return bad('hand3');
-  if (!act({ type: 'toss', inst: dmg.inst }, FORCE.edge)) return bad('edge');
-  if (state.table[0].face !== 'E') return bad('edgeFace');
-  if (!act({ type: 'cashout' })) return bad('cashout3');
+  const ev = act({ type: 'cashout' });
+  if (!ev) return bad('cashout');
+  const damage = ev.filter((e) => e.t === 'damage' && e.target === 'e0').reduce((a, e) => a + e.amount, 0);
   if (state.outcome !== 'victory') return bad('victory');
-  return { ok: true, why: null, hands, enemyAfterT1, hpAfterT2, finalOutcome: state.outcome };
+  return { ok: true, why: null, hands, damage, finalOutcome: state.outcome };
 }

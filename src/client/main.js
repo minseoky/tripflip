@@ -1,4 +1,5 @@
 // 부트스트랩: 폰트 → 매니페스트·팔레트 → 렌더러·입력·오디오·씬 → 콘텐츠·우선 에셋 → 세이브 → 타이틀.
+import { createExplain } from './explain/index.js';
 import { createRenderer } from './renderer.js';
 import { createInput } from './input.js';
 import { createSceneManager } from './scenemanager.js';
@@ -18,8 +19,9 @@ import { createContent } from '../shared/content.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
+import { setKeywords } from './keywords/index.js';
 
-const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs'];
+const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords'];
 const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
 
 // 씬 id → [모듈, 팩토리 이름, 한글 이름]. 파일은 전부 존재한다(아직 구현 전인 씬은 stubFactory 스텁 파일).
@@ -163,6 +165,7 @@ export async function start() {
     },
   });
   ctx.state = state;
+  ctx.explain = createExplain(ctx);
 
   const scenes = createSceneManager(ctx, {
     snapshot: () => renderer.snapshot(),
@@ -247,12 +250,13 @@ export async function start() {
     const raw = {};
     let done = 0;
     await Promise.all(DATA_FILES.map(async (n) => {
-      try { raw[n] = await fetchJson(`/data/${n}.json`); } catch (e) { if (!['achievements', 'flavor', 'lore', 'coin_glyphs', 'constants'].includes(n)) throw e; }
+      try { raw[n] = await fetchJson(`/data/${n}.json`); } catch (e) { if (!['achievements', 'flavor', 'lore', 'coin_glyphs', 'constants', 'keywords'].includes(n)) throw e; }
       done++;
       boot.progress = (done / DATA_FILES.length) * 0.3;
     }));
     raw.assets_manifest = manifest;
     ctx.raw = raw;
+    setKeywords(raw.keywords);
     try {
       ctx.content = createContent(raw);
     } catch (e) {
@@ -330,6 +334,13 @@ export async function start() {
         return true;
       },
       scene: () => (scenes.current() ? scenes.current().id : null),
+      /** 상황 해설 디버그: force(id, at) 로 현재 씬에 카드를 강제 표시, glossary() 로 용어 사전 확인. */
+      explain: {
+        force: (id, at) => ctx.explain.force(id, at),
+        glossary: () => ctx.explain.glossary(),
+        queued: () => ctx.explain.queued(),
+        card: () => (ctx.explain.host && ctx.explain.host.card ? ctx.explain.host.card() : null),
+      },
     };
   }
 }

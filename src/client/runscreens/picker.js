@@ -8,10 +8,11 @@ import { drawText, wrapText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
 import { splitRelicText } from './model.js';
+import { coinColumns, coinDescLayout } from './reward_layout.js';
 
 const FLY_TICKS = 26;
 
-export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly = null, overlay = false } = {}) {
+export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly = null, overlay = false, deferTip = false } = {}) {
   const rect = { ...rect0 };
   let entries = [];
   let views = [];
@@ -36,12 +37,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     if (layout === 'rows') {
       return entries.map((_, i) => ({ x: rect.x, y: rect.y + i * (rowH + 6), w: rect.w, h: rowH }));
     }
-    const sc = n <= 4 ? 2 : 1;
-    const cw = Math.min(136, Math.floor(rect.w / n));
-    const total = cw * n;
-    const x0 = rect.x + ((rect.w - total) >> 1);
-    const h = (sc === 2 ? 128 : 64) + 10 + 80;
-    return entries.map((_, i) => ({ x: x0 + i * cw, y: rect.y, w: cw, h, scale: sc, cardX: x0 + i * cw + ((cw - CARD_W * sc) >> 1), cardY: rect.y }));
+    return coinColumns(rect, n);
   }
 
   function build() {
@@ -194,7 +190,12 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       ty += 12;
     }
     drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost}`, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-    drawFaceLines(g, v, c.x + 6, ty + 14, c.w - 10, { faces: ['H', 'T', 'E'] });
+    // 면 효과 줄: 열 폭 안에서 줄바꿈하고 영역 아래(rect 바닥)를 넘으면 줄 수를 줄인다(전체 문구는 툴팁).
+    const L = coinDescLayout(v, c, { bottom: rect.y + rect.h });
+    for (const r of L.rows) {
+      drawIcon(g, `icon_face_${r.face.toLowerCase()}`, r.x, r.y - 1 + dy);
+      drawText(g, r.lines.join('\n'), r.textX, r.y + dy, { font: 'sm', color: r.up ? C.lime_3 : C.white, shadow: true });
+    }
     g.globalAlpha = 1;
   }
 
@@ -268,11 +269,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
         else drawIcon(g, e.kind === 'relic' ? views[anim.i].rel.art : views[anim.i].item.art, x - 12, y - 12, { scale: u > 0.7 ? 1 : 1 });
       }
     }
-    const tipI = hover >= 0 ? hover : sel;
-    if (!anim && tipI >= 0 && entries[tipI] && entries[tipI].kind === 'coin' && layout === 'cols') {
-      const c = cells[tipI];
-      drawCoinTip(g, views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
-    }
+    if (!deferTip) renderTip(g);
     if (skipBtn && !skipBtn.hidden) {
       const frame = skipBtn.disabled ? 2 : skipHover ? 1 : 0;
       drawPanel(g, 'ui_button', skipBtn.x, skipBtn.y + (skipHover ? -1 : 0), skipBtn.w, skipBtn.h, { frame });
@@ -280,5 +277,16 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     }
   }
 
-  return { open, close, update, render, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get busy() { return !!anim; }, cellRects };
+  /** 코인 툴팁(항상 최상단에 그리려면 deferTip 으로 만들고 씬이 맨 마지막에 호출). */
+  function renderTip(g) {
+    if (!state.active) return;
+    const cells = cellRects();
+    const tipI = hover >= 0 ? hover : sel;
+    if (!anim && tipI >= 0 && entries[tipI] && entries[tipI].kind === 'coin' && layout === 'cols') {
+      const c = cells[tipI];
+      drawCoinTip(g, views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
+    }
+  }
+
+  return { open, close, update, render, renderTip, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get busy() { return !!anim; }, cellRects };
 }

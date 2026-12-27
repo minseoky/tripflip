@@ -5,6 +5,7 @@ import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawText, wrapText, C } from '../text.js';
 import { splitRelicText } from '../runscreens/model.js';
 import { runAct } from '../runscreens/flow.js';
+import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const KIND_LABEL = { starter: '시작 유물', common: '일반 유물', boss: '보스 유물', event: '이벤트 유물' };
 
@@ -55,18 +56,19 @@ export function createRelicViewScene(ctx) {
     let y = 156;
     if (cur.kind === 'relic') {
       const { gain, cost } = splitRelicText(d.text);
-      const gl = wrapText(gain.join(', ') || d.text, 320, 'md');
-      drawText(g, gl.join('\n'), X + 6, y, { font: 'md', color: C.white, shadow: true, lineHeight: 14 });
-      y += gl.length * 14 + 4;
-      if (cost.length) { drawText(g, `대가: ${cost.join(', ')}`, X + 6, y, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 320 }); y += 18; }
+      const gl = layoutKeywordText(gain.join(', ') || d.text, 320, 'md');
+      drawKeywordLayout(g, gl, X + 6, y, { font: 'md', color: C.white, shadow: true, lineHeight: 14 });
+      y += gl.lines.length * 14 + 4;
+      if (cost.length) { drawKeywordText(g, `대가: ${cost.join(', ')}`, X + 6, y, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 320, lineHeight: 14 }); y += 18; }
     } else {
-      const il = wrapText(d.text, 320, 'md');
-      drawText(g, il.join('\n'), X + 6, y, { font: 'md', color: C.white, shadow: true, lineHeight: 14 });
-      y += il.length * 14 + 4;
+      const il = layoutKeywordText(d.text, 320, 'md');
+      drawKeywordLayout(g, il, X + 6, y, { font: 'md', color: C.white, shadow: true, lineHeight: 14 });
+      y += il.lines.length * 14 + 4;
       drawText(g, '전투 중 소모품 칸을 눌러 사용해요.', X + 6, y, { font: 'sm', color: C.mauve_2, shadow: true });
       y += 14;
     }
-    if (d.flavor) drawText(g, d.flavor, X + 6, Math.max(y + 6, 238), { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 330 });
+    drawKeywordPanel(g, keywordsFor([d.text]), null, null, { at: { x: X + 4, y: y + 2, w: 330, maxH: 258 - y } });
+    if (d.flavor) drawText(g, d.flavor, X + 6, Math.max(y + 6, 264), { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 330 });
   }
 
   return {

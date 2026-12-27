@@ -4,6 +4,7 @@ import { drawCoin, RARITY_COLOR, RARITY_LABEL } from '../gfx/coins.js';
 import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
 import { rainbowIndex } from '../palettecycle.js';
 import { faceSummary } from './model.js';
+import { layoutKeywordText, drawKeywordLayout } from '../keywords/draw.js';
 
 export const CARD_W = 48;
 export const CARD_H = 64;
@@ -79,9 +80,10 @@ export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font 
   for (const f of faces) {
     const fv = view.faces[f];
     if (!fv) continue;
-    const lines = wrapText(fv.text || '효과 없음', w - 15, font);
+    const kl = layoutKeywordText(fv.text || '효과 없음', w - 15, font);
+    const lines = kl.lines;
     drawIcon(g, `icon_face_${f.toLowerCase()}`, x, cy - 1);
-    drawText(g, lines.join('\n'), x + 15, cy, { font, color: color || (fv.up ? C.lime_3 : C.white), shadow: true });
+    drawKeywordLayout(g, kl, x + 15, cy, { font, color: color || (fv.up ? C.lime_3 : C.white), shadow: true, lineHeight: lh });
     cy += Math.max(12, lines.length * lh) + gap;
   }
   return cy - y;

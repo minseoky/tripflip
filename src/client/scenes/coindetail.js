@@ -3,12 +3,12 @@
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
-import { drawText, wrapText, C, PAL } from '../text.js';
+import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { headsChance, edgeChance, faceOdds } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
-import { startCoach } from '../tutorial/run_coach.js';
+import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const ROT_FRAMES = 12;
 
@@ -24,7 +24,6 @@ export function coinOdds(ctx, view, merged, odds) {
 }
 
 export function createCoinDetailScene(ctx) {
-  let coach = null;
   let ui = null;
   let t = 0;
   let params = {};
@@ -62,15 +61,13 @@ export function createCoinDetailScene(ctx) {
       build();
       ui.button({ x: 524, y: 306, w: 80, h: 26, label: '닫기', font: 'sm', hotkey: 'Escape', onClick: () => ctx.scenes.pop(null) });
       for (const [i, [k, label]] of [['H', '앞면'], ['T', '뒷면'], [null, '회전']].entries()) {
-        ui.button({ x: 80 + i * 56, y: 276, w: 52, h: 24, label, font: 'sm', onClick: () => { frozen = k; if (k === 'H') angle = 0; if (k === 'T') angle = 6; } });
+        ui.button({ x: 248 + i * 56, y: 312, w: 52, h: 24, label, font: 'sm', onClick: () => { frozen = k; if (k === 'H') angle = 0; if (k === 'T') angle = 6; } });
       }
       ctx.audio.playSfx('sfx_ui_click');
-      coach = startCoach(ctx, 'coinDetail', { faces: { x: 244, y: 22, w: 348, h: 250 }, coin: { x: 56, y: 30, w: 176, h: 232 } });
     },
     update() {
       if (!ui) return;
       t++;
-      if (coach) coach.update();
       ui.update();
       if (!frozen && dragX === null && !ctx.cycle.reduceFx && t % 5 === 0) angle = (angle + 1) % ROT_FRAMES;
     },
@@ -90,7 +87,9 @@ export function createCoinDetailScene(ctx) {
       if (view.swapped) flags.push('면 교환');
       if (view.vanish) flags.push('소멸');
       if (view.retain) flags.push('보유');
-      drawText(g, `${flags.join(' · ')}  ·  코스트 ${view.cost}  ·  트립 +${view.trip ?? 1}`, X, 50, { font: 'sm', color: C.mauve_2, shadow: true });
+      drawKeywordText(g, flags.join(' · '), X, 50, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 400 });
+      drawText(g, `  ·  코스트 ${view.cost}  ·  트립 +${view.trip ?? 1}`, X + measureText(flags.join(' · '), 'sm'), 50, { font: 'sm', color: C.mauve_2, shadow: true });
+      const kwTexts = [flags.join(' · ')];
       // 확률 막대
       const bw = 330;
       let bx = X;
@@ -112,10 +111,12 @@ export function createCoinDetailScene(ctx) {
       for (const f of ['H', 'T', 'E']) {
         const fv = view.faces[f];
         const isDefault = f === 'E' && !fv;
-        const lines = wrapText(isDefault ? '기본: 앞면 효과 → 뒷면 효과가 연달아 발동' : fv.text || '효과 없음', 290, 'md');
+        const kl = layoutKeywordText(isDefault ? '기본: 앞면 효과 → 뒷면 효과가 연달아 발동' : fv.text || '효과 없음', 290, 'md');
+        const lines = kl.lines;
+        if (!isDefault && fv) kwTexts.push(fv.text);
         drawPanel(g, f === 'H' ? 'ui_frame_warm' : f === 'T' ? 'ui_frame_cool' : 'ui_frame_neon', X, y, 340, Math.max(26, lines.length * 13 + 12));
         drawIcon(g, `icon_face_${f.toLowerCase()}`, X + 8, y + 7);
-        drawText(g, lines.join('\n'), X + 26, y + 7, { font: 'md', color: isDefault ? C.mauve_2 : C.white, shadow: true, lineHeight: 13 });
+        drawKeywordLayout(g, kl, X + 26, y + 7, { font: 'md', color: isDefault ? C.mauve_2 : C.white, shadow: true, lineHeight: 13 });
         if (fv && fv.up) drawText(g, '▲ 강화', X + 332, y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
         y += Math.max(26, lines.length * 13 + 12) + 4;
       }
@@ -124,20 +125,21 @@ export function createCoinDetailScene(ctx) {
         drawText(g, view.merged ? '합성 완료 — 양면이 모두 강화됐어요' : '강화하면', X, y + 2, { font: 'sm', color: C.lime_3, shadow: true });
         y += 14;
         for (const p of previews) {
-          drawText(g, `${p.face === 'H' ? '앞면' : '뒷면'}: ${p.from} ▸ ${p.to}`, X + 6, y, { font: 'sm', color: C.white, shadow: true, maxWidth: 330 });
+          drawKeywordText(g, `${p.face === 'H' ? '앞면' : '뒷면'}: ${p.from} ▸ ${p.to}`, X + 6, y, { font: 'sm', color: C.white, shadow: true, maxWidth: 330 });
+          kwTexts.push(`${p.from} ${p.to}`);
           y += 12;
         }
       }
       // 태그·플레이버
       const coin = ctx.content.getCoin(card.id);
-      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X, 280, { font: 'sm', color: C.violet_3, shadow: true });
-      if (coin.flavor) drawText(g, coin.flavor, X, 294, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 270 });
+      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X, 270, { font: 'sm', color: C.violet_3, shadow: true });
+      if (coin.flavor) drawText(g, coin.flavor, X, 284, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 330 });
+      // 키워드 패널: 왼쪽 아래(코인 프레임 밑) 붙박이 — 면 효과·강화 문장에 나온 용어
+      drawKeywordPanel(g, keywordsFor(kwTexts), null, null, { at: { x: 52, y: 266, w: 188, maxH: 76 } });
       ui.render(g);
-      if (coach) coach.render(g);
     },
     onInput(ev) {
       if (!ui) return;
-      if (coach && coach.onInput(ev)) return;
       if (ev.type === 'pointerdown' && ev.x >= 56 && ev.x < 232 && ev.y >= 30 && ev.y < 262) { dragX = ev.x; dragAcc = 0; frozen = null; }
       else if (ev.type === 'drag' && dragX !== null) {
         dragAcc += ev.dx || 0;
@@ -146,6 +148,6 @@ export function createCoinDetailScene(ctx) {
       } else if (ev.type === 'pointerup') dragX = null;
       ui.onInput(ev);
     },
-    exit() { ui = null; coach = null; },
+    exit() { ui = null; },
   };
 }

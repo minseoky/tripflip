@@ -1,0 +1,112 @@
+// 키워드 표시: 본문 강조(청록 + 점선 밑줄)와 툴팁 옆 "키워드 패널"(ui_frame_tooltip 작은 박스).
+import { drawText, measureText, C } from '../text.js';
+import { drawPanel, drawIcon } from '../gfx/sprites.js';
+import { STATUS_INFO } from '../battle/model.js';
+import { kwIndex } from './index.js';
+import { keywordLines, panelModel, placeBeside, DETAIL_MS } from './layout.js';
+import { PANEL_MAX, rankKeywords, segmentLine } from '../../shared/keywords.js';
+
+const spansOf = (t) => kwIndex().spans(t);
+const LH = { sm: 10, md: 12 };
+
+/** 본문 키워드 강조색. */
+export const KW_COLOR = C.cyan_3;
+const KW_LINE = C.cyan_2;
+
+/** 텍스트 → 줄바꿈 + 키워드 구간(캐시). */
+export const layoutKeywordText = (text, maxWidth, font = 'sm') => keywordLines(text, maxWidth, font, spansOf);
+
+/** layoutKeywordText 결과를 (x,y) 에 그린다. 키워드는 강조색 + 점선 밑줄. 반환 그려진 높이. */
+export function drawKeywordLayout(g, kl, x, y, { font = 'sm', color = C.white, hi = KW_COLOR, lineHeight = LH[font] || 10, shadow = false, align = 'left', cx = 0 } = {}) {
+  kl.segs.forEach((segs, i) => {
+    const ly = y + i * lineHeight;
+    let lx = x;
+    if (align === 'center') lx = cx - (measureText(segs.map((s) => s[0]).join(''), font) >> 1);
+    for (const [s, on] of segs) {
+      if (!s) continue;
+      const w = measureText(s, font);
+      drawText(g, s, lx, ly, { font, color: on ? hi : color, shadow });
+      if (on) {
+        g.fillStyle = KW_LINE;
+        const uy = ly + (font === 'md' ? 12 : 10);
+        for (let px = 0; px < w; px += 2) g.fillRect(lx + px, uy, 1, 1);
+      }
+      lx += w;
+    }
+  });
+  return kl.lines.length * lineHeight;
+}
+
+/** 이미 줄바꿈된 줄들(lines)을 원문(fullText) 기준으로 키워드 강조해 그린다. 해설 카드·튜토리얼 본문용. */
+export function drawKeywordLines(g, lines, fullText, x, y, { font = 'md', color = C.white, lineHeight = LH[font] || 10, shadow = true } = {}) {
+  const spans = kwIndex().spans(fullText || '');
+  const segs = spans.length ? segmentLine(lines, fullText, spans) : lines.map((l) => [[l, false]]);
+  return drawKeywordLayout(g, { segs, lines, n: spans.length }, x, y, { font, color, lineHeight, shadow });
+}
+
+/** 한 번에: 줄바꿈 + 그리기. */
+export function drawKeywordText(g, text, x, y, { maxWidth = 160, font = 'sm', ...o } = {}) {
+  return drawKeywordLayout(g, layoutKeywordText(text, maxWidth, font), x, y, { font, ...o });
+}
+
+// ───────── 패널 ─────────
+const CAT_COLOR = { term: C.cyan_3, tag: C.violet_3, intent: C.orange_3 };
+const headColor = (k) => (k.category === 'status' ? ((STATUS_INFO[k.statusKey] || {}).kind === 'buff' ? C.lime_3 : (STATUS_INFO[k.statusKey] || {}).kind === 'debuff' ? C.magenta_3 : C.cyan_3) : CAT_COLOR[k.category] || C.cyan_3);
+
+/** 텍스트(들)에 든 키워드 → 패널용 사전 항목(우선순위 정렬, 최대 max). 이미 가진 id(exclude)는 뺀다. */
+export function keywordsFor(texts, { max = PANEL_MAX, exclude = [], extraIds = [], tags = false } = {}) {
+  const list = Array.isArray(texts) ? texts.filter(Boolean) : [texts];
+  if (!list.length && !extraIds.length) return [];
+  const idx = kwIndex();
+  const hits = [];
+  const seen = new Set(exclude);
+  for (const t of list) for (const h of idx.hits(t)) if (!seen.has(h.id)) { seen.add(h.id); hits.push(h); }
+  for (const id of extraIds) if (!seen.has(id)) { seen.add(id); hits.unshift({ id, start: 0, end: 0 }); }
+  if (!tags) { const k = (h) => idx.get(h.id); hits.splice(0, hits.length, ...hits.filter((h) => !k(h) || k(h).category !== 'tag')); }
+  return rankKeywords(hits, idx.list, max);
+}
+
+// 같은 패널을 계속 보고 있는 시간(상세 전환). 프레임이 끊기면(툴팁이 닫혔다 열림) 다시 센다.
+const dwell = { sig: '', since: 0, last: 0 };
+function dwellMs(sig, now) {
+  if (sig !== dwell.sig || now - dwell.last > 150) { dwell.sig = sig; dwell.since = now; }
+  dwell.last = now;
+  return now - dwell.since;
+}
+
+/**
+ * 메인 툴팁(main = {x,y,w,h}) 옆에 키워드 패널을 그린다. entries 가 비면 아무것도 안 그린다.
+ * anchor = 툴팁이 가리키는 대상(코인 등; 가리지 않도록 피한다). 반환 그려진 사각형 또는 null.
+ */
+export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), detail, avoid, at } = {}) {
+  if (!entries || !entries.length) return null;
+  const sig = entries.map((k) => k.id).join(',');
+  const det = detail !== undefined ? detail : dwellMs(sig, now) >= DETAIL_MS;
+  let m = panelModel(entries, { detail: det, w: at ? at.w : undefined });
+  if (at && at.maxH) {
+    // 붙박이 자리(at)에 높이가 모자라면 상세 → 압축 → 항목 줄이기 순으로 줄인다.
+    if (m.h > at.maxH && det) m = panelModel(entries, { detail: false, w: at.w });
+    let n = entries.length;
+    while (m.h > at.maxH && n > 1) m = panelModel(entries.slice(0, --n), { detail: false, w: at.w });
+    if (m.h > at.maxH) return null;
+  }
+  const p = at ? { x: at.x, y: at.y, side: 'at' } : placeBeside({ w: m.w, h: m.h }, main, anchor, { avoid });
+  drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
+  for (const r of m.rows) {
+    const ry = p.y + r.y;
+    const ix = p.x + 6;
+    if (r.k.icon) drawIcon(g, r.k.icon, ix, ry);
+    else { g.fillStyle = headColor(r.k); g.fillRect(ix + 4, ry + 4, 4, 4); }
+    const tx = ix + 14;
+    r.lines.forEach((ln, i) => {
+      const y = ry + 1 + i * 10;
+      if (i === 0) {
+        const nm = [...ln].slice(0, r.nameLen).join('');
+        drawText(g, nm, tx, y, { font: 'sm', color: headColor(r.k), shadow: true });
+        const rest = [...ln].slice(r.nameLen).join('');
+        if (rest) drawText(g, rest, tx + measureText(nm, 'sm'), y, { font: 'sm', color: C.mauve_2 });
+      } else drawText(g, ln, tx, y, { font: 'sm', color: C.white });
+    });
+  }
+  return { x: p.x, y: p.y, w: m.w, h: m.h, side: p.side, detail: det };
+}
