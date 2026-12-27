@@ -106,6 +106,55 @@ export function gaugeRows(table) {
 /** 배수 문구 "×1.6"(정수 분수 분모 100 → 소수 한 자리). */
 export const multText = (mult) => `×${(mult / 100).toFixed(1)}`;
 
+// ───────── FX18: 코인별 피해 산식 ─────────
+/** 배수 정확한 값 "2.2"·"2.35"(툴팁 산식용; 게이지의 ×2.2 표기와 같은 숫자). */
+export const multExact = (mult) => `${+(mult / 100).toFixed(2)}`;
+const FACE_WORD = { H: '앞', T: '뒤', J: '세움' };
+
+/**
+ * 판 코인 호버 산식 줄들(cashoutPreview 코인 하나 → 문장). 피해가 없는 코인(방어·회복)은 결과만.
+ * pv = { damage, block, heal, calc, over, wouldDamage }. 방어 흡수량은 calc.blocked.
+ */
+export function coinFormulaLines(pv, { name = '', face = 'H' } = {}) {
+  if (!pv) return [];
+  const head = `${name} · ${FACE_WORD[face] || face}`;
+  const c = pv.calc;
+  const lines = [];
+  if (c) {
+    const hits = c.hits || 1;
+    const baseTxt = c.strength ? `(면 피해 ${c.base - c.strength * hits} + 힘 ${c.strength})` : `면 피해 ${c.base}`;
+    let f = `${baseTxt} × 열기 배수 ${multExact(c.mult)}`;
+    if (c.weak > 0) f += ' × 약화 0.75';
+    if (c.vulnerable > 0) f += ' × 적 취약 1.5';
+    const val = pv.over ? pv.wouldDamage : pv.damage;
+    lines.push(head, `${f} = ${val}${hits > 1 ? ` (${hits}번 합)` : ''}`);
+    if (pv.over) lines.push(`초과: 앞 코인들로 이미 적을 쓰러뜨려서 이 코인의 피해는 필요 없어요 (원래 ${pv.wouldDamage}).`);
+    else if (c.blocked > 0) lines.push(`방어 ${c.blocked} 흡수 → 체력 피해 ${Math.max(0, pv.damage - c.blocked)}`);
+    if (pv.block) lines.push(`방어 ${pv.block}${pv.heal ? ` · 회복 ${pv.heal}` : ''} (배수 없음)`);
+  } else {
+    const bits = [];
+    if (pv.damage) bits.push(`피해 ${pv.damage}`);
+    if (pv.block) bits.push(`방어 ${pv.block}`);
+    if (pv.heal) bits.push(`회복 ${pv.heal}`);
+    lines.push(head, bits.length ? `지금 정산하면 ${bits.join(' · ')}` : '정산해도 숫자는 없어요');
+  }
+  return lines;
+}
+
+/** 합계 줄 호버: "각 코인의 면 피해 합 15 × 열기 배수 1.6 = 24" + 초과분. coins = cashoutPreview().coins. */
+export function settleFormulaLines(coins, total, mult) {
+  const used = coins.filter((x) => x.calc && !x.over);
+  const lines = [];
+  if (used.length && total.damage > 0) {
+    const sum = used.reduce((a, x) => a + x.calc.base, 0);
+    const exact = Math.floor((sum * mult) / 100) === total.damage;
+    lines.push(`각 코인의 면 피해 합 ${sum} × 열기 배수 ${multExact(mult)} = ${total.damage}${exact ? '' : ' (코인마다 소수점을 내려서 더해요)'}`);
+  }
+  const over = coins.filter((x) => x.over);
+  if (over.length) lines.push(`초과 ${over.reduce((a, x) => a + x.wouldDamage, 0)} — 적이 쓰러져서 남은 코인 ${over.length}장은 쓰이지 않아요.`);
+  return lines;
+}
+
 /** 다음 목표 한 줄(KID2 스릴): 지금 열기보다 배수가 오르는 가장 가까운 열기 칸 — "열기 5↑는 ×1.4 (터질 확률 12%)". 더 오를 곳이 없으면 null. table = heatView().table. */
 export function nextGoalLine(table, heat) {
   const h = Math.max(0, Math.min(10, Math.round(heat)));

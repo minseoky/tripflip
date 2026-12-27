@@ -353,7 +353,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     const si = S.sel || (hh && hh.inst);
     Object.assign(V, {
       disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, res: S.res, clock: ctx.cycle.clock, reduceFx: S.reduce(), speed: S.speed(), hover,
-      heatTable: S.hv ? S.hv.table : [], heatView: S.hv, heatShown: S.heatShown, heatBase: d.player.heatBase, previewShown: S.previewShown, previewMap: S.previewMap,
+      heatTable: S.hv ? S.hv.table : [], heatView: S.hv, heatShown: S.heatShown, heatBase: d.player.heatBase, previewShown: S.previewShown, previewMap: S.previewMap, preview: S.preview, previewMult: S.previewMult,
       pendingUi: !!pend, itemTargetSlot: S.itemTarget ? S.itemTarget.slot : -1, flights: S.flights, selInst: S.sel, hoverInst: hh ? hh.inst : null,
       dragInst: drag && drag.active ? drag.inst : null, dragPos: drag && drag.active ? { x: drag.x, y: drag.y } : null, dragArmed: drag ? drag.armed : false,
       viewOf: S.viewOf, oddsOf: S.oddsOf, melting: S.overlay.meltActive, pendingOpts: opts && d.table.some((c) => opts.has(c.inst)) ? opts : null,

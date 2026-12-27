@@ -527,6 +527,7 @@ function opDamage(env, ef, ctx) {
         flat: toPlayer ? s.modifiers.damageTakenFlat : 0, toPlayer,
       });
       const loss = hurt(env, tid, d, 'attack', { src: ctx.subject, ignoreBlock: Boolean(ef.ignoreBlock), hits: times, inst });
+      if (env.trace && isPay && inst) env.trace.push({ inst, base, strength: stat(subj, 'strength'), mult: ctx.coin.mult, weak: stat(subj, 'weak'), vulnerable: stat(tgt, 'vulnerable'), amount: d, blocked: d - loss });
       if (loss > 0) fire(env, 'damageTaken', { target: tid });
       const spikes = stat(tgt, 'spikes');
       if (spikes > 0 && tgt.alive !== false && subj.alive !== false && tid !== ctx.subject) {
@@ -1702,29 +1703,57 @@ export function cashoutPreview(content, state) {
     total: { damage: 0, block: 0, heal: 0 }, lethal: false,
   });
   if (state.table.length === 0 || state.phase === 'over') return empty();
-  const s = structuredClone(state);
-  const env = makeEnv(content, s);
-  const insts = s.table.map((c) => c.inst);
-  fire(env, 'beforeCashout', {});
-  drain(env);
-  const startIdx = env.events.length;
-  const heat = s.player.heat;
-  const mult = multPct(heat, s.modifiers.multBonus, K);
-  if (!env.over) settleTable(env, false);
-  const seg = env.events.slice(startIdx);
-  const coins = insts.map((inst) => {
-    const c = state.table.find((x) => x.inst === inst);
+  const run = (st, trace) => {
+    const s = structuredClone(st);
+    const env = makeEnv(content, s);
+    env.trace = trace;
+    fire(env, 'beforeCashout', {});
+    drain(env);
+    const startIdx = env.events.length;
+    const heat = s.player.heat;
+    const mult = multPct(heat, s.modifiers.multBonus, K);
+    if (!env.over) settleTable(env, false);
+    return { s, env, heat, mult, seg: env.events.slice(startIdx) };
+  };
+  const trace = [];
+  const { s, env, seg, heat, mult } = run(state, trace);
+  const sumOf = (seg2, pred, key) => seg2.filter(pred).reduce((a, e) => a + e[key], 0);
+  const coins = state.table.map((c) => {
+    const inst = c.inst;
+    const tr = trace.filter((x) => x.inst === inst);
     return {
       inst, face: c.face,
-      damage: seg.filter((e) => e.t === 'damage' && e.source === 'player' && e.inst === inst).reduce((a, e) => a + e.amount, 0),
-      block: seg.filter((e) => e.t === 'block' && e.target === 'player' && e.inst === inst).reduce((a, e) => a + e.delta, 0),
-      heal: seg.filter((e) => e.t === 'heal' && e.inst === inst).reduce((a, e) => a + e.amount, 0),
+      damage: sumOf(seg, (e) => e.t === 'damage' && e.source === 'player' && e.inst === inst, 'amount'),
+      block: sumOf(seg, (e) => e.t === 'block' && e.target === 'player' && e.inst === inst, 'delta'),
+      heal: sumOf(seg, (e) => e.t === 'heal' && e.inst === inst, 'amount'),
+      // FX18: 산식 재료(면 피해·힘·배수·약화·취약)·방어 흡수. 피해를 못 낸 코인은 null.
+      calc: tr.length ? { base: tr.reduce((a, x) => a + x.base, 0), hits: tr.length, strength: tr[0].strength, mult: tr[0].mult, weak: tr[0].weak, vulnerable: tr[0].vulnerable, blocked: tr.reduce((a, x) => a + x.blocked, 0) } : null,
+      over: false, wouldDamage: 0,
     };
   });
   const total = { damage: 0, block: 0, heal: 0 };
   for (const c of coins) { total.damage += c.damage; total.block += c.block; total.heal += c.heal; }
   checkOutcome(env);
-  return { heat, mult, coins, total, lethal: s.outcome === 'victory' };
+  const lethal = s.outcome === 'victory';
+  for (const c of coins) c.wouldDamage = c.damage;
+  if (lethal) {
+    // 적이 먼저 쓰러져 정산되지 않은 코인의 "원래 피해": 적 체력을 늘린 사본으로 다시 드라이런(초과 피해 표시용)
+    const big = structuredClone(state);
+    for (const e of big.enemies) { e.hp = 99999; e.maxHp = Math.max(e.maxHp, 99999); }
+    const tr2 = [];
+    const r2 = run(big, tr2);
+    for (const c of coins) {
+      if (c.damage > 0) continue;
+      const w = sumOf(r2.seg, (e) => e.t === 'damage' && e.source === 'player' && e.inst === c.inst, 'amount');
+      if (w > 0) {
+        c.over = true;
+        c.wouldDamage = w;
+        const tr = tr2.filter((x) => x.inst === c.inst);
+        c.calc = { base: tr.reduce((a, x) => a + x.base, 0), hits: tr.length, strength: tr[0].strength, mult: tr[0].mult, weak: tr[0].weak, vulnerable: tr[0].vulnerable, blocked: 0 };
+      }
+    }
+  }
+  return { heat, mult, coins, total, lethal };
 }
 
 // 면 하나를 강제한 토스 드라이런(사본, 이벤트 버림). 면 rng 만 강제하고 판정 rng 는 항상 "안전".

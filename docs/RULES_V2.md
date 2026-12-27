@@ -36,6 +36,8 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 7. **터짐 판정**: J 가 아니고 5·6 단계 뒤 최종 열기 > 0 이면 `p = BUST_PCT[clamp(열기 − safeHeat, 0..10)]`; `p > 0` 이면 `r = rng.bust` 1개, `r < p` 터짐(p = 0 이면 난수·이벤트 없음). 열기가 오르지 않은 토스(식히기·방어)도 열기가 남아 있으면 판정한다.
 8. **터짐 절차**: `beforeBust`(보험 `cancelBust` → 열기·판 유지, 끝 / `keepTable` → 절반 지급) → `bust` 이벤트 → 판 전부 버림(temp 제거·일회용 소멸) → 자해 `floor(min(판 수,10) × bustDamagePct/100)`(방어 무시, 최소값 없음) → 열기 0·`busts+1` → `afterBust` → 적 `playerBust` → 토스 계속.
 
+**코인별 피해(FX18)**: 정산에서 코인 하나의 피해 = **(면 피해 + 힘) × 열기 배수**(열기 칸의 ×배수 + 종족·유물 `multBonus`) 에 약화 ×0.75·적 취약 ×1.5 를 차례로 적용하고 소수점은 내린다. 판은 **왼쪽(놓은 순서)부터** 한 장씩 정산하며, 앞 코인들로 적이 쓰러지면 **남은 코인은 초과**(정산되지 않음 — 화면에는 회색 `초과`와 "원래 N"). 방어·회복에는 배수가 없다. 화면: 판 코인 아래 숫자 = "지금 정산하면 이 코인이 내는 피해", 코인 호버 = 산식 툴팁, 합계 줄 호버 = "각 코인의 면 피해 합 × 열기 배수". 구현 `cashoutPreview().coins[].{calc,over,wouldDamage}`.
+
 **정산**: `cashoutStart` → `beforeCashout` → `mult = MULT_PCT[열기] + multBonus`, `stats.maxHeat` 갱신 → 판을 `order` 순으로 payout(첫 `damage|block|heal` 의 `n` 에 보너스: `payoutBonus` + 앞면 `headsPayoutBonus` / 뒷면 `tailsBonus`) → `afterCashout`·적 `playerCashout` → 판 정리 → `cashoutEnd` → 턴 종료.
 - 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(**배수는 코인 payout 의 피해에만**, 방어 흡수 → `damageTaken` → 가시 반사). 방어: `n+보너스`, 약화면 ×3/4(배수 없음). 회복: `n+보너스`.
 - keepTable(터짐 시): 기본 수치 `floor(/2)` 한 뒤 그 시점 열기 배수.

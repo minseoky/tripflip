@@ -261,3 +261,7 @@ KID2(하준 v2 재플레이) 막힌 지점 TOP 10 + 스릴. 서버 8279, pt 세�
 - FX17-3b smoke_t1 VP=port 11/22 | 제품 버그 아님(테스트 순서): 오버레이 뒤에서 게스트 버튼이 안 눌려 허브 미도착. 실제 터치 경로(세로로 계속하기 → 시작하기 → 게스트 → 튜토리얼 네)는 pt 세션으로 직접 확인해 막힘 없음 | tools/smoke_t1.py(오버레이 먼저 닫기·모달 재클릭) | smoke_t1 port 28/28·pc 27/27·land 27/27
 - FX17-3c 저주 자동 토스 이어하기 | 고정 | test/shared/v2/fx17.test.js(도즈 8 런을 진행하며 매 단계 serialize/restore 왕복·복원본 이어하기 동일) | resume_audit 36상태 불일치 0
 - FX17-4 정체성 변경 7건 BOT 확인 | 완료 | tools/bot/fx17_outliers.mjs·depth_audit_v2.mjs(items 집계) | docs/BALANCE_V2.md §FX17
+
+## FX18
+- FX18-1 코인별 피해 산식이 안 보임·다트 숫자 없음 | 고침 — 원인: 표기 = 면 피해 × 열기 배수(5×2.5=12 등)인데 산식 없이 결과만 표시. 다트가 비는 경우 = 앞 코인으로 적이 전멸한 뒤 남은 코인(초과, 정산 이벤트 없음 → damage 0); 방어 흡수는 숫자 그대로(calc.blocked 로 툴팁에만), 방어·회복 코인은 해당 숫자 표시 | shared/v2/battle.js(cashoutPreview calc/over/wouldDamage, env.trace), client/battle/v2/{model,tips,handtable,session}.js, scenes/battle_v2.js(뷰에 preview 전달), docs/{RULES_V2,API_CONTRACT_V2}.md | test/shared/v2/fx18.test.js 8건, tools/smoke_fx18.py(pc·touch, out/fx18)
+- FX18-2 용어 통일 | 고침 — 게이지 툴팁 "정산 배수" → "열기 배수" | tips.js | smoke 캡처

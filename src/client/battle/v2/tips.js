@@ -2,7 +2,7 @@
 import { tipFor as tipForV1, drawTip } from '../tips.js';
 import { C } from '../../text.js';
 import { rollDetailLine, bustRunLine, liveBustStats } from '../bust_text.js';
-import { STATUS_INFO_V2, describeEffectsV2, multText, bustStage } from './model.js';
+import { STATUS_INFO_V2, describeEffectsV2, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
 import { stageText } from './hud.js';
 import { oddsBarModel, barString } from './oddsbar.js';
 
@@ -16,7 +16,7 @@ export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, r
   const lines = [
     { text: `열기 ${heat} · 이 열기에서 터질 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
     { text: '던질 때마다 면에 적힌 만큼 열기가 먼저 오르고, 오른 열기로 터짐을 판정해요. 이번 토스의 정확한 확률은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
-    { text: `정산 배수 ${multText(row.mult)} — 피해에만 곱해져요.`, color: stageText(st) },
+    { text: `열기 배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
     { text: `턴이 바뀌면 열기가 반만 남아요(다음 턴 ${Math.min(10, carryNext + ember)}).`, color: C.mauve_2 },
   ];
   if (safeHeat > 0) lines.push({ text: `안전선 +${safeHeat}: 열기가 ${safeHeat} 이하면 터지지 않아요.`, color: C.lime_3 });
@@ -49,9 +49,10 @@ function tipForV2Raw(v, h) {
       const e = disp.table[h.index];
       if (!e) return null;
       const pv = v.previewMap.get(e.inst);
-      const bits = [];
-      if (pv) { if (pv.damage) bits.push(`피해 ${pv.damage}`); if (pv.block) bits.push(`방어 ${pv.block}`); if (pv.heal) bits.push(`회복 ${pv.heal}`); }
-      return { coin: v.viewOf(e), odds: null, extra: bits.length ? `지금 정산하면 ${bits.join(' · ')}` : null };
+      let name = e.id;
+      try { name = content.getCoin(e.id).name; } catch { /* id 그대로 */ }
+      const lines = pv ? coinFormulaLines(pv, { name, face: e.face }) : [];
+      return { coin: v.viewOf(e), odds: null, extra: lines.length ? lines.join('\n') : null };
     }
     case 'intent':
     case 'enemy': return enemyTipV2(v, h.id);
@@ -66,7 +67,11 @@ function tipForV2Raw(v, h) {
       const row = hv.table[Math.max(0, Math.min(10, heat))];
       return { lines: gaugeTipLines({ heat, row, carryNext: Math.floor(heat / 2), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
     }
-    case 'settleLine': return { panel: false, lines: [{ text: '지금 정산하면', color: C.yellow_3, font: 'md' }, { text: '판 위의 코인이 차례로 효과를 내요. 피해에만 열기 배수가 곱해져요.', color: C.white }] };
+    case 'settleLine': {
+      const pvs = v.previewMap ? [...v.previewMap.values()] : [];
+      const f = settleFormulaLines(pvs, v.preview || { damage: 0, block: 0, heal: 0 }, v.previewMult || 100).map((text) => ({ text, color: C.yellow_4 }));
+      return { panel: false, lines: [{ text: '지금 정산하면', color: C.yellow_3, font: 'md' }, { text: '판 위의 코인이 왼쪽부터 차례로 효과를 내요. 피해에만 열기 배수가 곱해져요.', color: C.white }, ...f] };
+    }
     case 'throw': return { lines: [{ text: '던지기', color: C.orange_4, font: 'md' }, { text: v.selInst ? '고른 코인을 던져요. 코인을 위로 끌어 올려도 돼요 (Enter).' : '손에서 코인을 먼저 골라요 (1~9).', color: C.white }] };
     case 'cashout': return { panel: false, lines: [{ text: '정산', color: C.yellow_4, font: 'md' }, { text: '판 위의 코인 효과를 한꺼번에 내고 턴을 끝내요 (Space).', color: C.white }, { text: '판이 비어 있어도 누를 수 있어요.', color: C.mauve_2 }] };
     default: return tipForV1(v, h);

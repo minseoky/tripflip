@@ -238,7 +238,7 @@ describe('Rules v2 · cashout(정산·미리보기)', () => {
           block: seg.filter((e) => e.t === 'block' && e.target === 'player' && e.inst === c.inst).reduce((a, e) => a + e.delta, 0),
           heal: seg.filter((e) => e.t === 'heal' && e.inst === c.inst).reduce((a, e) => a + e.amount, 0),
         }));
-        assert.deepEqual(preview.coins, actual, `판 #${n}`);
+        assert.deepEqual(preview.coins.map(({ inst, face, damage, block, heal }) => ({ inst, face, damage, block, heal })), actual, `판 #${n}`);
         assert.equal(preview.mult, firstEvent(seg, 'payout').mult, `판 #${n} mult`);
         assert.deepEqual(preview.total, {
           damage: actual.reduce((a, c) => a + c.damage, 0), block: actual.reduce((a, c) => a + c.block, 0), heal: actual.reduce((a, c) => a + c.heal, 0),

@@ -216,6 +216,10 @@ export function createHandTable({ ctx, content, viewOf }) {
       const s = tableSlot(i);
       const pv = v.previewMap.get(e.inst);
       if (!pv) continue;
+      if (pv.over && e.labelShow !== false) { // FX18: 앞 코인들로 적이 이미 쓰러짐 — 이 코인의 피해는 필요 없다(회색 "초과")
+        drawText(g, '초과', s.cx, i >= 5 ? s.y + 33 : s.y + 25, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+        continue;
+      }
       const val = pv.damage > 0 ? pv.damage : pv.block > 0 ? pv.block : pv.heal;
       if (!(val > 0)) continue;
       if (e.labelShow === false) continue;

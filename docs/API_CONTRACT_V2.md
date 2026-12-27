@@ -591,7 +591,9 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 |---|---|
 | `heat`, `mult` | 트리거 반영 후 정산 열기·배수(실제 첫 `payout.mult` 와 같다) |
 | `coins[i]` | 판 순서. `damage` = 그 코인 payout 이 만든 `damage` 이벤트 `amount`(흡수 전) 합, `block` = `block` 이벤트 `delta` 합(플레이어), `heal` = `heal` 이벤트 `amount` 합 |
-| `total` | `coins` 의 합(트리거 효과는 포함하지 않는다 — 코인 payout 만) |
+| `coins[i].calc` | (FX18, 추가 필드) 피해를 낸 코인의 산식 재료 `{base, hits, strength, mult, weak, vulnerable, blocked}` — `base` = 면 피해(보너스·반감 반영, 힘 제외, 여러 번 때리면 합), `mult` = 그 정산 배수, `blocked` = 적 방어가 흡수한 양. 피해를 못 낸 코인은 `null` |
+| `coins[i].over`, `.wouldDamage` | (FX18) 앞 코인들로 적이 이미 쓰러져 **정산되지 않는 코인**이면 `over: true`, `damage: 0`, `wouldDamage` = 적 체력이 충분했다면 냈을 피해(적 체력을 늘린 사본으로 다시 드라이런). 그 밖에는 `over: false`, `wouldDamage == damage` |
+| `total` | `coins` 의 합(트리거 효과는 포함하지 않는다 — 코인 payout 만; 초과분은 들어가지 않는다) |
 | `lethal` | 드라이런 결과 승리 |
 속성(테스트): 같은 상태에서 실제 `cashout` 이 낸 `payout` 직후 이벤트들의 합과 `coins`/`total`/`mult` 가 **정확히 같다**.
 
@@ -884,6 +886,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 > [메모 Q10] REDESIGN §6.2 표의 "비전 코인 6"·§6.8 "코인 수동 11 / 합계 33" 은 실제 `data/coins.json` 과 1 차이(D3). REDESIGN 개정 시 반영 바람.
 
 ## 변경 이력
+- 2026-12-28 sonnet(FX18): `cashoutPreview.coins[i]` 에 필드 **추가만**(`calc`·`over`·`wouldDamage`, §9.2) — 기존 필드·값 불변. 엔진 내부에 드라이런 전용 `env.trace`(payout 피해의 산식 재료 기록; 실제 정산에서는 꺼져 있다).
 - 2026-12-27 opus(Q10): v2.0 최초 작성(REDESIGN_V2 추천안 B, 테스트 `test/shared/v2/*` 와 동시 작성).
 - 2026-12-27 sonnet(E1): 구현 확정에 따른 차이(구현이 아니라 문서에 기록).
   - `cashoutPreview`: 판이 비어도 `heat`/`mult` 는 현재 값(0 이 아님)을 낸다. HUD 가 열기·배수 표시에 그대로 쓰기 위해서이며 `coins:[]`·`total` 0·`lethal:false` 는 계약대로.

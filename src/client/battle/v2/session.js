@@ -192,6 +192,10 @@ export function createSessionV2(ctx, params = {}) {
       const lines = settleLines(summarizeEvents(job.events, nameOfEnemy), { multi: S.disp.enemies.length >= 2 });
       S.note = lines.length ? { lines, t: 0 } : null;
     }
+    if (job && job.events && S.cashoutOver > 0 && job.events.some((e) => e.t === 'cashoutEnd' || e.t === 'victory')) {
+      S.note = { lines: [...(S.note ? S.note.lines : []), { text: `초과 ${S.cashoutOver} — 적이 먼저 쓰러져서 남은 코인은 쓰이지 않았어요`, tone: 'warn' }], t: 0 };
+      S.cashoutOver = 0;
+    }
     if (S.dir.jobs.length === 0) {
       if (S.run.screen !== 'battle') { S.ending = { t: 0, screen: S.run.screen }; S.resolving = true; } else S.finishResolve();
     }
@@ -317,6 +321,7 @@ export function createSessionV2(ctx, params = {}) {
   S.cashout = () => {
     if (!S.canAct()) { S.buffered = 'cashout'; return false; }
     if (S.disp.pending) return false;
+    S.cashoutOver = [...S.previewMap.values()].reduce((a, x) => a + (x.over ? x.wouldDamage : 0), 0);
     const res = S.act({ type: 'cashout' });
     if (!res) return false;
     S.resolving = true;
