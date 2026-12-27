@@ -1,63 +1,66 @@
 // @ts-check
-// A still or a poster: plan.json (refkit.mjs plan) as its first lit frame. `new-project --kind still` copies this
-// file as main.js. Without being asked the frame has: the sky in bands on its own layer, every lamp of the plan as a
-// point light (soft on a lit pane), and a palette that holds what the key, each lamp and the two together make of each material
-// (B.colors), so a lamp's pool steps through its own surface's tones and does not snap to another hue.
-//
-//   node $S/scripts/shot.mjs index.html --out shots/first.png --view final,prelut,albedo,normal,light,occluder --scale 2
-//
-// Judge the MASSES and their value order on `prelut` (the frame before the palette snap) and the key on `light`;
-// those views of this frame are the test strip. `?forms=1` paints every shape through the surface primitives
-// (patterns and forms): the second look, never the first. From here the plan stays the map and this file becomes
-// the scene: replace B.stages entry by entry with bake stages of your own, the largest region first, and add each
-// new ramp to the palette beside B.colors with its lit ramps (mixRamps).
-import { SCENES } from './scenes/index.js';
-const QS = new URLSearchParams(globalThis.location?.search ?? '');
-const plan = SCENES[QS.get('scene') || 'title']();
-const ONLY = QS.get('only') ? new Set(QS.get('only').split(',')) : null;   // ?only=sky,bg3 : 그 평면(레이어)만 보인다
+// PX3: 장면 에셋(타이틀·맵·부스·라운지) — plan(scenes/*.js)을 pixelcore 로 굽는다.
+//   ?scene=<이름>            scenes/index.js 의 키
+//   ?only=sky,bg3,bg2        그 평면(레이어)만 보인다(게임 레이어 far/mid/near 별 캡처용)
+//   ?ph=<0..1>               루프 위상(plan 이 위상을 받는 장면: 타이틀)
+//   ?loop=1                  time(t) 마다 위상 (t mod T)/T 로 다시 굽는다(record.mjs 용; T = plan.loop)
 import * as PX from './engine/pixelcore.js';
+import { SCENES } from './scenes/index.js';
 import { mergeEnv, createApp, setFrame, withUrlEnv, bakeScene, blockoutScene, buildPalette, registerPalette, hexToLinear,
   planShapeBox, shapeOf, formOf, materialOf, paintSurface } from './engine/pixelcore.js';
 
-const [W, H] = plan.size;
-setFrame(W, H);                                              // every default length follows the plan's frame
-const FORMS = new URLSearchParams(globalThis.location?.search ?? '').get('forms') === '1';
-const B = blockoutScene(plan, { view: [W, H], paint: { shapeOf, formOf, materialOf, paintSurface } });
-registerPalette('plan', buildPalette({ colors: B.colors }));
+const QS = new URLSearchParams(globalThis.location?.search ?? '');
+const NAME = QS.get('scene') || 'title';
+const ONLY = QS.get('only') ? new Set(/** @type {string} */ (QS.get('only')).split(',')) : null;
+const LOOP = QS.get('loop') === '1';
+const planAt = (/** @type {number} */ ph) => SCENES[NAME]({ ph });
+const plan = planAt(Number(QS.get('ph') || 0));
+const T = plan.loop || 8;
 
-// The plan's key, fill and sky, one haze step per plane. A lamp stays a lamp, not a disc: no bloom halo, and its
-// body (a plan shape with role 'light') glows at emissive 90–130. lights.dither over .02 speckles a pool.
-const ENV = withUrlEnv(mergeEnv(B.stack.apply({ ...B.env, palette: 'plan', bloom: { halo: 0 }, lights: { dither: 0.02 } }), plan.envPatch));
-/** The plan's lamps as point lights (a light takes LINEAR rgb), made once. One set on a pane or an opening that lies
- *  on a wall (another shape of its plane) is SOFT at .3: its pool is the wall's own glow, and a plain point light
- *  draws that pool as hard rings (ref.mjs light 7). A lamp that should differ: edit its row here. */
+const [W, H] = plan.size;
+setFrame(W, H);
+const PAINT = { shapeOf, formOf, materialOf, paintSurface };
+const B = blockoutScene(plan, { view: [W, H], paint: PAINT });
+registerPalette('plan', buildPalette({ colors: B.colors }));   // 루프에서도 첫 위상의 팔레트로 고정(프레임 간 색 깜빡임 방지)
+
+const ENV = withUrlEnv(mergeEnv(B.stack.apply({ ...B.env, palette: 'plan', ...(LOOP ? { loop: T } : {}), bloom: { halo: 0 }, lights: { dither: 0.02 } }), plan.envPatch));
 const LIGHTS = B.lamps.map((l, i) => {
   const [w, h] = B.layerBox[l.layer], on = [0, 0];
   for (const s of /** @type {any[]} */ (plan.shapes)) {
     const b = B.layerOf[s.plane] === l.layer && !s.figure && planShapeBox(s.shape), u = b && l.x / w - b[0], v = b && l.y / h - b[1];
     if (b && u >= 0 && u <= b[2] && v >= 0 && v <= b[3]) on[/light|opening/.test(s.role) ? 0 : 1]++;
   }
-  return { name: `lamp${i + 1}`, ...l, color: hexToLinear(l.color), kind: 'point', ...(on[0] && on[1] ? { soft: true, intensity: 0.3 } : {}) };
+  const gain = plan.light.lamps[i] && plan.light.lamps[i].intensity;   // plan 의 램프 intensity(선택)
+  return { name: `lamp${i + 1}`, ...l, color: hexToLinear(l.color), kind: 'point', ...(on[0] && on[1] ? { soft: true, intensity: 0.3 } : {}), ...(gain ? { intensity: gain } : {}) };
 });
 
+function bakeAt(/** @type {number} */ ph) {
+  const p = ph === Number(QS.get('ph') || 0) ? plan : planAt(ph);
+  const b = p === plan ? B : blockoutScene(p, { view: [W, H], paint: PAINT });
+  return bakeScene({ layers: b.stack.layers, stages: [...b.stages, ...(p.extra ? p.extra(PX) : [])], view: [W, H], size: b.size, seed: b.seed });
+}
+
 /** @param {any} app */
-const scene = (app) => ({
-  camera: { x: B.first[0], y: B.first[1] },                  // locked on the plan's first view
-  enter() {
-    const baked = bakeScene({ layers: B.stack.layers, stages: [...B.stages, ...(plan.extra ? plan.extra(PX) : [])], view: [W, H], size: B.size, seed: B.seed });
-    app.renderer.setEnvironment(ENV);
-    app.renderer.preloadPalette('plan');
-    app.setLayers(ONLY ? baked.layers.filter((l) => ONLY.has(l.name)) : baked);                                 // the whole result: per-stage bake times in node-run.mjs
-  },
-  /** @param {any} r */
-  render(r) { for (const l of LIGHTS) r.addLight(l); },
-  // what the scripts read: __px.state() merges inspect(); boxes() names what round.mjs and shot.mjs --box crop
-  inspect: () => ({ warnings: B.warnings, lamps: LIGHTS.length, motion: B.motion.length, regions: B.regions.length }),
-  boxes: () => B.figures.map((f) => ({ name: f.id, x: f.box[0], y: f.box[1], w: f.box[2], h: f.box[3] })),
-});
+const scene = (app) => {
+  const show = (/** @type {any} */ baked) => app.setLayers(ONLY ? baked.layers.filter((/** @type {any} */ l) => ONLY.has(l.name)) : baked);
+  return {
+    camera: { x: B.first[0], y: B.first[1] },
+    enter() {
+      app.renderer.setEnvironment(ENV);
+      app.renderer.preloadPalette('plan');
+      show(bakeAt(Number(QS.get('ph') || 0)));
+    },
+    /** @param {number} t */
+    time(t) { if (LOOP) show(bakeAt((((t % T) + T) % T) / T)); },
+    /** @param {any} r */
+    render(r) { for (const l of LIGHTS) r.addLight(l); },
+    inspect: () => ({ warnings: B.warnings, lamps: LIGHTS.length, loop: LOOP ? T : 0 }),
+    boxes: () => [],
+  };
+};
 
 const app = await createApp({ canvas: /** @type {HTMLCanvasElement} */ (document.getElementById('view')), width: W, height: H,
   seed: B.seed, rendererOptions: { depth: B.stack.depth }, scenes: { main: scene }, initial: 'main' });
 const px = /** @type {any} */ (globalThis).__px;
-if (px) px.lights = () => LIGHTS;                             // the lights of the frame, for the checks
+if (px) px.lights = () => LIGHTS;
 app.start();

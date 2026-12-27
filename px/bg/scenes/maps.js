@@ -44,16 +44,17 @@ export function mapAct1() {
   stars(add, r, 70, [[0x7a4fe0, 0xcfb5ff], [0xa673ff, 0xcfb5ff], [0x1aa0c8, 0x9af6ff]], (x, y) => Math.hypot(x - 330, y - 120) < 120);
   // 달: 후광 + 원반 + 흘러내리는 방울 4줄
   const MX = 330, MY = 128;
-  add({ id: 'halo', plane: 'bg3', shape: disc(MX, MY, 136), form: { kind: 'flat' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
-  add({ id: 'halo2', plane: 'bg3', shape: disc(MX, MY, 118), form: { kind: 'flat' }, material: { ramp: 'magenta', body: 0, cast: 'none' } });
-  add({ id: 'moon', plane: 'bg3', shape: disc(MX, MY, 104), form: { kind: 'round', of: 'dome', bands: 5 }, material: { ramp: 'magenta', body: 1, cast: 'none' } });
-  for (const [k, [dx, len, w]] of [[-52, 120, 18], [-14, 168, 14], [26, 140, 20], [62, 100, 12]].entries()) {
-    const top = MY + Math.sqrt(104 * 104 - dx * dx) - 14, bot = top + len;
-    add({ id: `drip${k}`, plane: 'bg3', shape: poly([[MX + dx - w / 2, top], [MX + dx + w / 2, top], [MX + dx + w / 2 - 2, bot - 8], [MX + dx, bot + 3], [MX + dx - w / 2 + 2, bot - 8]]),
-      form: { kind: 'round', of: 'cylinder' }, material: { ramp: 'magenta', body: 1, cast: 'none' } });
+  add({ id: 'halo', plane: 'bg3', shape: disc(MX, MY, 138), form: { kind: 'flat' }, material: { ramp: 'violet', body: 0, cast: 'none' } });
+  add({ id: 'halo2', plane: 'bg3', shape: disc(MX, MY, 118), form: { kind: 'flat' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
+  add({ id: 'moon', plane: 'bg3', shape: disc(MX, MY, 104), form: { kind: 'round', of: 'sphere', bands: 6 }, material: { ramp: 'magenta', body: 3, cast: 'none' } });
+  // 흘러내리는 방울: 달 아랫가장자리에서 가늘게 4줄(끝에 둥근 방울)
+  for (const [k, [dx, len, w]] of [[-58, 70, 7], [-22, 118, 8], [20, 90, 9], [58, 58, 6]].entries()) {
+    const top = MY + Math.sqrt(104 * 104 - dx * dx) - 10, bot = top + len;
+    add({ id: `drip${k}`, plane: 'bg3', shape: poly([[MX + dx - w / 2, top], [MX + dx + w / 2, top], [MX + dx + w / 2 - 1.5, bot - 10], [MX + dx + w * 0.8, bot - 4], [MX + dx, bot + 5], [MX + dx - w * 0.8, bot - 4], [MX + dx - w / 2 + 1.5, bot - 10]]),
+      form: { kind: 'round', of: 'cylinder' }, material: { ramp: 'magenta', body: 2, cast: 'none' } });
   }
-  for (const [x, y, rr] of [[300, 104, 16], [352, 150, 12], [318, 160, 9], [366, 100, 7]]) {
-    add({ id: `crater${x}`, plane: 'bg3', shape: disc(x, y, rr), form: { kind: 'round', of: 'dome' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
+  for (const [x, y, rr] of [[298, 100, 15], [358, 150, 11], [314, 164, 8], [372, 98, 6], [292, 140, 5]]) {
+    add({ id: `crater${x}`, plane: 'bg3', shape: disc(x, y, rr), form: { kind: 'round', of: 'dome' }, material: { ramp: 'magenta', body: 1, cast: 'none' } });
   }
   // 버섯 숲(두 줄)
   const row = (n, base, hMin, hMax, wMin, wMax, plane, seed, bodies) => {
@@ -94,9 +95,13 @@ export function mapAct2() {
   for (let i = 0; i < 12; i++) {
     const a = i * 30;
     add({ id: `kp${i}`, plane: 'bg3', shape: { outline: wedge(KX, KY, 40, 140, a, 12.5, { inner: 3.5, tip: 6 }) },
-      form: { kind: 'relief' }, material: { ramp: i % 2 ? 'orange' : 'yellow', body: i % 2 ? 1 : 0, cast: 'none' } });
+      form: { kind: 'relief' }, material: { ramp: i % 2 ? 'orange' : 'yellow', body: i % 2 ? 2 : 1, cast: 'none' } });
     add({ id: `kq${i}`, plane: 'bg3', shape: { outline: wedge(KX, KY, 30, 92, a + 15, 6, { inner: 2.5, round: 8 }) },
-      form: { kind: 'relief' }, material: { ramp: 'magenta', body: 1, cast: 'none' } });
+      form: { kind: 'relief' }, material: { ramp: 'magenta', body: 2, cast: 'none' } });
+  }
+  for (let i = 0; i < 36; i++) {
+    const a = i * 10;
+    add({ id: `kt${i}`, plane: 'bg3', shape: { outline: wedge(KX, KY, 138, 152, a, 3.6, { inner: 3.6, tip: 7 }) }, form: { kind: 'relief' }, material: { ramp: i % 2 ? 'violet' : 'magenta', body: 2, cast: 'none' } });
   }
   add({ id: 'kCore', plane: 'bg3', shape: disc(KX, KY, 38), form: { kind: 'round', of: 'dome', bands: 4 }, material: { ramp: 'orange', body: 1, cast: 'none' } });
   add({ id: 'kEye', plane: 'bg3', shape: disc(KX, KY, 15), form: { kind: 'round', of: 'sphere' }, material: { ramp: 'cyan', body: 1, cast: 'none' } });
@@ -111,9 +116,9 @@ export function mapAct2() {
     pts.push([640, 360], [0, 360]);
     add({ id, plane, shape: poly(pts), form: { kind: 'plane', pitch: 62 }, material: { ramp, body, cast: 'none' } });
   };
-  dune('d1', 'bg3', 292, 30, 0.4, 'orange', 0);
-  dune('d2', 'bg2', 312, 26, 1.7, 'orange', 1);
-  dune('d3', 'bg2', 332, 20, 3.1, 'magenta', 0);
+  dune('d1', 'bg3', 286, 30, 0.4, 'orange', 2);
+  dune('d2', 'bg2', 312, 26, 1.7, 'magenta', 1);
+  dune('d3', 'bg2', 334, 20, 3.1, 'violet', 0);
   // mid(타일): 떠다니는 유리 파편·모래 구슬
   const rm = rng(66);
   for (let i = 0; i < 10; i++) {
@@ -135,9 +140,9 @@ export function mapAct3() {
   add({ id: 'sky', plane: 'sky', shape: { box: [0, 0, 1, 1] }, material: { ramp: 'sky', body: 2 } });
   const RX = 330, RY = 132;
   // 스캔라인 벽: 가로 띠
-  for (let i = 0; i < 9; i++) add({ id: `scan${i}`, plane: 'bg3', shape: rect(0, 14 + i * 42, 640, 12 + (i % 3) * 3), form: { kind: 'flat' }, material: { ramp: 'cyan', body: 0, cast: 'none' } });
+  for (let i = 0; i < 12; i++) add({ id: `scan${i}`, plane: 'sky', shape: rect(0, 10 + i * 30, 640, 8 + (i % 3) * 2), form: { kind: 'flat' }, material: { ramp: 'bg', body: 3 } });
   // 장미창: 12겹 유리 조각 + 눈알 중심
-  add({ id: 'rRim', plane: 'bg3', shape: disc(RX, RY, 124), form: { kind: 'round', of: 'dome', bands: 3 }, material: { ramp: 'violet', body: 1, cast: 'none' } });
+  add({ id: 'rRim', plane: 'bg3', shape: disc(RX, RY, 124), form: { kind: 'flat' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
   for (let i = 0; i < 12; i++) {
     const a = i * 30;
     add({ id: `rg${i}`, plane: 'bg3', shape: { outline: wedge(RX, RY, 30, 112, a, 13.5, { inner: 6 }) }, form: { kind: 'relief' },
@@ -148,8 +153,13 @@ export function mapAct3() {
   add({ id: 'rCore', plane: 'bg3', shape: disc(RX, RY, 28), form: { kind: 'round', of: 'dome' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
   add({ id: 'rEye', plane: 'bg3', shape: disc(RX, RY, 13), form: { kind: 'round', of: 'sphere' }, role: 'accent', material: { ramp: 'cyan', body: 3, emis: 100, cast: 'none' } });
   add({ id: 'rPupil', plane: 'bg3', shape: disc(RX, RY, 5), form: { kind: 'flat' }, material: { ramp: 'bg', body: 0, cast: 'none' } });
+  // 랜싯(뾰족 아치) 창 2: 장미창 양옆
+  for (const [x, rp] of [[168, 'cyan'], [492, 'magenta']]) {
+    add({ id: `lanc${x}`, plane: 'bg3', shape: poly([[x - 24, 318], [x - 24, 232], [x - 14, 200], [x, 182], [x + 14, 200], [x + 24, 232], [x + 24, 318]]), form: { kind: 'round', of: 'dome', bands: 3 }, material: { ramp: rp, body: 1, cast: 'none' } });
+    add({ id: `lancM${x}`, plane: 'bg3', shape: rect(x - 2, 190, 4, 128), form: { kind: 'round', of: 'cylinder' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
+  }
   // 기둥 실루엣(bg2): 좌우 3쌍, 랜싯 창
-  for (const [x, w] of [[18, 40], [92, 28], [560, 28], [616, 40], [250, 18], [410, 18]]) {
+  for (const [x, w] of [[20, 44], [80, 26], [560, 26], [620, 44]]) {
     add({ id: `col${x}`, plane: 'bg2', shape: rect(x - w / 2, 0, w, 360), form: { kind: 'round', of: 'cylinder' }, material: { ramp: 'bg', body: 2, cast: 'none' } });
     add({ id: `cap${x}`, plane: 'bg2', shape: rect(x - w / 2 - 4, 308, w + 8, 10), form: { kind: 'flat' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
   }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { frameRect, nearestIndex, rampLut, rampShiftLut, bgCycleLut, wobbleDx, numberRuns, hasUnsupportedGlyph, lumaOf, rimMask, DARK_LUMA, ringLut, IDENTITY_LUT } from '../../src/client/gfx/sprites.js';
+import { frameRect, nearestIndex, rampLut, rampShiftLut, bgCycleLut, bgLoopFrame, wobbleDx, numberRuns, hasUnsupportedGlyph, lumaOf, rimMask, DARK_LUMA, ringLut, IDENTITY_LUT } from '../../src/client/gfx/sprites.js';
 import { PAL } from '../../src/client/text.js';
 
 const ramps = JSON.parse(readFileSync(new URL('../../palette/trip32_ramps.json', import.meta.url), 'utf8'));
@@ -68,6 +68,20 @@ test('bgCycleLut: step = floor(ticks×fps/60), indices[k] 는 indices[(k − dir
   // dir -1 은 반대 방향
   const rev = bgCycleLut([{ layer: 'far', indices: [1, 2, 3, 6], fps: 2, dir: -1 }], 30 * 4);
   assert.equal(rev[1], 2);
+});
+
+test('bgLoopFrame: floor(ticks×fps/60) mod frames, 정지 폴백은 프레임 0', () => {
+  const m = { frames: 64, fps: 8 };
+  assert.equal(bgLoopFrame(m, 0), 0);
+  assert.equal(bgLoopFrame(m, 4 * 7), 0);               // 7틱: 8fps 한 스텝(7.5틱) 전
+  assert.equal(bgLoopFrame(m, 4 * 8), 1);
+  assert.equal(bgLoopFrame(m, 4 * 60), 8);              // 1초 = 8프레임
+  assert.equal(bgLoopFrame(m, 4 * 60 * 8), 0);          // 8초에 한 바퀴(64프레임)
+  assert.equal(bgLoopFrame(m, 4 * 60 * 8 + 4 * 8), 1);
+  assert.equal(bgLoopFrame(m, 4 * 60, { reduceFx: true }), 0);
+  assert.equal(bgLoopFrame(null, 999), 0);
+  assert.equal(bgLoopFrame({ frames: 1, fps: 8 }, 999), 0);
+  assert.equal(bgLoopFrame(m, -4 * 60), 56);            // 음수 시계도 범위 안
 });
 
 test('wobbleDx: 진폭 이내 정수, 주기 반복', () => {

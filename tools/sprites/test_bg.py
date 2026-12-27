@@ -24,6 +24,7 @@ BATTLE = ["act1", "act2", "act3", "final"]
 NAME_RE = re.compile(r"^bg_[a-z]+[a-z0-9_]*_(far|mid|near)\.png$")
 PARALLAX = {"far": 0.0, "mid": 0.25, "near": 0.5}
 LSTAR = B.LSTAR
+EXT_MAX = 96   # 확장 팔레트(meta.palette == "extended") 레이어당 최대 색 수 — 조명이 만드는 중간 톤 포함(ART_BIBLE §6.5)
 
 
 def comp_L(slug):
@@ -45,14 +46,27 @@ class TestBgAssets(unittest.TestCase):
             self.assertEqual(meta["id"], "bg_" + slug)
             self.assertEqual(meta["size"], [640, 360])
             self.assertIn("far", layers, slug + ": far 레이어 필수")
+            ext = meta.get("palette") == "extended"
             for l in meta["layers"]:
                 self.assertRegex(l["file"], NAME_RE)
                 self.assertEqual(l["parallax"], PARALLAX[l["name"]], "%s/%s 패럴랙스" % (slug, l["name"]))
                 p = os.path.join(CP.BGDIR, l["file"])
-                errs = pxlib.check_png(p, 640, 360)
+                errs = pxlib.check_png(p, 640, 360, trip32=not ext)
                 self.assertEqual(errs, [], "%s: %s" % (l["file"], errs))
                 im = Image.open(p)
                 self.assertEqual(im.mode, "P", l["file"] + " 는 팔레트(P) 모드여야 함")
+                if ext:
+                    # pixelcore 장면 배경(PX): 조명이 만든 중간 톤을 포함한 확장 팔레트 ≤ EXT_MAX 색. 인덱스는 trip32 가 아니므로 RGBA 로 본다.
+                    rgba = np.array(im.convert("RGBA"))
+                    opaque = rgba[..., 3] == 255
+                    used = np.unique(rgba[opaque][:, :3], axis=0)
+                    self.assertLessEqual(len(used), EXT_MAX, "%s: 색 %d > %d" % (l["file"], len(used), EXT_MAX))
+                    if l["name"] == "far":
+                        self.assertTrue(opaque.all(), l["file"] + ": far 는 불투명")
+                    else:
+                        self.assertTrue((~opaque).any(), l["file"] + ": 투명 영역이 있어야 함")
+                        self.assertTrue(opaque.any(), l["file"] + ": 비어 있음")
+                    continue
                 a = layers[l["name"]]
                 used = set(int(v) for v in np.unique(a) if v != B.T)
                 self.assertLessEqual(len(used), 20, "%s: 색 %d > 20" % (l["file"], len(used)))
@@ -106,6 +120,20 @@ class TestCalmZones(unittest.TestCase):
             L = comp_L(slug)
             top = L[26:130, :]
             self.assertGreaterEqual(float((top > 55).mean()), 0.04, "%s: 위쪽 띠에 밝은 그림이 거의 없음" % slug)
+
+
+class TestExtendedTitleCalm(unittest.TestCase):
+    """pixelcore 타이틀(확장 팔레트): 로고·메뉴·하단 중앙은 국소 대비가 낮아야 글자·버튼이 읽힌다(RGB → L*)."""
+    ZONES = {"logo": (26, 122, 160, 480, 0.04, 40), "menu": (180, 250, 150, 490, 0.05, 40), "floor": (270, 360, 150, 490, 0.03, 28)}
+
+    def test_title_zones(self):
+        meta, _ = CP.load("title")
+        if meta.get("palette") != "extended":
+            self.skipTest("레거시 타이틀")
+        L = B.lstar_rgb(B.composite_png(CP.BGDIR, meta))
+        for name, (y0, y1, x0, x1, bc, med) in self.ZONES.items():
+            self.assertLessEqual(block_contrast(L, y0, y1, x0, x1), bc, name + " 국소 대비")
+            self.assertLessEqual(float(np.median(L[y0:y1, x0:x1])), med, name + " 중앙값 L*")
 
 
 if __name__ == "__main__":

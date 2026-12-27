@@ -82,8 +82,9 @@ def save(im, path):
     to_palette_png(im).save(path, optimize=True, transparency=32)
 
 
-def check_png(path, w=None, h=None):
-    """저장된 PNG 가 규격(크기·팔레트 색·알파 이진)을 지키는지 검사. 오류 문자열 리스트."""
+def check_png(path, w=None, h=None, trip32=True):
+    """저장된 PNG 가 규격(크기·팔레트 색·알파 이진)을 지키는지 검사. 오류 문자열 리스트.
+    trip32=False: 확장 팔레트(pixelcore 장면 배경) — 색이 trip32 밖이어도 되고 알파만 본다."""
     errs = []
     im = Image.open(path).convert("RGBA")
     if w and im.width != w:
@@ -95,7 +96,7 @@ def check_png(path, w=None, h=None):
         if a not in (0, 255):
             errs.append("반투명 알파 %d" % a)
             break
-        if a == 255 and (r, g, b) not in allowed:
+        if trip32 and a == 255 and (r, g, b) not in allowed:
             errs.append("팔레트 밖 색 %s" % ((r, g, b),))
             break
     return errs

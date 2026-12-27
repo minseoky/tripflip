@@ -86,6 +86,17 @@ export function bgCycleLut(cycles, phaseQ, { reduceFx = false, layer = 'far' } =
   return lut;
 }
 
+/**
+ * 배경 루프 시트(assets/bg/<id>_loop.json { frames, fps, x, y })의 현재 프레임 = floor(ticks × fps / 60) mod frames.
+ * phaseQ = palettecycle 시계(1/4틱). reduceFx·메타 없음·프레임 1장 → 0(정지 폴백 = far 그대로).
+ */
+export function bgLoopFrame(meta, phaseQ, { reduceFx = false } = {}) {
+  if (reduceFx || !meta || !(meta.frames > 1)) return 0;
+  const n = meta.frames | 0;
+  const s = Math.floor(((phaseQ || 0) / 4) * ((meta.fps || 8) / 60));
+  return ((s % n) + n) % n;
+}
+
 /** 배경 wobble(far 레이어 행 오프셋). 정수 px. */
 export function wobbleDx(w, y, ticks) {
   return Math.round(w.amp * Math.sin(y / (w.ydiv || 15) + (2 * Math.PI * ticks) / (60 * (w.period_s || 4))));
@@ -465,6 +476,17 @@ export function drawBackground(g, bgId, clock, o = {}) {
       g.drawImage(src, 0, 0, w, h, ox, p - sy, w, h);
     } else {
       g.drawImage(src, 0, 0, w, h, ox, oy, w, h);
+    }
+    // 루프 시트(far 의 움직이는 부분만 잘라 둔 프레임들): 프레임 0 은 far 와 같으므로 1 이상일 때만 덧그린다
+    const lid = `${bgId}_loop`;
+    const lm = name === 'far' && G.bgMeta[lid];
+    if (lm && G.byId.has(lid)) {
+      const lf = bgLoopFrame(lm, ticks, { reduceFx: reduce });
+      const li = lf > 0 && assetInfo(lid);
+      if (li && li.loaded) {
+        const r = frameRect(li, lf);
+        g.drawImage(li.img, r.sx, r.sy, r.sw, r.sh, ox + (lm.x || 0), oy + (lm.y || 0), r.sw, r.sh);
+      }
     }
   }
   if (o.dim) { g.globalAlpha = o.dim; g.fillStyle = PAL[0]; g.fillRect(0, 0, 640, 360); g.globalAlpha = 1; }

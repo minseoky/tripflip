@@ -20,7 +20,7 @@ import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs'];
-const BG_META = ['bg_title', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
+const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
 
 // 씬 id → [모듈, 팩토리 이름, 한글 이름]. 파일은 전부 존재한다(아직 구현 전인 씬은 stubFactory 스텁 파일).
 // K2·K3·K5 는 자기 씬 파일을 통째로 교체하기만 하면 된다 — 이 표는 바꾸지 않는다.

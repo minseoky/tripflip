@@ -4,9 +4,9 @@ import json
 import math
 
 W, H = 640, 360
-CX, CY = 0.5, 0.215
+CX, CY = 0.5, 0.19
 R = 0.19 * H / W * 0  # unused
-RPX = 66  # 장미창 반지름(px)
+RPX = 60  # 장미창 반지름(px)
 
 
 def wedge(a0, a1, r0, r1, dx=0, dy=0, n=3):
@@ -54,30 +54,42 @@ for i in range(12):
     dx, dy = glitch.get(i, (0, 0))
     shapes.append({"id": f"gl{i}", "plane": "far", "outline": wedge(a0, a1, 14, RPX, dx, dy), "tone": tones[i % 6], "form": "flat",
                    "pattern": {"kind": "cells", "cell": 0.03}, "role": "light", "emis": 105, "transl": 0.9})
-shapes.append({"id": "hub", "plane": "far", "outline": disc(11), "tone": "#ffa6ec", "form": "flat", "role": "light", "emis": 120})
+# 눈알: 아몬드 공막 + 홍채 + 동공(눈알 모티프 §6.1)
+def almond(w, h, n=10):
+    top = [(w * (k / n * 2 - 1), -h * (1 - (k / n * 2 - 1) ** 2)) for k in range(n + 1)]
+    bot = [(w * (k / n * 2 - 1), h * (1 - (k / n * 2 - 1) ** 2)) for k in range(n, -1, -1)]
+    return [[round(CX + x / W, 4), round(CY + y / H, 4)] for x, y in top + bot[1:-1]]
+
+
+shapes.append({"id": "hub", "plane": "far", "outline": almond(30, 13), "tone": "#cfb5ff", "form": "flat", "role": "light", "emis": 115})
+shapes.append({"id": "iris", "plane": "far", "outline": disc(8, 0, 0, 16), "tone": "#1aa0c8", "form": "flat", "role": "light", "emis": 100})
+shapes.append({"id": "pupil", "plane": "far", "outline": disc(3, 0, 0, 10), "tone": "#05030f", "form": "flat", "role": "mass", "cast": "none"})
+# 글리치 어긋남 띠: 장미창 가장자리에서 가로로 밀린 색수차 조각
+for i, (dy, dx0, w, tone) in enumerate([(-38, 52, 46, "#34f0ff"), (-14, -104, 40, "#ff4fd8"), (20, 58, 54, "#ff8a3a"), (44, -96, 34, "#34f0ff"), (-52, -90, 30, "#a4f52a")]):
+    shapes.append({"id": f"slv{i}", "plane": "far", "outline": [[round(CX + dx0 / W, 4), round(CY + dy / H, 4)], [round(CX + (dx0 + w) / W, 4), round(CY + dy / H, 4)], [round(CX + (dx0 + w) / W, 4), round(CY + (dy + 3) / H, 4)], [round(CX + dx0 / W, 4), round(CY + (dy + 3) / H, 4)]], "tone": tone, "form": "flat", "role": "light", "emis": 90, "cast": "none"})
 for side, cx in (("L", 0.15), ("R", 0.85)):
     tt = ["#34f0ff", "#ff4fd8", "#1aa0c8"] if side == "L" else ["#a4f52a", "#ff4fd8", "#5fbf1e"]
-    for i, (pts, t) in enumerate(lancet(cx, 0.1, 0.4, 0.028, tt)):
+    for i, (pts, t) in enumerate(lancet(cx, 0.05, 0.3, 0.026, tt)):
         shapes.append({"id": f"lan{side}{i}", "plane": "far", "outline": pts, "tone": t, "form": "flat", "pattern": {"kind": "cells", "cell": 0.03}, "role": "light", "emis": 100, "transl": 0.9})
 shapes += [
     {"id": "colMidL", "plane": "mid", "box": [0.27, 0.04, 0.05, 0.64], "tone": "#2b0f3a", "form": {"kind": "round", "of": "cylinder"}, "pattern": "grain", "role": "mass"},
     {"id": "colMidR", "plane": "mid", "box": [0.68, 0.04, 0.05, 0.64], "tone": "#2b0f3a", "form": {"kind": "round", "of": "cylinder"}, "pattern": "grain", "role": "mass"},
-    {"id": "floor", "plane": "far", "box": [0, 0.66, 1, 0.34], "tone": "#3b2d8f", "form": {"kind": "plane", "pitch": 72, "horizon": 0.66}, "pattern": {"kind": "tiles", "cell": 0.1}, "role": "mass", "reflect": 0.5, "gloss": 0.5},
-    {"id": "colNearL", "plane": "fore", "box": [-0.01, 0, 0.07, 0.8], "tone": "#120a2a", "form": {"kind": "round", "of": "cylinder"}, "pattern": "grain", "role": "mass"},
-    {"id": "colNearR", "plane": "fore", "box": [0.94, 0, 0.07, 0.8], "tone": "#120a2a", "form": {"kind": "round", "of": "cylinder"}, "pattern": "grain", "role": "mass"},
+    {"id": "floor", "plane": "far", "box": [0, 0.66, 1, 0.34], "tone": "#2a1f6b", "form": {"kind": "plane", "pitch": 72, "horizon": 0.66}, "pattern": {"kind": "tiles", "cell": 0.1}, "role": "mass", "reflect": 0.5, "gloss": 0.5},
+    {"id": "colNearL", "plane": "fore", "box": [-0.01, 0, 0.045, 1.0], "tone": "#120a2a", "form": {"kind": "round", "of": "cylinder"}, "pattern": "grain", "role": "mass"},
+    {"id": "colNearR", "plane": "fore", "box": [0.965, 0, 0.045, 1.0], "tone": "#120a2a", "form": {"kind": "round", "of": "cylinder"}, "pattern": "grain", "role": "mass"},
 ]
 
 brief = {
     "size": [W, H], "scene": [1, 1], "planes": ["mid", "far"], "backdrop": True,
     "shapes": shapes,
     "light": {
-        "key": {"azimuth": 90, "elevation": 60, "behind": False, "color": "#9a93b8", "intensity": 0.6},
-        "fill": {"near": 0.3, "far": 0.4},
-        "haze": {"color": "#4a1a5c", "from": 0.15, "to": 0.4},
+        "key": {"azimuth": 90, "elevation": 60, "behind": False, "color": "#9a93b8", "intensity": 0.25},
+        "fill": {"near": 0.08, "far": 0.1},
+        "haze": {"color": "#2b0f3a", "from": 0.15, "to": 0.4},
         "lamps": [
-            {"x": CX, "y": CY, "radius": 0.8, "color": "#ff4fd8"},
-            {"x": 0.15, "y": 0.25, "radius": 0.4, "color": "#34f0ff"},
-            {"x": 0.85, "y": 0.25, "radius": 0.4, "color": "#a4f52a"},
+            {"x": CX, "y": CY, "radius": 0.7, "color": "#ff4fd8"},
+            {"x": 0.15, "y": 0.2, "radius": 0.16, "color": "#34f0ff"},
+            {"x": 0.85, "y": 0.2, "radius": 0.16, "color": "#a4f52a"},
         ],
         "mirrors": [{"axis": "y", "line": 0.66, "plane": "far"}],
     },

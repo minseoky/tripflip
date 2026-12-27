@@ -125,7 +125,7 @@ class RealDocTests(unittest.TestCase):
         self.assertEqual(by_group["node_state"], 21)
         self.assertEqual(by_group["face"], 3)
         self.assertEqual(by_group["status"], 19)
-        self.assertEqual(by_group["bg"], 28)
+        self.assertEqual(by_group["bg"], 29)
         self.assertEqual(by_group["logo"], 3)
         self.assertEqual(by_group["coin_body"], 4)
         rd = sum(1 for a in self.assets if a["source"] == "rd")

@@ -6,7 +6,7 @@
   360
  ],
  "frames": 1,
- "title": "허브/타이틀",
+ "title": "허브/타이틀 — pixelcore 조명 장면(버섯 달 만다라·버섯 숲·젖은 바닥). far 의 움직이는 부분은 bg_title_loop 시트(8fps×64, 8초)",
  "layers": [
   {
    "name": "far",
@@ -21,67 +21,7 @@
    "opaque": false
   }
  ],
- "cycles": [
-  {
-   "name": "deep",
-   "layer": "far",
-   "indices": [
-    1,
-    2,
-    3,
-    6
-   ],
-   "fps": 2,
-   "dir": 1,
-   "thin": false,
-   "note": "방사선 회전·바닥 반사 호흡",
-   "area_frac": 0.8617,
-   "max_adjacent_dl": 7.8,
-   "max_speed_mult": 2.0,
-   "area_limit": 1.0,
-   "max_fps_at_2x": 4
-  },
-  {
-   "name": "fractal",
-   "layer": "far",
-   "indices": [
-    4,
-    7,
-    29,
-    15,
-    11,
-    22
-   ],
-   "fps": 2,
-   "dir": 1,
-   "thin": false,
-   "note": "줄리아 이스케이프 밴드(안쪽으로/바깥으로 흐름)",
-   "area_frac": 0.0912,
-   "max_adjacent_dl": 7.6,
-   "max_speed_mult": 2.0,
-   "area_limit": 1.0,
-   "max_fps_at_2x": 4
-  },
-  {
-   "name": "glow",
-   "layer": "far",
-   "indices": [
-    9,
-    20,
-    13,
-    17
-   ],
-   "fps": 6,
-   "dir": 1,
-   "thin": true,
-   "note": "메달리온 가는 링",
-   "area_frac": 0.0019,
-   "max_adjacent_dl": 27.6,
-   "max_speed_mult": 2.0,
-   "area_limit": 0.08,
-   "max_fps_at_2x": 12
-  }
- ],
+ "cycles": [],
  "cycle_semantics": "step s: pixel with indices[k] shows PAL[indices[(k - dir*s) mod n]]; step=floor(t*fps*speedMult)",
  "trip_speed_mult": [
   1,
@@ -90,27 +30,9 @@
   2
  ],
  "reduce_fx": "cycle step 0 fixed, wobble off",
- "colors": [
-  0,
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7,
-  8,
-  9,
-  11,
-  13,
-  15,
-  17,
-  19,
-  20,
-  21,
-  22,
-  29,
-  31
- ],
- "color_count": 20
+ "colors": [],
+ "color_count": 52,
+ "palette": "extended",
+ "loop": "bg_title_loop",
+ "source": "px/bg (pixelcore) scenes/title.js — 이전판은 assets/bg_legacy/"
 }

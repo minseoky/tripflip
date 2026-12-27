@@ -24,7 +24,8 @@ OUT = os.path.join(B.ROOT, "out", "art")
 
 
 def list_slugs():
-    return sorted(f[3:-5] for f in os.listdir(BGDIR) if f.startswith("bg_") and f.endswith(".json"))
+    # *_loop.json 은 루프 시트(프레임 스펙)이지 레이어 세트가 아니다
+    return sorted(f[3:-5] for f in os.listdir(BGDIR) if f.startswith("bg_") and f.endswith(".json") and not f.endswith("_loop.json"))
 
 
 def load(slug):

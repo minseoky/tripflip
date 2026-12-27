@@ -13,6 +13,7 @@
 """
 import os
 import sys
+import json
 import unittest
 import numpy as np
 
@@ -62,6 +63,11 @@ def _make(slug):
     def t(self):
         meta, layers = CP.load(slug)
         cycles = meta["cycles"]
+        if meta.get("palette") == "extended":
+            # pixelcore 장면 배경: 정지 이미지(색 사이클·물결 없음). 움직임은 루프 시트(TestLoopSheet)만 가진다.
+            self.assertEqual(cycles, [], "%s: 확장 팔레트 배경은 팔레트 사이클을 쓰지 않는다(런타임이 trip32 로 스냅하므로)" % slug)
+            self.assertFalse(meta.get("wobble"), "%s: 물결 없음" % slug)
+            return
         # R5
         w = meta.get("wobble")
         if w:
@@ -107,6 +113,48 @@ def _make(slug):
 
 for _s in CP.list_slugs():
     setattr(TestFlashSafety, "test_" + _s, _make(_s))
+
+
+class TestLoopSheet(unittest.TestCase):
+    """루프 시트(assets/bg/bg_<slug>_loop.png + .json: frames·fps·x·y·w·h·cols)의 점멸 안전 — 같은 기준(R1·R2·R4)을 프레임 쌍으로 잰다.
+    마지막 → 첫 프레임(되감기)도 한 스텝으로 센다. 빠르게 도는 소용돌이·꽃잎은 가장자리 픽셀만 바뀌고 평균 명도는 거의 그대로다."""
+
+    def test_loop_sheets(self):
+        from PIL import Image
+        found = 0
+        for f in sorted(os.listdir(CP.BGDIR)):
+            if not f.endswith("_loop.json"):
+                continue
+            found += 1
+            with open(os.path.join(CP.BGDIR, f), encoding="utf-8") as fh:
+                m = json.load(fh)
+            sheet = np.array(Image.open(os.path.join(CP.BGDIR, f[:-5] + ".png")).convert("RGB"))
+            n, w, h, cols, fps = m["frames"], m["w"], m["h"], m["cols"], m["fps"]
+            self.assertGreater(n, 1)
+            self.assertLessEqual(fps, 12, f + ": 루프 fps")
+            self.assertGreaterEqual(sheet.shape[1], cols * w)
+            self.assertGreaterEqual(sheet.shape[0], ((n + cols - 1) // cols) * h)
+            fr = [B.lstar_rgb(sheet[(k // cols) * h:(k // cols + 1) * h, (k % cols) * w:(k % cols + 1) * w]) for k in range(n)]
+            win = max(1, int(round(fps)))   # 1초 창(프레임 수)
+            ring = np.zeros((win, h, w), dtype=np.uint8)
+            cnt = np.zeros((h, w), dtype=np.int16)
+            maxcnt = 0
+            max_area = 0.0
+            max_mean = 0.0
+            for k in range(2 * n):          # 두 바퀴: 이음매(되감기) 포함
+                a, b = fr[k % n], fr[(k + 1) % n]
+                big = (np.abs(a - b) >= BIG).astype(np.uint8)
+                cnt -= ring[k % win]
+                ring[k % win] = big
+                cnt += big
+                maxcnt = max(maxcnt, int(cnt.max()))
+                max_area = max(max_area, float(big.sum()) / (B.W * B.H))   # 화면 대비 면적(영역은 일부)
+                max_mean = max(max_mean, abs(float(a.sum() - b.sum()) / (B.W * B.H)))
+            self.assertLessEqual(maxcnt, 6, "%s: 픽셀이 1초에 큰 전환 %d회 (≤6)" % (f, maxcnt))
+            self.assertLessEqual(max_area, 0.10, "%s: 한 스텝 큰 전환 면적 %.3f > 0.10" % (f, max_area))
+            self.assertLessEqual(max_mean, 2.0, "%s: 평균 명도 변화 %.2f > 2.0" % (f, max_mean))
+        if not found:
+            self.skipTest("루프 시트 없음")
 
 
 if __name__ == "__main__":

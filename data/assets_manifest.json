@@ -36,10 +36,10 @@
   "#f2eefa"
  ],
  "summary": {
-  "total": 571,
+  "total": 572,
   "by_kind": {
    "alien": 42,
-   "bg": 28,
+   "bg": 29,
    "boss": 26,
    "coin": 184,
    "consum": 15,
@@ -54,7 +54,7 @@
   },
   "by_group": {
    "alien": 30,
-   "bg": 28,
+   "bg": 29,
    "boss": 7,
    "boss_entity": 5,
    "boss_sat": 14,
@@ -79,7 +79,7 @@
    "ui": 55
   },
   "by_source": {
-   "code": 451,
+   "code": 452,
    "rd": 118,
    "reuse": 2
   },
@@ -5205,6 +5205,19 @@
    "source": "code",
    "desc": "허브/타이틀(줄리아 메달리온·12겹 꽃잎·방사선·버섯 숲). 맵·이벤트는 아래 전용 세트(A3 에서 파일 생성)",
    "file": "assets/bg/bg_title_mid.png",
+   "status": "todo"
+  },
+  {
+   "id": "bg_title_loop",
+   "kind": "bg",
+   "group": "bg",
+   "size": "388x360",
+   "w": 388,
+   "h": 360,
+   "frames": 64,
+   "source": "code",
+   "desc": "타이틀 far 의 움직이는 부분(후광 꽃잎·소용돌이·반사) 8초 루프 시트(8fps, 8열 격자, 영역 x126 y0; 프레임 0 = far). pixelcore 장면 `px/bg`",
+   "file": "assets/bg/bg_title_loop.png",
    "status": "todo"
   },
   {

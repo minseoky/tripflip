@@ -444,6 +444,12 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 > 6. **맵 배경은 막별 4종**(`bg_map_act1~3`, `bg_map_final`: far+mid). mid 는 세로로 이어지는 타일(`tile_y`, 주기 360px) — 맵 스크롤의 0.25배로 mod 360. 실내는 `bg_booth`(상점·이벤트: 문어 딜러 부스)·`bg_lounge`(휴식). 이벤트 화면은 포스터 액자가 중앙 상단 192px 을 덮으므로 두 실내 모두 중앙을 비운다.
 > 7. 점멸 검사(`test_flash_safety.py`): 속도 1×·2× 로 3.2초 시뮬레이션해 픽셀당 큰 전환(|ΔL*| ≥ 20) ≤ 6회/초, 틱당 큰 전환 면적 ≤ 10%, 평균 명도 변화 ≤ 2 L*, 물결 ≤ 2px·주기 ≥ 2초, "효과 줄이기" 렌더 = 정지 화면.
 
+### 6.5 pixelcore 장면 배경(PX3, 2026-12-27)
+> [메모] 타이틀 `bg_title` 은 pixelcore(조명 계산 엔진, `px/bg/scenes/title.js`, 재현: `tools/pxbox.sh` + `tools/px_export.py`·`px_loop_pack.py`)로 다시 만들었다. 이전판은 `assets/bg_legacy/`.
+> 1. **확장 팔레트**: `bg_title.json` 에 `"palette": "extended"` — 조명이 만드는 중간 톤을 포함해 레이어당 ≤ 96색(실제 far 52색). trip32 인덱스가 아니므로 **팔레트 사이클링을 쓰지 않는다**(런타임 LUT 는 trip32 최근접으로 스냅해 색을 망가뜨린다) → `cycles: []`. 움직임은 루프 시트가 맡는다.
+> 2. **루프**: `bg_title_loop.png`(388×360 프레임 64장, 8열 격자) + `.json`(frames·fps·x·y·cols). `drawBackground` 가 `<id>_loop` 메타가 있으면 `bgLoopFrame()`(순수, 테스트됨)으로 프레임을 골라 far 위에 덮어 그린다. 프레임 0 = far 정지 화면 → "효과 줄이기" 는 프레임 0 고정. 움직이는 것은 후광 꽃잎 고리(−30°/루프)와 달 소용돌이(+120°/루프, 3중 대칭이라 이음매 없음)뿐, 밝기 점멸 없음(`test_flash_safety.py::TestLoopSheet`).
+> 3. 맵 4종·상점·휴식은 같은 방법으로 만들어 `assets/bg_px_candidates/` 에 두었다. 채택하지 않은 이유: 맵은 큰 밝은 모티프가 노드 아이콘 가독성을 해치고, 상점·휴식은 기존판(딜러 촉수·별창 포트홀)이 더 개성 있다.
+
 ---
 
 ## 7. UI 스타일
@@ -1005,6 +1011,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `bg_act3_far` `bg_act3_mid` `bg_act3_near` | bg | bg | 640×360 | 1 | code | 3막 글리치 성당(GDD §2.3 정본; 깨진 스테인드글라스·스캔라인·색수차) |
 | `bg_final_far` `bg_final_mid` `bg_final_near` | bg | bg | 640×360 | 1 | code | 최종 공허 카지노 |
 | `bg_title_far` `bg_title_mid` | bg | bg | 640×360 | 1 | code | 허브/타이틀(줄리아 메달리온·12겹 꽃잎·방사선·버섯 숲). 맵·이벤트는 아래 전용 세트(A3 에서 파일 생성) |
+| `bg_title_loop` | bg | bg | 388×360 | 64 | code | 타이틀 far 의 움직이는 부분(후광 꽃잎·소용돌이·반사) 8초 루프 시트(8fps, 8열 격자, 영역 x126 y0; 프레임 0 = far). pixelcore 장면 `px/bg` |
 | `bg_map_act1_far` `bg_map_act1_mid` `bg_map_act2_far` `bg_map_act2_mid` `bg_map_act3_far` `bg_map_act3_mid` `bg_map_final_far` `bg_map_final_mid` | bg | bg | 640×360 | 1 | code | 노드 맵 배경 4종(막별 톤; mid 는 세로 순환 타일) |
 | `bg_booth_far` `bg_booth_mid` `bg_booth_near` | bg | bg | 640×360 | 1 | code | 상점·이벤트 실내(문어 딜러 부스) |
 | `bg_lounge_far` `bg_lounge_mid` `bg_lounge_near` | bg | bg | 640×360 | 1 | code | 휴식 실내(별창이 있는 방) |

@@ -19,7 +19,11 @@ const [W, H] = plan.size;
 setFrame(W, H);                                              // every default length follows the plan's frame
 const FORMS = new URLSearchParams(globalThis.location?.search ?? '').get('forms') === '1';
 const B = blockoutScene(plan, { view: [W, H], paint: FORMS ? { shapeOf, formOf, materialOf, paintSurface } : null });
-registerPalette('plan', buildPalette({ colors: B.colors }));
+// the in-betweens the shaft haze makes over the dark indigo masses (else the snap lands on one grey-mauve)
+const lerpHex = (a, b, t) => { const c = (s) => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((acc, s) => { const [x, y] = c(s); return acc | (Math.round(x + (y - x) * t) << s); }, 0); };
+const EXTRA = [];
+for (const base of [0x120a2a, 0x1d1446, 0x2a1f6b, 0x3b2d8f, 0x2b0f3a, 0x05030f]) for (const tint of [0xff4fd8, 0x34f0ff, 0x7a1f6e]) for (const t of [0.05, 0.1, 0.2, 0.32]) EXTRA.push(lerpHex(base, tint, t));
+registerPalette('plan', buildPalette({ colors: [...new Set([...B.colors, ...EXTRA])].slice(0, 200) }));
 
 // The plan's key, fill and sky, one haze step per plane. A lamp stays a lamp, not a disc: no bloom halo, and its
 // body (a plan shape with role 'light') glows at emissive 90–130. lights.dither over .02 speckles a pool.
@@ -32,7 +36,7 @@ const LAYER_PLANE = Object.fromEntries(Object.entries(B.layerOf).map(([p, l]) =>
 B.stages.push({ name: 'reflect', paint: (ctx) => {
   for (const m of Q.get('reflect') === '0' ? [] : B.mirrors) {
     const L = ctx.layers[m.layer];
-    bakeReflection(L, L, { axis: m.axis, line: m.line, onMat: true, gap: 0.25, jitter: 1, row: 2, stretch: 2, fade: 0.5, strength: 0.7,
+    bakeReflection(L, L, { axis: m.axis, line: m.line, onMat: true, gap: 0.25, jitter: 1, row: 2, stretch: 2, fade: 0.5, strength: 0.7, emis: 0,
       tone: (c, under, reflect) => mixHex(under, c, reflect) });
   }
 } });
@@ -43,7 +47,7 @@ B.stages.push({ name: 'spill', paint: (ctx) => {
 } });
 if (ONLY) for (const st of B.stages) { const pl = st.name.startsWith('plan:') ? st.name.slice(5) : null; if (pl && !keep(pl)) st.paint = () => {}; if (ONLY !== 'far' && st.name === 'reflect') st.paint = () => {}; }
 const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', bloom: { halo: 0 }, lights: { dither: 0.02 },
-  ...(Q.get('shafts') === '0' ? {} : { shafts: { mode: 'radial', origin: [0.5, 0.21], color: [0.9, 0.25, 0.8], intensity: 0.5, levels: 3, sky: 0, glowWeight: 0.6, streak: { contrast: 0.25 } } }) }));
+  ...(Q.get('shafts') === '0' ? {} : { shafts: { mode: 'radial', origin: [0.5, 0.21], color: [0.9, 0.25, 0.8], intensity: Number(Q.get('si') ?? 0.14), levels: 3, sky: 0, glowWeight: 0.6, streak: { contrast: 0.25 } } }) }));
 /** The plan's lamps as point lights (a light takes LINEAR rgb), made once. One set on a pane or an opening that lies
  *  on a wall (another shape of its plane) is SOFT at .3: its pool is the wall's own glow, and a plain point light
  *  draws that pool as hard rings (ref.mjs light 7). A lamp that should differ: edit its row here. */

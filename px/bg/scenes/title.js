@@ -3,7 +3,7 @@ import { RAMPS, wedge, disc, rect, poly, rng, spiralArm, mushroom, fx, fy } from
 
 const CX = 320, CY = 148, FLOOR = 270;
 
-export function title() {
+export function title({ ph = 0 } = {}) {
   const shapes = [];
   const add = (s) => shapes.push(s);
   const r = rng(11);
@@ -30,13 +30,13 @@ export function title() {
   }
   // 안쪽 꽃잎 고리(24) — 마젠타/바이올렛 교대
   for (let i = 0; i < 24; i++) {
-    const a = i * 15, up = Math.max(0, Math.cos(((a - 270) * Math.PI) / 180)), body = Math.max(0, (i % 2 ? 2 : 3) - Math.round(up * 3.2));
+    const a = i * 15 - 30 * ph, up = Math.max(0, Math.cos(((a - 270) * Math.PI) / 180)), body = Math.max(0, (i % 2 ? 2 : 3) - Math.round(up * 3.2));
     add({ id: `petal${i}`, plane: 'bg3', shape: { outline: wedge(CX, CY, 104, 190, a, 7.2, { inner: 3.5, round: 12 }) },
       form: { kind: 'relief' }, material: { ramp: i % 2 ? 'magenta' : 'violet', body, cast: 'none' } });
   }
   // 꽃잎 위 작은 눈(밝은 점) — 각 꽃잎 끝의 둥근 마디
   for (let i = 0; i < 24; i++) {
-    const a = ((i * 15) * Math.PI) / 180, rr = 172;
+    const a = ((i * 15 - 30 * ph) * Math.PI) / 180, rr = 172;
     add({ id: `bead${i}`, plane: 'bg3', shape: disc(CX + Math.cos(a) * rr, CY + Math.sin(a) * rr, 3), form: { kind: 'round', of: 'sphere' },
       role: 'accent', material: { ramp: i % 2 ? 'yellow' : 'cyan', body: 2, emis: 110, cast: 'none' } });
   }
@@ -45,9 +45,9 @@ export function title() {
   // 달 원반: 돔 + 소용돌이 팔 3개(저대비)
   add({ id: 'moon', plane: 'bg3', shape: disc(CX, CY, 114), form: { kind: 'round', of: 'dome', bands: 5 }, material: { ramp: 'violet', body: 2, cast: 'none' } });
   for (let k = 0; k < 3; k++) {
-    add({ id: `arm${k}`, plane: 'bg3', shape: { outline: spiralArm(CX, CY, k * 120, 6, 108, 0.62, 10, 34) },
+    add({ id: `arm${k}`, plane: 'bg3', shape: { outline: spiralArm(CX, CY, k * 120 + 120 * ph, 6, 108, 0.62, 10, 34) },
       form: { kind: 'relief' }, material: { ramp: 'violet', body: 1, cast: 'none' } });
-    add({ id: `armH${k}`, plane: 'bg3', shape: { outline: spiralArm(CX, CY, k * 120 + 40, 10, 106, 0.62, 3, 8) },
+    add({ id: `armH${k}`, plane: 'bg3', shape: { outline: spiralArm(CX, CY, k * 120 + 40 + 120 * ph, 10, 106, 0.62, 3, 8) },
       form: { kind: 'flat' }, material: { ramp: 'violet', body: 3, cast: 'none' } });
   }
   add({ id: 'moonEye', plane: 'bg3', shape: disc(CX, CY, 10), form: { kind: 'round', of: 'sphere' }, material: { ramp: 'bg', body: 3, cast: 'none' } });
@@ -79,7 +79,7 @@ export function title() {
   add({ id: 'groundFront', plane: 'bg1', shape: poly([[0, 338], [90, 334], [150, 346], [320, 352], [490, 346], [550, 334], [640, 338], [640, 360], [0, 360]]), form: { kind: 'flat' }, material: { ramp: 'bg', body: 0, cast: 'none' } });
 
   return {
-    version: 1, size: [640, 360], seed: 11, tones: 'local',
+    version: 1, size: [640, 360], seed: 11, tones: 'local', loop: 8, loopRegion: [128, 0, 384, 340],
     palette: { colors: [], ramps: { ...RAMPS, sky: [0x120a2a, 0x1d1446, 0x2a1f6b, 0x3b2d8f, 0x4a2a8a] } },
     planes: [
       { name: 'play', depth: 0, value: [10, 40] },

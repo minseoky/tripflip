@@ -245,6 +245,27 @@ def save_layer(arr, path, opaque):
         im.save(path, optimize=True, transparency=32)
 
 
+def lstar_rgb(rgb):
+    """(H,W,3) uint8 sRGB → L*(float32). 확장 팔레트(pixelcore) 배경은 trip32 인덱스가 아니라 RGB 로 잰다."""
+    u = rgb.astype(np.float32) / 255
+    f = np.where(u > 0.04045, ((u + 0.055) / 1.055) ** 2.4, u / 12.92)
+    y = 0.2126 * f[..., 0] + 0.7152 * f[..., 1] + 0.0722 * f[..., 2]
+    return (116 * np.where(y > 0.008856, np.cbrt(y), 7.787 * y + 16 / 116) - 16).astype(np.float32)
+
+
+def composite_png(bgdir, meta):
+    """레이어 PNG(RGBA) 를 far→mid→near 로 합성한 RGB(H,W,3). tile_y·패럴랙스 없이 스크롤 0 상태."""
+    out = None
+    for l in meta["layers"]:
+        im = np.array(Image.open(os.path.join(bgdir, l["file"])).convert("RGBA"))
+        if out is None:
+            out = im[..., :3].copy()
+        else:
+            m = im[..., 3] > 0
+            out[m] = im[..., :3][m]
+    return out
+
+
 def load_layer(path):
     im = Image.open(path)
     a = np.array(im.convert("P") if im.mode != "P" else im, dtype=np.uint8)
