@@ -119,3 +119,15 @@ test('pending → pick 사양 / choose 변환', () => {
   assert.deepEqual(chooseFromPick({ kind: 'removeCoin' }, { inst: 'k3' }), { type: 'choose', inst: 'k3' });
   assert.equal(chooseFromPick({ kind: 'removeCoin' }, null), null);
 });
+
+// ── 휴식 합성 소프트락 회귀: 남는 코인은 a/b 인자 순서가 아니라 주머니 앞 순서 코인(coinMerged.inst) ──
+import { mergedKeepInst } from '../../src/client/runscreens/model.js';
+test('mergedKeepInst: coinMerged 이벤트의 inst 를 우선(a 가 제거되는 쪽이어도 null 이 되지 않는다)', () => {
+  const cards = [{ inst: 3 }, { inst: 9 }];
+  // a=9(뒤 순서·제거됨), b=3(앞 순서·남음) 으로 호출해도 남은 3 이 나와야 한다
+  assert.equal(mergedKeepInst([{ t: 'coinMerged', inst: 3, removed: 9 }], cards, 9, 3), 3);
+  // 이벤트가 없으면 주머니에 남아 있는 쪽
+  assert.equal(mergedKeepInst([], cards, 9, 3), 9);
+  assert.equal(mergedKeepInst([], [{ inst: 3 }], 9, 3), 3);
+  assert.equal(mergedKeepInst([], [], 9, 3), null);
+});

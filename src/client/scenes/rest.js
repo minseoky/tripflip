@@ -8,7 +8,7 @@ import { doseEffects } from '../../shared/run.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { drawCoinCard, dimRect } from '../runscreens/cards.js';
-import { upgradePreview } from '../runscreens/model.js';
+import { upgradePreview, mergedKeepInst } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
 
 const CARD = { y: 250, w: 188, h: 82, xs: [28, 226, 424] };
@@ -169,8 +169,10 @@ export function createRestScene(ctx) {
       } else {
         out = runAct(ctx, { type: 'restMerge', a: res.a, b: res.b });
         if (out) {
-          const merged = out.run.pouch.cards.find((c) => c.inst === card.inst);
-          const view = ctx.content.coinView(merged);
+          // 합성은 주머니에서 앞 순서 코인을 남기고 뒤 순서를 제거한다(a/b 의 순서와 무관) → 남은 코인은 coinMerged 이벤트의 inst.
+          const keepInst = mergedKeepInst(out.events, out.run.pouch.cards, res.a, res.b);
+          const merged = out.run.pouch.cards.find((c) => c.inst === keepInst);
+          const view = merged ? ctx.content.coinView(merged) : (card ? ctx.content.coinView(card) : null);
           finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면/에지 확률 보너스' });
         }
       }
@@ -186,6 +188,7 @@ export function createRestScene(ctx) {
       for (const e of embers) { e.x += e.vx + Math.sin((t + e.life) / 9) * 0.2; e.y += e.vy; e.life--; }
       embers = embers.filter((e) => e.life > 0);
       if (result) { result.t++; if (result.t >= 150) routeRun(ctx, result.run); }
+      else if (run() && run().screen !== 'rest') routeRun(ctx, run());   // 안전망: 엔진은 이미 휴식을 끝냈는데 씬이 결과를 못 만든 경우 갇히지 않게
     },
     render(g) {
       if (!ui) return;

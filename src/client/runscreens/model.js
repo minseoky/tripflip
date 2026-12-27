@@ -227,3 +227,17 @@ export function summarizeEvents(events, content) {
   }
   return out;
 }
+
+
+/**
+ * 합성 후 남은 코인의 inst. 엔진은 주머니에서 **앞 순서** 코인을 남기고 뒤 순서를 제거하므로(a/b 인자 순서와 무관),
+ * `coinMerged` 이벤트의 inst 가 정본이다. 이벤트가 없으면 a·b 중 주머니에 남아 있는 쪽, 그것도 없으면 null.
+ */
+export function mergedKeepInst(events, pouchCards, a, b) {
+  const ev = (events || []).find((e) => e && e.t === 'coinMerged');
+  if (ev && (pouchCards || []).some((c) => c.inst === ev.inst)) return ev.inst;
+  const has = (i) => (pouchCards || []).some((c) => c.inst === i);
+  if (has(a)) return a;
+  if (has(b)) return b;
+  return null;
+}
