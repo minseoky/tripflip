@@ -165,7 +165,7 @@
         }
       },
       "art": "coin_bas_penny",
-      "flavor": "주운 사람에게 행운을. 떨어뜨린 사람에겐 교훈을."
+      "flavor": "주우면 행운. 떨어뜨리면 교훈. 어느 쪽이든 같은 동전이다."
     },
     {
       "id": "CUR_lead_slug",
@@ -196,7 +196,7 @@
         }
       },
       "art": "coin_cur_lead_slug",
-      "flavor": "무겁다. 그게 전부다. 그게 문제다."
+      "flavor": "무겁다. 던지면 바닥에 박힌다. 박힌 채로 정산된다."
     },
     {
       "id": "CUR_bad_vibe",
@@ -233,7 +233,7 @@
         }
       },
       "art": "coin_cur_bad_vibe",
-      "flavor": "카지노가 당신 주머니에 몰래 넣은 기분."
+      "flavor": "카지노가 네 주머니에 몰래 넣고 간 기분."
     },
     {
       "id": "GLM_star_chart",
@@ -1770,7 +1770,7 @@
         }
       },
       "art": "coin_nul_void_drum",
-      "flavor": "두드리면 아무 소리도 안 난다. 그게 소리다."
+      "flavor": "두드리면 아무 소리도 안 난다. 정확히 그만큼 시끄럽다."
     },
     {
       "id": "NUL_shadow_mirror",
@@ -1947,7 +1947,7 @@
         }
       },
       "art": "coin_ech_twin_coin",
-      "flavor": "둘 중 어느 쪽이 진짜냐고? 둘 다 당신을 때린다."
+      "flavor": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라."
     },
     {
       "id": "ECH_jelly_wall",
@@ -2391,7 +2391,7 @@
         }
       },
       "art": "coin_com_streak_hammer",
-      "flavor": "정산 때 테이블 끝이 같은 면으로 길수록 세게 친다. 마무리용."
+      "flavor": "테이블 끝에 같은 면이 길게 이어질수록 세게 내리친다. 망치는 늘 마지막 순서다."
     },
     {
       "id": "COM_lucky_clover",
@@ -2872,7 +2872,7 @@
         }
       },
       "art": "coin_com_mushroom_tea",
-      "flavor": "따뜻하다. 색이 바뀐다. 컵이 당신을 본다."
+      "flavor": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다."
     },
     {
       "id": "COM_wobble",
@@ -3273,7 +3273,7 @@
         }
       },
       "art": "coin_com_hype_horn",
-      "flavor": "불면 모두가 흥분한다. 당신 포함. 적 포함."
+      "flavor": "불면 다들 흥분한다. 너도. 적도."
     },
     {
       "id": "COM_tail_tack",
@@ -4085,7 +4085,7 @@
       },
       "vanish": true,
       "art": "coin_com_vanish_star",
-      "flavor": "한 번 빛나고 사라진다. 별도, 이 코인도, 당신의 계획도."
+      "flavor": "한 번 빛나고 사라진다. 별도, 이 코인도, 네 계획도."
     },
     {
       "id": "COM_echo_drop",
@@ -4145,7 +4145,7 @@
         }
       },
       "art": "coin_com_echo_drop",
-      "flavor": "똑. 똑. 똑. 세 번째 똑은 당신이 던진 적 없다."
+      "flavor": "똑. 똑. 똑. 세 번째 똑은 네가 던진 게 아니다."
     },
     {
       "id": "COM_peek_lens",
@@ -4582,7 +4582,7 @@
         }
       },
       "art": "coin_unc_loaded_die",
-      "flavor": "앞면 80%. 뒷면이 나오면 주사위가 당신을 의심한다."
+      "flavor": "앞면 80%. 뒷면이 나오면 주사위가 널 의심한다."
     },
     {
       "id": "UNC_triple_threat",
@@ -4801,7 +4801,7 @@
         }
       },
       "art": "coin_unc_hot_streak",
-      "flavor": "정산 때 테이블 끝 공명을 본다. 식으면 2, 뜨거우면 12."
+      "flavor": "정산 때 테이블 끝의 공명을 본다. 식으면 2, 달아오르면 12. 이름값은 한다."
     },
     {
       "id": "UNC_jackpot_lever",
@@ -4867,7 +4867,7 @@
         }
       },
       "art": "coin_unc_jackpot_lever",
-      "flavor": "당기면 숫자가 돈다. 멈추는 건 당신 몫이 아니다."
+      "flavor": "당기면 숫자가 돈다. 언제 멈출지는 레버 마음이다."
     },
     {
       "id": "UNC_insurance_chip",
@@ -4945,7 +4945,7 @@
         }
       },
       "art": "coin_unc_insurance_chip",
-      "flavor": "약관 17조: 버스트는 보장합니다. 자존심은 보장하지 않습니다."
+      "flavor": "배드 트립이 나면 4를 돌려준다. 보험사 직원은 웃지 않는다."
     },
     {
       "id": "UNC_fortune_cookie",
@@ -5297,7 +5297,7 @@
         }
       },
       "art": "coin_unc_blink",
-      "flavor": "눈 깜빡할 사이에 코인이 바뀌어 있다. 당신이 바꿨다."
+      "flavor": "눈 깜빡할 사이에 코인이 바뀌어 있다. 바꾼 건 너다. 기억은 안 난다."
     },
     {
       "id": "UNC_duplicator",
@@ -5959,7 +5959,7 @@
         }
       },
       "art": "coin_unc_marked_card",
-      "flavor": "뒷면에 작은 흠집. 딜러는 모른다. 적도 모른다. 당신만 안다."
+      "flavor": "뒷면에 작은 흠집. 딜러는 모른다. 적도 모른다. 너만 안다."
     },
     {
       "id": "UNC_safety_net",
@@ -6544,7 +6544,7 @@
         "ach": "ACH_no_bust_run"
       },
       "art": "coin_rar_house_key",
-      "flavor": "하우스 뒷문 열쇠. 트립 5 이상으로 정산할 때마다 하우스가 손해를 본다."
+      "flavor": "하우스 뒷문 열쇠. 트립 5 이상으로 정산하면 하우스 장부가 먼저 운다."
     },
     {
       "id": "RAR_fate_dial",

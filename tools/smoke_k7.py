@@ -127,7 +127,7 @@ def part2_sheet(p):
     for k in range(0, len(files), 8):
         sheet(q, files[k:k + 8], f'{OUT}/explain_sheet_{k // 8 + 1}.png', cols=2, tw=640, th=360)
     q.close()
-    check(f'해설 카드 시트 저장({len(files)}장)', os.path.exists(f'{OUT}/explain_sheet.png') and len(files) == 44)
+    check(f'해설 카드 시트 저장({len(files)}장)', os.path.exists(f'{OUT}/explain_sheet.png') and len(files) == 45)
 
 
 def main():

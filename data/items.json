@@ -34,7 +34,7 @@
       "id": "ITM_heal_jelly", "name": "응급 젤리", "price": 50, "art": "consum_heal_jelly", "target": "none",
       "text": "체력 15 회복.",
       "effects": [ { "op": "heal", "n": 15, "target": "player" } ],
-      "flavor": "상처에 바르는 게 아니라 삼키는 거다. 상처는 어차피 마음에 있다."
+      "flavor": "삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다."
     },
     {
       "id": "ITM_bubble_wrap", "name": "거품 포장", "price": 40, "art": "consum_bubble_wrap", "target": "none",

@@ -102,7 +102,7 @@
     },
     {
       "id": "REL_fat_wallet", "name": "두툼한 지갑", "kind": "common", "art": "relic_fat_wallet",
-      "text": "골드 보상 +25%.",
+      "text": "별빛 조각 보상 +25%.",
       "modifiers": { "goldBonusPct": 25 },
       "flavor": "별빛 조각이 더 들어간다. 무거워진 만큼 걸음이 느려지지는 않는다."
     },
@@ -140,19 +140,19 @@
       "id": "REL_neon_heart", "name": "네온 심장", "kind": "common", "art": "relic_neon_heart",
       "text": "최대 체력 +12.",
       "modifiers": { "maxHp": 12 },
-      "flavor": "어두운 데서도 잘 뛴다. 꺼지지 않는 게 아니라 깜빡이는 거다."
+      "flavor": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다."
     },
     {
       "id": "REL_snack_bag", "name": "간식 봉지", "kind": "common", "art": "relic_snack_bag",
       "text": "휴식 회복 +15.",
       "modifiers": { "restHealBonus": 15 },
-      "flavor": "모닥불 옆에서 먹는 과자는 치유다. 과학이 아니라 상식이다."
+      "flavor": "촛불 옆에서 먹는 과자는 치유다. 따지지 마라."
     },
     {
       "id": "REL_lucky_cat", "name": "행운 고양이", "kind": "common", "art": "relic_lucky_cat",
       "text": "전투 종료 시 체력 3 회복.",
       "triggers": [ { "on": "combatEnd", "effects": [ { "op": "heal", "n": 3, "target": "player" } ] } ],
-      "flavor": "앞발을 흔든다. 손님을 부르는 게 아니라 적을 배웅하는 거다."
+      "flavor": "앞발을 흔든다. 손님은 안 오고, 적만 배웅한다."
     },
     {
       "id": "REL_pair_pin", "name": "페어 핀", "kind": "common", "art": "relic_pair_pin",
@@ -216,7 +216,7 @@
     },
     {
       "id": "REL_spare_change", "name": "잔돈", "kind": "common", "art": "relic_spare_change",
-      "text": "코인 보상 건너뛰기 골드 +10(5 → 15).",
+      "text": "코인 보상 건너뛰기 별빛 조각 +10(5 → 15).",
       "modifiers": { "skipGoldBonus": 10 },
       "flavor": "안 고르면 돈을 준다. 선택하지 않는 것도 선택이고, 이건 유료다."
     },
@@ -230,13 +230,13 @@
       "id": "REL_fourth_choice", "name": "네 번째 선택", "kind": "common", "art": "relic_fourth_choice",
       "text": "코인 보상 선택지 +1(4택1).",
       "modifiers": { "rewardChoices": 1 },
-      "flavor": "셋 중 하나가 아니라 넷 중 하나. 고민 시간은 두 배."
+      "flavor": "넷 중 하나를 고른다. 고민은 늘고, 후회는 그대로다."
     },
     {
       "id": "REL_hex_breaker", "name": "저주 파쇄기", "kind": "common", "art": "relic_hex_breaker",
       "text": "전투마다 첫 확률 간섭(저주·징크스·글리치·틸트·행운 감소) 1회 무시.",
       "modifiers": { "ignoreFirstVibe": true },
-      "flavor": "저주를 넣으면 가루가 나온다. 가루는 아무 효과가 없다. 그게 효과다."
+      "flavor": "저주를 넣으면 가루가 나온다. 가루는 무해하다. 쓸어 담는 건 네 몫이다."
     },
     {
       "id": "REL_tilt_guard", "name": "틸트 가드", "kind": "common", "art": "relic_tilt_guard",
@@ -303,7 +303,7 @@
       "id": "REL_edge_lord", "name": "가장자리 군주", "kind": "boss", "art": "relic_edge_lord",
       "text": "가장자리 확률 +15%, 앞면 확률 −10.",
       "modifiers": { "edgeBonus": 15, "headsBonus": -10 },
-      "flavor": "앞도 뒤도 아닌 세 번째 길. 왕관은 얇고 날카롭다."
+      "flavor": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다."
     },
     {
       "id": "REL_prophets_tongue", "name": "예언자의 혀", "kind": "boss", "art": "relic_prophets_tongue",
@@ -332,7 +332,7 @@
       "modifiers": { "tripMulBonus": 3 },
       "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "loseHp", "n": 2, "target": "player" } ] } ],
       "unlock": { "ach": "ACH_house_down" },
-      "flavor": "칩이 아니라 몸으로 건다. 하우스가 제일 좋아하는 손님."
+      "flavor": "칩 대신 몸으로 건다. 하우스가 제일 좋아하는 손님이다."
     },
     {
       "id": "REL_time_loop", "name": "시간 고리", "kind": "boss", "art": "relic_time_loop",
@@ -370,7 +370,7 @@
       "id": "REL_lucky_sevens", "name": "럭키 세븐", "kind": "event", "art": "relic_lucky_sevens",
       "text": "트립이 정확히 7 인 채로 정산하면 과열 +9(배수 1.7 → 2.6).",
       "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "if", "cond": { "var": "trip", "op": "==", "value": 7 }, "then": [ { "op": "apply", "status": "hype", "n": 9, "target": "player" } ] } ] } ],
-      "flavor": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 너무 갔다. 인생 같다."
+      "flavor": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다."
     }
   ]
 }

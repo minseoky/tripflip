@@ -201,7 +201,55 @@ def part_mobile(p):
     q.close()
 
 
+CARD = "() => window.__tf.explain.card()"
+
+
+def part_explain(p):
+    q = K11(p, 'pc')
+    q.page.add_init_script('window.__tfTutorial = true')
+    q.boot()
+    q.page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: true })")
+    ids = q.page.evaluate("() => window.__tf.explain.glossary().map((e) => e.id)")
+    q.page.evaluate("(m) => window.__tf.state.patchSettings({ tutorialSeen: m })", {i: True for i in ids if i not in ('mojoRefill', 'streak')})
+    q.start(species='SP_zizi', seed=11)
+    got = None
+    for _ in range(60):
+        c = q.page.evaluate(CARD)
+        if c:
+            got = c
+            break
+        time.sleep(0.2)
+    check('⑤ mojoRefill 해설 카드(턴 시작 충전 원인)', got and got['id'] == 'mojoRefill' and '턴이 시작' in got['body'], str(got and got['body']))
+    time.sleep(0.4)
+    q.shot('6_card_mojoRefill')
+    for _ in range(20):
+        if not q.page.evaluate(CARD):
+            break
+        q.page.keyboard.press('Enter')
+        time.sleep(0.2)
+    q.idle()
+    seen = None
+    for i in range(4):
+        q.toss(face='H')
+        time.sleep(0.3)
+        q.idle()
+        for _ in range(40):
+            c = q.page.evaluate(CARD)
+            if c:
+                seen = c
+                break
+            time.sleep(0.2)
+        if seen:
+            break
+    check('⑤ streak 해설 카드: 이번 보상 내역 포함', seen and seen['id'] == 'streak' and '이번 보상은' in seen['body'], str(seen and seen['body']))
+    time.sleep(0.4)
+    q.shot('6_card_streak')
+    check('해설 카드 페이지 오류 없음', not q.errors, str(q.errors[:3]))
+    q.close()
+
+
 with sync_playwright() as p:
+    part_explain(p)
     part_zizi(p)
     part_relic_coin(p)
     part_mobile(p)

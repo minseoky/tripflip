@@ -341,7 +341,7 @@ export class Director {
         if (ev.side === 'player') {
           this.enemyBanner = false;
           E.onPlayerTurn(ev);
-          if (f) { E.overlay.banner(ev.turn <= 1 ? '전투 시작!' : '당신의 턴', C.yellow_3); this.sfx('sfx_turn_start'); yield 14; }
+          if (f) { E.overlay.banner(ev.turn <= 1 ? '전투 시작!' : '내 턴', C.yellow_3); this.sfx('sfx_turn_start'); yield 14; }
         } else if (!this.enemyBanner) {
           this.enemyBanner = true;
           if (f) { E.overlay.banner('배드 바이브의 턴', C.magenta_3, 'danger'); this.sfx('sfx_turn_end'); yield 16; }
