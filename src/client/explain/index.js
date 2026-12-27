@@ -31,7 +31,7 @@ export function createExplain(ctx) {
       if (tutorialSuppressed(ctx)) return;
       for (const s of collectStrings(tip, [])) for (const h of kwIndex().hits(s)) { const cid = conceptOfKeyword(h.id); if (cid && !api.seen(cid)) api.mark(cid); }
     },
-    nextBattle() { return api.enabled() ? queue.next() : null; },
+    nextBattle(resolve = null) { return api.enabled() ? queue.next(resolve) : null; },
     /** 개념을 "봄" 으로 기록(저장 실패해도 진행). */
     mark(id) { try { ctx.state.patchSettings(seenPatch(settings(), id)); } catch { /* 저장 실패해도 진행 */ } },
     seen: (id) => isSeen(settings(), id),

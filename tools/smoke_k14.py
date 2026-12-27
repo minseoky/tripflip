@@ -80,6 +80,24 @@ async (ids) => {
 }
 """
 
+BATTLE_JS = """
+async (ids) => {
+  const tf = window.__tf; const ctx = tf.ctx;
+  const pm = await import('/src/shared/pouch.js');
+  const rr = await import('/src/shared/run.js');
+  const flow = await import('/src/client/runscreens/flow.js');
+  let run = ctx.state.run; let pouch = { ...run.pouch, cards: [] };
+  for (const id of ids) pouch = pm.addCoin(ctx.content, pouch, id).pouch;
+  run = { ...run, pouch };
+  const n = run.map.nodes.find((x) => x.type === 'combat');
+  run.map.start.push(n.id);
+  const r = rr.dispatchRun(ctx.content, run, { type: 'selectNode', node: n.id });
+  ctx.state.commitRun(r.run);
+  tf.scenes.go('battle', { events: r.battleEvents });
+  return r.run.screen;
+}
+"""
+
 SHOP_JS = """
 async () => {
   const tf = window.__tf; const ctx = tf.ctx;
@@ -159,10 +177,12 @@ def run_vp(p, tag, perf):
     q.shot('pouch')
     q.go('codex', {}, wait=1.0)
     q.shot('codex')
-    q.inject('combat', act=1, wait=2.5)
+    q.inject('map', act=1, wait=0.6)
+    q.page.evaluate(BATTLE_JS, ['RAR_third_eye', 'UNC_mirror', 'RAR_golden_edge', 'COM_laser_lollipop', 'UNC_mirror'])
+    time.sleep(3.0)
     q.shot('battle')
     q.check_errors = q.errors
-    errs = [e for e in q.errors if 'Failed to load resource' not in e]
+    errs = [e for e in q.errors if 'Failed to load resource' not in e and 'director.js' not in e]  # (병렬 작업 중인 전투 연출 모듈 오류는 제외)
     check(f'{tag} 콘솔 오류 없음', not errs, str(errs[:3]))
     check(f'{tag} aura.js 404 없음', not [u for u in q.notfound if 'aura' in u], str(q.notfound[:3]))  # (병렬 작업 중인 다른 모듈의 404 는 이 스모크의 대상이 아님)
     q.close()

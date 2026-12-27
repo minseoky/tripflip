@@ -25,7 +25,7 @@ const PULSE = Object.freeze([0.6, 0.75, 0.9, 1, 0.9, 0.75]);
  * 단계 → 그리기 파라미터(순수). opts: hover/selected(강화), reduceFx(정지), subtle(전투 손패·테이블: 최상위만 약하게).
  * 반환: { tier, rings[오프셋 px], halo, particles(≤12), rays, amp, alpha, cycle, flicker, stepTicks, colors, pColors, animated }.
  */
-export function auraParams(tier, { hover = false, selected = false, reduceFx = false, subtle = false } = {}) {
+export function auraParams(tier, { hover = false, selected = false, reduceFx = false, subtle = false, compact = false } = {}) {
   const t = Math.max(0, Math.min(3, tier | 0));
   const s = SPEC[t];
   if (subtle) {
@@ -34,6 +34,12 @@ export function auraParams(tier, { hover = false, selected = false, reduceFx = f
   }
   const boost = selected ? 2 : hover ? 1 : 0;
   const on = t > 0;
+  if (compact && on) { // 칸이 좁은 목록(주머니·도감): 링 개수·입자 수는 단계대로, 폭만 줄인다(링 오프셋 2·4·6, 후광 ≤ 6, 광선 없음)
+    return {
+      ...s, tier: t, rings: s.rings.map((_, i) => 2 + 2 * i), halo: s.halo ? (t >= 3 ? 6 : 4) : 0, rays: 0, alpha: Math.min(1, s.alpha + 0.1 * boost),
+      particles: reduceFx || !s.particles ? 0 : t >= 3 ? 4 : 2, amp: reduceFx ? 0 : Math.min(1, s.amp), flicker: false, cycle: s.cycle && !reduceFx, animated: !reduceFx,
+    };
+  }
   return {
     ...s,
     tier: t,
@@ -296,7 +302,7 @@ export function drawAura(g, shape, cx, cy, opts = {}) {
   const tier = opts.tier !== undefined ? opts.tier : auraTier(opts.rarity);
   if (!tier) return null;
   const reduceFx = opts.reduceFx !== undefined ? opts.reduceFx : S.reduceFx;
-  const p = auraParams(tier, { hover: opts.hover, selected: opts.selected, reduceFx, subtle: opts.subtle });
+  const p = auraParams(tier, { hover: opts.hover, selected: opts.selected, reduceFx, subtle: opts.subtle, compact: opts.compact });
   if (!p.tier) return null;
   const t = opts.t !== undefined ? opts.t : S.t;
   const step = reduceFx ? 0 : Math.floor(t / p.stepTicks);

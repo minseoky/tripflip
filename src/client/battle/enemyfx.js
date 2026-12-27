@@ -4,6 +4,7 @@ import { ease } from '../tween.js';
 import { drawTextScaled, measureText, PAL, C } from '../text.js';
 import { drawIcon } from '../gfx/sprites.js';
 import { ENEMY, scaleTicks } from './timing.js';
+import { VIBE_KEYS } from './model.js';
 
 const KIND_ICON = Object.freeze({ attack: 'icon_intent_attack', ranged: 'icon_intent_attack', defend: 'icon_intent_defend', buff: 'icon_intent_buff', debuff: 'icon_intent_debuff', summon: 'icon_intent_summon' });
 const RANGED_RE = /뿜|던지|독침|화살|번개|도깨비불|빛|울음|비명|통곡|저주|폭발|침|뿌리/;
@@ -24,6 +25,14 @@ export function classifyMove(move) {
   if (vibe) return 'debuff';
   if (eff.some((x) => x.op === 'apply')) return 'buff';
   return 'defend';
+}
+
+/** 확률 간섭(행운 감소·vibe 상태이상)을 거는 행동인가 — 이름 라벨을 마젠타로, 효과음을 vibe 로. */
+export function isVibeMove(move) {
+  const eff = [];
+  const walk = (l) => { for (const x of l || []) { eff.push(x); if (x.op === 'if') walk(x.then); if (x.op === 'repeat') walk(x.effects); } };
+  walk(move ? move.effects : []);
+  return eff.some((x) => (x.op === 'apply' && VIBE_KEYS.includes(x.status) && x.target !== 'self') || (x.op === 'luck' && x.n < 0));
 }
 
 /** 행동의 단계 길이(틱, 속도 배율 적용). lead = 예고+모션(명중 직전까지). */
@@ -47,7 +56,7 @@ export function reachFor(x, boss) {
  */
 export function poseAt(kind, phase, k, { boss = false, reach = 80 } = {}) {
   const back = boss ? 14 : 8;
-  const r = Math.round;
+  const r = (v) => Math.round(v) || 0; // -0 → 0
   if (kind === 'attack' || kind === 'ranged') {
     const fwd = kind === 'ranged' ? 6 : reach;
     if (phase === 'tele') return { dx: 0, dy: 0, ghost: false, ring: true };
@@ -85,7 +94,7 @@ export class EnemyFx {
     const plan = motionPlan(kind, { boss, speed });
     const x = u ? u.actor.x : 500;
     this.cur = { instId, name, kind, boss, vibe, plan, phase: 'tele', t: 0, reach: reachFor(x, boss), wantRet: false, speed };
-    for (const o of this.E.stage.units.values()) {
+    for (const o of this.units()) {
       if (o.instId !== instId) { o.actor.alpha = ENEMY.dimAlpha; o.sats.forEach((s) => { s.alpha = ENEMY.dimAlpha; }); }
     }
     this.apply();
@@ -98,6 +107,8 @@ export class EnemyFx {
     if (c.phase === 'hold') this.setPhase('ret');
     else if (c.phase !== 'ret') c.wantRet = true;
   }
+
+  units() { const m = this.E.stage.units; return m ? [...m.values()] : []; }
 
   setPhase(p) { this.cur.phase = p; this.cur.t = 0; }
 
@@ -138,7 +149,7 @@ export class EnemyFx {
   }
 
   clearPose() {
-    for (const o of this.E.stage.units.values()) {
+    for (const o of this.units()) {
       o.actor.pose = null; o.actor.alpha = 1;
       o.sats.forEach((s) => { s.alpha = 1; });
     }

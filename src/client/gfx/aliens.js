@@ -289,6 +289,8 @@ export class AlienActor {
       if (o !== null) dx = Math.round(o) * fx.dir;
     } else if (fx && fx.kind === 'guard') dy = -Math.round(4 * Math.sin((Math.PI * fx.t) / 12));
     else if (fx && fx.kind === 'summon') { clipFrac = Math.min(1, fx.t / 24); flash = fx.t < 3 && !this.reduceFx; }
+    const pz = this.pose; // 적 행동 연출(battle/enemyfx.js)이 매 틱 넣는 자세: 위치 오프셋·잔상·하이라이트
+    if (pz && !(fx && fx.kind === 'die')) { dx += pz.dx; dy += pz.dy; flash = flash || !!pz.flash; ring = ring || (pz.ring && !flash); }
     const camX = camera ? camera.x : 0;
     const x0 = Math.round(this.x - 32 * s + dx + camX);
     const y0 = Math.round(this.y - 64 * s + dy);
@@ -304,6 +306,9 @@ export class AlienActor {
     const prevA = g.globalAlpha;
     g.globalAlpha = prevA * this.alpha;
     const dying = fx && fx.kind === 'die';
+    if (pz && pz.ghost && !dying) { // 돌진 잔상(진행 반대쪽으로 2장)
+      for (let i = 2; i >= 1; i--) drawAsset(g, this.id, x0 + i * 9, y0, { scale: s, flipH: this.flipH, alpha: 0.22 * (3 - i) * this.alpha });
+    }
     if (dying) this._drawDeath(g, x0, y0, fx);
     else {
       if (chroma) {

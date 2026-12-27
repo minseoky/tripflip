@@ -109,8 +109,8 @@ export function drawCoin(g, view, opts = {}) {
   // FX6 등급 오라: opts.aura = 'full' | 'subtle'(전투) — 지정한 곳에서만(코인 뒤에 먼저 그린다)
   if (opts.aura && !disabled && !spinning) {
     const subtle = opts.aura === 'subtle';
-    drawAura(g, { k: 'c', r: 16 * scale }, x + 16 * scale, y - (selected ? 2 : 0) + 16 * scale, { rarity: view.rarity, hover: opts.hover, selected: opts.auraSelected, subtle, scale, seed: seedOf(view.id || view.name || ''), clip: opts.auraClip, alpha });
-    if (!subtle) alpha *= coinFlicker(view.rarity);
+    drawAura(g, { k: 'c', r: 16 * scale }, x + 16 * scale, y - (selected ? 2 : 0) + 16 * scale, { rarity: view.rarity, hover: opts.hover, selected: opts.auraSelected, subtle, compact: opts.aura === 'compact', scale, seed: seedOf(view.id || view.name || ''), clip: opts.auraClip, alpha });
+    if (!subtle && opts.aura !== 'compact') alpha *= coinFlicker(view.rarity);
   }
   runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha });
   if (!spinning && opts.rarityMark !== false) drawRarityMark(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);

@@ -56,6 +56,7 @@ def main():
         ctx.add_init_script('window.__tfStory = true')
         page = ctx.new_page()
         k = K2(page)
+        page.on('response', lambda r: print('HTTP', r.status, r.url) if r.status >= 400 else None)
         k.boot()
         if os.environ.get('REDUCE'):
             page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: true })")

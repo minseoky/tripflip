@@ -70,7 +70,7 @@ export function createSession(ctx, params = {}) {
     ctx, content, audio: ctx.audio, stage: S.stage, overlay: S.overlay, ht: S.ht, flights: S.flights, pulse: S.pulse, res: S.res,
     get disp() { return S.disp; },
     get previewMap() { return S.previewMap; },
-    viewOf: S.viewOf, reduce: S.reduce, tick: () => S.tick,
+    viewOf: S.viewOf, reduce: S.reduce, tick: () => S.tick, speed: () => S.speed(),
     /** 히트스톱: 타격 순간 연출 시계를 n(≤3)틱 멈춘다(효과 줄이기에서는 무시). */
     hitStop: (n) => { if (!S.reduce()) S.freeze = Math.min(3, Math.max(S.freeze || 0, n)); },
     onPlayerTurn: () => { S.refreshInfo(); },

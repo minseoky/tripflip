@@ -41,7 +41,8 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
     },
     /** 새 전투 시작: 이월 금지 — 큐를 비우고 이번 전투에 보여 준 장수 초기화. */
     startBattle() { queue = []; shown = 0; },
-    next() {
+    /** resolve(item) → 띄울 항목(바꿔도 됨) 또는 null(폐기: 장수·본 기록에 넣지 않고 다음 항목으로). */
+    next(resolve = null) {
       if (!explainOn(settings())) return null;
       if (shown >= max) { queue = []; return null; }
       const t = now ? now() : null;
@@ -50,8 +51,9 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
         if (recent.length >= rateMax) return null; // 보류: 큐는 그대로 두고(전투 끝에 비워짐) 본 기록은 남기지 않아 다음에 다시 뜬다
       }
       while (queue.length) {
-        const it = queue.shift();
+        let it = queue.shift();
         if (isSeen(settings(), it.id)) continue;
+        if (resolve) { it = resolve(it); if (!it) continue; }
         shown++;
         if (t != null) recent.push(t);
         return { id: it.id, at: it.at, ts: it.ts, ...(it.subject ? { subject: it.subject } : {}), ...(it.instId ? { instId: it.instId } : {}), ...(it.info ? { info: it.info } : {}) };

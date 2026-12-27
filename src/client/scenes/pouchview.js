@@ -166,7 +166,7 @@ export function createPouchViewScene(ctx) {
     }
     const v = { ...e.view, up: e.card.up };
     const frame = hov && !ctx.cycle.reduceFx ? idleSpinFrame(t) : 0;
-    drawCoin(g, v, { x: x + 12, y: y + (hov ? 1 : 3), frame, scale: 1, disabled: dim, clock: ctx.cycle.clock, alpha: dim ? 0.55 : 1, aura: 'full', hover: hov, auraClip: { x: -((CELL_W - 2) >> 1) + 1, y: -17, w: CELL_W - 2, h: 38 } });
+    drawCoin(g, v, { x: x + 12, y: y + (hov ? 1 : 3), frame, scale: 1, disabled: dim, clock: ctx.cycle.clock, alpha: dim ? 0.55 : 1, aura: 'compact', hover: hov, auraClip: { x: -((CELL_W - 2) >> 1) + 1, y: -19, w: CELL_W - 2, h: 40 } });
     for (const [face, nx] of [['H', 6], ['T', 32]]) {
       const sm = faceSummary(e.view, face);
       if (sm) drawNumber(g, sm.n, x + nx + (sm.n < 10 ? 6 : 0), y + 42, { sheet: sm.sheet, alpha: dim ? 0.4 : 1 });

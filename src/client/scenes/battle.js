@@ -19,7 +19,7 @@ import { resLabelRect } from '../battle/resource_log.js';
 import { installDebug } from '../battle/debug.js';
 import { createExplainCard } from '../explain/card.js';
 import { CONCEPT_BY_ID, conceptWithInfo } from '../explain/concepts.js';
-import { battleTargets } from '../explain/targets.js';
+import { battleTargets, resolveDeadSubject } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
 
@@ -336,7 +336,7 @@ export function createBattleScene(baseCtx) {
     const calm = S.canAct() && !S.dir.busy && S.dir.jobs.length === 0 && !S.disp.pending && !S.ending && !S.buffered && !(drag && drag.active);
     if (!calm) { exCalm = 0; return; }
     if (++exCalm < 12) return; // 사건 연출이 끝난 직후(≤0.5초)
-    const it = ctx.explain.nextBattle();
+    const it = ctx.explain.nextBattle((q) => resolveDeadSubject(S, q)); // 그새 죽은 대상은 다음 적이 아니라 과거형 카드로(FX8)
     if (it) showExplain(it);
   }
 
@@ -344,7 +344,7 @@ export function createBattleScene(baseCtx) {
   function endingExplain() {
     if (isTutorial || !exCard || ui.hasModal() || !ctx.explain.enabled() || !ctx.explain.queued().length) return false;
     if (++S.ending.quiet < 12) return true; // 연출 직후 0.2초 숨 고르기(그 사이 이동 금지)
-    const it = ctx.explain.nextBattle();
+    const it = ctx.explain.nextBattle((q) => resolveDeadSubject(S, q));
     return it ? showExplain(it) || false : false;
   }
   function leave() {
@@ -570,6 +570,7 @@ export function createBattleScene(baseCtx) {
       // 비행 중인 코인
       for (const fl of S.flights.values()) if (fl.visible) fl.draw(g, ctx.cycle.clock);
       S.stage.drawOverhead(g, S.disp, hot);
+      S.dir.efx.draw(g);
       S.stage.drawPlayerOverhead(g, S.disp, hot, { shown: S.hpShown, ghost: S.hpGhost });
       S.dir.drawFlies(g, ctx.cycle.clock);
       drawGauge(g, V, hot);

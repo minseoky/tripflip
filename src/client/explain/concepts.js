@@ -75,6 +75,7 @@ const STATUS = STATUS_KEYS.map((key) => {
   const [name, rule, tip] = STATUS_TEXT[key];
   // 주체(FX5): info.side = 상태가 걸린 쪽. 버프는 "얻은", 디버프는 걸린 쪽 기준으로 "건" 사람을 밝힌다.
   const dyn = (i) => {
+    if (i.dead) return { what: `${name} 상태이상이 걸린 적의 처치`, rule: '그 적이 쓰러지면서 걸려 있던 상태이상도 함께 사라진 일이야.', tip: `참고로 이 상태이상은 ${rule}` }; // FX8: 대상이 죽은 뒤 늦게 뜬 카드
     const mine = i.side === 'player';
     const who = BUFF_KEYS.has(key) ? (mine ? '내가 얻은' : '상대가 얻은') : (mine ? '상대가 내게 건' : '내가 상대에게 건');
     return { what: `${who} ${name} 상태이상` };

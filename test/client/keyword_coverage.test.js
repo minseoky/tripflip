@@ -30,6 +30,7 @@ const ALLOW = {
   'battle/draw.js': '숫자·피해 팝업 등 그리기 보조(텍스트 인자는 호출자가 결정)',
   'battle/handtable.js': '코인 위 확률(%)·숫자 — 설명은 battle/tips.js',
   'battle/hud.js': '체력·방어·트립·행운·모조·콜 숫자와 고정 라벨 — 각 영역 호버는 battle/tips.js 가 키워드 패널을 붙인다',
+  'battle/enemyfx.js': '적 행동 이름 라벨(연출용 짧은 문구, 잠깐 떴다 사라짐) — 의도 설명은 battle/tips.js',
   'battle/overlay.js': '턴 배너·피해 숫자·적 등장 이름(연출용 짧은 문구)',
   'battle/res_hud.js': '자원 변화 원인 말풍선(수치+짧은 출처 이름, 잠깐 떴다 사라짐) — 자원 영역 호버 설명은 battle/tips.js',
   'battle/stage.js': '적 이름·HP 숫자 — 의도/상태 설명은 battle/tips.js',

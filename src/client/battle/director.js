@@ -10,7 +10,7 @@ import { ease } from '../tween.js';
 import { bustLine } from './turnlog.js';
 import { RES_KEYS, recordChange, pushBubble, pushNote, highlightCause, streakNote } from './resource_log.js';
 import { ENEMY, scaleTicks } from './timing.js';
-import { classifyMove, EnemyFx } from './enemyfx.js';
+import { classifyMove, isVibeMove, EnemyFx } from './enemyfx.js';
 
 const DRAW_POS = { x: 22, y: 348 };
 const DISCARD_POS = { x: 618, y: 348 };
@@ -708,7 +708,7 @@ export class Director {
     yield* this.endAct();
     const mv = def.moves[ev.move];
     const kind = classifyMove(mv);
-    const vibe = !!mv && JSON.stringify(mv.effects).match(/"status":"(jinx|tilt|glitch|hex)"|"op":"luck"/) !== null && kind !== 'buff' && kind !== 'defend';
+    const vibe = isVibeMove(mv);
     const boss = u.def.size === 'boss';
     this.act = { instId: ev.instId, kind };
     this.efx.begin({ instId: ev.instId, name: ev.name, kind, boss, vibe, speed: this.speed() });
