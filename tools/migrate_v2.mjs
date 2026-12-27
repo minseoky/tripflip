@@ -21,12 +21,34 @@ function loadRaw() {
 }
 const j = (x) => `${JSON.stringify(x, null, 2)}\n`;
 
+// M1 문구 오버레이(같은 문법) — manual_resolved 다음에 덮어쓴다.
+const TEXT_FILE = path.join(OUT, 'text_resolved.json');
+// data/v2 에서 직접 관리하는 항목(CUR1 저주 코인): 재생성해도 파일에 있는 것을 그대로 둔다.
+export const PRESERVE = { coins: ['CUR_lead_slug', 'CUR_bad_vibe'] };
+
 export function runMigration() {
   const raw = loadRaw();
   const auto = migrateContentV2(raw);
   const resolved = JSON.parse(fs.readFileSync(path.join(OUT, 'manual_resolved.json'), 'utf8'));
-  const { content, applied } = applyResolved(auto.content, resolved);
-  return { raw, auto, content, applied, resolved };
+  let { content, applied } = applyResolved(auto.content, resolved);
+  let textApplied = [];
+  if (fs.existsSync(TEXT_FILE)) {
+    const t = applyResolved(content, JSON.parse(fs.readFileSync(TEXT_FILE, 'utf8')));
+    content = t.content;
+    textApplied = t.applied;
+  }
+  const preserved = [];
+  for (const [kind, ids] of Object.entries(PRESERVE)) {
+    const f = path.join(OUT, `${kind}.json`);
+    if (!fs.existsSync(f) || !content[kind]) continue;
+    const cur = JSON.parse(fs.readFileSync(f, 'utf8'))[kind] || [];
+    for (const id of ids) {
+      const e = cur.find((x) => x.id === id);
+      const i = content[kind][kind].findIndex((x) => x.id === id);
+      if (e && i >= 0) { content[kind][kind][i] = e; preserved.push(`${kind}/${id}`); }
+    }
+  }
+  return { raw, auto, content, applied, resolved, textApplied, preserved };
 }
 
 // ---- MANUAL.md
@@ -58,7 +80,8 @@ const REASON_TEXT = {
 export function buildManualMd({ raw, auto, content, resolved }) {
   const lines = [
     '# data/v2 수동 이전 항목 (자동 생성 — tools/migrate_v2.mjs)', '',
-    `수동 ${auto.manual.length}건(MANUAL_EXPECTED). 각 항목은 \`data/v2/manual_resolved.json\` 의 임시 규칙 기반 대체안으로 엔진이 돌아간다. **needsReview** 는 정체성이 걸려 문구·수치를 다듬어야 한다.`, '',
+    `수동 ${auto.manual.length}건(MANUAL_EXPECTED). 각 항목은 \`data/v2/manual_resolved.json\` 의 대체안으로 엔진이 돌아간다. **needsReview** 는 정체성이 걸려 문구·수치를 다듬어야 한다(M1 2026-12-28 검수 완료 → 전부 해제, 근거는 각 note 와 \`docs/V2_TEXT_REVIEW.md\`).`,
+    `그 다음 \`data/v2/text_resolved.json\`(M1 문구 오버레이)을 같은 문법으로 덮어쓰고, \`PRESERVE\`(${Object.entries(PRESERVE).map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')})는 data/v2 파일의 것을 그대로 둔다.`, '',
     '| 종류 | ID | 이유 | needsReview |', '|---|---|---|---|',
   ];
   const patch = (m) => (resolved[m.kind] || {})[m.id];
@@ -89,6 +112,7 @@ function main() {
   for (const w of r.auto.warnings) byCode[w.code] = (byCode[w.code] || 0) + 1;
   const stats = {
     counts: r.auto.counts, manual: r.auto.manual.length, resolvedApplied: r.applied.length, needsReview: r.applied.filter((a) => a.needsReview).length,
+    textApplied: r.textApplied.length, preserved: r.preserved,
     manualWithoutResolved: missing.map((m) => `${m.kind}/${m.id}`), warnings: byCode,
   };
   console.log(JSON.stringify(stats, null, 2));

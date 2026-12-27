@@ -1,6 +1,6 @@
 // 코인 주머니(SCR_pouch_view, push 오버레이): 10열 격자(스크롤·드래그·휠) · 필터(희귀도·태그·강화)·정렬 · 전투 중 더미 탭(뽑기/버림/소멸)
 // · pick 모드(상점 서비스·휴식·이벤트 pending 의 코인 대상 선택: 단일/면/합성). 결과는 pop(result) 로 아래 씬의 onResume 에 전달.
-import { idleSpinFrame } from '../coinrender.js';
+import { spinOpts } from '../coinrender.js';
 import { createUi } from '../gfx/widgets.js';
 import { josaQ } from '../josa.js';
 import { dimScreen } from './common.js';
@@ -171,8 +171,8 @@ export function createPouchViewScene(ctx) {
       g.globalAlpha = 1;
     }
     const v = { ...e.view, up: e.card.up };
-    const frame = hov && !ctx.cycle.reduceFx ? idleSpinFrame(t) : 0;
-    drawCoin(g, v, { x: x + 12, y: y + (hov ? 1 : 3), frame, scale: 1, disabled: dim, clock: ctx.cycle.clock, alpha: dim ? 0.55 : 1, aura: 'compact', hover: hov, auraClip: { x: -((CELL_W - 2) >> 1) + 1, y: -19, w: CELL_W - 2, h: 40 } });
+    const spin = hov ? spinOpts(t, ctx.cycle.reduceFx) : { frame: 0, xfade: 0 };
+    drawCoin(g, v, { x: x + 12, y: y + (hov ? 1 : 3), frame: spin.frame, xfade: spin.xfade, scale: 1, disabled: dim, clock: ctx.cycle.clock, alpha: dim ? 0.55 : 1, aura: 'compact', hover: hov, auraClip: { x: -((CELL_W - 2) >> 1) + 1, y: -19, w: CELL_W - 2, h: 40 } });
     for (const [face, nx] of [['H', 6], ['T', 32]]) {
       const sm = faceSummary(e.view, face);
       if (sm) drawNumber(g, sm.n, x + nx + (sm.n < 10 ? 6 : 0), y + 42, { sheet: sm.sheet, alpha: dim ? 0.4 : 1 });

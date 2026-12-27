@@ -89,7 +89,9 @@ describe('코인 표시 어댑터(gfx/coinfaces)', () => {
   });
   test('툴팁 모델 v2: 제목·부제(유형)·확률(앞/뒤/잭팟)·앞/뒤·잭팟 한 줄·태그, 모조·트립 없음', () => {
     const m = coinTipModel(jab);
-    assert.deepEqual(m.rows.map((r) => r.kind), ['title', 'sub', 'odds', 'face', 'face', 'face', 'tags']);
+    // T1: 불꽃(열기)이 있는 코인은 잭팟 줄 아래에 「🔥 = 열기」 설명 한 줄이 더 붙는다(KID: 🔥 가 뭔지 모름).
+    assert.deepEqual(m.rows.map((r) => r.kind), ['title', 'sub', 'odds', 'face', 'face', 'face', 'tags', 'tags']);
+    assert.ok(m.rows[6].text.includes('열기'));
     assert.equal(m.rows[0].cost, null);
     assert.ok(m.rows[1].flags.startsWith('도박형'));
     assert.deepEqual(m.rows[2].pct, { H: 49, T: 49, E: 2 });
@@ -229,14 +231,16 @@ describe('해설 카드 v2(열기·터짐·정산·의도)', () => {
 
 describe('클라이언트 규칙 선택(rules.js)', () => {
   const fakeV1 = { tag: 'v1' };
-  test('pickRulesVersion: opts > ?rules=2 > settings > 기본(1), v2 콘텐츠가 없으면 1', () => {
+  test('pickRulesVersion: opts > ?rules=1|2 > settings > 기본(2), v2 콘텐츠가 없으면 1', () => {
     setRulesContent({ v1: fakeV1, v2: null });
     assert.equal(hasV2(), false);
     assert.equal(pickRulesVersion({ rulesFlag: 2 }), 1);
     setRulesContent({ v1: fakeV1, v2: contentV2() });
     assert.equal(hasV2(), true);
-    assert.equal(pickRulesVersion(null), 1);
-    assert.equal(pickRulesVersion({ rulesFlag: 0, state: { settings: {} } }), 1);
+    assert.equal(pickRulesVersion(null), 2, '기본값은 2(2026-12-28 전환)');
+    assert.equal(pickRulesVersion({ rulesFlag: 0, state: { settings: {} } }), 2);
+    assert.equal(pickRulesVersion({ rulesFlag: 1, state: { settings: {} } }), 1, '?rules=1 은 예전 규칙');
+    assert.equal(pickRulesVersion({ rulesFlag: 0, state: { settings: { rulesVersion: 1 } } }), 1);
     assert.equal(pickRulesVersion({ rulesFlag: 2, state: { settings: { rulesVersion: 1 } } }), 2);
     assert.equal(pickRulesVersion({ rulesFlag: 0, state: { settings: { rulesVersion: 2 } } }), 2);
     assert.equal(pickRulesVersion({ rulesFlag: 2 }, { rulesVersion: 1 }), 1, '일일 도전 등 명시 값이 우선');
@@ -254,7 +258,7 @@ describe('클라이언트 규칙 선택(rules.js)', () => {
     const r = dispatchRunC(null, run, { type: 'selectNode', node: node.id });
     assert.equal(r.run.screen, 'battle');
     assert.equal(r.run.rulesVersion, 2);
-    const v1run = createRunC(contentOf({}), { seed: 5, speciesId: 'SP_glim', dose: 0 }, { rulesFlag: 0 }).run;
+    const v1run = createRunC(contentOf({}), { seed: 5, speciesId: 'SP_glim', dose: 0 }, { rulesFlag: 1 }).run;
     assert.equal(v1run.rulesVersion, undefined);
     assert.equal(rulesVersionOf(v1run), 1);
     assert.equal(isV2(v1run), false);

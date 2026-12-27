@@ -479,7 +479,7 @@
         }
       },
       "art": "coin_glm_oracle_eye",
-      "flavor": "다음 굴림을 보여 준다. 그 다음은 돈을 더 내야 한다."
+      "flavor": "방금 떨어진 코인을 오래 본다. 보다 보면 코인이 민망해져서 돌아눕는다."
     },
     {
       "id": "GLM_wish_bell",
@@ -1356,7 +1356,7 @@
               "n": 4
             }
           ],
-          "text": "TT: 뽑기 2 · 방어 4"
+          "text": "뒷면 2연속: 뽑기 2 · 방어 4"
         }
       },
       "type": "gamble",
@@ -1409,7 +1409,7 @@
               "n": 5
             }
           ],
-          "text": "TT: 뽑기 3 · 방어 5"
+          "text": "뒷면 2연속: 뽑기 3 · 방어 5"
         }
       },
       "art": "coin_ziz_pulse",
@@ -1670,7 +1670,7 @@
               ]
             }
           ],
-          "text": "🔥3 TTT: 모든 적 피해 12 / 피해 4"
+          "text": "🔥3 뒷면 3연속: 모든 적 피해 12 / 피해 4"
         }
       },
       "type": "gamble",
@@ -1708,7 +1708,7 @@
               ]
             }
           ],
-          "text": "🔥3 TTT: 모든 적 피해 16 / 피해 6"
+          "text": "🔥3 뒷면 3연속: 모든 적 피해 16 / 피해 6"
         }
       },
       "art": "coin_nul_void_drum",
@@ -2840,28 +2840,20 @@
           "instant": [
             {
               "op": "draw",
-              "n": 2
-            },
-            {
-              "op": "draw",
-              "n": 1
+              "n": 3
             }
           ],
-          "text": "뽑기 2 · 뽑기 1"
+          "text": "뽑기 3"
         },
         "T": {
           "heat": 0,
           "instant": [
             {
               "op": "draw",
-              "n": 1
-            },
-            {
-              "op": "draw",
-              "n": 1
+              "n": 2
             }
           ],
-          "text": "뽑기 1 · 뽑기 1"
+          "text": "뽑기 2"
         }
       },
       "art": "coin_com_mojo_bean",
@@ -3281,17 +3273,12 @@
           "heat": 0,
           "instant": [
             {
-              "op": "draw",
-              "n": 1
-            },
-            {
-              "op": "apply",
-              "status": "blessed",
-              "n": 1
+              "op": "flip",
+              "target": "last"
             }
           ],
           "payout": [],
-          "text": "뽑기 1 · 축복 1"
+          "text": "이 코인 뒤집기"
         }
       },
       "type": "safe",
@@ -3305,21 +3292,6 @@
             }
           ],
           "text": "뽑기 2"
-        },
-        "T": {
-          "heat": 0,
-          "instant": [
-            {
-              "op": "draw",
-              "n": 2
-            },
-            {
-              "op": "apply",
-              "status": "blessed",
-              "n": 1
-            }
-          ],
-          "text": "뽑기 2 · 축복 1"
         }
       },
       "art": "coin_com_call_card",
@@ -3814,7 +3786,7 @@
         }
       },
       "art": "coin_com_peek_lens",
-      "flavor": "렌즈 너머로 다음 굴림이 보인다. 안 좋은 게 보여도 바꿀 방법은 아직 없다. 대신 마음의 준비 시간은 생긴다."
+      "flavor": "렌즈 너머로 보면 판이 한 걸음 멀어 보인다. 바꿀 방법은 아직 없다. 대신 마음의 준비 시간은 생긴다."
     },
     {
       "id": "COM_bless_bead",
@@ -4453,7 +4425,7 @@
         }
       },
       "art": "coin_unc_insurance_chip",
-      "flavor": "배드 트립이 나면 4를 돌려준다. 보험사 직원은 웃지 않는다."
+      "flavor": "열기를 몽땅 가져간다. 배수도 같이. 보험사 직원은 웃지 않는다."
     },
     {
       "id": "UNC_fortune_cookie",
@@ -5171,15 +5143,11 @@
           "instant": [
             {
               "op": "cool",
-              "n": 1
-            },
-            {
-              "op": "cool",
-              "n": 1
+              "n": 2
             }
           ],
           "payout": [],
-          "text": "식히기 1 · 식히기 1"
+          "text": "식히기 2"
         }
       },
       "type": "safe",
@@ -5199,14 +5167,10 @@
           "instant": [
             {
               "op": "cool",
-              "n": 2
-            },
-            {
-              "op": "cool",
-              "n": 1
+              "n": 3
             }
           ],
-          "text": "식히기 2 · 식히기 1"
+          "text": "식히기 3"
         }
       },
       "art": "coin_unc_chill_pill",
@@ -5309,17 +5273,11 @@
             {
               "op": "apply",
               "status": "vulnerable",
-              "n": 1,
-              "target": "enemy"
-            },
-            {
-              "op": "apply",
-              "status": "vulnerable",
-              "n": 1,
+              "n": 2,
               "target": "enemy"
             }
           ],
-          "text": "적 취약 1 · 적 취약 1"
+          "text": "적 취약 2"
         }
       },
       "type": "safe",
@@ -5330,11 +5288,11 @@
             {
               "op": "apply",
               "status": "vulnerable",
-              "n": 1,
+              "n": 2,
               "target": "enemy"
             }
           ],
-          "text": "적 취약 1"
+          "text": "적 취약 2"
         },
         "T": {
           "heat": 0,
@@ -5342,17 +5300,11 @@
             {
               "op": "apply",
               "status": "vulnerable",
-              "n": 1,
-              "target": "enemy"
-            },
-            {
-              "op": "apply",
-              "status": "vulnerable",
-              "n": 1,
+              "n": 3,
               "target": "enemy"
             }
           ],
-          "text": "적 취약 1 · 적 취약 1"
+          "text": "적 취약 3"
         }
       },
       "art": "coin_unc_marked_card",
@@ -5455,29 +5407,24 @@
           "heat": 0,
           "instant": [
             {
-              "op": "draw",
-              "n": 1
-            },
-            {
               "op": "apply",
               "status": "blessed",
-              "n": 1
+              "n": 2
             }
           ],
           "payout": [],
-          "text": "뽑기 1 · 축복 1"
+          "text": "축복 2"
         },
         "T": {
           "heat": 0,
           "instant": [
             {
-              "op": "apply",
-              "status": "blessed",
-              "n": 1
+              "op": "flip",
+              "target": "last"
             }
           ],
           "payout": [],
-          "text": "축복 1"
+          "text": "이 코인 뒤집기"
         }
       },
       "type": "safe",
@@ -5486,31 +5433,20 @@
           "heat": 0,
           "instant": [
             {
-              "op": "draw",
-              "n": 1
+              "op": "apply",
+              "status": "blessed",
+              "n": 3
             },
             {
-              "op": "apply",
-              "status": "blessed",
-              "n": 2
+              "op": "draw",
+              "n": 1
             }
           ],
-          "text": "뽑기 1 · 축복 2"
-        },
-        "T": {
-          "heat": 0,
-          "instant": [
-            {
-              "op": "apply",
-              "status": "blessed",
-              "n": 2
-            }
-          ],
-          "text": "축복 2"
+          "text": "축복 3 · 뽑기 1"
         }
       },
       "art": "coin_unc_prophecy",
-      "flavor": "\"앞면이 나올 것이다.\" 언제인지는 안 적혀 있다."
+      "flavor": "\"앞면이 나올 것이다.\" 뒷면이 나와도 쪽지는 고집을 꺾지 않는다."
     },
     {
       "id": "RAR_third_eye",
@@ -5530,35 +5466,14 @@
               "op": "apply",
               "status": "blessed",
               "n": 3
+            },
+            {
+              "op": "draw",
+              "n": 1
             }
           ],
           "payout": [],
-          "text": "축복 3"
-        },
-        "T": {
-          "heat": 0,
-          "instant": [
-            {
-              "op": "cool",
-              "n": 3
-            }
-          ],
-          "payout": [],
-          "text": "식히기 3"
-        }
-      },
-      "type": "safe",
-      "up": {
-        "H": {
-          "heat": 0,
-          "instant": [
-            {
-              "op": "apply",
-              "status": "blessed",
-              "n": 4
-            }
-          ],
-          "text": "축복 4"
+          "text": "축복 3 · 뽑기 1"
         },
         "T": {
           "heat": 0,
@@ -5572,7 +5487,40 @@
               "n": 1
             }
           ],
+          "payout": [],
           "text": "식히기 3 · 뽑기 1"
+        }
+      },
+      "type": "safe",
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 4
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "text": "축복 4 · 뽑기 1"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "cool",
+              "n": 3
+            },
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "text": "식히기 3 · 뽑기 2"
         }
       },
       "art": "coin_rar_third_eye",
@@ -5722,7 +5670,7 @@
         }
       },
       "art": "coin_rar_infinity_coin",
-      "flavor": "턴이 끝나도 손에 남는다. 떠날 줄을 모른다."
+      "flavor": "하나를 던지면 둘이 앉아 있다. 떠날 줄을 모른다."
     },
     {
       "id": "RAR_house_key",
@@ -5740,23 +5688,33 @@
           "instant": [],
           "payout": [
             {
-              "op": "damage",
-              "n": 15,
-              "target": "allEnemies"
+              "op": "if",
+              "cond": {
+                "var": "heat",
+                "op": ">=",
+                "value": 5
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 15,
+                  "target": "allEnemies"
+                }
+              ]
             }
           ],
-          "text": "🔥3 모든 적 피해 15"
+          "text": "🔥3 열기 5 이상: 모든 적 피해 15"
         },
         "T": {
           "heat": 3,
-          "instant": [],
-          "payout": [
+          "instant": [
             {
-              "op": "block",
-              "n": 4
+              "op": "draw",
+              "n": 1
             }
           ],
-          "text": "🔥3 방어 4"
+          "payout": [],
+          "text": "🔥3 뽑기 1"
         }
       },
       "type": "gamble",
@@ -5765,35 +5723,39 @@
           "heat": 3,
           "payout": [
             {
-              "op": "damage",
-              "n": 20,
-              "target": "allEnemies"
+              "op": "if",
+              "cond": {
+                "var": "heat",
+                "op": ">=",
+                "value": 5
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 20,
+                  "target": "allEnemies"
+                }
+              ]
             }
           ],
-          "text": "🔥3 모든 적 피해 20"
+          "text": "🔥3 열기 5 이상: 모든 적 피해 20"
         },
         "T": {
           "heat": 3,
           "instant": [
             {
-              "op": "cool",
-              "n": 1
+              "op": "draw",
+              "n": 2
             }
           ],
-          "payout": [
-            {
-              "op": "block",
-              "n": 4
-            }
-          ],
-          "text": "🔥3 식히기 1 · 방어 4"
+          "text": "🔥3 뽑기 2"
         }
       },
       "unlock": {
         "ach": "ACH_no_bust_run"
       },
       "art": "coin_rar_house_key",
-      "flavor": "하우스 뒷문 열쇠. 트립 5 이상으로 정산하면 하우스 장부가 먼저 운다."
+      "flavor": "하우스 뒷문 열쇠. 열기 5 이상으로 정산하면 하우스 장부가 먼저 운다."
     },
     {
       "id": "RAR_fate_dial",
@@ -6026,7 +5988,7 @@
               "status": "debuffs"
             }
           ],
-          "text": "회복 12 · 디버프 제거"
+          "text": "회복 12 · 나쁜 상태 제거"
         },
         "T": {
           "heat": 0,
@@ -6054,7 +6016,7 @@
               "status": "debuffs"
             }
           ],
-          "text": "회복 16 · 디버프 제거"
+          "text": "회복 16 · 나쁜 상태 제거"
         },
         "T": {
           "heat": 0,
@@ -6085,8 +6047,23 @@
           "heat": 0,
           "instant": [
             {
+              "op": "flip",
+              "target": "choose"
+            },
+            {
               "op": "draw",
               "n": 1
+            }
+          ],
+          "payout": [],
+          "text": "코인 하나 뒤집기 · 뽑기 1"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
             },
             {
               "op": "apply",
@@ -6095,18 +6072,7 @@
             }
           ],
           "payout": [],
-          "text": "뽑기 1 · 축복 1"
-        },
-        "T": {
-          "heat": 0,
-          "instant": [
-            {
-              "op": "draw",
-              "n": 2
-            }
-          ],
-          "payout": [],
-          "text": "뽑기 2"
+          "text": "뽑기 2 · 축복 1"
         }
       },
       "type": "safe",
@@ -6115,16 +6081,15 @@
           "heat": 0,
           "instant": [
             {
-              "op": "draw",
-              "n": 2
+              "op": "flip",
+              "target": "choose"
             },
             {
-              "op": "apply",
-              "status": "blessed",
-              "n": 1
+              "op": "draw",
+              "n": 2
             }
           ],
-          "text": "뽑기 2 · 축복 1"
+          "text": "코인 하나 뒤집기 · 뽑기 2"
         },
         "T": {
           "heat": 0,
@@ -6132,9 +6097,14 @@
             {
               "op": "draw",
               "n": 3
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1
             }
           ],
-          "text": "뽑기 3"
+          "text": "뽑기 3 · 축복 1"
         }
       },
       "unlock": {

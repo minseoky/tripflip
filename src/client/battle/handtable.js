@@ -3,6 +3,7 @@ import { drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinShadow, pxEllipse } from '../gfx/coins.js';
 import { drawText, measureText, PAL, C } from '../text.js';
 import { REST_FRAME } from '../tosscinema.js';
+import { spinOpts } from '../coinrender.js';
 import { rainbowIndex } from '../palettecycle.js';
 import { tableSlot, TABLE_PANEL, handSlots, inRect } from './geom.js';
 import { pxLine, FACE_COL } from './draw.js';
@@ -248,7 +249,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       const disabled = v.locked ? false : v.pendingHand ? !optPending : !info.ok;
       if (!dragging) drawCoinShadow(g, cx, cy + 15, lift ? 12 : 0, 0.8);
       else drawCoinShadow(g, cx, s.cy + 15, 30, 0.7);
-      drawCoin(g, view, { x: cx - 16 * scale, y: cy - 16 * scale + (dragging ? 0 : -lift) + idle, frame: 0, scale, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock, aura: 'subtle', hover: hov });
+      drawCoin(g, view, { x: cx - 16 * scale, y: cy - 16 * scale + (dragging ? 0 : -lift) + idle, ...(hov ? spinOpts(v.t, v.reduceFx) : { frame: 0 }), scale, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock, aura: 'subtle', hover: hov });
       // S1: 던질 수 없는(회색) 코인에는 막힘 아이콘 — 모조 구슬에 사선
       if (disabled && !dragging && !v.pendingHand && !v.locked) {
         const ix = cx - 15;

@@ -7,6 +7,7 @@ import { inRect } from '../gfx/widgets.js';
 import { CONCEPTS } from '../explain/concepts.js';
 import { createGlossaryTab } from '../keywords/glossary_tab.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { hasV2, pickRulesVersion } from '../rules.js';
 
 /** S1: 「규칙」은 1화면 「이것만 알면 돼요」 — 문구는 data/help.json 한 곳(Rules v2 에서 그 파일만 교체). */
 export const HELP_FALLBACK = Object.freeze({ title: '이것만 알면 돼요', lines: [] });
@@ -41,6 +42,8 @@ export function createHelpScene(ctx) {
   let kwTab = null; // 「키워드」 탭(keywords/glossary_tab.js)
 
   const reduce = () => ctx.cycle.reduceFx;
+  /** 지금 규칙이 v2 인가: 진행 중인 런이 있으면 그 런, 없으면 새 런이 따를 규칙. */
+  const v2on = () => { if (!hasV2()) return false; const run = ctx.state && ctx.state.run; return run ? run.rulesVersion === 2 : pickRulesVersion(ctx) === 2; };
 
   function go(d) {
     if (mode === 'keywords') { kwTab.page(d); ctx.audio.playSfx('sfx_ui_click'); sync(); return; }
@@ -79,17 +82,19 @@ export function createHelpScene(ctx) {
     enter() {
       t = 0;
       ui = createUi(ctx);
-      helpData = helpOf(ctx.raw);
+      helpData = helpOf(v2on() && ctx.raw2 && ctx.raw2.help ? ctx.raw2 : ctx.raw);
       wrapped = helpData.lines.map((l) => wrapText(l.text, SLIDE.w - 84, 'md'));
       mode = 'rules'; gpage = 0; gsel = 0;
-      kwTab = createGlossaryTab(ctx);
+      kwTab = createGlossaryTab(ctx, { gate: v2on });
       // 규칙 슬라이드·용어 사전 본문 안 키워드 → 호버/길게 누르기 패널
       ui.tipRegion({ x: SLIDE.x + 24, y: SLIDE.y + 46, w: SLIDE.w - 48, h: 210 }, (g, anchor) => {
         const texts = mode === 'rules' ? helpData.lines.map((l) => l.text) : mode === 'glossary' && gloss[gsel] && gloss[gsel].seen ? [gloss[gsel].body] : [];
         drawKeywordPanel(g, keywordsFor(texts), anchor, null);
       }, 'help_body');
       gloss = ctx.explain ? ctx.explain.glossary() : CONCEPTS.map((c) => ({ id: c.id, group: c.group, seen: false, name: '???', title: '???', body: '' }));
-      ui.tabs({ x: 380, y: 10, items: [{ id: 'rules', label: '규칙' }, { id: 'glossary', label: '용어 사전' }, { id: 'keywords', label: '키워드' }], active: 0, onChange: (id) => { mode = id; ctx.audio.playSfx('sfx_ui_click'); sync(); } });
+      // v2: 규칙 + 용어 사전(= 키워드 36, 만난 것만 밝힘) 두 탭. v1: 규칙 · 용어 사전(상황 해설 개념) · 키워드.
+      const tabItems = v2on() ? [{ id: 'rules', label: '규칙' }, { id: 'keywords', label: '용어 사전' }] : [{ id: 'rules', label: '규칙' }, { id: 'glossary', label: '용어 사전' }, { id: 'keywords', label: '키워드' }];
+      ui.tabs({ x: 380, y: 10, items: tabItems, active: 0, onChange: (id) => { mode = id; ctx.audio.playSfx('sfx_ui_click'); sync(); } });
       prevBtn = ui.button({ x: 150, y: 314, w: 100, h: 32, label: '◀ 이전', hotkey: 'ArrowLeft', onClick: () => go(-1) });
       ui.button({ x: 270, y: 314, w: 100, h: 32, label: '닫기', variant: 'primary', hotkey: 'Escape', onClick: () => { ctx.audio.playSfx('sfx_ui_cancel'); if (ctx.scenes.depth() > 1) ctx.scenes.pop(); else ctx.scenes.go('hub'); } });
       nextBtn = ui.button({ x: 390, y: 314, w: 100, h: 32, label: '다음 ▶', hotkey: 'ArrowRight', onClick: () => go(1) });

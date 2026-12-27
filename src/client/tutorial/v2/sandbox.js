@@ -2,6 +2,7 @@
 import { tutorialContentV2, buildTutorialRunV2 } from './scenario.js';
 
 export function makeTutorialCtxV2(base) {
+  void base.content; // 키워드 사전을 새 런 규칙(v2)에 맞춘다(main.js 의 content getter 가 맡는다)
   const content = tutorialContentV2(base.contentV2);
   const run = buildTutorialRunV2(content);
   const state = Object.create(base.state);

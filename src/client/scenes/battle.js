@@ -24,6 +24,7 @@ import { battleTargets, resolveDeadSubject } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
 import { createBattleSceneV2 } from './battle_v2.js';
+import { hasV2, pickRulesVersion } from '../rules.js';
 
 const NEED_ART = (content, run, bosses) => {
   const ids = new Set([content.getSpecies(run.speciesId).sprite]);
@@ -690,13 +691,18 @@ function createBattleSceneV1(baseCtx) {
 export function createBattleScene(baseCtx) {
   const scene = createBattleSceneV1(baseCtx);
   const enterV1 = scene.enter;
+  const METHODS = ['update', 'render', 'onInput', 'onResume', 'exit'];
+  const v1Methods = Object.fromEntries(METHODS.map((k) => [k, scene[k]]));
   scene.enter = (c, params) => {
     const run = baseCtx.state && baseCtx.state.run;
-    if (!(params && params.tutorial) && run && run.rulesVersion === 2) {
+    // 튜토리얼은 새 런이 v2 규칙일 때(?rules=2·설정·기본값) v2 5단계, 아니면 v1 8단계(분기 한 곳).
+    const tutorialV2 = !!(params && params.tutorial) && hasV2() && pickRulesVersion(baseCtx) === 2;
+    if (tutorialV2 || (!(params && params.tutorial) && run && run.rulesVersion === 2)) {
       const v2 = createBattleSceneV2(baseCtx, scene);
-      for (const k of ['update', 'render', 'onInput', 'onResume', 'exit']) scene[k] = v2[k];
+      for (const k of METHODS) scene[k] = v2[k];
       return v2.enter(c, params);
     }
+    for (const k of METHODS) scene[k] = v1Methods[k]; // 앞서 v2 전투를 한 뒤에도 v1 메서드로 되돌린다
     return enterV1.call(scene, c, params);
   };
   return scene;

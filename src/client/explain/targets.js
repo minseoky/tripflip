@@ -50,7 +50,7 @@ export function battleTargets(S, names, item = {}) {
       case 'piles': out.push(R.drawPileRect(), R.discardPileRect()); break;
       case 'hp': out.push(R.hpRect(S.stage.head('player').y)); break;
       case 'myBlock': out.push(R.playerBlockRect(S.stage.head('player').y)); break; // 체력 막대가 아니라 방어 배지만
-      case 'items': out.push(R.itemsRect(S.disp.items.length)); break;
+      case 'items': out.push(R.itemsRect(S.disp.items ? S.disp.items.length : 3)); break;
       case 'relics': out.push(R.relicsRect()); break;
       case 'enemyIntent': out.push(R.enemyIntentRect(enemyX(), enemyHead()), R.enemyHpRect(enemyX(), enemyHead())); break;
       case 'healed': out.push(...battleTargets(S, [item.at === 'enemy' ? 'enemyHp' : 'hp'], item)); break; // 회복한 쪽의 체력 막대

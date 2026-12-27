@@ -21,7 +21,7 @@
       "price": 45,
       "art": "consum_luck_drop",
       "target": "none",
-      "text": "이번 턴 축복 2.",
+      "text": "축복 2.",
       "effects": [
         {
           "op": "apply",
@@ -52,7 +52,7 @@
       "price": 45,
       "art": "consum_retoss_jelly",
       "target": "tableCoin",
-      "text": "판 코인 하나를 다시 던진다.",
+      "text": "판 코인 하나를 뒤집는다.",
       "effects": [
         {
           "op": "flip",
@@ -67,7 +67,7 @@
       "price": 50,
       "art": "consum_mojo_soda",
       "target": "none",
-      "text": "뽑기 +2.",
+      "text": "뽑기 2.",
       "effects": [
         {
           "op": "draw",
@@ -144,7 +144,7 @@
       "price": 55,
       "art": "consum_bless_incense",
       "target": "none",
-      "text": "축복 2(앞면 +20%p, 턴마다 1 감소).",
+      "text": "축복 2.",
       "effects": [
         {
           "op": "apply",
@@ -161,7 +161,7 @@
       "price": 60,
       "art": "consum_clone_jelly",
       "target": "none",
-      "text": "판 마지막 코인을 복제한다.",
+      "text": "판의 마지막 코인을 복제한다.",
       "effects": [
         {
           "op": "clone",
@@ -177,17 +177,13 @@
       "price": 40,
       "art": "consum_oracle_lens",
       "target": "none",
-      "text": "축복 1, 뽑기 1.",
+      "text": "축복 3.",
       "effects": [
         {
           "op": "apply",
           "status": "blessed",
-          "n": 1,
+          "n": 3,
           "target": "player"
-        },
-        {
-          "op": "draw",
-          "n": 1
         }
       ],
       "flavor": "미래를 보는 렌즈. 도수가 안 맞아서 세 번까지만 보인다."
@@ -198,7 +194,7 @@
       "price": 45,
       "art": "consum_antidote",
       "target": "none",
-      "text": "디버프 전부 제거.",
+      "text": "나쁜 상태 전부 제거.",
       "effects": [
         {
           "op": "cleanse",
@@ -214,7 +210,7 @@
       "price": 55,
       "art": "consum_firecracker",
       "target": "none",
-      "text": "모든 적에게 피해 10(비공격).",
+      "text": "모든 적에게 피해 10.",
       "effects": [
         {
           "op": "damage",
@@ -231,7 +227,7 @@
       "price": 40,
       "art": "consum_call_token",
       "target": "none",
-      "text": "이번 턴 뽑기 +2.",
+      "text": "뽑기 2.",
       "effects": [
         {
           "op": "draw",

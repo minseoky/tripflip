@@ -7,6 +7,7 @@ import { conceptsFromEventsV2 } from './detect_v2.js';
 import { createExplainQueue, explainOn, isSeen, seenPatch } from './logic.js';
 import { tutorialSuppressed } from '../tutorial/progress.js';
 import { kwIndex } from '../keywords/index.js';
+import { isKwSeen, kwSeenPatch } from '../keywords/seen.js';
 
 const conceptOfKeyword = (kid) => (CONCEPT_BY_ID[kid] ? kid : CONCEPT_BY_ID[statusConceptId(kid)] ? statusConceptId(kid) : null);
 const collectStrings = (v, out, depth = 0) => {
@@ -21,6 +22,7 @@ export function createExplain(ctx) {
   // Rules v2 전투(열기·터짐·정산·의도 4장)는 별도 큐·사전을 쓴다 — 지금 진행 중인 런의 rulesVersion 으로 고른다.
   const queue2 = createExplainQueue({ getSettings: settings, now: () => ctx.now(), autoOnly: true, byId: CONCEPT_BY_ID_V2, autoIds: AUTO_IDS_V2 });
   const v2 = () => !!(ctx.state && ctx.state.run && ctx.state.run.rulesVersion === 2);
+  const kwSeenMem = new Set(); // 이번 접속에서 이미 기록한 키워드(프레임마다 저장하지 않게)
   const api = {
     host: null,
     /** 자동 해설을 띄워도 되나: 설정이 켜져 있고(기본) QA 억제 모드가 아님. */
@@ -37,6 +39,16 @@ export function createExplain(ctx) {
       if (tutorialSuppressed(ctx)) return;
       for (const s of collectStrings(tip, [])) for (const h of kwIndex().hits(s)) { const cid = v2() ? (CONCEPT_BY_ID_V2[`${h.id}2`] ? `${h.id}2` : null) : conceptOfKeyword(h.id); if (cid && !api.seen(cid)) api.mark(cid); }
     },
+    /** 키워드 패널이 뜬 키워드를 "만난 것" 으로 기록(도움말 키워드 탭이 밝힌다). 같은 id 는 한 번만 저장한다. */
+    noteKeywords(ids) {
+      if (tutorialSuppressed(ctx)) return;
+      const fresh = ids.filter((id) => !kwSeenMem.has(id));
+      if (!fresh.length) return;
+      for (const id of fresh) kwSeenMem.add(id);
+      const p = kwSeenPatch(settings(), fresh);
+      if (p) { try { ctx.state.patchSettings(p); } catch { /* 저장 실패해도 진행 */ } }
+    },
+    kwSeen: (id) => isKwSeen(settings(), id),
     nextBattle(resolve = null) { return api.enabled() ? (v2() ? queue2 : queue).next(resolve) : null; },
     /** 개념을 "봄" 으로 기록(저장 실패해도 진행). */
     mark(id) { try { ctx.state.patchSettings(seenPatch(settings(), id)); } catch { /* 저장 실패해도 진행 */ } },

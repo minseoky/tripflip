@@ -130,6 +130,7 @@ export function drawCoin(g, view, opts = {}) {
   runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha });
   if (!spinning && opts.rarityMark !== false) drawRarityMark(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
   if (!spinning && opts.typeRing !== false && isV2View(view)) drawTypeRing(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
+  if (opts.xfade > 0) drawCoin(g, view, { ...opts, frame: 6, xfade: 0, shadow: null, aura: false, alpha: (opts.alpha === undefined ? 1 : opts.alpha) * opts.xfade }); // 효과 줄이기: 뒷면 크로스페이드
   return ops;
 }
 
@@ -211,6 +212,8 @@ function coinTipModelV2(view, { odds = null, compact = false } = {}) {
     const lines = wrapText(JACKPOT_TIP, INNER - 16, 'sm');
     rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: JACKPOT_TIP, dim: true });
     y += 10 * lines.length + 5;
+    // KID(T1): 면 문구의 🔥n 이 무엇인지 모른다 → 불꽃이 있는 코인에만 한 줄로 알려 준다.
+    if (['H', 'T'].some((f) => view.faces[f] && (view.faces[f].heat || 0) > 0)) { rows.push({ y, kind: 'tags', text: '🔥 = 열기. 던지면 이만큼 올라요' }); y += 11; }
   }
   if (view.rarity === 'curse' && !compact) {
     rows.push({ y, kind: 'tags', text: '뽑히면 저절로 던져져요' });

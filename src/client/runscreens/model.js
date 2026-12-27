@@ -7,11 +7,11 @@ import { STATUS_INFO } from '../battle/model.js';
 
 // ───────── 노드 맵 ─────────
 export const NODE_INFO = Object.freeze({
-  combat: { label: '전투', icon: 'battle', desc: '이번 막의 적과 싸워요. 별빛 조각·코인 3택1, 가끔 소모품.' },
-  elite: { label: '정예', icon: 'elite', desc: '강한 적. 별빛 조각·코인 3택1·소모품·유물을 얻어요.' },
+  combat: { label: '전투', icon: 'battle', desc: '이번 막의 적과 싸워요. 이기면 코인 3장 중 1장을 골라요.' },
+  elite: { label: '정예', icon: 'elite', desc: '강한 적이에요. 이기면 코인과 유물을 얻어요.' },
   event: { label: '이벤트', icon: 'event', desc: '무슨 일이 생길지 몰라요. 선택에 따라 이득도 손해도.' },
-  shop: { label: '상점', icon: 'shop', desc: '문어 딜러의 가게. 코인·유물·소모품과 서비스.' },
-  rest: { label: '휴식', icon: 'rest', desc: '체력 회복 · 코인 면 강화 · 합성 중 하나.' },
+  shop: { label: '상점', icon: 'shop', desc: '문어 딜러의 가게. 코인·유물·소모품을 사요.' },
+  rest: { label: '휴식', icon: 'rest', desc: '쉬어 가요. 체력 회복이나 코인 강화.' },
   boss: { label: '보스', icon: 'boss', desc: '막의 끝. 쓰러뜨리면 다음 막으로.' },
 });
 

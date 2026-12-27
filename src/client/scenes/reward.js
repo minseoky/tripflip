@@ -1,5 +1,5 @@
 // 전투 보상(SCR_reward): 골드 팝(카운트업) · 코인 3택1(카드·앞/뒷/에지 효과·호버·툴팁·주머니로 빨려 들어가는 선택 연출) · 소모품 · 유물(정예 자동, 보스 3택1+대가) · 계속.
-import { idleSpinFrame } from '../coinrender.js';
+import { spinOpts } from '../coinrender.js';
 import { josa, josaQ } from '../josa.js';
 import { drawBackground, drawPanel, drawIcon, drawNumber } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
@@ -183,7 +183,7 @@ export function createRewardScene(ctx) {
       if (coinPicker.active) coinPicker.render(g);
       else if (chosen) {
         const by = Math.round(Math.sin(chosen.t / 18) * 3);
-        drawCoinCard(g, chosen.view, 172, 108 + by, { scale: 2, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(chosen.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+        drawCoinCard(g, chosen.view, 172, 108 + by, { scale: 2, ...spinOpts(chosen.t, ctx.cycle.reduceFx), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
         drawText(g, `${josaQ(chosen.view.name, '을/를')} 주머니에 넣었어요`, 220, 252, { font: 'md', align: 'center', color: C.white, shadow: true });
         drawText(g, `주머니 ${run().pouch.cards.length}장`, 220, 270, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else if (r.taken.coins && r.coins.length) {

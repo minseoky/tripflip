@@ -54,7 +54,7 @@
     {
       "id": "SP_moog",
       "name": "무그",
-      "subtitle": "버섯 외계인 · 탐욕 배수형",
+      "subtitle": "버섯 외계인 · 탐욕형",
       "pitch": "조심스러운 버섯: 위험에 강해요",
       "maxHp": 65,
       "relic": "REL_spore_cap",
@@ -95,7 +95,7 @@
       "unlock": {},
       "sprite": "species_moog",
       "portrait": "portrait_moog",
-      "desc": "터져도 아프지 않고, 열기 한 칸은 공짜",
+      "desc": "터져도 아프지 않고, 덜 터진다",
       "flavor": "무그의 모자에서 포자가 날리면 방금 무슨 결정을 하려던 참이었는지부터 잊는다. 그래서 무그는 늘 첫 토스처럼 던진다.",
       "lines": [
         "한 번 더? 한 번 더.",

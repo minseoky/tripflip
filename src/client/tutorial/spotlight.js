@@ -128,7 +128,9 @@ export function chapterDots(steps, i) {
   for (const s of steps) if (!chs.includes(s.ch)) chs.push(s.ch);
   const cur = steps[Math.min(i, steps.length - 1)];
   const ci = cur ? chs.indexOf(cur.ch) : 0;
-  return { dots: chs.map((_, k) => (k < ci ? 'done' : k === ci ? 'cur' : 'todo')), label: `${Math.min(i, steps.length - 1) + 1}/${steps.length}` };
+  // chLabel: 단계 수가 아니라 장 번호로 센다(v2 튜토리얼 「3/5」: 한 장 안에 눈에 안 보이는 하위 단계가 여럿).
+  const label = cur && cur.chLabel ? `${ci + 1}/${chs.length}` : `${Math.min(i, steps.length - 1) + 1}/${steps.length}`;
+  return { dots: chs.map((_, k) => (k < ci ? 'done' : k === ci ? 'cur' : 'todo')), label };
 }
 /** 힌트 손가락 위치: from → to 를 period 틱마다 반복(앞 70% 이동, 뒤 30% 정지). */
 export function fingerAt(from, to, t, period = 64) {
@@ -166,7 +168,7 @@ const asList = (v) => (typeof v === 'function' ? v() : v) || [];
  *  - targets/allow/hint/avoid 는 배열·객체 또는 매 틱 계산하는 함수. targets 가 비면 구멍 없이 가운데 패널(환영·요약).
  *  - when: 참이 될 때까지 패널을 숨기고 대기(연출이 끝난 뒤 설명). done: action/watch 완료 조건.
  */
-export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, offLabel = null, onOff = () => {}, panelW = PANEL_W } = {}) {
+export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, offLabel = null, onOff = () => {}, panelW = PANEL_W, keywordPanel = true } = {}) {
   let i = index;
   let active = steps.length > 0;
   let t = 0;
@@ -354,7 +356,7 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     const ty = panel.y + PAD + 24;
     const bodyText = typeof s.body === 'function' ? s.body() : s.body;
     drawKeywordLines(g, lines, bodyText, panel.x + PAD + 2, ty, { font: 'md', color: C.white, lineHeight: LINE_H });
-    drawKeywordPanel(g, keywordsFor([bodyText]), rect, null, { avoid: holes, detail: false });
+    if (keywordPanel) drawKeywordPanel(g, keywordsFor([bodyText]), rect, null, { avoid: holes, detail: false });
     if (s.draw) s.draw(g, { x: panel.x + PAD, y: ty + lines.length * LINE_H + 2, w: size.w - PAD * 2, h: s.extraH || 0 }, t);
     // 버튼
     drawButton(g, layoutBtn.skip, '건너뛰기', hoverBtn === 'skip', false);

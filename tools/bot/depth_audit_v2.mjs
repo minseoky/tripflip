@@ -30,6 +30,10 @@ export function loadRawV2() {
 export function buildContent(tuningOverride) {
   const raw = loadRawV2();
   if (tuningOverride) raw.tuning = tuningOverride;
+  if (process.env.CUR1_NOCURSE) { // CUR1: 도즈의 시작 저주만 뺀 대조군
+    const strip = (o) => { if (o && typeof o === 'object') { delete o.startCurse; Object.values(o).forEach(strip); } };
+    strip(raw.acts); strip(raw.constants);
+  }
   return V.createContent(raw, { rules: 2 });
 }
 
@@ -337,7 +341,7 @@ function playRun(content, ctx, st, { seed, speciesId, policy }) {
   const rng = rngOf(seed * 7919 + policy.charCodeAt(0) * 31 + policy.length);
   const polName = policy;
   const randomMetaOn = policy === 'a';
-  let { run } = V.createRun(content, { seed, speciesId, dose: 0 });
+  let { run } = V.createRun(content, { seed, speciesId, dose: Number(process.env.CUR1_DOSE ?? 0) }); // CUR1: 도즈 지정(저주 시작 시나리오)
   let curKind = null;
   let curAct = 1;
   let chooseStreak = 0;

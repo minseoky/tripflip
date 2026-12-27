@@ -28,7 +28,7 @@
       "kind": "starter",
       "species": "SP_moog",
       "art": "relic_spore_cap",
-      "text": "정산 시 열기가 5 이상이면 체력 1 회복.",
+      "text": "열기 5 이상으로 정산하면 체력 1 회복.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -114,7 +114,7 @@
       "kind": "starter",
       "species": "SP_null",
       "art": "relic_void_pupil",
-      "text": "정산 직전 판이 전부 뒷면(1장 이상)이면 열기 +3.",
+      "text": "정산 직전 판이 전부 뒷면이면 열기 +3.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -158,7 +158,7 @@
       "kind": "starter",
       "species": "SP_echo",
       "art": "relic_twin_bell",
-      "text": "턴 첫 토스가 앞면이면 그 코인을 복제한다.",
+      "text": "턴의 첫 코인이 앞면이면 그 코인을 복제한다.",
       "triggers": [
         {
           "on": "tossed",
@@ -209,7 +209,7 @@
       "name": "차가운 돌",
       "kind": "common",
       "art": "relic_chill_stone",
-      "text": "열기 1칸은 공짜.",
+      "text": "터질 확률이 열기 1칸 낮아진다.",
       "modifiers": {
         "safeHeat": 1
       },
@@ -231,7 +231,7 @@
       "name": "추 달린 코인",
       "kind": "common",
       "art": "relic_weighted_coin",
-      "text": "앞면 확률 +5%p.",
+      "text": "앞면 확률 +5%.",
       "modifiers": {
         "headsBonus": 5
       },
@@ -242,7 +242,7 @@
       "name": "뒷면 부적",
       "kind": "common",
       "art": "relic_tails_charm",
-      "text": "앞면 확률 −5%p, 뒷면 정산 첫 수치 +1.",
+      "text": "앞면 확률 −5%. 뒷면 효과 첫 수치 +1.",
       "modifiers": {
         "headsBonus": -5,
         "tailsBonus": 1
@@ -254,7 +254,7 @@
       "name": "토끼 발",
       "kind": "common",
       "art": "relic_rabbit_foot",
-      "text": "앞면 확률 +5%p.",
+      "text": "앞면 확률 +5%.",
       "modifiers": {
         "headsBonus": 5
       },
@@ -285,18 +285,30 @@
       "name": "콜 반지",
       "kind": "common",
       "art": "relic_callers_ring",
-      "text": "턴당 뽑기 +1.",
+      "text": "턴마다 첫 앞면이 나오면 뽑기 1.",
       "flavor": "반지를 끼면 목소리가 커진다. 맞히는 건 여전히 네 몫.",
-      "modifiers": {
-        "drawPerTurn": 1
-      }
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "H"
+          },
+          "perTurn": 1,
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "REL_double_or_nothing",
       "name": "더블 오어 낫싱",
       "kind": "common",
       "art": "relic_double_or_nothing",
-      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 잃음.",
+      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 더 잃는다.",
       "flavor": "두 배 아니면 없음. 세 번째 선택지는 원래 없었다.",
       "triggers": [
         {
@@ -370,7 +382,7 @@
       "name": "여분 주머니",
       "kind": "common",
       "art": "relic_extra_pocket",
-      "text": "소모품 슬롯 +1.",
+      "text": "소모품 칸 +1.",
       "modifiers": {
         "itemSlots": 1
       },
@@ -381,7 +393,7 @@
       "name": "큰 손",
       "kind": "common",
       "art": "relic_big_hand",
-      "text": "턴당 드로우 +1.",
+      "text": "턴당 뽑기 +1.",
       "modifiers": {
         "drawPerTurn": 1
       },
@@ -392,7 +404,7 @@
       "name": "모조 단지",
       "kind": "common",
       "art": "relic_mojo_jar",
-      "text": "턴당 뽑기 +1, 열기 1칸 더 위험.",
+      "text": "턴당 뽑기 +1. 터질 확률이 열기 1칸 높아진다.",
       "modifiers": {
         "drawPerTurn": 1,
         "safeHeat": -1
@@ -457,7 +469,7 @@
       "name": "페어 핀",
       "kind": "common",
       "art": "relic_pair_pin",
-      "text": "연속 2 이상이면 적에게 피해 2.",
+      "text": "연속 2 이상이 될 때마다 방어 2.",
       "flavor": "둘이 같으면 셋이라고 핀은 주장한다. 산수 교사가 항의했지만 핀은 다음 판에도 같은 주장을 했다.",
       "triggers": [
         {
@@ -467,9 +479,9 @@
           },
           "effects": [
             {
-              "op": "damage",
+              "op": "block",
               "n": 2,
-              "nonAttack": true
+              "target": "player"
             }
           ]
         }
@@ -480,7 +492,7 @@
       "name": "트리플 왕관",
       "kind": "common",
       "art": "relic_triple_crown",
-      "text": "연속 3 이상이 될 때 뽑기 +1(턴당 1회).",
+      "text": "연속 3 이상이 될 때 뽑기 1(턴당 1회).",
       "triggers": [
         {
           "on": "streak",
@@ -503,7 +515,7 @@
       "name": "패턴 노트",
       "kind": "common",
       "art": "relic_pattern_book",
-      "text": "정산 시 판 패턴이 HTH 또는 THT 로 끝나면 체력 3 회복.",
+      "text": "정산 시 판의 마지막 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 체력 3 회복.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -559,7 +571,7 @@
       "name": "점액 갑옷",
       "kind": "common",
       "art": "relic_slime_armor",
-      "text": "턴 시작 시 방어도 25% 유지.",
+      "text": "턴이 바뀌어도 방어의 25%가 남는다.",
       "modifiers": {
         "keepBlockPct": 25
       },
@@ -591,7 +603,7 @@
       "name": "레이저 포인터",
       "kind": "common",
       "art": "relic_laser_pointer",
-      "text": "앞면이 착지할 때마다 무작위 적에게 피해 1(비공격).",
+      "text": "앞면이 나올 때마다 무작위 적에게 피해 1.",
       "triggers": [
         {
           "on": "tossed",
@@ -615,7 +627,7 @@
       "name": "뒷면 램프",
       "kind": "common",
       "art": "relic_tail_lamp",
-      "text": "뒷면이 착지할 때마다 방어 1.",
+      "text": "뒷면이 나올 때마다 방어 1.",
       "triggers": [
         {
           "on": "tossed",
@@ -656,9 +668,9 @@
       "name": "리토스 토큰",
       "kind": "common",
       "art": "relic_retoss_token",
-      "text": "전투마다 1회: 판 코인 하나를 다시 던진다.",
+      "text": "전투마다 1회: 판 코인 하나를 뒤집는다.",
       "manual": {
-        "label": "다시 던지기",
+        "label": "뒤집기",
         "perCombat": 1,
         "effects": [
           {
@@ -685,7 +697,7 @@
       "name": "금박 액자",
       "kind": "common",
       "art": "relic_gilded_frame",
-      "text": "코인 보상 전설 가중치 +10, 일반 −10.",
+      "text": "코인 보상에 희귀가 더 자주, 일반이 덜 나온다.",
       "modifiers": {
         "rarityDelta": {
           "common": -10,
@@ -710,7 +722,7 @@
       "name": "저주 파쇄기",
       "kind": "common",
       "art": "relic_hex_breaker",
-      "text": "전투마다 첫 나쁜 상태(징크스·불씨) 1회 무시.",
+      "text": "전투마다 첫 징크스를 무시한다.",
       "modifiers": {
         "ignoreFirstJinx": true
       },
@@ -721,7 +733,7 @@
       "name": "틸트 가드",
       "kind": "common",
       "art": "relic_tilt_guard",
-      "text": "불씨 면역(턴 시작 열기가 늘지 않는다).",
+      "text": "불씨에 걸리지 않는다.",
       "modifiers": {
         "emberImmune": true
       },
@@ -732,7 +744,7 @@
       "name": "배드 트립 배터리",
       "kind": "common",
       "art": "relic_bust_battery",
-      "text": "터짐 직후 뽑기 +2.",
+      "text": "터진 직후 뽑기 2.",
       "triggers": [
         {
           "on": "afterBust",
@@ -812,7 +824,7 @@
       "name": "합성 접착제",
       "kind": "common",
       "art": "relic_merge_glue",
-      "text": "합성 코인의 잭팟 확률 +5% 추가.",
+      "text": "잭팟 확률 +5%.",
       "modifiers": {
         "jackpotBonus": 5
       },
@@ -835,7 +847,7 @@
       "name": "납 주머니",
       "kind": "boss",
       "art": "relic_loaded_pouch",
-      "text": "앞면 확률 +15%p, 턴당 드로우 −1.",
+      "text": "앞면 확률 +15%. 턴당 뽑기 −1.",
       "modifiers": {
         "headsBonus": 15,
         "drawPerTurn": -1
@@ -847,7 +859,7 @@
       "name": "왼끝 다이얼",
       "kind": "boss",
       "art": "relic_void_dial",
-      "text": "앞면 확률 −15%p, 뒷면 정산 첫 수치 +3.",
+      "text": "앞면 확률 −15%. 뒷면 효과 첫 수치 +3.",
       "modifiers": {
         "headsBonus": -15,
         "tailsBonus": 3
@@ -859,7 +871,7 @@
       "name": "과속 엔진",
       "kind": "boss",
       "art": "relic_greed_engine",
-      "text": "열기 2칸은 공짜, 터짐 자해 2배.",
+      "text": "터질 확률이 열기 2칸 낮아진다. 터지면 자해 2배.",
       "modifiers": {
         "safeHeat": 2,
         "bustDamagePct": 200
@@ -871,7 +883,7 @@
       "name": "수도승 방석",
       "kind": "boss",
       "art": "relic_monks_calm",
-      "text": "열기가 오르지 않는다(항상 0, 배수 없음). 모든 정산 첫 수치 +1. 대가: 최대 체력 −10.",
+      "text": "열기가 오르지 않는다(터지지 않지만 배수도 없다). 모든 코인 효과의 첫 수치 +1. 최대 체력 −10.",
       "modifiers": {
         "noHeat": true,
         "payoutBonus": 1,
@@ -884,7 +896,7 @@
       "name": "가장자리 왕관",
       "kind": "boss",
       "art": "relic_edge_lord",
-      "text": "잭팟 확률 +15%, 앞면 확률 −10.",
+      "text": "잭팟 확률 +15%. 앞면 확률 −10%.",
       "modifiers": {
         "jackpotBonus": 15,
         "headsBonus": -10
@@ -896,7 +908,7 @@
       "name": "선수 치는 혀",
       "kind": "boss",
       "art": "relic_prophets_tongue",
-      "text": "턴 시작 시 축복 1, 뽑기 1.",
+      "text": "턴 시작마다 축복 1, 뽑기 1.",
       "triggers": [
         {
           "on": "turnStart",
@@ -920,7 +932,7 @@
       "name": "메아리 방",
       "kind": "boss",
       "art": "relic_echo_chamber",
-      "text": "턴 첫 토스 코인을 복제한다. 손 상한 −2.",
+      "text": "턴의 첫 코인을 복제한다. 손 상한 −2.",
       "triggers": [
         {
           "on": "tossed",
@@ -967,7 +979,7 @@
       "name": "피의 칩",
       "kind": "boss",
       "art": "relic_blood_chips",
-      "text": "정산 배수 +0.3. 정산할 때마다 체력 2 잃음.",
+      "text": "정산 배수 +0.3. 정산할 때마다 체력 2 잃는다.",
       "modifiers": {
         "multBonus": 30
       },
@@ -993,7 +1005,7 @@
       "name": "시간 고리",
       "kind": "boss",
       "art": "relic_time_loop",
-      "text": "전투마다 1회: 이번 턴을 턴 시작 상태로 되돌린다(판·손·자원. 굴림 결과는 되돌리지 않음).",
+      "text": "전투마다 1회: 이번 턴을 턴이 시작하던 때로 되돌린다.",
       "manual": {
         "label": "되감기",
         "perCombat": 1,
@@ -1036,7 +1048,7 @@
       "name": "나방 날개",
       "kind": "event",
       "art": "relic_moth_wings",
-      "text": "전투 시작 시 축복 2(앞면 +20%p, 턴마다 1 감소).",
+      "text": "전투 시작 시 축복 2.",
       "triggers": [
         {
           "on": "combatStart",
@@ -1057,7 +1069,7 @@
       "name": "딜러의 눈",
       "kind": "event",
       "art": "relic_dealers_eye",
-      "text": "적의 확률 간섭 의도가 미리 자세히 보인다. 전투마다 확률 간섭 1회 무효.",
+      "text": "적이 의도를 숨겨도 방해는 보인다. 전투마다 첫 징크스를 무시한다.",
       "modifiers": {
         "hinderReveal": true,
         "ignoreFirstJinx": true
@@ -1069,7 +1081,7 @@
       "name": "럭키 세븐",
       "kind": "event",
       "art": "relic_lucky_sevens",
-      "text": "열기가 정확히 7 인 채로 정산하면 열기 +9(배수 2.2 → 3.0).",
+      "text": "열기가 딱 7 일 때 정산하면 열기 10(배수 3.0)으로 정산한다.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -1084,7 +1096,7 @@
               "then": [
                 {
                   "op": "heat",
-                  "n": 9
+                  "n": 3
                 }
               ]
             }

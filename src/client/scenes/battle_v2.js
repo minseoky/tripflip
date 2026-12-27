@@ -19,6 +19,12 @@ import { createRelicTray } from '../gfx/relictray.js';
 import { HUD_H, RELIC, tableSlot, TABLE_HIT, MENU, inRect, PENDING_Y, touchRect } from '../battle/geom.js';
 import { strokeRect } from '../battle/draw.js';
 import { createExplainCardV2 } from '../battle/v2/explain.js';
+import { createBattleTutorialV2 } from '../tutorial/v2/controller.js';
+import { makeTutorialCtxV2 } from '../tutorial/v2/sandbox.js';
+import { markTaught } from '../tutorial/v2/taught.js';
+
+/** 튜토리얼 전투용 해설 카드 자리표(해설 없음). */
+const NO_EXPLAIN = Object.freeze({ active: false, update: () => false, render() {}, onInput() {}, tick() {}, endingTick: () => false, debug: () => null });
 
 const NEED_ART = (content, run, bosses) => {
   const ids = new Set([content.getSpecies(run.speciesId).sprite]);
@@ -36,7 +42,9 @@ const NEED_ART = (content, run, bosses) => {
 };
 
 export function createBattleSceneV2(baseCtx, self = null) {
-  const ctx = baseCtx;
+  let ctx = baseCtx; // 튜토리얼 전투(params.tutorial)에서는 메모리 전용 샌드박스 ctx 로 바뀐다
+  let isTutorial = false;
+  let tut = null; // 튜토리얼 전투의 스포트라이트 컨트롤러(tutorial/v2)
   let S = null;
   let ui = null;
   let hold = null;
@@ -281,8 +289,18 @@ export function createBattleSceneV2(baseCtx, self = null) {
     }
   }
 
+  /** 튜토리얼 전투 종료: 완료·건너뛰기 모두 tutorialDone 을 기록하고 허브로(세이브의 런은 건드리지 않는다). */
+  function endTutorial(result) {
+    if (leaving) return;
+    leaving = true;
+    try { baseCtx.state.patchSettings({ tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ }
+    if (result === 'finished') markTaught(baseCtx);
+    baseCtx.scenes.go('hub', { tutorial: result });
+  }
+
   function leave() {
     if (leaving) return;
+    if (isTutorial) { endTutorial('skipped'); return; }
     leaving = true;
     ctx.explain.clearQueue();
     if (S.run.screen === 'over') {
@@ -370,6 +388,10 @@ export function createBattleSceneV2(baseCtx, self = null) {
       drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (d.hand.length && !S.locked() && d.table.length === 0) {
       drawText(g, '코인을 골라 위로 끌어 던지세요', 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    } else if (!S.locked() && d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
+      // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
+      const txt = d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요';
+      drawText(g, txt, 250, 258, { font: 'sm', align: 'center', color: C.yellow_3, outline: PAL[0] });
     }
   }
 
@@ -416,6 +438,9 @@ export function createBattleSceneV2(baseCtx, self = null) {
       t = 0;
       leaving = false;
       loading = true;
+      isTutorial = !!(params && params.tutorial);
+      ctx = isTutorial ? makeTutorialCtxV2(baseCtx) : baseCtx;
+      tut = null;
       ui = createUi(ctx);
       hold = createHoldMachine({ hoverMs: 140 });
       const run = ctx.state.run;
@@ -436,7 +461,10 @@ export function createBattleSceneV2(baseCtx, self = null) {
           onCell: (id) => { if (ctx.content.getRelic(id).manual) S.useRelic(id); },
         });
         loading = false;
-        ex = createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
+        // 튜토리얼은 자기 안내만 쓴다(상황 해설 카드·큐 없음).
+        ex = isTutorial ? NO_EXPLAIN : createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
+        tut = isTutorial ? createBattleTutorialV2(ctx, S, { onSkip: () => endTutorial('skipped'), onDone: () => endTutorial('finished') }) : null;
+        if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebugV2(ctx, S, scene, { oddsBar: () => oddsRect, hot: () => hot.map((h) => ({ kind: h.kind, x: h.x, y: h.y, w: h.w, h: h.h })) });
       };
       if (need.length) { const ids2 = new Set(need.map((a) => a.id)); ctx.assets.load((a) => ids2.has(a.id)).then(go); } else go();
@@ -460,6 +488,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
       if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
       if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) { if (S.ending.quiet === undefined) S.ending.quiet = 0; if (!ex.endingTick(S.ending)) leave(); } }
+      if (tut && !ui.hasModal()) tut.update();
       ex.tick(ui.hasModal());
     },
     render(g) {
@@ -496,6 +525,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       if (zoomed) g.restore();
       if (S.suspenseUntil > S.tick) drawEdgePulse(g, S.tick, PAL, { reduceFx: S.reduce() });
       S.overlay.draw(g);
+      if (tut && tut.active && !ui.hasModal()) tut.render(g);
       if (drag && drag.active) {
         if (!S.reduce()) {
           g.fillStyle = drag.armed ? PAL[27] : PAL[29];
@@ -505,8 +535,8 @@ export function createBattleSceneV2(baseCtx, self = null) {
       }
       const hs = hold.state();
       const cur = ctx.scenes.current();
-      setTipAvoid(cur && cur.scene !== me() ? [] : [THROW_BTN, CASHOUT_BTN, MENU, ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
-      if (!ui.hasModal() && !tray.isOpen() && !(ex && ex.active)) {
+      setTipAvoid(cur && cur.scene !== me() ? [] : [THROW_BTN, CASHOUT_BTN, MENU, ...(oddsRect ? [oddsRect] : []), ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
+      if (!ui.hasModal() && !tray.isOpen() && !(ex && ex.active) && !(tut && tut.active)) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
         if (target) {
           const tip = tipForV2(V, target);
@@ -522,6 +552,10 @@ export function createBattleSceneV2(baseCtx, self = null) {
       if (loading) return;
       if (ex && ex.active) { ex.onInput(ev); return; }
       if (ui.hasModal()) { ui.onInput(ev); return; }
+      if (tut && tut.active && tut.onInput(ev)) {
+        if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
+        return;
+      }
       if (tray && tray.onInput(ev)) {
         if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
         return;

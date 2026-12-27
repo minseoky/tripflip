@@ -1,5 +1,5 @@
 // 상점(SCR_shop): 문어 딜러(초상·idle·타이핑 대사) · 코인 5·유물 2·소모품 3 진열(가격·구매 불가 회색·품절) · 서비스 4(제거/강화/합성/리포지 — 대상은 주머니 격자 pick 모드).
-import { idleSpinFrame } from '../coinrender.js';
+import { spinOpts } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
@@ -156,7 +156,7 @@ export function createShopScene(ctx) {
     const view = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false });
     const poor = !c.sold && c.price > gold();
     const hot = (st.hover || sel === slotKey('coin', i)) && !c.sold;
-    drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, frame: hot && !ctx.cycle.reduceFx ? idleSpinFrame(t) : 0, hover: hot, disabled: c.sold || poor, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+    drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: c.sold || poor, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
     const name = view.name;
     drawText(g, name, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), shadow: true });
     if (c.sold) drawText(g, '품절', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });

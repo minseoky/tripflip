@@ -6,7 +6,7 @@ import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, wrapText, PAL, C } from '../text.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
-import { createRun } from '../rules.js';
+import { createRun, hasV2, pickRulesVersion } from '../rules.js';
 import { createStartingPouch } from '../../shared/pouch.js';
 import { goRunStart } from './runstart.js';
 import { hasSavedRun } from '../resume.js';
@@ -51,6 +51,9 @@ export function createSpeciesSelectScene(ctx) {
   let dosePlus = null;
   const cardW = [];
 
+  /** 새 런이 따를 규칙의 콘텐츠: v2 규칙(?rules=2·설정)이면 v2 종족·코인·유물, 아니면 현행. 런이 없어 ctx.content 는 v1 이다. */
+  const cont = () => (hasV2() && pickRulesVersion(ctx) === 2 && ctx.contentV2 ? ctx.contentV2 : ctx.content);
+  const isV2Select = () => cont() !== ctx.content;
   const save = () => ctx.state.save;
   const unlocked = (s) => save().unlocks.species.includes(s.id);
   const cardRect = (i) => ({ x: CARD.x + i * (CARD.w + CARD.gap), y: CARD.y, w: CARD.w, h: CARD.h });
@@ -60,8 +63,8 @@ export function createSpeciesSelectScene(ctx) {
     detail = false;
     const s = list[i];
     big = new AlienActor({ id: s.sprite, x: 92, y: 334, scale: 2, seed: 7 + i });
-    const pouch = createStartingPouch(ctx.content, s.id);
-    coinViews = pouch.cards.map((c) => ctx.content.coinView(c));
+    const pouch = createStartingPouch(cont(), s.id);
+    coinViews = pouch.cards.map((c) => cont().coinView(c));
     rebuildTips();
     updateControls();
   }
@@ -74,14 +77,14 @@ export function createSpeciesSelectScene(ctx) {
       const r = { x: 184 + k * 38, y: 244, w: 34, h: 34 };
       ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`);
     });
-    const relic = ctx.content.getRelic(s.relic);
+    const relic = cont().getRelic(s.relic);
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');
     if (doseVisible(save().unlocks)) ui.tipRegion({ x: 184, y: 280, w: 90, h: 12 }, keywordPanelTip(['난이도(도즈)']), 'lbl_dose');
     ui.tipRegion({ x: 184, y: 226, w: 80, h: 12 }, keywordPanelTip(['시작 주머니']), 'lbl_pouch');
-    const descText = unlocked(s) ? s.desc : unlockHint(ctx.content, s);
+    const descText = unlocked(s) ? s.desc : unlockHint(cont(), s);
     if (hasKeywords([descText])) ui.tipRegion({ x: 180, y: 122, w: 448, h: 44 }, keywordPanelTip([descText]), 'desc');
     ui.tipRegion({ x: 184, y: 184, w: 250, h: 34 }, [relic.name, relic.text], 'relic');
-    const d = dose ? ctx.content.getDose(dose) : null;
+    const d = dose ? cont().getDose(dose) : null;
     if (d && doseVisible(save().unlocks) && hasKeywords([d.text])) ui.tipRegion({ x: 290, y: 296, w: 170, h: 24 }, keywordPanelTip([d.text]), 'dose');
   }
 
@@ -89,7 +92,7 @@ export function createSpeciesSelectScene(ctx) {
     const s = list[sel];
     const ok = unlocked(s);
     goBtn.disabled = !ok;
-    moreBtn.hidden = !ok || !s.pitch;
+    moreBtn.hidden = !ok || !s.pitch || isV2Select(); // v2: 패시브 한 줄(desc)이 이미 짧아서 펼칠 것이 없다
     moreBtn.label = '자세히';
     doseMinus.disabled = dose <= 0;
     dosePlus.disabled = dose >= save().unlocks.doseMax;
@@ -101,7 +104,7 @@ export function createSpeciesSelectScene(ctx) {
     const s = list[sel];
     const begin = () => {
       const seed = newSeed();
-      const { run } = createRun(ctx.content, { seed, speciesId: s.id, dose, unlocks: { coins: save().unlocks.coins, relics: save().unlocks.relics } }, ctx);
+      const { run } = createRun(cont(), { seed, speciesId: s.id, dose, unlocks: { coins: save().unlocks.coins, relics: save().unlocks.relics } }, ctx);
       ctx.state.commitRun(run);
       ctx.state.codex({ species: [s.id] });
       ctx.audio.playSfx('sfx_node_select');
@@ -116,7 +119,7 @@ export function createSpeciesSelectScene(ctx) {
     enter() {
       t = 0;
       ui = createUi(ctx);
-      list = ctx.content.listSpecies();
+      list = cont().listSpecies();
       cardW.length = 0;
       dose = 0;
       cardActors = list.map((s, i) => new AlienActor({ id: s.sprite, x: cardRect(i).x + 50, y: cardRect(i).y + 66, scale: 1, seed: 3 + i, shadow: false }));
@@ -171,17 +174,23 @@ export function createSpeciesSelectScene(ctx) {
       // 오른쪽: 설명
       drawPanel(g, 'ui_frame_dark', 180, 122, 448, 44);
       if (lock) {
-        drawKeywordText(g, unlockHint(ctx.content, s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
+        drawKeywordText(g, unlockHint(cont(), s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
       } else {
         // JA-14: 용어 벽 앞에 한 줄 요약(pitch)을 먼저 — 수치 설명은 그 아래 작게
-        if (s.pitch) {
+        if (isV2Select() && s.desc) {
+          // v2: 패시브 한 줄(desc)을 크게, 종족 소개(pitch)는 그 아래 작게
+          const ic = PASSIVE_ICON[s.id];
+          if (ic) drawIcon(g, ic, 188, 128);
+          drawKeywordText(g, s.desc, ic ? 208 : 192, 130, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: ic ? 344 : 360 });
+          if (s.pitch) drawText(g, s.pitch, 192, 150, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 424 });
+        } else if (s.pitch) {
           const ic = PASSIVE_ICON[s.id];
           if (ic) drawIcon(g, ic, 188, detail ? 124 : 132);
           drawText(g, s.pitch, ic ? 208 : 192, detail ? 126 : 134, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: ic ? 344 : 360 });
           if (detail) drawKeywordText(g, s.desc, 192, 143, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 424 });
         } else drawKeywordText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
       }
-      const relic = ctx.content.getRelic(s.relic);
+      const relic = cont().getRelic(s.relic);
       drawKeywordText(g, '시작 유물', 184, 172, { font: 'sm', color: C.violet_3, shadow: true });
       drawAsset(g, 'ui_slot_relic', 184, 184, { frame: 0 });
       drawIcon(g, relic.art, 185, 185);
@@ -199,7 +208,7 @@ export function createSpeciesSelectScene(ctx) {
       if (doseVisible(save().unlocks)) {
         drawKeywordText(g, '난이도(도즈)', 184, 282, { font: 'sm', color: C.violet_3, shadow: true });
         drawText(g, String(dose), 231, 301, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
-        const d = dose ? ctx.content.getDose(dose) : null;
+        const d = dose ? cont().getDose(dose) : null;
         const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
         drawKeywordText(g, doseText, 290, 296, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
       }

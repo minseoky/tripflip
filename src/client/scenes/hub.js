@@ -11,6 +11,14 @@ import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.
 import { runSummaryLine } from '../nav.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
+import { hasV2, pickRulesVersion } from '../rules.js';
+
+/** 허브 팁의 재료(순수): v2 규칙이면 v2 규칙 팁 + (v1 용어가 없는) 세계관 조각, 아니면 v1 flavor 그대로. */
+export function hubTipSource(flavor, v2tips, useV2) {
+  if (!useV2 || !v2tips || !Array.isArray(v2tips.tips)) return flavor;
+  const lore = ((flavor && flavor.loreTips) || []).filter((t) => !/가장자리|트립|칩|모조|콜|행운/.test(t));
+  return { tips: v2tips.tips, loreTips: lore };
+}
 
 /** 기록 합계(순수): records → { runs, wins, best }. */
 export function recordTotals(records) {
@@ -56,12 +64,13 @@ export function createHubScene(ctx) {
   let tour = null;
 
   const save = () => ctx.state.save;
+  const useV2 = () => hasV2() && pickRulesVersion(ctx) === 2;
   const startTutorial = () => ctx.scenes.go('battle', { tutorial: true });
   /** 첫 접속(세이브에 tutorialDone 없음): 튜토리얼부터 할지 묻는다. 건너뛰기도 완료로 기록해 다시 묻지 않는다. */
   function firstVisitModal() {
     ui.modal({
       title: '튜토리얼부터 시작할까요?', width: 340,
-      body: '연습 전투로 게임이 어떻게 진행되는지 하나씩 짚어 드려요. 약 3분이 걸리고, 진행 기록에는 영향이 없어요.',
+      body: useV2() ? '연습 전투로 핵심 다섯 가지를 직접 해 봐요. 1분쯤 걸리고, 진행 기록에는 영향이 없어요.' : '연습 전투로 게임이 어떻게 진행되는지 하나씩 짚어 드려요. 약 3분이 걸리고, 진행 기록에는 영향이 없어요.',
       buttons: [
         { label: '네', variant: 'primary', onClick: startTutorial },
         { label: '건너뛰기', onClick: () => { try { ctx.state.patchSettings({ tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ } } },
@@ -80,7 +89,7 @@ export function createHubScene(ctx) {
       totals = recordTotals(save().records);
       summary = hasSavedRun(ctx) ? runSummaryLine(ctx.state.savedRun()) : null;
       coinView = c.coinView({ id: 'BAS_jab' });
-      tip = hubTip(ctx.raw.flavor, (Date.now() / 60000) | 0); // 규칙 팁 2 : 세계관 조각 1
+      tip = hubTip(hubTipSource(ctx.raw.flavor, ctx.raw2 && ctx.raw2.tips, useV2()), (Date.now() / 60000) | 0); // 규칙 팁 2 : 세계관 조각 1
       if (tip && hasKeywords([tip])) ui.tipRegion({ x: 0, y: 334, w: 640, h: 26 }, keywordPanelTip([tip]), 'tip');
 
       const L = 20;
@@ -114,7 +123,7 @@ export function createHubScene(ctx) {
       const p = params || {};
       const box = (w) => ({ x: w.x - 3, y: w.y - 3, w: w.w + 6, h: w.h + 6 });
       if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.hubTour = () => (tour && tour.active ? tour.debug() : null);
-      if (p.tutorial === 'finished') tour = startHubTour(ctx, { newRun: box(newRun), tutorial: box(tutBtn), help: box(helpBtn) });
+      if (p.tutorial === 'finished') tour = startHubTour(ctx, { newRun: box(newRun), tutorial: box(tutBtn), help: box(helpBtn) }, { v2: useV2() });
       else if (p.tutorial === 'skipped') ctx.ui.toast('튜토리얼은 허브의 「튜토리얼」 버튼으로 언제든 다시 볼 수 있어요', { tone: 'info', frames: 150 });
       else if (needsTutorial(ctx.state.settings) && !tutorialSuppressed(ctx)) firstVisitModal();
     },

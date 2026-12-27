@@ -2,7 +2,7 @@
 // entries: { kind:'coin', id, card? } | { kind:'relic', id } | { kind:'item', id, tag? }. layout 'cols'(코인 카드 열) | 'rows'(목록 행).
 // 마우스: 호버=강조·툴팁, 클릭=선택. 터치: 첫 탭=강조·툴팁, 같은 카드 다시 탭=선택. 키보드: 방향키·Enter·숫자.
 // 선택 연출: 고른 코인/아이콘이 목표 지점(주머니 버튼·유물 칸)으로 곡선을 그리며 빨려 들어가고 나머지는 사라진다.
-import { idleSpinFrame } from '../coinrender.js';
+import { spinOpts } from '../coinrender.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
@@ -179,12 +179,12 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const e = entries[i];
     const v = views[i].view;
     const hot = i === hover || i === sel;
-    const frame = i === hover && !ctx.cycle.reduceFx ? idleSpinFrame(tick) : 0; // 터치로 고른 카드는 회전 중 옆면(납작한 원판)이 보이지 않게 정면 고정
+    const spin = hot ? spinOpts(tick, ctx.cycle.reduceFx) : { frame: 0, xfade: 0 }; // 호버·터치 선택 모두 회전(옆면 프레임은 건너뜀 → 깜빡임 없음)
     const appear = Math.min(1, Math.max(0, (enterT - i * 4) / 10));
     const dy = Math.round((1 - appear) * 14);
     const alpha = a * appear;
     const dis = opts.disabled ? opts.disabled(e, i) : false;
-    drawCoinCard(g, v, c.cardX, c.cardY + dy, { scale: c.scale, frame, hover: hot, selected: false, disabled: dis, alpha, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+    drawCoinCard(g, v, c.cardX, c.cardY + dy, { scale: c.scale, frame: spin.frame, xfade: spin.xfade, hover: hot, selected: false, disabled: dis, alpha, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
     if (alpha < 0.3) return;
     g.globalAlpha = alpha;
     let ty = c.cardY + dy + CARD_H * c.scale + 6;

@@ -33,11 +33,11 @@ export function restoreRun(content, data) {
 }
 export const doseEffects = (content, dose) => V1.doseEffects(content, dose);
 
-/** 새 런의 규칙 버전: opts.rulesVersion > URL ?rules=2 > settings.rulesVersion > 기본값(1). v2 콘텐츠가 없으면 1. 일일 도전은 날짜로 고정(opts.rulesVersion 을 넘긴다). */
+/** 새 런의 규칙 버전: opts.rulesVersion > URL ?rules=1|2 > settings.rulesVersion > 기본값(2). v2 콘텐츠가 없으면 1. 일일 도전은 날짜로 고정(opts.rulesVersion 을 넘긴다). */
 export function pickRulesVersion(ctx, opts = {}) {
   if (!REG.v2) return 1;
   if (opts.rulesVersion === 1 || opts.rulesVersion === 2) return opts.rulesVersion;
-  if (ctx && ctx.rulesFlag === 2) return 2;
+  if (ctx && (ctx.rulesFlag === 2 || ctx.rulesFlag === 1)) return ctx.rulesFlag;
   const s = ctx && ctx.state && ctx.state.settings;
   if (s && (s.rulesVersion === 1 || s.rulesVersion === 2)) return s.rulesVersion;
   return DEFAULT_RULES_VERSION;

@@ -257,7 +257,7 @@ const KEYWORDS_JSON = {
       "icon": "icon_status_blessed",
       "statusKey": "blessed",
       "short": "앞면이 잘 나옴",
-      "long": "겹마다 앞면이 나올 확률이 10%p 올라요. 턴이 끝나면 1 줄어요."
+      "long": "겹마다 앞면이 나올 확률이 10% 올라요. 턴이 끝나면 1 줄어요."
     },
     {
       "id": "jinx",
@@ -271,7 +271,7 @@ const KEYWORDS_JSON = {
       "icon": "icon_status_jinx",
       "statusKey": "jinx",
       "short": "앞면이 덜 나옴",
-      "long": "겹마다 앞면이 나올 확률이 10%p 내려가요. 턴이 끝나면 1 줄어요."
+      "long": "겹마다 앞면이 나올 확률이 10% 내려가요. 턴이 끝나면 1 줄어요."
     },
     {
       "id": "ember",
@@ -448,7 +448,7 @@ const HELP_JSON = {
   "lines": [
     {
       "icon": "icon_face_h",
-      "text": "코인을 위로 끌어 던져요. 주황이 나오면 때리고, 파랑이 나오면 막아요. 가끔 옆으로 서면 잭팟이에요. 둘 다 돼요."
+      "text": "코인을 위로 끌어 던져요. 앞면(주황)과 뒷면(파랑)은 효과가 달라요. 가끔 옆으로 서면 잭팟, 둘 다 나와요."
     },
     {
       "icon": "icon_res_trip",
@@ -456,11 +456,11 @@ const HELP_JSON = {
     },
     {
       "icon": "icon_face_shock",
-      "text": "터지면 판 위의 것이 다 사라지고 조금 아파요. 그러니까 숫자가 크면 멈춰요."
+      "text": "터지면 판 위의 코인이 다 사라지고 조금 아파요. 그러니까 숫자가 크면 멈춰요."
     },
     {
       "icon": "icon_status_hype",
-      "text": "멈추려면 정산을 눌러요. 판 위의 것이 한꺼번에 들어가고, 열기가 높을수록 세게 들어가요."
+      "text": "멈추려면 정산을 눌러요. 판 위의 코인이 한꺼번에 들어가고, 열기가 높을수록 세게 들어가요."
     },
     {
       "icon": "icon_intent_attack",

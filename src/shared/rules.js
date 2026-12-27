@@ -6,10 +6,10 @@ import { dailySetup as v1DailySetup } from './daily.js';
 import * as v2 from './v2/index.js';
 
 export const RULES_VERSIONS = Object.freeze([1, 2]);
-// 새 런의 기본 규칙. 단계 2 완료 전 1, 완료 시 2 로(롤백 = 1 로 되돌림).
-export const DEFAULT_RULES_VERSION = 1;
+// 새 런의 기본 규칙. 2026-12-28 사용자 결정으로 2 로 전환(롤백 = 1 로 되돌림). 스냅샷에 rulesVersion 이 없으면 항상 1(구세이브) — `rulesVersionOf` 참고.
+export const DEFAULT_RULES_VERSION = 2;
 // v2 일일 도전 시작 날짜 "YYYY-MM-DD". null = 항상 v1.
-export const DAILY_V2_FROM = null;
+export const DAILY_V2_FROM = '2026-12-28';
 
 function err(code, msg) {
   const e = new Error(msg);

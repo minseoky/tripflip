@@ -70,6 +70,9 @@ export function clampKeywordLayout(kl, maxLines, maxWidth, font = 'sm') {
 }
 
 // ───────── 패널 ─────────
+let onShown = null;
+/** 패널이 화면에 떴을 때 그 키워드 id 들을 받는 훅(도움말 「키워드」 탭의 "만난 것만 밝힘" 기록용). */
+export const setKeywordShownHook = (fn) => { onShown = fn; };
 const CAT_COLOR = { term: C.cyan_3, tag: C.violet_3, intent: C.orange_3 };
 const headColor = (k) => (k.category === 'status' ? ((STATUS_INFO[k.statusKey] || {}).kind === 'buff' ? C.lime_3 : (STATUS_INFO[k.statusKey] || {}).kind === 'debuff' ? C.magenta_3 : C.cyan_3) : CAT_COLOR[k.category] || C.cyan_3);
 
@@ -125,6 +128,7 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
   }
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
   noteTipRect('kw', { x: p.x, y: p.y, w: m.w, h: m.h });
+  if (onShown) onShown(m.rows.map((r) => r.k.id));
   for (const r of m.rows) {
     const ry = p.y + r.y;
     const ix = p.x + 6;

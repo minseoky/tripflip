@@ -42,7 +42,9 @@ function tipForV2Raw(v, h) {
       if (!c) return null;
       const od = v.oddsOf(c.inst);
       const model = od ? oddsBarModel(od, v.viewOf(c)) : null;
-      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: model ? `${model.total.text}` : null };
+      // 터질 확률 합계는 손 위 던지기 직전 막대가 이미 보여 준다 — 툴팁에서 되풀이하지 않는다(KID: 같은 숫자가 두 군데).
+      void model;
+      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: null };
     }
     case 'tableCoin': {
       const e = disp.table[h.index];

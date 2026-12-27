@@ -67,6 +67,7 @@ items[], relics[], relicUses{}, modifiers{}, pending(null|선택 대기), lastTu
 5. 용해(melt) 틱(§5.6): `melt>0` 이면 체력 `melt` 감소(방어 무시) 후 `melt -= 1`. 체력 0 → 패배.
 6. `turnStart` 트리거: 비전(등록 순) → 유물(획득 순) → 종족 패시브.
 7. 드로우: `BASE_DRAW + modifiers.drawPerTurn + (turn==1 ? modifiers.firstTurnDraw : 0) − dazed` 장(최소 0, §4.1). 드로우 후 `dazed = 0`.
+7a. **[CUR1] 저주 코인 강제 토스**: 손에 있는 `rarity: curse` 코인은 **손에 들어오는 즉시 비용 없이 자동 토스**된다(모조 소모·푸시·콜 없음, `toss` 이벤트 `mode: "auto"`, `auto: true`). 그 외 절차(면 결정·트립 가산·즉시 효과·`tossed` 트리거·배드 트립 판정·터짐 절차)는 §3.3 그대로. 시점 = 7단계 드로우 직후와 모든 행동 직후(전투 중 드로우·`addCoin` 으로 들어오거나 테이블에 자리가 생길 때). 여러 장이면 손 앞쪽부터 차례로, 테이블이 가득이면 손에 남아 다음 기회에 토스된다. 정산 시 테이블 코인과 같이 버려진다. 구현 `flushCurses`(`battle.js`), v1 은 이 항목만 최소 수정했다.
 8. 입력 대기(`phase="toss"`).
 
 ### 3.2 토스 단계에서 가능한 행동(원자적, 각 행동 후 스냅샷 가능)

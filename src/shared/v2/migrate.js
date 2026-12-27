@@ -131,9 +131,17 @@ function amountText(base, e) {
   }
   return t;
 }
+// M1: 패턴 조건을 사람 말로 — 같은 글자만이면 "뒷면 3연속", 섞이면 "앞뒤앞"(판 끝에서 맞춘다)
+const FACE_KO = { H: '앞면', T: '뒷면', J: '잭팟' };
+const FACE_KO1 = { H: '앞', T: '뒤', J: '잭' };
+function patternText(p) {
+  const s = String(p);
+  if (s.length > 1 && /^(.)\1*$/.test(s)) return `${FACE_KO[s[0]] || s[0]} ${s.length}연속`;
+  return [...s].map((ch) => FACE_KO1[ch] || ch).join('');
+}
 function condText(c) {
   if (!c || typeof c !== 'object') return '조건';
-  if (c.pattern) return String(c.pattern);
+  if (c.pattern) return patternText(c.pattern);
   if (c.all) return c.all.map(condText).join(' & ');
   if (c.any) return c.any.map(condText).join(' 또는 ');
   if (c.not) return `${condText(c.not)} 아님`;
@@ -157,7 +165,7 @@ function effectText(e, names) {
       if (PLAYER_ONLY.has(e.status) || e.target === 'self' || e.target === 'player') return `${nm} ${n}`;
       return `${e.target === 'allEnemies' ? '모든 적 ' : '적 '}${nm} ${n}`;
     }
-    case 'cleanse': return e.status === 'debuffs' ? '디버프 제거' : `${STATUS_NAME[e.status] || e.status} 제거`;
+    case 'cleanse': return e.status === 'debuffs' ? '나쁜 상태 제거' : `${STATUS_NAME[e.status] || e.status} 제거`;
     case 'draw': return `뽑기 ${n}`;
     case 'heat': return `열기 +${n}`;
     case 'cool': return `식히기 ${n}`;

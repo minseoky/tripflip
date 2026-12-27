@@ -253,6 +253,11 @@ export function createSessionV2(ctx, params = {}) {
 
   // ── 행동 ──
   S.act = (action) => {
+    // 튜토리얼 전투(S.hooks): 안내 단계가 허용한 행동만 통과시키고, 토스 직전에 시나리오 결과로 RNG 를 맞춘다.
+    if (S.hooks) {
+      if (S.hooks.allowAct && !S.hooks.allowAct(action)) { S.ctx.audio.playSfx('sfx_ui_cancel'); if (S.hooks.denied) S.hooks.denied(action); return null; }
+      if (S.hooks.beforeAct) S.hooks.beforeAct(action);
+    }
     const before = S.run.battle;
     const r = dispatchRun(content, S.run, { type: 'battle', action });
     if (r.events[0] && r.events[0].t === 'rejected') { S.reject(r.events[0].detail || r.events[0].reason); return null; }

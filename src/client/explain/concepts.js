@@ -88,11 +88,11 @@ const STATUS = STATUS_KEYS.map((key) => {
 
 /** 런 화면 해설(화면당 1장). rects = 씬이 startCoach 로 넘기는 이름. */
 const RUN = [
-  { id: 'map', name: '지도', what: '지도 화면', rule: '반짝이는 노드를 눌러 갈 길을 골라 올라가는 화면이야.', tip: '전투·정예·이벤트·상점·휴식·보스가 섞여 있고, 정예를 이기면 유물을 받는 게 특징이야.', rects: ['legend'], prefer: 'right' },
-  { id: 'reward', name: '보상', what: '보상 화면', rule: '이긴 대가로 코인 3장 중 1장을 주머니에 넣는 화면이야.', tip: '마음에 드는 게 없으면 건너뛰고 별빛 조각을 받는 쪽도 괜찮은 선택이야.', rects: ['coins', 'skip'], prefer: 'top' },
-  { id: 'shop', name: '상점', what: '상점', rule: '별빛 조각으로 코인·유물·소모품을 사고 서비스 2종(코인 제거·면 강화)을 받는 곳이야.', tip: '코인 수가 줄면 좋은 코인이 나올 확률이 올라가는 거래야.', rects: ['services'], prefer: 'top' },
-  { id: 'rest', name: '휴식', what: '휴식', rule: '회복·강화 중 딱 하나만 고르는 쉼터야.', tip: '체력이 위험하면 회복이 정답인 게 보통이야.', rects: ['cards'], prefer: 'top' },
-  { id: 'event', name: '이벤트', what: '이벤트', rule: '선택지를 골라 결과를 맞이하는 짧은 이야기이고, 어떤 선택지는 코인 토스로 결과가 정해지는 거야.', tip: '회색 선택지는 조건이 안 맞는 거야.', rects: ['choices'], prefer: 'top' },
+  { id: 'map', name: '지도', what: '지도 화면', rule: '반짝이는 길을 눌러 위로 올라가는 화면이야.', tip: '아이콘 뜻은 왼쪽 길 표시에 있고, 맨 위가 보스야.', rects: ['legend'], prefer: 'right' },
+  { id: 'reward', name: '보상', what: '보상 화면', rule: '이긴 보상으로 코인 3장 중 1장을 고르는 화면이야.', tip: '마음에 안 들면 건너뛰고 별빛 조각을 받아도 괜찮은 선택이야.', rects: ['coins', 'skip'], prefer: 'top' },
+  { id: 'shop', name: '상점', what: '상점', rule: '별빛 조각으로 코인·유물·소모품을 사는 곳이야.', tip: '아래 서비스로 코인을 빼거나 면을 강화할 수도 있는 곳이야.', rects: ['services'], prefer: 'top' },
+  { id: 'rest', name: '휴식', what: '휴식', rule: '회복과 강화 중 하나만 고르는 쉼터야.', tip: '체력이 위험하면 회복이 보통 정답이야.', rects: ['cards'], prefer: 'top' },
+  { id: 'event', name: '이벤트', what: '이벤트', rule: '선택지를 골라 결과를 맞이하는 짧은 이야기야.', tip: '회색 선택지는 조건이 안 맞아서 못 고르는 거야.', rects: ['choices'], prefer: 'top' },
 ];
 
 export const CONCEPTS = Object.freeze([...BATTLE.map((c) => ({ group: 'battle', ...c })), ...STATUS.map((c) => ({ group: 'status', ...c })), ...RUN.map((c) => ({ group: 'run', prio: 0, ...c }))].map((c) => Object.freeze(c)));

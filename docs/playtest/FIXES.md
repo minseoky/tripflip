@@ -205,3 +205,6 @@ src/shared/v2/(constants, toss, dsl, content, battle, run, keywords, index).js �
 - 계약 차이는 docs/API_CONTRACT_V2.md 변경 이력에, 구현 기준 규칙서는 docs/RULES_V2.md 에 적었다.
 - 사고: E1 이 D1 의 src/shared/v2/keywords.js 를 한 번 덮어썼다. data/v2/keywords.json, help.json 으로 빌더를 복원(출력 동일)하고 D1 에 알렸다.
 | S1 검증 | `npm test` 3164/3170(실패 1건은 E1 의 `battle/v2/*` 미분류 — S1 무관) · k3 56 · k5 74 · k6 54 · k7 142 · k8 5 · k12 13 · k13 42 · k16 2 · ui_audit 355건 위반 0 · tooltip_audit 40건 위반 0 · resume_audit 36건 불일치 0. k3·k6·k7·k12 스크립트는 새 UI(서비스 2종·도움말 1화면·해설 1장)에 맞게 갱신 | | |
+
+## FX15
+- FX15 코인 호버 앞면만 보임 | 고침 | src/client/coinrender.js(idleSpinFrame 앞→뒤 회전·옆면 프레임 건너뜀, idleFadeSpin/spinOpts), gfx/coins.js(xfade), runscreens/{picker,cards}.js, scenes/{shop,pouchview,codex,reward}.js, meta/draw.js, battle/handtable.js(손패 호버 회전 추가) | test/client/fx3.test.js, npm test·smoke k3/k5/k13 통과, out/fx15/after_codex_sheet.png

@@ -229,7 +229,7 @@
       "icon": "icon_status_blessed",
       "statusKey": "blessed",
       "short": "앞면이 잘 나옴",
-      "long": "겹마다 앞면이 나올 확률이 10%p 올라요. 턴이 끝나면 1 줄어요."
+      "long": "겹마다 앞면이 나올 확률이 10% 올라요. 턴이 끝나면 1 줄어요."
     },
     {
       "id": "jinx",
@@ -243,7 +243,7 @@
       "icon": "icon_status_jinx",
       "statusKey": "jinx",
       "short": "앞면이 덜 나옴",
-      "long": "겹마다 앞면이 나올 확률이 10%p 내려가요. 턴이 끝나면 1 줄어요."
+      "long": "겹마다 앞면이 나올 확률이 10% 내려가요. 턴이 끝나면 1 줄어요."
     },
     {
       "id": "ember",

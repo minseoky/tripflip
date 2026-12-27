@@ -24,9 +24,22 @@ const EMBLEM_RECT = {
   dot: { x: 15, y: 15, w: 2, h: 2 },
 };
 
-/** 호버·선택·미리보기에서 코인이 살짝 좌우로 흔들리는 프레임(옆면 3·9 와 세움 12 는 절대 지나지 않아 납작한 막대/타원이 보이지 않는다). */
-const ROCK = Object.freeze([0, 0, 0, 0, 1, 2, 2, 1, 0, 0, 0, 0, 11, 10, 10, 11]);
-export const idleSpinFrame = (t, unit = 4) => ROCK[Math.floor(Math.max(0, t) / unit) % ROCK.length];
+/**
+ * 호버·선택·미리보기 회전: 앞면 → (30°·60° → 120°·150°) → 뒷면 → (210°·240° → 300°·330°) → 앞면.
+ * 옆면 3·9 와 세움 12 는 건너뛰어(60°→120° 로 넘어감) 납작한 막대/타원이 보이지 않고, 앞·뒤는 길게 멈춰 읽힌다.
+ * (FX3 가 이걸 ±60° 흔들기로 바꿔 뒷면이 영영 안 보였다 — FX15)
+ */
+const SPIN = Object.freeze([...Array(8).fill(0), 1, 2, 4, 5, ...Array(8).fill(6), 7, 8, 10, 11]);
+export const idleSpinFrame = (t, unit = 4) => SPIN[Math.floor(Math.max(0, t) / unit) % SPIN.length];
+/** 효과 줄이기: 회전 대신 앞/뒤를 1.2초(72틱)마다 크로스페이드. 반환 { frame: 앞면 0, xfade: 뒷면 겹침 알파 0..1 }. */
+export function idleFadeSpin(t, period = 72, ramp = 12) {
+  const c = Math.floor(Math.max(0, t) / period);
+  const r = Math.max(0, t) % period;
+  const k = c === 0 ? 1 : Math.min(1, r / ramp);
+  return { frame: 0, xfade: c % 2 === 0 ? 1 - k : k };
+}
+/** 화면 공용 코인 카드 회전 옵션 { frame, xfade }. reduceFx 면 크로스페이드, 아니면 회전. */
+export const spinOpts = (t, reduceFx, unit = 4) => (reduceFx ? idleFadeSpin(t) : { frame: idleSpinFrame(t, unit), xfade: 0 });
 
 export const frameSide = (k) => COIN_FRAMES[k].side;
 

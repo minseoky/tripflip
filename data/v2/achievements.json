@@ -14,8 +14,8 @@
     },
     {
       "id": "ACH_first_bust",
-      "name": "첫 배드 트립",
-      "text": "배드 트립을 1회 겪는다.",
+      "name": "첫 터짐",
+      "text": "터짐을 1회 겪는다.",
       "icon": "badge_ach_first_bust",
       "cond": {
         "stat": "busts",
@@ -99,8 +99,8 @@
     },
     {
       "id": "ACH_edge_1",
-      "name": "가장자리!",
-      "text": "가장자리를 1회 본다.",
+      "name": "잭팟!",
+      "text": "잭팟을 1회 본다.",
       "icon": "badge_ach_edge_1",
       "cond": {
         "stat": "edges",
@@ -111,8 +111,8 @@
     },
     {
       "id": "ACH_edge_10",
-      "name": "가장자리 수집가",
-      "text": "한 런에서 가장자리 10회.",
+      "name": "잭팟 수집가",
+      "text": "한 런에서 잭팟 10회.",
       "icon": "badge_ach_edge_10",
       "cond": {
         "stat": "edges",
@@ -128,7 +128,7 @@
     {
       "id": "ACH_streak_5",
       "name": "다섯 연속",
-      "text": "공명 5 를 만든다.",
+      "text": "연속 5 를 만든다.",
       "icon": "badge_ach_streak_5",
       "cond": {
         "stat": "maxStreak",
@@ -140,7 +140,7 @@
     {
       "id": "ACH_streak_8",
       "name": "여덟 연속",
-      "text": "공명 8 을 만든다.",
+      "text": "연속 8 을 만든다.",
       "icon": "badge_ach_streak_8",
       "cond": {
         "stat": "maxStreak",
@@ -156,12 +156,12 @@
     {
       "id": "ACH_trip_12",
       "name": "끝까지",
-      "text": "트립 12 로 정산한다.",
+      "text": "열기 10 으로 정산한다.",
       "icon": "badge_ach_trip_12",
       "cond": {
         "stat": "maxTrip",
         "op": ">=",
-        "value": 12,
+        "value": 10,
         "scope": "combat"
       },
       "reward": {
@@ -172,7 +172,7 @@
     {
       "id": "ACH_no_bust_run",
       "name": "맑은 정신",
-      "text": "배드 트립 0 으로 승리한다.",
+      "text": "한 번도 터지지 않고 승리한다.",
       "icon": "badge_ach_no_bust_run",
       "cond": {
         "custom": "win_no_bust"
@@ -184,8 +184,8 @@
     },
     {
       "id": "ACH_bust_10",
-      "name": "배드 트립 중독",
-      "text": "한 런에서 배드 트립 10회.",
+      "name": "터짐 중독",
+      "text": "한 런에서 10번 터진다.",
       "icon": "badge_ach_bust_10",
       "cond": {
         "stat": "busts",
@@ -197,12 +197,12 @@
     {
       "id": "ACH_call_10",
       "name": "예언자",
-      "text": "한 런에서 콜 적중 10회.",
+      "text": "한 런에서 잭팟 5회.",
       "icon": "badge_ach_call_10",
       "cond": {
-        "stat": "callHits",
+        "stat": "edges",
         "op": ">=",
-        "value": 10,
+        "value": 5,
         "scope": "run"
       },
       "reward": {
@@ -212,11 +212,14 @@
     },
     {
       "id": "ACH_call_streak",
-      "name": "연속 적중",
-      "text": "콜을 5회 연속 적중한다.",
+      "name": "쉬지 않는 손",
+      "text": "한 런에서 코인을 250번 던진다.",
       "icon": "badge_ach_call_streak",
       "cond": {
-        "custom": "call_hit_streak_5"
+        "stat": "tosses",
+        "op": ">=",
+        "value": 250,
+        "scope": "run"
       }
     },
     {
@@ -240,28 +243,37 @@
     {
       "id": "ACH_luck_60",
       "name": "운 조작범",
-      "text": "행운 +60 에 도달한다.",
+      "text": "한 런에서 앞면 150회.",
       "icon": "badge_ach_luck_60",
       "cond": {
-        "custom": "luck_reach_60"
+        "stat": "heads",
+        "op": ">=",
+        "value": 150,
+        "scope": "run"
       }
     },
     {
       "id": "ACH_luck_m60",
       "name": "운 바닥",
-      "text": "행운 −60 에 도달한다.",
+      "text": "한 런에서 뒷면 150회.",
       "icon": "badge_ach_luck_m60",
       "cond": {
-        "custom": "luck_reach_m60"
+        "stat": "tails",
+        "op": ">=",
+        "value": 150,
+        "scope": "run"
       }
     },
     {
       "id": "ACH_merge_3",
       "name": "합성 장인",
-      "text": "한 런에서 합성 3회.",
+      "text": "면의 대장간에서 코인을 합성한다.",
       "icon": "badge_ach_merge_3",
       "cond": {
-        "custom": "run_merges_3"
+        "stat": "merges",
+        "op": ">=",
+        "value": 1,
+        "scope": "run"
       }
     },
     {
