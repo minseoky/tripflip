@@ -1,7 +1,7 @@
 """K9 스모크: 클라이언트 진단 로그 → POST /api/diag → STORE_DIR/diag.ndjson.
 휴식 합성 시나리오의 태그 시퀀스(rest:enter → rest:choose → rest:resume → rest:done → scene:go runMap), 에러 주입 전송,
 설정 끄면 전송 안 함, 설정 화면 토글 캡처(out/k9/*.png).
-사용: rm -rf out/qa_store_k9; STORE_DIR=out/qa_store_k9 PORT=8241 COOKIE_SECURE=false BUILD_SHA=k9smoke node src/server/server.js &
+사용(서버는 BUILD_SHA=k9smoke, STORE_DIR 는 둘째 인자와 같게 — tools/fx13_srv.sh 참고): rm -rf out/qa_store_k9; STORE_DIR=out/qa_store_k9 PORT=8241 COOKIE_SECURE=false BUILD_SHA=k9smoke node src/server/server.js &
       docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_k9.py [BASE_URL] [STORE_DIR]"""
 import json
 import os

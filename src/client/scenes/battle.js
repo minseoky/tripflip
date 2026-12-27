@@ -600,7 +600,9 @@ export function createBattleScene(baseCtx) {
       }
       const hs = hold.state();
       // 툴팁이 덮으면 안 되는 조작 버튼(정산·콜·메뉴·건너뛰기)을 배치기에 알린다
-      setTipAvoid([CASHOUT, CALL.H, CALL.T, MENU, ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
+      // (주머니·유물 보기 같은 오버레이가 맨 위면 아래 전투 버튼은 눌리지 않으므로 등록하지 않는다 — 위 화면의 키워드 패널이 쓸데없이 밀려난다)
+      const cur = ctx.scenes.current();
+      setTipAvoid(cur && cur.scene !== scene ? [] : [CASHOUT, CALL.H, CALL.T, MENU, ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
       if (!ui.hasModal() && !tray.isOpen()) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
         if (target) {

@@ -148,3 +148,32 @@ ID | 상태 | 변경 파일 | 검증
 - FX10-4 UI 전수 감사(범위·가림·겹침·필수 버튼·7해상도·이벤트 25종×선택×pick) | 위반 0 | tools/ui_audit.py·ui_audit_page.js·ui_audit_states.json·smoke_k16.py·fx10_srv.sh | docs/UI_AUDIT.md
 - FX10-5 이어하기 전수(36 상태) | 불일치 0(pending 열림 상태는 계약상 미저장 → 선택 직전으로 안전 롤백, 허용 4건) | tools/resume_audit.py | docs/UI_AUDIT.md
 - 참고(타 영역, 수정 안 함) | smoke_k6 튜토리얼 단계(finish)·smoke_k7 해설 카드 47장(기대 45)·smoke_k9 build 메타는 이번 변경과 무관(타 FX 진행분·서버 env), k5 세로는 가로 안내 오버레이가 클릭을 가림 | — | 확인만
+
+## FX13 (v5 배포 전 스모크·테스트 정상화)
+- FX13-1 **튜토리얼 throw2 에서 영구 막힘(S0)** | 고침 | 원인: DY-10 「손패 칸 고정」(`handtable.js` slotMap)으로 첫 코인이 빠져도 남은 코인이 제자리에 남는데, 튜토리얼 스포트라이트의 구멍·허용 영역·손가락 힌트는 현재 장수(4)로 칸을 다시 계산해 한 칸(40px) 어긋남 → 운세 다트를 누르면 「구멍 밖 입력」으로 차단돼 cashout 이 영영 안 열림(실제 사용자도 동일) | `src/client/battle/handtable.js`(slotOf 추가)·`src/client/tutorial/battle_steps.js`(coinRect·coinCenter 가 실제 칸 사용) | `test/client/tutorial_hand_slots.test.js` + smoke_k6 54/54
+- FX13-2 smoke_k7 해설 카드 시트 기대 45장 | 고침 | 낡은 하드코딩 → glossary(run 그룹 제외) 개수 + 화면 해설 5장으로 동적 계산 | tools/smoke_k7.py | k7 140/140
+- FX13-3 smoke_k5·k0 세로 화면 「게스트로 시작」 | 고침 | 「가로로 돌려 주세요」 오버레이(의도)의 「세로로 계속하기」(#rotate-skip)를 먼저 닫음 | tools/smoke_k5.py·smoke_k0.py | k5 74/74·k0 30/30
+- FX13-4 smoke_k11 모바일 공명 ×4 | 고침(스모크) | 세로 뷰포트에서 오버레이가 던지기 입력을 막아 toss 0회 → 모바일 가로(land 844×390)로 | tools/smoke_k11.py | 12/12
+- FX13-5 smoke_k9 | 고침(환경) | 기능 회귀 아님: diag.ndjson 을 서버 STORE_DIR 와 다른 경로에서 읽었고 서버에 BUILD_SHA=k9smoke 가 없었음 → `tools/fx13_srv.sh`(STORE_DIR=out/qa_store_fx13, BUILD_SHA=k9smoke)로 실행 | tools/fx13_srv.sh | 16/16
+- FX13-6 tooltip_audit battle_pile 위반 3 | 고침 | 전투 씬이 주머니 오버레이 아래에서도 계속 그려지며 정산·콜 버튼 금지 영역을 등록 → 오버레이 위 키워드 패널이 가려질 수 없는 영역과 겹침으로 판정. 맨 위 씬이 아니면 등록하지 않음 | src/client/scenes/battle.js | tooltip_audit
+- 통과 표 (서버 8263, 1280×720 기준; 러너 `tools/fx13_all.sh`)
+
+| 도구 | 결과 | 비고 |
+|---|---|---|
+| npm test | 2830/2830 | 신규 1건 포함 |
+| k0 | 30/30 | |
+| k2 | 34/34 | |
+| k3 | 135/135 | |
+| k5 | 74/74 | |
+| k6 | 54/54 | 튜토리얼 끝까지 |
+| k7 | 140/140 | |
+| k8 | 5/5 | pc |
+| k9 | 16/16 | BUILD_SHA·STORE 맞춘 서버 |
+| k11 | 12/12 | |
+| k12 | 13/13 | |
+| k13 | 42/42 | |
+| k16 | 통과 | ui_audit·resume_audit 포함 |
+| ui_audit | 547건 위반 0 | |
+| resume_audit | 36건 불일치 0 | |
+| tooltip_audit | 92건 위반 0 | battle.js 수정 뒤 전체 재실행(수정 전 battle_pile 3건) |
+| explain_subject_fuzz | 통과 | |

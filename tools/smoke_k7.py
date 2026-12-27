@@ -73,7 +73,7 @@ CARD_JS = "() => window.__tf.explain.card()"
 
 
 def part2_sheet(p):
-    """모든 해설 카드를 디버그 훅으로 강제 표시해 캡처 → 시트. 전투 개념 39장은 실제 전투 화면에서, 화면 해설 5장은 각 화면에서."""
+    """모든 해설 카드를 디버그 훅으로 강제 표시해 캡처 → 시트. 전투 개념(glossary 의 run 그룹 제외)은 실제 전투 화면에서, 화면 해설 5장은 각 화면에서."""
     q = boot(p, 'pc')
     q.inject('combat', wait=3.2)
     files = []
@@ -123,11 +123,12 @@ def part2_sheet(p):
         q.close()
     sheet(q, files, f'{OUT}/explain_sheet.png', cols=6, tw=320, th=180) if False else None
     q = boot(p, 'pc')
+    screens = 5  # 위 for 의 화면 해설 수
     sheet(q, files, f'{OUT}/explain_sheet.png', cols=6, tw=320, th=180)
     for k in range(0, len(files), 8):
         sheet(q, files[k:k + 8], f'{OUT}/explain_sheet_{k // 8 + 1}.png', cols=2, tw=640, th=360)
     q.close()
-    check(f'해설 카드 시트 저장({len(files)}장)', os.path.exists(f'{OUT}/explain_sheet.png') and len(files) == 45)
+    check(f'해설 카드 시트 저장({len(files)}장)', os.path.exists(f'{OUT}/explain_sheet.png') and len(ids) > 0 and len(files) == len(ids) + screens)
 
 
 def main():

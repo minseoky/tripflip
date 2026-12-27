@@ -74,6 +74,8 @@ export function createHandTable({ ctx, content, viewOf }) {
 
   /** 새로 뽑힌 코인을 시작 위치(뽑기 더미)에 놓는다. */
   function spawnAt(inst, x, y) { pos.set(inst, { x, y }); }
+  /** 손패 칸 고정(DY-10) 때문에 현재 장수 n 의 i 번째가 아니라 이 칸·칸 수가 실제 위치다(튜토리얼 스포트라이트용). */
+  function slotOf(inst) { return slotMap.has(inst) ? { i: slotMap.get(inst), n: slotN || 1 } : null; }
   function handCenter(inst, i, n) { const s = handSlots(n)[i]; const p = pos.get(inst); return p ? { x: Math.round(p.x), y: Math.round(p.y) } : { x: s.cx, y: s.cy }; }
   function leaveGhost(x, y) { ghostSlot = { x, y, t: 16 }; }
   function setLabel(inst, target, ticks = 8) {
@@ -276,5 +278,5 @@ export function createHandTable({ ctx, content, viewOf }) {
     }
   }
 
-  return { update, spawnAt, handCenter, leaveGhost, setLabel, hitHand, hitTable, drawTable, drawHand, pos, labels, FACE_COL };
+  return { update, spawnAt, handCenter, slotOf, leaveGhost, setLabel, hitHand, hitTable, drawTable, drawHand, pos, labels, FACE_COL };
 }

@@ -182,7 +182,7 @@ def part_relic_coin(p):
 
 
 def part_mobile(p):
-    q = boot(p, 'port')
+    q = boot(p, 'land')  # 세로 화면은 「가로로 돌려 주세요」 오버레이가 입력을 막는다(의도) → 모바일 가로 844×390
     q.start(species='SP_zizi', seed=11)
     q.idle()
     time.sleep(0.8)
@@ -192,7 +192,7 @@ def part_mobile(p):
         if i == 3:
             ok = q.wait_bubble('공명', timeout=9, min_t=4)
             q.shot('m_resonance4')
-            check('모바일: 공명 ×4 말풍선', ok)
+            check('모바일: 공명 ×4 말풍선', ok, str(q.bubbles()) + str(q.page.evaluate("() => window.__tf.k2.state()")))
         q.idle()
         time.sleep(0.3)
     q.hover_at(20, 310)

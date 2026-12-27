@@ -53,6 +53,8 @@ def run_flow(page, tag):
     titles = page.evaluate("() => window.__tf.widgets().filter(w => w.label === '시작하기').length")
     check(f'{tag} 타이틀 메뉴 버튼 1개(로고·메뉴 겹침 없음)', titles == 1)
     check(f'{tag} 시작하기 → 로그인', click(page, '시작하기') and wait_scene(page, 'login'))
+    if page.is_visible('#rotate-skip'):  # 세로 폰 「가로로 돌려 주세요」 오버레이(의도)는 「세로로 계속하기」 로 닫는다
+        page.click('#rotate-skip')
     page.click('text=게스트로 시작')
     check(f'{tag} 게스트 → 허브', wait_scene(page, 'hub'))
     time.sleep(0.5)

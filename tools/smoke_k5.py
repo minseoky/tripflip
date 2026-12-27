@@ -64,10 +64,17 @@ def shot(page, name):
     page.screenshot(path=f'{OUT}/{name}.png')
 
 
+def dismiss_rotate(page):
+    """세로 폰 「가로로 돌려 주세요」 오버레이(의도된 동작)는 「세로로 계속하기」 로 닫는다(방문당 1회 — 새로고침 뒤 다시 뜸)."""
+    if page.is_visible('#rotate-skip'):
+        page.click('#rotate-skip')
+
+
 def boot(page):
     page.goto(f'{BASE}/?debug=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)
     time.sleep(0.8)
+    dismiss_rotate(page)
     click(page, '시작하기')
     page.click('text=게스트로 시작')
     return wait_scene(page, 'hub')
@@ -145,6 +152,7 @@ def run_viewport(p, tag, w, h, mobile):
     page.reload()
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)
     time.sleep(1.0)
+    dismiss_rotate(page)
     click(page, '시작하기')
     time.sleep(0.5)
     if scene(page) == 'login':

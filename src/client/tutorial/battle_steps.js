@@ -10,8 +10,9 @@ export function buildBattleSteps(S) {
   const eng = () => S.real;
   const firstOf = (id) => eng().hand.find((c) => c.id === id) || null;
   const dispIdx = (inst) => S.disp.hand.findIndex((c) => c.inst === inst);
-  const coinRect = (inst) => { const i = dispIdx(inst); return i < 0 ? null : R.handCoinRect(i, S.disp.hand.length); };
-  const coinCenter = (inst) => { const i = dispIdx(inst); if (i < 0) return { x: 320, y: 312 }; const p = S.ht.handCenter(inst, i, S.disp.hand.length); return { x: p.x, y: p.y }; };
+  // 손패 칸은 코인이 빠져도 고정이라(DY-10) 구멍도 handtable 의 실제 칸을 따라간다.
+  const coinRect = (inst) => { const i = dispIdx(inst); if (i < 0) return null; const sl = S.ht.slotOf(inst); return sl ? R.handCoinRect(sl.i, sl.n) : R.handCoinRect(i, S.disp.hand.length); };
+  const coinCenter = (inst) => { const i = dispIdx(inst); if (i < 0) return { x: 320, y: 312 }; const sl = S.ht.slotOf(inst) || { i, n: S.disp.hand.length }; const p = S.ht.handCenter(inst, sl.i, sl.n); return { x: p.x, y: p.y }; };
   // 연출이 끝난 뒤 잠깐(숫자 팝업이 사라질 때까지) 더 기다렸다가 설명을 띄운다.
   let calmSince = -1;
   const settled = () => {
