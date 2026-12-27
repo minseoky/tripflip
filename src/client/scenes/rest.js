@@ -250,6 +250,7 @@ export function createRestScene(ctx) {
       } else drawResult(g);
       hud.render(g);
       ui.render(g);
+      hud.renderTray(g);
       if (coach) coach.render(g);
     },
     onInput(ev) {

@@ -122,6 +122,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       const col = STREAK_COL[Math.min(7, e.streakAt)];
       const flick = v.reduceFx ? 0 : (Math.floor(v.t / 4) + i) % 2;
       pxLine(g, a.cx, a.cy + flick, b.cx, b.cy + flick, col);
+      if (v.res && v.res.hl.coin[e.inst] > 0) { pxLine(g, a.cx, a.cy - 1, b.cx, b.cy - 1, PAL[31]); pxLine(g, a.cx, a.cy + 2, b.cx, b.cy + 2, col); } // 공명 보상의 원인 선 강조(K11)
       if (!flick) pxLine(g, a.cx, a.cy + 1, b.cx, b.cy + 1, PAL[3]);
     }
     // 코인
@@ -146,6 +147,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       }
       if (!e.anim) coinMarks(g, v, e, s, i);
       if (e.pulse > 0) pxEllipse(g, s.cx, s.cy, 17, 15, STREAK_COL[Math.min(7, e.streakAt || 2)]);
+      if (v.res && v.res.hl.coin[e.inst] > 0 && (v.reduceFx || Math.floor(v.res.hl.coin[e.inst] / 5) % 2 === 0)) { pxEllipse(g, s.cx, s.cy, 18, 17, PAL[27]); pxEllipse(g, s.cx, s.cy, 19, 18, PAL[27]); } // 원인 코인 테두리 펄스(K11)
       if (opt) {
         const k = v.reduceFx ? 1 : 0.5 + 0.5 * Math.sin(v.t / 6);
         g.globalAlpha = 0.5 + 0.5 * k;

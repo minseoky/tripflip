@@ -18,11 +18,11 @@ export function battleTargets(S, names, item = {}) {
       case 'cashout': out.push(R.cashoutRect(S.disp.table.length > 0)); break;
       case 'hand': out.push(R.handRect(S.disp.hand.length)); break;
       case 'piles': out.push(R.drawPileRect(), R.discardPileRect()); break;
-      case 'hp': out.push(R.hpRect()); break;
+      case 'hp': out.push(R.hpRect(S.stage.head('player').y)); break;
       case 'items': out.push(R.itemsRect()); break;
       case 'relics': out.push(R.relicsRect()); break;
       case 'enemyIntent': out.push(R.enemyIntentRect(enemyX(), enemyHead()), R.enemyHpRect(enemyX(), enemyHead())); break;
-      case 'status': out.push(item.at === 'player' ? R.hpRect() : R.enemyNameRect(enemyX())); break;
+      case 'status': out.push(item.at === 'player' ? R.playerStatusRect() : R.enemyNameRect(enemyX())); break;
       default: break;
     }
   }

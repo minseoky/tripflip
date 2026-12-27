@@ -52,7 +52,8 @@ def hover_panel(k, page, x, y, wait=0.7, shot=None):
         if shot:
             k.shot(shot)
         p = panel(page)
-        page.evaluate("([x, y]) => window.__tf.scenes.dispatchInput({ type: 'pointerup', x, y, button: 0, pointerType: 'touch' })", [x, y])
+        # 실제 입력 계층처럼 길게 누른 뒤의 손 떼기는 afterLongPress=true(탭 동작이 실행되지 않는다)
+        page.evaluate("([x, y]) => window.__tf.scenes.dispatchInput({ type: 'pointerup', x, y, button: 0, pointerType: 'touch', afterLongPress: true })", [x, y])
         time.sleep(0.25)
         return p
     k.move(x - 18, y - 12)
@@ -65,6 +66,23 @@ def hover_panel(k, page, x, y, wait=0.7, shot=None):
     k.move(5, 355)
     time.sleep(0.15)
     return p
+
+
+TIP_JS = """(key) => { let best = null;
+  for (const u of window.__tf.ctx.debugUis || []) { if (!u.tipRects) continue; const r = u.tipRects().find((t) => t.key === key); if (r && (!best || u.lastUpdate > best.t)) best = { t: u.lastUpdate, x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+  return best ? { x: Math.round(best.x), y: Math.round(best.y) } : null; }"""
+
+
+def tip_xy(page, key):
+    # 툴팁 영역(key)의 중앙 논리 좌표 — HUD 배치가 바뀌어도 따라가도록 게임에서 읽는다(?debug=1 의 ui.tipRects)
+    return page.evaluate(TIP_JS, key)
+
+
+def hover_key(k, page, key, wait=0.6, shot=None):
+    xy = tip_xy(page, key)
+    if not xy:
+        return None
+    return hover_panel(k, page, xy['x'], xy['y'], wait=wait, shot=shot)
 
 
 def go_scene(page, name, params=None):
@@ -132,11 +150,11 @@ def screens(tag, vp, touch):
         enter_run(page, relics=['REL_lucky_antenna', 'REL_hot_sauce'], items=['ITM_trip_candy', None, None])
         k.click(320, 180, wait=1.6)  # 막 도입 연출 넘기기
         k.shot(f'{tag}_map')
-        ids = hover_panel(k, page, 181, 16, shot=f'{tag}_hud_relic0')
+        ids = hover_key(k, page, 'hud_rel0', shot=f'{tag}_hud_relic0')
         check(f'{tag} HUD 유물0 호버 → 축복 패널', ids and 'blessed' in ids['ids'], str(ids))
-        ids = hover_panel(k, page, 209, 16, shot=f'{tag}_hud_relic1')
+        ids = hover_key(k, page, 'hud_rel1', shot=f'{tag}_hud_relic1')
         check(f'{tag} HUD 유물1 호버 → 패널', ids is not None, str(ids))
-        ids = hover_panel(k, page, 414, 16, shot=f'{tag}_hud_item0')
+        ids = hover_key(k, page, 'hud_item0', shot=f'{tag}_hud_item0')
         check(f'{tag} HUD 소모품0 호버 → 패널', ids is not None, str(ids))
         ids = hover_panel(k, page, 100, 140, shot=f'{tag}_map_boss')
         check(f'{tag} 맵 보스 바이브 호버 → 패널', ids is not None, str(ids))
@@ -245,11 +263,11 @@ def kw_all(tag, vp, touch):
             enter_run(page, relics=chunk)
             k.click(320, 180, wait=1.4)
             if ids0 is None:
-                ids0 = hover_panel(k, page, 181, 16, wait=0.45)
+                ids0 = hover_key(k, page, 'hud_rel0', wait=0.45)
                 for kid in relic_kw.get(START, []):
                     check(f'{tag} {kid} ← HUD 유물 {START} 호버', ok(kid, 'HUD 유물', ids0), str(ids0))
             for i, rid in enumerate(chunk):
-                ids = hover_panel(k, page, 181 + 28 * (i + 1), 16, wait=0.45)
+                ids = hover_key(k, page, f'hud_rel{i + 1}', wait=0.45)
                 for kid in relic_kw[rid]:
                     check(f'{tag} {kid} ← HUD 유물 {rid} 호버', ok(kid, 'HUD 유물', ids), str(ids))
         item_kw = {}
@@ -262,7 +280,7 @@ def kw_all(tag, vp, touch):
             enter_run(page, items=chunk + [None] * (3 - len(chunk)))
             k.click(320, 180, wait=1.4)
             for i, iid in enumerate(chunk):
-                ids = hover_panel(k, page, 414 + 30 * i, 16, wait=0.45)
+                ids = hover_key(k, page, f'hud_item{i}', wait=0.45)
                 for kid in item_kw[iid]:
                     check(f'{tag} {kid} ← HUD 소모품 {iid} 호버', ok(kid, 'HUD 소모품', ids), str(ids))
 

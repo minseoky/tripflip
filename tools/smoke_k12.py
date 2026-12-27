@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 
 OUT = '/w/out/k12' if os.path.isdir('/w') else os.path.abspath('out/k12')
 os.makedirs(OUT, exist_ok=True)
+k7_lib.k6_lib.OUT = OUT  # q.shot 이 쓰는 저장 위치
 checks = []
 CARD = "() => window.__tf.explain.card()"
 STATE = "() => window.__tf.k2.state()"
@@ -50,11 +51,16 @@ def only_unseen(q, keep):
 
 
 def dismiss(q):
-    for _ in range(30):
-        if not q.page.evaluate(CARD):
+    c0 = q.page.evaluate(CARD)
+    if not c0:
+        return True
+    time.sleep(0.4)  # 막 뜬 직후의 입력은 무시된다
+    q.page.keyboard.press('Enter')  # 한 번만: 연달아 누르면 뒤따라 뜬 다음 카드까지 닫아 버린다
+    for _ in range(20):
+        c = q.page.evaluate(CARD)
+        if not c or c['id'] != c0['id']:
             return True
-        time.sleep(0.15)
-        q.page.keyboard.press('Enter')
+        time.sleep(0.1)
     return False
 
 
@@ -109,18 +115,24 @@ def part2(p):
 
     def round_(offer):
         q.page.evaluate(KILL_JS)
-        wait('canThrow')
-        inst = q.page.evaluate("() => window.__tf.k2.S.disp.hand[0].inst")
-        q.page.evaluate("([i]) => window.__tf.k2.force({ inst: i, face: 'H' })", [inst])
-        q.page.evaluate("(i) => window.__tf.k2.throwCoin(i)", inst)
-        wait('canAct')
+        for _ in range(4 if offer else 1):  # 마지막 정산은 코인을 둘 던져 어떤 코인이든 피해가 들어가게
+            wait('canThrow')
+            inst = q.page.evaluate("() => { const h = window.__tf.k2.S.disp.hand; return (h.find((c) => /jab|dart/.test(c.id)) || h[0]).inst; }")
+            q.page.evaluate("([i]) => window.__tf.k2.force({ inst: i, face: 'H' })", [inst])
+            q.page.evaluate("(i) => window.__tf.k2.throwCoin(i)", inst)
+            wait('canAct')
+            time.sleep(0.3)
         r = q.rects()
+        if r['enemies']:  # 살아 있는 적을 목표로 지정
+            q.mclick(r['enemies'][0]['cx'], r['enemies'][0]['cy'])
         q.mclick(r['cashout']['cx'], r['cashout']['cy'])
         if offer:  # 정산 연출 중에 생긴 사건
             q.page.evaluate("(e) => window.__tf.ctx.explain.offerEvents(e, 0)", [{'t': 'toss', 'mode': 'push'}])
 
     for _ in range(4):  # 적이 둘 이상이면 하나씩 잡고, 마지막 한 마리를 잡는 정산에서 사건을 올린다
-        alive = len([e for e in q.page.evaluate(STATE)['enemies'] if e['alive']])
+        st0 = q.page.evaluate(STATE)
+        alive = len([e for e in st0['enemies'] if e['alive']])
+        print('round', st0['turn'], st0['enemies'], q.page.evaluate("() => window.__tf.k2.S.targetId"))
         round_(alive <= 1)
         if alive <= 1:
             break

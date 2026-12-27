@@ -13,7 +13,7 @@ export function createExplain(ctx) {
     /** 자동 해설을 띄워도 되나: 설정이 켜져 있고(기본) QA 억제 모드가 아님. */
     enabled: () => explainOn(settings()) && !tutorialSuppressed(ctx),
     startBattle() { queue.startBattle(); },
-    offerEvents(events, ts = 0) { if (api.enabled()) queue.offer(conceptsFromEvents(events), ts); },
+    offerEvents(events, ts = 0) { if (api.enabled()) queue.offer(conceptsFromEvents(events, { content: ctx.content }), ts); },
     nextBattle() { return api.enabled() ? queue.next() : null; },
     /** 개념을 "봄" 으로 기록(저장 실패해도 진행). */
     mark(id) { try { ctx.state.patchSettings(seenPatch(settings(), id)); } catch { /* 저장 실패해도 진행 */ } },

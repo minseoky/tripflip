@@ -153,7 +153,7 @@ export function createHelpScene(ctx) {
       mode = 'rules'; gpage = 0; gsel = 0;
       kwTab = createGlossaryTab(ctx);
       // 규칙 슬라이드·용어 사전 본문 안 키워드 → 호버/길게 누르기 패널
-      ui.tipRegion({ x: SLIDE.x, y: SLIDE.y + 130, w: SLIDE.w, h: SLIDE.h - 130 }, (g, anchor) => {
+      ui.tipRegion({ x: SLIDE.x + 24, y: SLIDE.y + 162, w: SLIDE.w - 48, h: 64 }, (g, anchor) => {
         const texts = mode === 'rules' ? [HELP_CARDS[page].text] : mode === 'glossary' && gloss[gsel] && gloss[gsel].seen ? [gloss[gsel].body] : [];
         drawKeywordPanel(g, keywordsFor(texts), anchor, null);
       }, 'help_body');

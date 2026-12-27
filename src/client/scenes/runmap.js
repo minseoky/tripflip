@@ -296,6 +296,7 @@ export function createRunMapScene(ctx) {
       drawToken(g);
       hud.render(g);
       ui.render(g);
+      hud.renderTray(g);
       if (introT >= 0) drawIntro(g);
       if (coach) coach.render(g);
       void HUD_H;

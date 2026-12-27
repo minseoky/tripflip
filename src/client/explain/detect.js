@@ -1,14 +1,17 @@
 // 전투 이벤트(계약 §8.12) → "방금 일어난 일" 개념 후보(순수). 한 번의 행동(또는 시작 연출)이 낳은 이벤트 묶음을 받아
 // [{ id, at }] 을 돌려준다. at = 상태이상이 걸린 쪽('player'|'enemy', 대상 UI 선택용). 이미 본 개념·한도는 logic.js 가 걸러 낸다.
 import { statusConceptId, STATUS_KEYS } from './concepts.js';
+import { attributeCauses } from '../battle/cause.js';
+import { streakNote } from '../battle/resource_log.js';
 
 const isStatus = new Set(STATUS_KEYS);
 
-export function conceptsFromEvents(events) {
+export function conceptsFromEvents(events, opts = {}) {
   const out = [];
   const seen = new Set();
-  const add = (id, at = null) => { if (!seen.has(id)) { seen.add(id); out.push({ id, at }); } };
+  const add = (id, at = null, info = null) => { if (!seen.has(id)) { seen.add(id); out.push({ id, at, ...(info ? { info } : {}) }); } };
   const list = events || [];
+  const causes = attributeCauses(list, opts.content || null);
   const has = (t) => list.some((e) => e.t === t);
   const turnBatch = has('turnStart');
   const hasBust = list.some((e) => e.t === 'bust');
@@ -24,8 +27,9 @@ export function conceptsFromEvents(events) {
         if (e.called && e.hit && e.face !== 'E') add('callHit');
         if (e.called && e.miss) add('callMiss');
         break;
-      case 'streak': if (e.streakAt >= 2) add('streak'); break;
-      case 'luck': if (e.delta && !tossWithCall) add('luck'); break;
+      case 'streak': if (e.streakAt >= 2) { const n = streakNote(e); add('streak', null, { n: e.streakAt, text: n ? n.text : '' }); } break;
+      case 'luck': if (e.delta && !tossWithCall) { const c = causes.get(e); add('luck', null, c && c.kind !== 'unknown' && c.kind !== 'turn' ? { label: c.label, delta: e.delta } : null); } break;
+      case 'mojo': if (e.delta > 0) { const c = causes.get(e); if (c && c.kind !== 'unknown') add('mojoRefill', null, { kind: c.kind, label: c.label, delta: e.delta }); } break;
       case 'flip': add('flip'); break;
       case 'retoss': add('retoss'); break;
       case 'clone': add('clone'); break;

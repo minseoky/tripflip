@@ -119,12 +119,13 @@ export function createUi(ctx) {
       const ty = w.y + dy + ((w.h - lh) >> 1) + (w.font === 'lg' ? 0 : 1) + (st.pressed ? 1 : 0);
       const color = w.disabled ? C.mauve_1 : w.variant === 'primary' ? C.yellow_4 : w.variant === 'danger' ? C.orange_3 : C.white;
       let cx = w.x + (w.w >> 1);
+      const lab = w.shortLabel != null ? w.shortLabel : w.label; // shortLabel: 좁은 버튼에 그릴 글자(label 은 접근성·스모크용으로 유지)
       if (w.icon) {
-        const tw = measureText(w.label, w.font);
+        const tw = measureText(lab, w.font);
         drawIcon(g, w.icon, cx - ((tw + 14) >> 1), w.y + dy + ((w.h - 12) >> 1));
         cx += 7;
       }
-      drawText(g, w.label, cx, ty, { font: w.font, align: 'center', color, shadow: !w.disabled });
+      drawText(g, lab, cx, ty, { font: w.font, align: 'center', color, shadow: !w.disabled });
       if (w.variant === 'primary' && !w.disabled) {
         // 무지개 밑줄(초당 6단계)
         const cyc = [9, 24, 27, 17, 13, 20];
@@ -455,6 +456,7 @@ export function createUi(ctx) {
     hovered: () => hover,
     hasModal: () => modals.length > 0,
     widgets: () => live(),
+    tipRects: () => tips.map((t) => ({ key: t.key, ...t.rect })), // ?debug=1 스모크가 툴팁 영역 좌표를 찾는 용
     lastUpdate: 0,
   };
   if (ctx.debug) {

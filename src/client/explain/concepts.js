@@ -5,6 +5,16 @@
 //  - 상태이상 18종은 아래 STATUS_TEXT 에서 만든다(RULES 상태표 전부).
 export const MAX_PER_BATTLE = 3;
 
+const MOJO_WHY = {
+  turn: () => '턴이 시작될 때 모조가 기본치까지 자동으로 차오른 일이야.',
+  resonance: (i) => `같은 면이 이어진 ${i.label} 보너스로 모조가 +${i.delta} 찬 일이야.`,
+  coin: (i) => `${i.label}의 효과로 모조가 +${i.delta} 찬 일이야.`,
+  relic: (i) => `${i.label}의 효과로 모조가 +${i.delta} 찬 일이야.`,
+  species: (i) => `${i.label}의 효과로 모조가 +${i.delta} 찬 일이야.`,
+  item: (i) => `${i.label}의 효과로 모조가 +${i.delta} 찬 일이야.`,
+  payout: (i) => `${i.label}의 정산 효과로 모조가 +${i.delta} 찬 일이야.`,
+};
+
 const BATTLE = [
   { id: 'bust', name: '배드 트립', what: '배드 트립', rule: '트립이 안전선을 넘은 상태에서 던지면, 확률로 테이블에 쌓인 판돈을 전부 잃어버리는 일이야.', tip: '멈추는 것도 실력이야.', target: ['table', 'gauge'], prefer: 'top', prio: 1 },
   { id: 'overSafe', name: '안전선 돌파', what: '안전선 돌파', rule: '트립이 안전선을 넘었다는 뜻이야.', tip: '지금부터는 던질 때마다 배드 트립 확률이 붙으니까 욕심낼지 정산할지 고르는 게 승부처야.', target: ['gauge'], prefer: 'right', prio: 2 },
@@ -12,8 +22,12 @@ const BATTLE = [
   { id: 'edge', name: '가장자리', what: '가장자리', rule: '코인이 옆으로 서서 앞면과 뒷면 효과가 둘 다 발동하는 드문 결과(약 2%)야.', tip: '콜은 항상 적중이고, 공명에서는 어느 면과도 이어지는 만능 면이야.', target: ['tableLast'], prefer: 'top', prio: 4 },
   { id: 'callHit', name: '콜 적중', what: '콜 적중', rule: '던지기 전에 예측한 면이 맞아서 그 코인의 효과가 ×1.5가 된 일이야.', tip: '가장자리는 어느 쪽을 콜해도 적중이야.', target: ['call', 'tableLast'], prefer: 'top', prio: 5 },
   { id: 'callMiss', name: '콜 빗나감', what: '콜 빗나감', rule: '예측한 면이 틀려서 그 코인의 효과가 사라진 일이야.', tip: '앞면 확률이 대략 67% 이상일 때만 콜하는 게 이득이야.', target: ['call', 'tableLast'], prefer: 'top', prio: 5 },
-  { id: 'streak', name: '공명', what: '공명', rule: '같은 면이 연속으로 나올 때 붙는 보너스야.', tip: '2연속부터 판돈이 늘고, 3연속이면 코인 1장 뽑기, 4연속이면 모조 +1이 보상이야.', target: ['table'], prefer: 'top', prio: 6 },
-  { id: 'luck', name: '행운 변화', what: '행운 변화', rule: '앞면이 나올 확률에 더해지는 보정치가 바뀐 일이야.', tip: '행운은 새 턴이 되면 기본값으로 돌아오니까, 먼저 쌓고 던지는 게 조작의 기본이야.', target: ['luck'], prefer: 'right', prio: 7 },
+  { id: 'streak', name: '공명', what: '공명', rule: '같은 면이 연속으로 나올 때 붙는 보너스(체인)야.', tip: '2연속부터 판돈이 늘고, 3연속이면 코인 1장 뽑기, 4연속이면 모조 +1이 보상이야.', target: ['table'], prefer: 'top', prio: 6,
+    dyn: (i) => ({ rule: `같은 면이 ${i.n}번 이어져서(체인) 공명 보너스를 받은 일이야.`, tip: i.text ? `이번 보상은 「${i.text}」야.` : '더 이어질수록 보상이 커지는 게 포인트야.' }) },
+  { id: 'mojoRefill', name: '모조 충전', what: '모조 충전', rule: '턴이 시작될 때 자동으로 채워지고, 공명·코인·유물이 더 채워 주기도 하는 일이야.', tip: '남은 모조는 다음 턴에 가져가지 못하니까 쓸 수 있을 때 쓰는 게 이득이야.', target: ['mojo'], prefer: 'right', prio: 5,
+    dyn: (i) => ({ rule: MOJO_WHY[i.kind] ? MOJO_WHY[i.kind](i) : '모조가 채워진 일이야.', tip: i.kind === 'turn' ? '공명 4연속·일부 코인·유물이 이 자동 충전 말고도 모조를 더 채워 주는 게 포인트야.' : '이건 턴 시작 자동 충전과 별개로 더 얹어 주는 보너스인 게 포인트야.' }) },
+  { id: 'luck', name: '행운 변화', what: '행운 변화', rule: '앞면이 나올 확률에 더해지는 보정치가 바뀐 일이야.', tip: '행운은 새 턴이 되면 기본값으로 돌아오니까, 먼저 쌓고 던지는 게 조작의 기본이야.', target: ['luck'], prefer: 'right', prio: 7,
+    dyn: (i) => ({ rule: i.label ? `${i.label} 때문에 앞면 확률 보정치(행운)가 ${i.delta > 0 ? '+' : '−'}${Math.abs(i.delta)} 바뀐 일이야.` : '앞면이 나올 확률에 더해지는 보정치가 바뀐 일이야.' }) },
   { id: 'flip', name: '뒤집기', what: '뒤집기', rule: '테이블에 놓인 코인의 면을 앞뒤로 바꾸는 효과야.', tip: '이미 나온 결과도 정산 전에는 바꿀 수 있다는 게 핵심이야.', target: ['table'], prefer: 'top', prio: 8 },
   { id: 'retoss', name: '다시 던지기', what: '다시 던지기', rule: '이미 던진 코인을 한 번 더 굴려서 새 면을 정하는 효과야.', tip: '나쁜 결과를 만회할 기회지만 새 결과가 더 나쁠 수도 있는 도박이야.', target: ['table'], prefer: 'top', prio: 8 },
   { id: 'clone', name: '복제', what: '복제', rule: '테이블 위의 코인을 똑같이 한 장 더 만들어 올리는 효과야.', tip: '복제된 코인도 정산 때 똑같이 터지는 진짜 코인이야.', target: ['table'], prefer: 'top', prio: 8 },
@@ -76,6 +90,9 @@ export function iya(noun) {
   const code = ch.charCodeAt(0) - 0xac00;
   return code >= 0 && code <= 11171 && code % 28 !== 0 ? '이야' : '야';
 }
+
+/** 원인 정보(info)가 있으면 그 이번 사건에 맞는 문구로 바꾼 개념 사본(없으면 그대로). 정적 문구는 사전·테스트용으로 남는다. */
+export const conceptWithInfo = (c, info) => (info && c.dyn ? { ...c, ...c.dyn(info) } : c);
 
 /** 카드 제목: 「방금 일어난 일 — 이름」 */
 export const titleOf = (c) => `방금 일어난 일 — ${c.name}`;

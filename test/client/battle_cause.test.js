@@ -142,6 +142,24 @@ describe('cause.js — 원인 판정(실제 엔진 이벤트)', { skip: !real },
     assert.equal(cs.get(m).label, '유물 「트리플 왕관」');
   });
 
+  test('공명 트리거(뱀장어 코일: 피해)가 낀 뒤의 코인 즉시 효과(행운)는 코인 원인 — 유물로 오판하지 않는다', async () => {
+    const content = await loadRealContent();
+    let hit = null;
+    for (let seed = 1; seed < 400 && !hit; seed++) {
+      const batches = play(content, setupOf({ seed, speciesId: 'SP_zizi', relics: ['REL_eel_coil'], pouch: pouchOf(Array(12).fill('GLM_star_chart')) }), 6);
+      for (const b of batches) {
+        const t = b.findIndex((e) => e.t === 'trigger' && e.source === 'relic');
+        if (t >= 0 && b.slice(t + 1).some((e) => e.t === 'luck')) { hit = b; break; }
+      }
+    }
+    assert.ok(hit, '공명 트리거 뒤 코인 행운 효과를 만드는 시드를 못 찾음');
+    const cs = causesOf(content, hit);
+    const t = hit.findIndex((e) => e.t === 'trigger' && e.source === 'relic');
+    const lk = hit.slice(t + 1).find((e) => e.t === 'luck');
+    assert.equal(cs.get(lk).kind, 'coin');
+    assert.equal(cs.get(lk).label, '코인 「별자리표」');
+  });
+
   test('모르는 흐름은 unknown(라벨 없음), 자원 아닌 이벤트는 맵에 없음', () => {
     const evs = [{ t: 'luck', value: 5, delta: 5 }, { t: 'damage', target: 'e0' }];
     const cs = attributeCauses(evs, null);

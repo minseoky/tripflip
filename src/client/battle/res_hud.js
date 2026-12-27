@@ -59,7 +59,7 @@ const NOTE_ICON = Object.freeze({ mojo: 'icon_res_mojo', draw: 'icon_res_pouch' 
 const NOTE_COLOR = Object.freeze({ bonus: () => C.orange_3, draw: () => C.cyan_4, mojo: () => C.violet_4, calls: () => C.yellow_3 });
 
 /** 공명이 준 것 한 줄(테이블 위): "공명 ×4 ▸ 이 코인 판돈 +2 · 코인 1장 뽑기 · 모조 +1" + 아이콘. */
-export function drawStreakNote(g, v, cx = 256, y = 112) {
+export function drawStreakNote(g, v, cx = 256, y = 236) {
   const n = v.res && v.res.note;
   if (!n) return;
   const head = `공명 ×${n.n}`;

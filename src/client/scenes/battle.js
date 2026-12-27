@@ -7,14 +7,17 @@ import { createHoldMachine } from '../tooltip.js';
 import { sceneForRunScreen } from '../nav.js';
 import { faceOdds } from '../../shared/toss.js';
 import { createSession, tickSession } from '../battle/session.js';
-import { drawTopBar, drawGauge, drawLuck, drawBottomLeft, drawCashout } from '../battle/hud.js';
+import { drawTopBar, drawRelicCell, drawGauge, drawLuck, drawBottomLeft, drawCashout } from '../battle/hud.js';
 import { tipFor, drawTip } from '../battle/tips.js';
 import { handKeyIndex, dragState } from '../battle/model.js';
-import { tableSlot, TABLE_HIT, CALL, CASHOUT, MENU, inRect, INFO_Y, PENDING_Y, touchRect } from '../battle/geom.js';
+import { createRelicTray } from '../gfx/relictray.js';
+import { HUD_H, RELIC, tableSlot, TABLE_HIT, CALL, CASHOUT, MENU, inRect, INFO_Y, PENDING_Y, touchRect } from '../battle/geom.js';
 import { strokeRect } from '../battle/draw.js';
+import { drawResBubbles, drawMojoFx, drawStreakNote } from '../battle/res_hud.js';
+import { resLabelRect } from '../battle/resource_log.js';
 import { installDebug } from '../battle/debug.js';
 import { createExplainCard } from '../explain/card.js';
-import { CONCEPT_BY_ID } from '../explain/concepts.js';
+import { CONCEPT_BY_ID, conceptWithInfo } from '../explain/concepts.js';
 import { battleTargets } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
@@ -52,6 +55,7 @@ export function createBattleScene(baseCtx) {
   let isTutorial = false;
   let exCard = null; // 상황 해설 카드("방금 일어난 일")
   let exCalm = 0;
+  let tray = null; // 유물 트레이(+N)
 
   const keyOf = (p) => {
     if (!p) return null;
@@ -64,6 +68,7 @@ export function createBattleScene(baseCtx) {
       case 'item': return `it:${p.slot}`;
       case 'call': return `call:${p.face}`;
       case 'pile': return `pile:${p.pile}`;
+      case 'resLabel': return `rs:${p.inst}`;
       default: return p.kind;
     }
   };
@@ -72,6 +77,12 @@ export function createBattleScene(baseCtx) {
   function pick(x, y) {
     const hi = S.ht.hitHand(V, x, y);
     if (hi >= 0) return { kind: 'handCoin', index: hi, rect: handRect(hi) };
+    for (let i = S.disp.table.length - 1; i >= 0; i--) { // 테이블 위 「공명 ×n」 라벨(호버·길게 누르기 → 단계표)
+      const e = S.disp.table[i];
+      if (!(e.streakAt >= 2 && e.resOn) || e.hidden) continue;
+      const rr = resLabelRect(tableSlot(i), e.streakAt);
+      if (inRect(rr, x, y)) return { kind: 'resLabel', inst: e.inst, n: e.streakAt, rect: rr };
+    }
     const ti = S.ht.hitTable(V, x, y);
     if (ti >= 0) { const s = tableSlot(ti); return { kind: 'tableCoin', index: ti, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; }
     for (let i = hot.length - 1; i >= 0; i--) if (inRect(hot[i], x, y)) return hot[i];
@@ -274,8 +285,9 @@ export function createBattleScene(baseCtx) {
 
   /** 상황 해설 카드 표시. auto 면 본 기록에 남기고(한 번만), 디버그 force 는 기록하지 않는다. */
   function showExplain(item, auto = true) {
-    const c = CONCEPT_BY_ID[item.id];
-    if (!c || !c.target || !S) return false;
+    const c0 = CONCEPT_BY_ID[item.id];
+    if (!c0 || !c0.target || !S) return false;
+    const c = conceptWithInfo(c0, item.info); // 이번 원인을 본문에 넣은 사본(K11)
     hold.cancel(); hover = null; pin = null;
     exCard.show({
       concept: c, rects: () => battleTargets(S, c.target, item),
@@ -323,7 +335,7 @@ export function createBattleScene(baseCtx) {
     const opts = pend ? new Set(pend.options) : null;
     V = V || {};
     Object.assign(V, {
-      disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, clock: ctx.cycle.clock, reduceFx: S.reduce(), hover,
+      disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, res: S.res, mojoShown: S.mojoShown, mojoFx: S.mojoFx, clock: ctx.cycle.clock, reduceFx: S.reduce(), hover,
       hpShown: S.hpShown, hpGhost: S.hpGhost, luckShown: S.luckShown, luckPulse: S.pulse.luck, mojoPulse: S.pulse.mojo,
       gaugeShown: S.gaugeShown, effSafe: S.effSafe(), locked: S.locked(), callSel: S.callSel, previewShown: S.previewShown, previewMap: S.previewMap,
       mult: S.mult(), pendingUi: !!pend, itemTargetSlot: S.itemTarget ? S.itemTarget.slot : -1, flights: S.flights, selInst: S.sel, hoverInst: hh ? hh.inst : null,
@@ -432,6 +444,12 @@ export function createBattleScene(baseCtx) {
         buildView();
         ctx.fx.resetCounters();
         ctx.audio.playBgm(S.style.bgm, { stage: 0 });
+        tray = createRelicTray({
+          getIds: () => S.disp.relics, artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC.x - 4,
+          drawCell: (g, id, x, y, hov) => drawRelicCell(g, V, id, { x: x + 1, y: y + 1 }, hov),
+          drawTip: (g, id, rect) => drawTip(g, tipFor(V, { kind: 'relic', id }), rect, 'right'),
+          onCell: (id) => { if (ctx.content.getRelic(id).manual) S.useRelic(id); },
+        });
         loading = false;
         exCard = createExplainCard(ctx);
         exCalm = 0;
@@ -488,15 +506,20 @@ export function createBattleScene(baseCtx) {
       // 비행 중인 코인
       for (const fl of S.flights.values()) if (fl.visible) fl.draw(g, ctx.cycle.clock);
       S.stage.drawOverhead(g, S.disp, hot);
-      S.stage.drawPlayerOverhead(g, S.disp, hot);
+      S.stage.drawPlayerOverhead(g, S.disp, hot, { shown: S.hpShown, ghost: S.hpGhost });
       S.dir.drawFlies(g, ctx.cycle.clock);
       drawGauge(g, V, hot);
       drawLuck(g, V, hot);
       drawBottomLeft(g, V, hot);
+      drawMojoFx(g, V);
       drawCashout(g, V, hot);
       drawInfoLine(g);
       S.ht.drawHand(g, V);
-      drawTopBar(g, V, hot);
+      V.relicTrayOpen = tray.isOpen();
+      tray.sync(drawTopBar(g, V, hot), RELIC.x - 4);
+      tray.render(g);
+      drawResBubbles(g, V);
+      drawStreakNote(g, V);
       S.overlay.draw(g);
       if (tut && tut.active && !ui.hasModal()) tut.render(g);
       // 드래그 안내(던질 수 있는 거리)
@@ -508,7 +531,7 @@ export function createBattleScene(baseCtx) {
         drawText(g, drag.armed ? '놓으면 던져요!' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
       }
       const hs = hold.state();
-      if (!ui.hasModal()) {
+      if (!ui.hasModal() && !tray.isOpen()) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
         if (target) drawTip(g, tipFor(V, target), target.rect || target, hs.touch ? 'above' : 'right');
       }
@@ -520,6 +543,10 @@ export function createBattleScene(baseCtx) {
       if (exCard && exCard.active) { exCard.onInput(ev); return; }
       if (ui.hasModal()) { ui.onInput(ev); return; }
       if (tut && tut.active && tut.onInput(ev)) {
+        if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
+        return;
+      }
+      if (tray && tray.onInput(ev)) {
         if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
         return;
       }
@@ -554,6 +581,7 @@ export function createBattleScene(baseCtx) {
   function hotByKey(key) {
     for (let i = hot.length - 1; i >= 0; i--) if (keyOf(hot[i]) === key) return hot[i];
     if (key.startsWith('hc:')) { const i = S.disp.hand.findIndex((c) => `hc:${c.inst}` === key); if (i >= 0) return { kind: 'handCoin', index: i, rect: handRect(i) }; }
+    if (key.startsWith('rs:')) { const i = S.disp.table.findIndex((c) => `rs:${c.inst}` === key); if (i >= 0) { const e = S.disp.table[i]; const rr = resLabelRect(tableSlot(i), e.streakAt); return { kind: 'resLabel', inst: e.inst, n: e.streakAt, rect: rr }; } }
     if (key.startsWith('tc:')) { const i = S.disp.table.findIndex((c) => `tc:${c.inst}` === key); if (i >= 0) { const s = tableSlot(i); return { kind: 'tableCoin', index: i, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; } }
     return null;
   }

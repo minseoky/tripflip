@@ -2,7 +2,7 @@
 import { AlienActor } from '../gfx/aliens.js';
 import { drawAsset, drawIcon, assetInfo } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
-import { enemyLayout, PLAYER } from '../layout.js';
+import { enemyLayout, PLAYER, PLAYER_HP } from '../layout.js';
 import { statusList, intentIcons, intentNumber } from './model.js';
 import { drawBar, outlined, fillEllipse } from './draw.js';
 
@@ -189,21 +189,34 @@ export function createStage({ ctx, content, species, reduceFx }) {
     }
   }
 
-  function drawPlayerOverhead(g, disp, hot) {
+  /** 플레이어 체력바·방어도(머리 위: 적과 같은 규칙) 위치 — 팝업·튜토리얼 하이라이트가 같은 값을 쓴다. */
+  function playerHpAnchor() {
+    const ty = Math.max(PLAYER_HP.minTop, head('player').y);
+    return { cx: PLAYER.cx, by: ty - 10, w: PLAYER_HP.w };
+  }
+
+  function drawPlayerOverhead(g, disp, hot, hp = null) {
     const cx = PLAYER.cx;
     const p = disp.player;
     drawStatusRow(g, p.statuses, cx, FLOOR + 17, 'player', hot);
     hot.push({ x: cx - 40, y: 120, w: 80, h: 116, kind: 'player' });
+    const { by, w } = playerHpAnchor();
+    const shown = hp ? hp.shown : p.hp;
+    const ghost = hp ? hp.ghost : p.hp / Math.max(1, p.maxHp);
+    drawBar(g, 'hp', cx - (w >> 1), by, w, 9, shown / Math.max(1, p.maxHp), { ghost });
+    drawText(g, `체력 ${Math.max(0, Math.round(shown))}/${p.maxHp}`, cx, by, { font: 'sm', align: 'center', color: C.white, outline: PAL[6] });
+    hot.push({ x: cx - (w >> 1) - 2, y: by - 3, w: w + 4, h: 15, kind: 'hp' });
     if (p.block > 0) {
-      const ty = Math.max(46, head('player').y - 22);
-      drawIcon(g, 'icon_intent_defend', cx - 14, ty);
-      drawText(g, `${p.block}`, cx + 6, ty + 2, { font: 'md', color: C.cyan_4, outline: PAL[0] });
+      const bx = cx + (w >> 1) + 3;
+      drawIcon(g, 'icon_intent_defend', bx, by - 4);
+      drawText(g, `${p.block}`, bx + 18, by - 1, { font: 'md', color: C.cyan_4, outline: PAL[0] });
+      hot.push({ x: bx - 2, y: by - 6, w: 36, h: 20, kind: 'block' });
     }
   }
 
   return {
     player, units, sync, relayout, update, addUnit,
-    center, head, feet, drawActors, drawOverhead, drawPlayerOverhead,
+    center, head, feet, playerHpAnchor, drawActors, drawOverhead, drawPlayerOverhead,
     unit: (id) => units.get(id) || null,
     assetOk: (id) => assetInfo(id).loaded,
   };

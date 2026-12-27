@@ -7,6 +7,7 @@ export const RES_NAME = Object.freeze({ mojo: '모조', luck: '행운', trip: '�
 export const BUBBLE_TICKS = 70; // 1.2초(연출 틱 기준)
 export const LOG_KEEP = 12;
 export const MAX_STACK = 2;
+export const STACK_MAX = Object.freeze({ mojo: 2, luck: 2, trip: 2, calls: 1 }); // 콜은 자리가 좁아 한 개만
 
 export function createResState() {
   return { log: { mojo: [], luck: [], trip: [], calls: [] }, bubbles: [], hl: { relic: {}, coin: {} }, note: null };
@@ -44,7 +45,7 @@ export function pushBubble(R, res, cause, delta) {
   R.bubbles.push(b);
   // 자원마다 동시에 MAX_STACK 개까지(오래된 것부터 제거)
   const mine = R.bubbles.filter((x) => x.res === res);
-  for (let k = 0; k < mine.length - MAX_STACK; k++) R.bubbles.splice(R.bubbles.indexOf(mine[k]), 1);
+  for (let k = 0; k < mine.length - STACK_MAX[res]; k++) R.bubbles.splice(R.bubbles.indexOf(mine[k]), 1);
   return b;
 }
 
@@ -79,12 +80,15 @@ export function streakNote(t) {
 // ───────── 레이아웃 ─────────
 /** 자원별 말풍선 기준점(논리 좌표)과 쌓는 방향·최대 폭. 다른 HUD 요소(게이지 글자·콜 버튼·정보 줄)와 겹치지 않게 잡았다. */
 export const BUBBLE_ANCHOR = Object.freeze({
-  mojo: { x: 4, y: 262, dir: -1, maxW: 106 },
+  mojo: { x: 4, y: 262, dir: -1, maxW: 150 },
   luck: { x: 54, y: 58, dir: 1, maxW: 130 },
-  trip: { x: 30, y: 172, dir: 1, maxW: 112 },
-  calls: { x: 76, y: 281, dir: -1, maxW: 92 },
+  trip: { x: 54, y: 172, dir: 1, maxW: 94 },
+  calls: { x: 80, y: 281, dir: -1, maxW: 92 },
 });
 export const BUBBLE_H = 13;
+
+/** 테이블 위 「×n」 라벨의 히트 사각형(handtable.coinMarks 가 그리는 자리: 슬롯 x+28, y−8). */
+export const resLabelRect = (slot, n) => ({ x: slot.x + 26, y: slot.y - 10, w: 8 * String(n).length + 12, h: 14 });
 
 /** 문자열을 maxW(px) 안에 맞춘다(넘치면 … 로 자름). measure(text) → px. */
 export function fitText(text, maxW, measure) {

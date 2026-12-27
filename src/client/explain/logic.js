@@ -28,7 +28,7 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
       for (const it of items || []) {
         const id = typeof it === 'string' ? it : it.id;
         if (!known(id) || isSeen(settings(), id) || queue.some((q) => q.id === id)) continue;
-        queue.push({ id, at: typeof it === 'string' ? null : it.at || null, ts, n: order++ });
+        queue.push({ id, at: typeof it === 'string' ? null : it.at || null, ts, n: order++, ...(typeof it !== 'string' && it.info ? { info: it.info } : {}) });
         n++;
       }
       queue.sort((a, b) => CONCEPT_BY_ID[a.id].prio - CONCEPT_BY_ID[b.id].prio || a.n - b.n);
@@ -44,7 +44,7 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
         const it = queue.shift();
         if (isSeen(settings(), it.id)) continue;
         shown++;
-        return { id: it.id, at: it.at, ts: it.ts };
+        return { id: it.id, at: it.at, ts: it.ts, ...(it.info ? { info: it.info } : {}) };
       }
       return null;
     },

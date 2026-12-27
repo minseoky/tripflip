@@ -332,6 +332,7 @@ export function createShopScene(ctx) {
       drawDetail(g);
       hud.render(g);
       ui.render(g);
+      hud.renderTray(g);
       // 서비스 버튼 위 불가 표시
       svcBtns.forEach((b) => { if (b.warn) { g.globalAlpha = 0.45; g.fillStyle = PAL[0]; g.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6); g.globalAlpha = 1; } });
       // 구매 연출(날아가는 물건)

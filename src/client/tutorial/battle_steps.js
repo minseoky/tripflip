@@ -43,7 +43,7 @@ export function buildBattleSteps(S) {
 
   return [
     info('welcome', 'welcome', COPY.welcome, [], { extraH: 34, draw: (g, r) => drawNodeRow(g, r) }),
-    info('intent', 'battle', COPY.intent, () => [R.enemyHpRect(enemyX(), enemyHead()), R.enemyIntentRect(enemyX(), enemyHead()), R.hpRect()], { prefer: 'bottom' }),
+    info('intent', 'battle', COPY.intent, () => [R.enemyHpRect(enemyX(), enemyHead()), R.enemyIntentRect(enemyX(), enemyHead()), R.hpRect(S.stage.head('player').y)], { prefer: 'bottom' }),
     throwStep('throw1', COPY.throw1, 'BAS_jab', 'jab'),
     info('stake', 'throw1', COPY.stake, () => [R.tableCoinRect(0)], { when: settled, extraH: 18, draw: (g, r) => drawFaceKey(g, r), prefer: 'bottom' }),
     info('gauge', 'throw1', COPY.gauge, () => [R.gaugeRect()], { prefer: 'right' }),

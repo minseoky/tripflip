@@ -1,14 +1,21 @@
 // 전투 튜토리얼 스포트라이트 대상 사각형(순수): layout.js·battle/geom.js 의 실제 상수에서 계산하므로 해상도와 무관하게 HUD 와 일치한다.
-import { PLAYER, handLayout, tableSlot, enemyLayout } from '../layout.js';
+import { PLAYER, PLAYER_HP, handLayout, tableSlot, enemyLayout } from '../layout.js';
 import { GAUGE, LUCK, TABLE_PANEL, TABLE_HIT, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, MENU, RELIC, itemRect } from '../battle/geom.js';
 import { unionRect, padRect } from './spotlight.js';
 
 const FLOOR = 236;
+/** head('player').y 를 모를 때의 기본값(스프라이트 bbox 기본값 기준). */
+const PLAYER_HEAD_Y = FLOOR - 128 + 6 * 2;
 
-/** 체력 막대 + 방어도 아이콘이 있는 상단 왼쪽(drawTopBar: 막대 8..104, 숫자, 방어 아이콘 150..188). */
-export const hpRect = () => ({ x: 2, y: 0, w: 190, h: 20 });
-/** 별빛(골드)·턴 표시. */
-export const goldRect = () => ({ x: 2, y: 14, w: 96, h: 15 });
+/** 플레이어 체력 막대 + 방어도(캐릭터 머리 위: stage.drawPlayerOverhead). headY = stage.head('player').y. */
+export function hpRect(headY = PLAYER_HEAD_Y) {
+  const by = Math.max(PLAYER_HP.minTop, headY) - 10;
+  return { x: PLAYER.cx - (PLAYER_HP.w >> 1) - 4, y: by - 6, w: PLAYER_HP.w + 8 + 40, h: 22 };
+}
+/** 플레이어 발밑 상태이상 줄. */
+export const playerStatusRect = () => ({ x: PLAYER.cx - 60, y: FLOOR + 14, w: 120, h: 20 });
+/** 별빛(골드)·현재 막/층·턴 표시(상단 바 왼쪽). */
+export const goldRect = () => ({ x: 2, y: 0, w: 82, h: 28 });
 export const playerBodyRect = () => ({ x: PLAYER.cx - 40, y: 120, w: 80, h: 116 });
 /** 적 하나(첫 번째 적) 몸 영역. cx = 적 중심 x. */
 export const enemyBodyRect = (cx) => ({ x: cx - 44, y: 108, w: 88, h: 128 });

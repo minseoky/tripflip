@@ -8,6 +8,7 @@ import { kwIndex } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { statusNowLine } from '../keywords/status_tip.js';
+import { mojoLines, recentChangeLines, resonanceLines, resonanceTiers } from './res_tips.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
 
@@ -64,7 +65,8 @@ const luckLine = (v) => {
 };
 
 // 그 항목 자신을 설명하는 툴팁은 패널에서 자기 키워드를 뺀다.
-const SELF_KW = { gauge: ['trip'], luck: ['luck'], mojo: ['mojo'], call: ['call'], pile: ['pile'] };
+const SELF_KW = { gauge: ['trip'], luck: ['luck'], mojo: ['mojo'], call: ['call'], pile: ['pile'], resLabel: ['streak'] };
+const RC = { head: C.yellow_3, text: C.white, on: C.lime_3, off: C.mauve_2, dim: C.mauve_2, src: C.cyan_4 };
 
 /** 핫 영역 → 툴팁 내용({coin} | {lines, kwIds?, exclude?}). */
 export function tipFor(v, h) {
@@ -88,7 +90,11 @@ function tipForRaw(v, h) {
       const pv = v.previewMap.get(e.inst);
       const bits = [];
       if (pv) { if (pv.damage) bits.push(`피해 ${pv.damage}`); if (pv.block) bits.push(`방어 ${pv.block}`); if (pv.heal) bits.push(`회복 ${pv.heal}`); }
-      return { coin: v.viewOf(e), odds: null, extra: e.miss ? '콜이 빗나가 무효예요.' : bits.length ? `지금 정산하면 ${bits.join(' · ')}` : null };
+      const base = e.miss ? '콜이 빗나가 무효예요.' : bits.length ? `지금 정산하면 ${bits.join(' · ')}` : null;
+      // 터치에서도 공명 보상을 알 수 있게: 이 코인이 받은 단계까지의 보상(K11)
+      const got = e.streakAt >= 2 && e.resOn ? resonanceTiers(content, v.real).filter((x) => x.n <= e.streakAt).map((x) => x.text).join(' · ') : '';
+      const extra = got ? `${base ? `${base}\n` : ''}공명 ×${e.streakAt}: ${got}` : base;
+      return { coin: v.viewOf(e), odds: null, extra };
     }
     case 'intent': {
       const e = disp.enemies.find((x) => x.instId === h.id);
@@ -152,14 +158,17 @@ function tipForRaw(v, h) {
         { text: '코인을 던질수록 트립이 쌓이고 정산 배수가 올라가요(×' + v.mult.toFixed(1) + ').', color: C.white },
         { text: `안전선을 넘으면 토스마다 배드 트립 판정! ${v.bustPct > 0 ? `다음 토스 ${v.bustPct}%` : '지금은 안전해요.'}`, color: v.bustPct > 0 ? C.orange_3 : C.lime_3 },
         { text: '배드 트립이 터지면 테이블 코인을 전부 잃어요.', color: C.mauve_2 },
+        ...recentChangeLines(v.res, 'trip', RC),
       ] };
     }
-    case 'luck': return { lines: [{ text: '행운', color: C.yellow_3, font: 'md' }, { text: luckLine(v), color: C.white }, { text: '콜이 맞으면 +5, 틀리면 −5. 턴이 시작되면 처음 값으로 돌아가요.', color: C.mauve_2 }] };
-    case 'mojo': return { lines: [{ text: `모조 ${disp.player.mojo}`, color: C.violet_4, font: 'md' }, { text: '코인을 던질 때 내는 비용이에요. 모조가 모자라도 "한 번 더?" 푸시로 던질 수 있지만 트립이 +2 쌓여요.', color: C.white }] };
-    case 'call': return { lines: [{ text: h.face === 'H' ? '앞면 콜' : '뒷면 콜', color: h.face === 'H' ? C.orange_3 : C.cyan_3, font: 'md' }, { text: '던지기 전에 예측해요. 맞으면 효과 ×1.5(행운 +5), 틀리면 그 코인은 무효(행운 −5). 턴당 횟수 제한.', color: C.white }] };
+    case 'luck': return { lines: [{ text: '행운', color: C.yellow_3, font: 'md' }, { text: luckLine(v), color: C.white }, { text: '콜이 맞으면 +5, 틀리면 −5. 턴이 시작되면 처음 값으로 돌아가요.', color: C.mauve_2 }, ...recentChangeLines(v.res, 'luck', RC)] };
+    case 'mojo': return { lines: mojoLines(content, v.real, v.res, disp.player.mojo, RC) };
+    case 'call': return { lines: [{ text: h.face === 'H' ? '앞면 콜' : '뒷면 콜', color: h.face === 'H' ? C.orange_3 : C.cyan_3, font: 'md' }, { text: '던지기 전에 예측해요. 맞으면 효과 ×1.5(행운 +5), 틀리면 그 코인은 무효(행운 −5). 턴당 횟수 제한.', color: C.white }, { text: `콜 ${disp.player.callsLeft}`, color: C.yellow_3 }, ...recentChangeLines(v.res, 'calls', RC)] };
+    case 'resLabel': return { lines: resonanceLines(content, v.real, h.n, RC) };
     case 'pile': return { lines: [{ text: { draw: '뽑기 더미', discard: '버림 더미', vanish: '소멸 더미' }[h.pile], color: C.yellow_3, font: 'md' }, { text: '눌러서 안에 든 코인을 봐요.', color: C.white }] };
     case 'hp': return { lines: [{ text: `체력 ${disp.player.hp}/${disp.player.maxHp}`, color: C.orange_3, font: 'md' }, { text: '0 이 되면 런이 끝나요.', color: C.white }] };
     case 'block': return { lines: [{ text: `방어 ${disp.player.block}`, color: C.cyan_3, font: 'md' }, { text: '받는 공격을 먼저 막아요. 다음 턴 시작에 사라져요.', color: C.white }] };
+    case 'floor': return { lines: [{ text: `${v.run.act >= 4 ? '최종막' : `${v.run.act}막`} · ${Math.max(1, v.disp.turn)}턴`, color: C.mauve_2, font: 'md' }, { text: '지금 있는 막과 층, 그리고 이번 전투의 턴이에요.', color: C.white }] };
     case 'gold': return { lines: [{ text: '별빛 조각', color: C.yellow_3, font: 'md' }, { text: '상점에서 쓰는 돈이에요.', color: C.white }] };
     case 'menu': return { lines: [{ text: '메뉴 (Esc)', color: C.white }] };
     default: return null;

@@ -4,10 +4,11 @@ import { UI, tableSlot, handLayout } from '../layout.js';
 export { UI, tableSlot, handLayout };
 
 export const HUD_H = 28;
-export const RELIC = Object.freeze({ x: 200, y: 1, pitch: 26, max: 10 });
+export const RELIC = Object.freeze({ x: 88, y: 1, pitch: 26 });
 export const ITEM = Object.freeze({ x: 492, y: 0, pitch: 30, size: 28 });
 export const MENU = Object.freeze({ x: 604, y: 3, w: 32, h: 22 });
-export const GOLD = Object.freeze({ x: 8, y: 17 });
+export const GOLD = Object.freeze({ x: 8, y: 4 });
+export const FLOORINFO = Object.freeze({ x: 8, y: 17 });
 export const GAUGE = Object.freeze({ x: 2, y: 52, w: 24, h: 116, cellX: 9, cellTop: 5, pitch: 9, cellW: 10, cellH: 8 });
 export const LUCK = Object.freeze({ x: 4, y: 33, w: 44 });
 export const TABLE_PANEL = Object.freeze({ x: 156, y: 146, w: 196, h: 86 });

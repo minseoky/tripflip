@@ -12,6 +12,9 @@ const badArg = (msg) => Object.assign(new Error(msg), { code: 'BAD_ARG' });
 
 export const PLAYER = Object.freeze({ cx: 96, x: 32, y: FLOOR - ENEMY_PX, w: ENEMY_PX, h: ENEMY_PX });
 
+/** 플레이어 체력바(머리 위) 폭·최소 top y — stage.drawPlayerOverhead 와 튜토리얼 하이라이트가 공유. */
+export const PLAYER_HP = Object.freeze({ w: 112, minTop: 62 });
+
 export const UI = deepFreeze({
   cashout: { x: 556, y: 298, w: 72, h: 28 },
   callH: { x: 48, y: 292, w: 32, h: 20 },

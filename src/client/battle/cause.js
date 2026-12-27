@@ -8,6 +8,15 @@ export const RES_EVENTS = new Set(['mojo', 'luck', 'trip', 'calls', 'foresight',
 
 const UNKNOWN = Object.freeze({ kind: 'unknown', label: '', ref: null });
 
+// 자원 이벤트 → 효과 op 이름(트리거가 실제로 그 자원을 만지는지 확인하는 데 쓴다)
+const OP_OF = Object.freeze({ mojo: 'mojo', luck: 'luck', trip: 'trip', calls: 'calls', foresight: 'foresee', draw: 'draw', block: 'block', heal: 'heal', status: 'apply' });
+
+/** 효과 목록(if·repeat 안까지)에 쓰인 op 집합. */
+function opsOf(effects, set = new Set()) {
+  for (const e of effects || []) { set.add(e.op); if (e.op === 'if') opsOf(e.then, set); if (e.op === 'repeat') opsOf(e.effects, set); }
+  return set;
+}
+
 const safe = (fn) => { try { return fn(); } catch { return null; } };
 
 /** 이름 사전: content 로 코인·유물·종족·소모품 이름을 찾는다(없으면 id). */
@@ -42,6 +51,7 @@ export function attributeCauses(events, content, opts = {}) {
 
   const TURN = { kind: 'turn', label: '턴 시작 충전', ref: null };
   let cur = UNKNOWN;
+  let base = UNKNOWN; // 트리거가 끼어들기 직전의 원인(그 트리거의 효과가 아닌 자원 변화는 이쪽 것)
   let tossEv = null;
   let reward = null; // 공명 보상 잔여 { n, inst, mojo, draw, calls }
   let trigOn = null;
@@ -52,15 +62,18 @@ export function attributeCauses(events, content, opts = {}) {
       case 'turnStart':
         reward = null; tossEv = null; trigOn = null;
         cur = e.side === 'player' ? TURN : { kind: 'enemy', label: '적 행동', ref: e.instId };
+        base = cur;
         break;
       case 'turnEnd': cur = { kind: 'unknown', label: '', ref: null }; reward = null; break;
       case 'toss':
         tossEv = e; reward = null; trigOn = null; tailRank = -1;
         cur = { kind: 'toss', label: '코인 던지기', ref: e.inst };
+        base = cur;
         break;
       case 'streak':
         reward = { n: e.streakAt, inst: e.inst, mojo: e.mojo || 0, draw: e.draw || 0, calls: e.calls || 0 };
         cur = coinCause(e.inst);
+        base = cur;
         break;
       case 'trigger':
         reward = null; trigOn = e.on;
@@ -69,11 +82,16 @@ export function attributeCauses(events, content, opts = {}) {
         else if (e.source === 'species') cur = { kind: 'species', label: `종족 패시브 「${names.species(e.id)}」`, ref: e.id };
         else if (e.source === 'vision') cur = { kind: 'vision', label: '비전', ref: e.id };
         else cur = UNKNOWN;
+        if (cur.kind === 'relic' || cur.kind === 'species') {
+          const def = content ? safe(() => (e.source === 'relic' ? content.getRelic(e.id) : content.getSpecies(e.id))) : null;
+          const ts = def && def.triggers ? def.triggers.filter((t) => t.on === e.on) : null;
+          if (ts && ts.length) { const ops = new Set(); for (const t of ts) opsOf(t.effects, ops); cur = { ...cur, ops }; }
+        }
         break;
-      case 'itemUsed': reward = null; cur = { kind: 'item', label: `소모품 「${names.item(e.id)}」`, ref: e.id }; break;
-      case 'relicUsed': reward = null; cur = { kind: 'relic', label: `유물 「${names.relic(e.id)}」`, ref: e.id }; break;
-      case 'cashoutStart': reward = null; cur = { kind: 'payout', label: '정산', ref: null }; break;
-      case 'payout': cur = coinCause(e.inst, '정산: 코인'); cur = { ...cur, kind: 'payout' }; break;
+      case 'itemUsed': reward = null; cur = { kind: 'item', label: `소모품 「${names.item(e.id)}」`, ref: e.id }; base = cur; break;
+      case 'relicUsed': reward = null; cur = { kind: 'relic', label: `유물 「${names.relic(e.id)}」`, ref: e.id }; base = cur; break;
+      case 'cashoutStart': reward = null; cur = { kind: 'payout', label: '정산', ref: null }; base = cur; break;
+      case 'payout': cur = { ...coinCause(e.inst, '정산: 코인'), kind: 'payout' }; base = cur; break;
       case 'cashoutEnd': cur = UNKNOWN; break;
       case 'drawStop': if (reward) reward.draw = 0; break;
       default: break;
@@ -83,10 +101,11 @@ export function attributeCauses(events, content, opts = {}) {
     if ((e.t === 'block' || e.t === 'heal') && e.target !== 'player') continue;
     if (cur.kind === 'toss') {
       const rk = tailRank0(e);
-      if (rk < 0 || rk <= tailRank) cur = coinCause(tossEv ? tossEv.inst : cur.ref); // 꼬리를 벗어난 자원 변화 = 코인 즉시 효과
+      if (rk < 0 || rk <= tailRank) { cur = coinCause(tossEv ? tossEv.inst : cur.ref); base = cur; } // 꼬리를 벗어난 자원 변화 = 코인 즉시 효과
       else tailRank = rk;
     }
     let c = cur;
+    if (c.ops && !c.ops.has(OP_OF[e.t])) c = base; // 이 트리거의 효과가 아니다 → 트리거 직전의 원인(예: 코인 즉시 효과)
     // 공명 보상은 streak 직후 draw → mojo → calls 순서로 나온다(해당 필드가 남아 있을 때만).
     if (reward) {
       if (e.t === 'draw' && reward.draw > 0) { reward.draw--; c = { kind: 'resonance', label: `공명 ×${reward.n}`, ref: reward.inst }; }

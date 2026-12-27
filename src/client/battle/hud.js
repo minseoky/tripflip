@@ -1,10 +1,11 @@
 // 전투 HUD: 상단 줄(체력·방어·별빛·유물·소모품·메뉴), 트립 게이지·행운, 모조 구슬·콜·정산·더미, 정산 미리보기.
 import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
-import { drawBar, fillEllipse } from './draw.js';
+import { drawBar, fillEllipse, strokeRect } from './draw.js';
 import { luckText } from './model.js';
+import { relicRowLayout, drawMoreButton, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import {
-  HUD_H, RELIC, ITEM, MENU, GOLD, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, VANISH_PILE, gaugeCellY, relicRect, itemRect, touchRect,
+  HUD_H, RELIC, ITEM, MENU, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, VANISH_PILE, gaugeCellY, itemRect, touchRect,
 } from './geom.js';
 
 export const HUD_H_PX = HUD_H;
@@ -14,52 +15,51 @@ const stageOfCells = (trip, safe) => (trip <= safe ? 0 : trip <= safe + 3 ? 1 : 
 /** 트립 게이지 칸 단계(ui_trip_cells 규칙: s0 trip<=safe, s1 safe+1..safe+3, s2 ..9, s3 >=10). */
 export const cellStage = stageOfCells;
 
-export function drawTopBar(g, v, hot) {
-  const { disp, content, t } = v;
-  const p = disp.player;
-  drawPanel(g, 'ui_frame_dark', -4, -6, 648, 34);
-  // 체력
-  drawBar(g, 'hp', 8, 6, 96, 8, v.hpShown / Math.max(1, p.maxHp), { ghost: v.hpGhost });
-  drawText(g, `${Math.max(0, Math.round(v.hpShown))}/${p.maxHp}`, 108, 4, { font: 'md', color: C.white, shadow: true });
-  hot.push({ x: 4, y: 2, w: 140, h: 14, kind: 'hp' });
-  // 방어
-  if (p.block > 0) {
-    drawIcon(g, 'icon_intent_defend', 150, 1);
-    drawText(g, `${p.block}`, 168, 4, { font: 'md', color: C.cyan_4, shadow: true });
-    hot.push({ x: 148, y: 0, w: 40, h: 20, kind: 'block' });
+/** 유물 한 칸(줄·트레이 공용). 수동 사용 가능 점·봉인/소진 흐림·펄스·K11 원인 테두리. 반환 { manual }. */
+export function drawRelicCell(g, v, id, r, hov) {
+  const def = v.content.getRelic(id);
+  const sealed = v.disp.sealed.includes(id);
+  const used = def.manual ? (v.real.relicUses[id] ?? 0) >= def.manual.perCombat : false;
+  const pu = v.pulse.relic[id] > 0;
+  drawAsset(g, 'ui_slot_relic', r.x, r.y, { frame: hov || pu ? 1 : 0 });
+  drawIcon(g, def.art, r.x + 1, r.y + 1 - (pu && !v.reduceFx ? Math.round(Math.sin(v.pulse.relic[id] / 3)) : 0), { alpha: sealed || used ? 0.4 : 1 });
+  // 자원 변화의 원인이 이 유물이면 테두리 펄스(K11)
+  if (v.res && v.res.hl.relic[id] > 0 && (v.reduceFx || Math.floor(v.res.hl.relic[id] / 5) % 2 === 0)) strokeRect(g, r.x - 1, r.y - 1, 28, 28, PAL[27]);
+  if (pu) { g.globalAlpha = Math.min(1, v.pulse.relic[id] / 12); g.fillStyle = PAL[28]; g.fillRect(r.x, r.y + 26, 26, 1); g.fillRect(r.x, r.y - 1, 26, 1); g.globalAlpha = 1; }
+  const manual = !!def.manual && !sealed && !used;
+  if (manual) {
+    // 사용 가능한 수동 유물: 깜빡이지 않는 작은 점
+    g.fillStyle = PAL[17];
+    g.fillRect(r.x + 21, r.y + 21, 3, 3);
   }
-  // 별빛 조각
+  return { manual };
+}
+
+export function drawTopBar(g, v, hot) {
+  const { disp, content } = v;
+  drawPanel(g, 'ui_frame_dark', -4, -6, 648, 34);
+  // 별빛 조각 · 현재 막/층 · 턴(체력은 캐릭터 머리 위 — stage.drawPlayerOverhead)
   drawIcon(g, 'icon_res_shard', GOLD.x - 2, GOLD.y - 1);
   const gold = v.run.gold + disp.goldDelta;
-  drawText(g, `${gold}`, GOLD.x + 13, GOLD.y, { font: 'sm', color: C.yellow_3, shadow: true });
-  if (disp.goldDelta) drawText(g, `+${disp.goldDelta}`, GOLD.x + 14 + measureText(`${gold}`, 'sm') + 3, GOLD.y, { font: 'sm', color: C.lime_3, shadow: true });
-  hot.push({ x: 4, y: 15, w: 60, h: 13, kind: 'gold' });
-  // 턴
-  drawText(g, `${Math.max(1, disp.turn)}턴`, 72, 17, { font: 'sm', color: C.mauve_2, shadow: true });
-  // 유물 줄
+  drawText(g, `${gold}`, GOLD.x + 13, GOLD.y + 1, { font: 'sm', color: C.yellow_3, shadow: true });
+  if (disp.goldDelta) drawText(g, `+${disp.goldDelta}`, GOLD.x + 14 + measureText(`${gold}`, 'sm') + 3, GOLD.y + 1, { font: 'sm', color: C.lime_3, shadow: true });
+  hot.push({ x: 4, y: 2, w: 76, h: 14, kind: 'gold' });
+  const fl = actFloorLabel(v.run.act, runFloor(v.run));
+  drawText(g, fl, FLOORINFO.x, FLOORINFO.y, { font: 'sm', color: C.mauve_2, shadow: true });
+  drawText(g, `${Math.max(1, disp.turn)}턴`, FLOORINFO.x + measureText(fl, 'sm') + 8, FLOORINFO.y, { font: 'sm', color: C.violet_4, shadow: true });
+  hot.push({ x: 4, y: 16, w: 80, h: 12, kind: 'floor' });
+  // 유물 줄(다 안 들어가면 +N → 유물 트레이)
   const relics = disp.relics;
-  const shown = Math.min(relics.length, RELIC.max);
-  for (let i = 0; i < shown; i++) {
+  const row = relicRowLayout({ count: relics.length, x0: RELIC.x, itemsX: ITEM.x, y: RELIC.y });
+  for (let i = 0; i < row.fit; i++) {
     const id = relics[i];
-    const r = relicRect(i);
-    const def = content.getRelic(id);
-    const sealed = disp.sealed.includes(id);
-    const used = def.manual ? (v.real.relicUses[id] ?? 0) >= def.manual.perCombat : false;
-    const hov = v.hover && v.hover.kind === 'relic' && v.hover.id === id;
-    const pu = v.pulse.relic[id] > 0;
-    drawAsset(g, 'ui_slot_relic', r.x, r.y, { frame: hov || pu ? 1 : 0 });
-    drawIcon(g, def.art, r.x + 1, r.y + 1 - (pu && !v.reduceFx ? Math.round(Math.sin(v.pulse.relic[id] / 3)) : 0), { alpha: sealed || used ? 0.4 : 1 });
-    if (pu) { g.globalAlpha = Math.min(1, v.pulse.relic[id] / 12); g.fillStyle = PAL[28]; g.fillRect(r.x, r.y + r.h, r.w, 1); g.fillRect(r.x, r.y - 1, r.w, 1); g.globalAlpha = 1; }
-    if (def.manual && !sealed && !used) {
-      // 사용 가능한 수동 유물: 깜빡이지 않는 작은 점
-      g.fillStyle = PAL[17];
-      g.fillRect(r.x + r.w - 5, r.y + r.h - 5, 3, 3);
-    }
-    hot.push({ ...r, kind: 'relic', id, manual: !!def.manual && !sealed && !used });
+    const r = row.cells[i];
+    const st = drawRelicCell(g, v, id, r, v.hover && v.hover.kind === 'relic' && v.hover.id === id);
+    hot.push({ ...r, kind: 'relic', id, manual: st.manual });
   }
-  if (relics.length > shown) {
-    drawText(g, `+${relics.length - shown}`, RELIC.x + shown * RELIC.pitch + 2, 8, { font: 'sm', color: C.mauve_2, shadow: true });
-    hot.push({ x: RELIC.x + shown * RELIC.pitch, y: 0, w: 22, h: 26, kind: 'relicMore' });
+  if (row.more) {
+    drawMoreButton(g, row.more, row.hidden, { active: v.relicTrayOpen });
+    hot.push({ ...row.more, kind: 'relicMore' });
   }
   // 소모품
   disp.items.forEach((id, i) => {
@@ -78,6 +78,7 @@ export function drawTopBar(g, v, hot) {
   g.fillStyle = C.white;
   for (let i = 0; i < 3; i++) g.fillRect(MENU.x + 9, MENU.y + 6 + i * 4 + (mh ? -1 : 0), 14, 2);
   hot.push({ ...touchRect(MENU), kind: 'menu' });
+  return row;
 }
 
 /** 트립 게이지(ui_trip_gauge_bg_s4/s5 + ui_trip_cells) 와 옆 글자. */
@@ -174,17 +175,18 @@ export function drawLuck(g, v, hot) {
 export function drawBottomLeft(g, v, hot) {
   const p = v.disp.player;
   drawText(g, '모조', 8, 283, { font: 'sm', color: C.violet_4, outline: PAL[0] });
-  const max = Math.max(3, p.mojo);
+  const mj = v.mojoShown ?? p.mojo; // 늘어날 땐 한 알씩 점등(session.tickSession)
+  const max = Math.max(3, mj, p.mojo);
   const shown = Math.min(6, max);
   for (let i = 0; i < shown; i++) {
     const col = i < 3 ? 0 : 1;
     const row = i % 3;
     const x = MOJO.x + col * MOJO.pitch;
     const y = MOJO.y + row * MOJO.pitch;
-    const on = i < p.mojo;
-    drawIcon(g, 'icon_res_mojo', x - 6, y - 6 + (on && v.mojoPulse > 0 && i === p.mojo - 1 ? -2 : 0), { alpha: on ? 1 : 0.28 });
+    const on = i < mj;
+    drawIcon(g, 'icon_res_mojo', x - 6, y - 6 + (on && v.mojoPulse > 0 && i === mj - 1 && !v.reduceFx ? -2 : 0), { alpha: on ? 1 : 0.28 });
   }
-  if (p.mojo > 6) drawText(g, `+${p.mojo - 6}`, MOJO.x + MOJO.pitch + 8, MOJO.y + 14, { font: 'sm', color: C.violet_4, outline: PAL[0] });
+  if (mj > 6) drawText(g, `+${mj - 6}`, MOJO.x + MOJO.pitch + 8, MOJO.y + 14, { font: 'sm', color: C.violet_4, outline: PAL[0] });
   hot.push({ x: 2, y: 280, w: 40, h: 56, kind: 'mojo' });
   // 콜
   drawText(g, `콜 ${p.callsLeft}`, 48, 281, { font: 'sm', color: p.callsLeft > 0 ? C.yellow_3 : C.mauve_1, outline: PAL[0] });

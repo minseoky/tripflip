@@ -170,7 +170,7 @@ export function createSpeciesSelectScene(ctx) {
       drawKeywordText(g, relic.text, 218, 201, { font: 'sm', color: C.white, shadow: true, maxWidth: 400 });
       drawText(g, `체력 ${s.maxHp}`, 628, 172, { font: 'md', align: 'right', color: C.orange_3, shadow: true });
       // 주머니
-      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { font: 'sm', color: C.violet_3, shadow: true });
+      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { maxWidth: 440, font: 'sm', color: C.violet_3, shadow: true });
       coinViews.forEach((v, k) => {
         const hovering = hoverCoin === k;
         const bob = hovering ? -2 : 0;

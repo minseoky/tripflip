@@ -189,6 +189,7 @@ export function createRewardScene(ctx) {
       if (r.taken.item && r.item && !itemPicker.active) { const ir = rl().item; if (ir) drawText(g, '소모품을 받았어요', ir.x + (ir.w >> 1), ir.y + 24, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true }); }
       hud.render(g);
       ui.render(g);
+      hud.renderTray(g);
       coinPicker.renderTip(g); // 코인 툴팁은 오른쪽 패널·버튼 위(최상단)
       pending.render(g);
       if (coach) coach.render(g);

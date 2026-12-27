@@ -34,6 +34,7 @@ const ALLOW = {
   'battle/res_hud.js': '자원 변화 원인 말풍선(수치+짧은 출처 이름, 잠깐 떴다 사라짐) — 자원 영역 호버 설명은 battle/tips.js',
   'battle/stage.js': '적 이름·HP 숫자 — 의도/상태 설명은 battle/tips.js',
   'gfx/fxplayer.js': '효과 숫자 팝업',
+  'gfx/relictray.js': '"+N"·"유물 n개" 라벨만 그림 — 유물 설명은 호출자의 drawTip 콜백이 drawLinesTip(키워드 패널 포함)으로 그린다',
   'gfx/sprites.js': '숫자 스프라이트 폰트 그리기(drawNumber)',
   'keywords/draw.js': '키워드 헬퍼 자신',
   'keywords/glossary_tab.js': '키워드 사전 탭 자신',

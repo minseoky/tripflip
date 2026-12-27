@@ -331,6 +331,7 @@ export function createEventScene(ctx) {
       drawEffects(g);
       hud.render(g);
       ui.render(g);
+      hud.renderTray(g);
       if (phase === 'choose' && typed < totalChars) drawText(g, '탭하면 빨리 읽어요', 320, CH_Y - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       pending.render(g);
       if (coach) coach.render(g);

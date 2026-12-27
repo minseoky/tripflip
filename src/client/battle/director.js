@@ -224,7 +224,7 @@ export class Director {
     if (t.t === 'trip' && cause && cause.kind === 'toss') return; // 던질 때마다 오르는 트립은 말풍선 없이 게이지로만
     const b = pushBubble(R, t.t, cause, t.delta);
     if (b && (t.t === 'mojo' || t.t === 'calls')) {
-      const at = t.t === 'mojo' ? { x: 36, y: 290 } : { x: 66, y: 276 };
+      const at = t.t === 'mojo' ? { x: 40, y: 312 } : { x: 92, y: 306 };
       E.ctx.fx.text(`+${t.delta}`, at.x, at.y, { font: 'md', color: t.t === 'mojo' ? C.violet_4 : C.yellow_3, ticks: 36, rise: E.reduce() ? 0 : 8 });
     }
   }
@@ -426,7 +426,7 @@ export class Director {
         if (f && ev.delta > 0) {
           const c = E.stage.center(ev.target);
           fx.play('fx_guard', c.x, c.y, { scale: 2 });
-          fx.popup(`+${ev.delta}`, c.x, E.stage.head(ev.target).y - 4, { kind: 'block' });
+          fx.popup(`+${ev.delta}`, c.x, E.stage.head(ev.target).y - (ev.target === 'player' ? 16 : 4), { kind: 'block' });
           this.sfx('sfx_block');
           if (ev.target !== 'player') { const u = E.stage.unit(ev.target); if (u) u.actor.guard({}); }
           yield 6;
@@ -439,7 +439,7 @@ export class Director {
         if (f) {
           const c = E.stage.center(ev.target);
           fx.play('fx_heal', c.x, c.y, { scale: 2 });
-          fx.popup(`+${ev.amount}`, c.x, E.stage.head(ev.target).y - 4, { kind: 'heal' });
+          fx.popup(`+${ev.amount}`, c.x, E.stage.head(ev.target).y - (ev.target === 'player' ? 16 : 4), { kind: 'heal' });
           this.sfx('sfx_heal');
           yield 6;
         }
@@ -596,7 +596,7 @@ export class Director {
     const fx = E.ctx.fx;
     const isPlayer = ev.target === 'player';
     const c = E.stage.center(ev.target);
-    const hy = E.stage.head(ev.target).y;
+    const hy = E.stage.head(ev.target).y - (isPlayer ? 12 : 0); // 플레이어 체력바가 머리 위라 팝업은 그 위에서
     if (ev.hpLoss > 0) {
       fx.popup(`${ev.hpLoss}`, c.x, hy - 6, { kind: 'dmg', scale: ev.hpLoss >= 20 ? 2 : 1 });
       if (ev.blocked > 0) fx.popup(`-${ev.blocked}`, c.x + 18, hy + 8, { kind: 'block', delay: 3 });
