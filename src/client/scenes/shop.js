@@ -236,6 +236,17 @@ export function createShopScene(ctx) {
     }
   }
 
+  /** 이벤트에서 열린 특수 상점(할인·단일 구매) 안내 배너 — 상단 HUD 빈 자리. */
+  function drawEventBanner(g) {
+    const sh = shop();
+    if (!sh || (!sh.single && !(sh.discountPct > 0))) return;
+    const txt = [sh.single ? '하나만 살 수 있어요' : '', sh.discountPct > 0 ? `${sh.discountPct}% 할인` : ''].filter(Boolean).join(' · ');
+    const w = measureText(txt, 'md') + 24;
+    const x = 320 - (w >> 1) - 40;
+    drawPanel(g, 'ui_badge_pill', x, 6, w, 20, { slice: 4 });
+    drawText(g, txt, x + 12, 10, { font: 'md', color: C.yellow_3, shadow: true });
+  }
+
   function drawDealer(g) {
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 22) * 2);
     const sway = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 37));
@@ -350,6 +361,7 @@ export function createShopScene(ctx) {
       drawText(g, '서비스', 174, 210, { font: 'sm', color: C.lime_3, shadow: true });
       drawDetail(g);
       hud.render(g);
+      drawEventBanner(g);
       ui.render(g);
       hud.renderTray(g);
       // 서비스 버튼 위 불가 표시

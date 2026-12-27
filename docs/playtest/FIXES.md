@@ -112,3 +112,8 @@ ID | 상태 | 변경 파일 | 검증
 - FX6-1 선택지에서 코인 등급(고급·희귀)이 한눈에 안 보임 — 등급별 오라(링 개수·입자 수·광선으로 색 외에도 구분) | 고침 | gfx/aura.js(신규), gfx/coins.js, runscreens/cards.js, scenes/{pouchview,codex,coindetail}.js, meta/draw.js, battle/handtable.js, main.js | test/client/aura.test.js(12), tools/smoke_k14.py, out/fx6/*.png, docs/RARITY_FX.md
 - FX6-2 reduceFx 에서 오라 정지(정적 모양만)·초당 3회 초과 점멸 없음·입자 코인당 ≤ 12/화면 ≤ 80 | 고침 | 위와 동일 | aura.test.js, smoke_k14(화면 동일성)
 - FX6-3 `1단`(림라이트만) 은 데이터에 쓰이는 희귀도가 없어 예약 | 보류(등급이 3단계뿐) | — | —
+
+## FX8 (죽은 대상의 해설 카드)
+- FX8-1 표적 건 적을 처치하면 카드가 다음 적을 하이라이트 | 고침(원인: `subjectEnemy` 가 죽은 instId 를 "살아 있는 첫 적"으로 대체) | explain/{targets,logic,index,concepts}.js, scenes/battle.js | explain_dead_target.test.js, 퍼저 위반 0(처치 뒤 카드 112건), out/fx8/{pc,land}_after_3.png
+- FX8-2 규칙: 대상이 죽었으면 사각형 없음 · 상태이상은 과거형 일반 카드(info.dead, 중앙) · 방어/회복/확률 간섭/단계는 폐기(장수·본 기록 미소비) | 고침 | 위와 동일 | 위와 동일
+- FX8-3 "수정 전" 캡처(out/fx8/before_*) | 보류 — 공유 작업 트리라 stash 불가, 수정 전 동작은 단위 테스트로 확정 | — | —

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bustFormula, bustTipLines, bustHitLine, bustRunLine, liveBustStats } from '../../src/client/battle/bust_text.js';
 import { attributeCauses } from '../../src/client/battle/cause.js';
+import { buildTossTimeline } from '../../src/client/tosscinema.js';
 
 const K = { BUST_STEP: 20, BUST_CAP: 95 };
 
@@ -43,4 +44,18 @@ test('cause: 냉정 소급 trip 이벤트 → "냉정 덕분에 트립 +0"', () 
   const m = attributeCauses(events, null);
   assert.equal(m.get(events[1]).label, '코인 던지기');
   assert.equal(m.get(events[3]).label, '냉정 덕분에 트립 +0');
+});
+
+test('tosscinema: bustRisk 였지만 즉시 효과로 판정이 사라짐(bust null) → 숫자 롤 없이 "안전!"', () => {
+  const ev = {
+    t: 'toss', inst: 'k1', id: 'UNC_chill_pill', handIndex: 0, tableIndex: 0, order: 1, mode: 'mojo', cost: 0, called: null, target: 'e0',
+    face: 'H', pH: 50, pE: 2, r1: 40, r2: 12, hexUsed: false, edge: false, hit: null, miss: false, luckBefore: 0, luckAfter: 0,
+    tripBefore: 4, tripAfter: 5, tripGain: 1, safe: 4, streakAt: 1, bonus: 0, foresight: 0, bustRisk: true,
+  };
+  const at = { from: { x: 320, y: 312 }, to: { x: 184, y: 168 } };
+  const tl = buildTossTimeline(ev, { ...at, bust: null });
+  assert.equal(tl.cues.some((c) => c.id === 'bustRoll'), false);
+  assert.ok(tl.cues.some((c) => c.kind === 'text' && c.id === 'safe'));
+  const withCheck = buildTossTimeline(ev, { ...at, bust: { t: 'bustCheck', inst: 'k1', trip: 5, safe: 4, pBust: 20, r: 50, bust: false } });
+  assert.ok(withCheck.cues.some((c) => c.id === 'bustRoll' && c.pBust === 20));
 });

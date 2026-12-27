@@ -282,6 +282,7 @@ export function createPouchViewScene(ctx) {
       drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346);
       const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑기 더미', discard: '버림 더미', exhaust: '소멸 더미' }[tab];
       drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
+      if (spec && spec.required && !spec.price) drawText(g, '하나를 골라야 넘어갈 수 있어요', 616, 20, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       if (spec && spec.price) drawText(g, `비용 ${spec.price}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });
       if (!tabs) drawText(g, `${shown.length}/${entries.length}장`, 28, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });

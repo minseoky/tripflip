@@ -36,3 +36,6 @@
 - `test/client/explain_subject.test.js`: 합성 이벤트(적/내 방어·차단·회복·상태 4방향·기절·단계)와 사각형 선택, 실제 전투(방어하는 적 단독/3적 중 e1) 이벤트→카드→사각형.
 - `python3 tools/explain_subject_fuzz.py [턴수] [시드수]`: 적 43종·보스 7종·다중 적 25조합 × 시드 2 × 6턴 → 4876 사건 묶음, 카드 후보 7941, **위반 0건**(주체 영역과 겹침·다른 쪽 영역 미침범·적 사건 문구의 '상대').
 - 화면: `out/fx5/*.png` (1280×720, 844×390).
+
+## 죽은 대상 (FX8)
+카드가 큐에서 기다리는 동안 대상 적이 죽을 수 있다. `targets.js` `resolveDeadSubject(S, item)` 가 카드를 띄우기 직전(`queue.next(resolve)`) 검사한다: 상태이상 개념은 `info.dead` 과거형 문구(중앙·사각형 없음), 그 외 적 전용 개념(enemyBlock·heal·vibe·phase)은 폐기. `battleTargets` 도 죽은 적이 대상이면 `[]` 를 돌려줘 다음 적을 절대 가리키지 않는다.

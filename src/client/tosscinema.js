@@ -89,9 +89,10 @@ export function buildTossTimeline(ev, opts = {}) {
     add(L, 'screen', 'tableFlash', { ticks: 1 });
   }
   add(L, 'ui', 'tripGauge', { value: ev.tripAfter });
-  if (bustRisk) {
+  // [FX9] 착지 후 숫자 롤은 실제 판정(bustCheck)이 있을 때만 — 즉시 효과(트립 −·냉정)로 판정이 사라지면 "00/0" 롤 대신 안전
+  if (bustRisk && bust) {
     add(L, 'sfx', 'sfx_bust_roll');
-    add(L, 'ui', 'bustRoll', { pBust: bust ? bust.pBust : (ev.pBust ?? 0), ticks: 18 });
+    add(L, 'ui', 'bustRoll', { pBust: bust.pBust, ticks: 18 });
   }
   if (edge) {
     add(L + 2, 'fx', 'fx_burst_kaleido');
@@ -124,6 +125,9 @@ export function buildTossTimeline(ev, opts = {}) {
       add(L + 18, 'text', 'safe', { text: '안전!' });
       add(L + 18, 'sfx', 'sfx_safe');
     }
+  } else if (bustRisk) {
+    add(L + 18, 'text', 'safe', { text: '안전!' });
+    add(L + 18, 'sfx', 'sfx_safe');
   }
   add(L + 19, 'text', 'popup', { rise: 14, ticks: 31 });
   add(L + 19, 'sfx', 'sfx_number_pop');

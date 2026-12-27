@@ -232,6 +232,8 @@ export class Director {
     if (!R || !RES_KEYS.includes(t.t) || !t.delta) return;
     const cause = (this.job && this.job.causes && this.job.causes.get(t)) || null;
     recordChange(R, t.t, t.delta, cause, E.disp.turn);
+    // [FX9] 냉정 소급(RULES §3.3-7a): 줄어든 트립도 원인을 보여 준다 — "냉정 덕분에 트립 +0"
+    if (t.t === 'trip' && t.cause === 'chill' && cause && !this.fast) E.ctx.fx.text(cause.label, 104, 82, { font: 'sm', color: C.cyan_3, ticks: 70, rise: E.reduce() ? 0 : 6 });
     if (this.fast || !(t.delta > 0)) return;
     highlightCause(R, cause);
     if (cause && cause.kind === 'relic' && cause.ref) E.pulse.relic[cause.ref] = 40;

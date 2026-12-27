@@ -2,6 +2,7 @@
 import { nodeMapLayout } from '../layout.js';
 import { josaQ } from '../josa.js';
 import { faceOddsPct } from '../../shared/toss.js';
+import { STATUS_INFO } from '../battle/model.js';
 
 // ───────── 노드 맵 ─────────
 export const NODE_INFO = Object.freeze({
@@ -234,6 +235,25 @@ export function eventTossEvent(toss) {
   return { t: 'toss', face: toss.face, hit: null, miss: false, called: null, streakAt: 0, tableIndex: 0, tripAfter: 0, bustRisk: false };
 }
 
+const FLAG_TEXT = { boss_revealed: '보스의 정체를 알았어요', skip_final_elite: '마지막 정예를 건너뛰어요' };
+const MOD_TEXT = {
+  luckBase: ['행운', ''], drawPerTurn: ['턴마다 뽑는 코인', '장'], startForesight: ['전투 시작 예지', ''],
+  startSpikes: ['전투 시작 가시', ''], tripSafe: ['트립 안전선', ''],
+};
+const signed = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+/** 능력 수정자(`modifierAdded`) → 무엇이 어떻게 바뀌었는지 칩. 모르는 키는 일반 문구. */
+function modifierChip(e) {
+  const m = MOD_TEXT[e.key];
+  if (!m || !Number.isFinite(e.n)) return { text: '능력이 바뀌었어요', tone: 'info' };
+  return { text: `${m[0]} ${signed(e.n)}${m[1]}`, tone: e.n >= 0 ? 'good' : 'bad' };
+}
+/** 상점 구입 이벤트 → 「이름」(서비스는 문구). */
+function purchasedName(e, content) {
+  const get = { coin: (i) => content.getCoin(i), relic: (i) => content.getRelic(i), item: (i) => content.getItem(i) }[e.kind];
+  if (get) { let n = e.id; try { n = get(e.id).name; } catch { /* 모르는 id */ } return `「${n}」`; }
+  return { remove: '코인 제거', upgrade: '코인 강화', merge: '코인 합성', reforge: '면 리포지' }[e.kind] || '상품';
+}
+
 /** 런 이벤트 목록 → 결과 요약 문구 배열(이벤트 결과 화면). */
 export function summarizeEvents(events, content) {
   const out = [];
@@ -241,7 +261,7 @@ export function summarizeEvents(events, content) {
   for (const e of events) {
     switch (e.t) {
       case 'gold': out.push({ text: `별빛 조각 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
-      case 'hp': out.push({ text: `체력 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
+      case 'hp': out.push({ text: `${e.max ? '최대 체력' : '체력'} ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
       case 'relicGained': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: 'good' }); break;
       case 'relicLost': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」 잃음`, tone: 'bad' }); break;
       case 'coinAdded': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: e.id.startsWith('CUR_') ? 'bad' : 'good' }); break;
@@ -250,7 +270,19 @@ export function summarizeEvents(events, content) {
       case 'coinMerged': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 합성`, tone: 'good' }); break;
       case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${nameOf((i) => content.getCoin(i), e.to)}」`, tone: 'info' }); break;
       case 'itemGained': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」`, tone: 'good' }); break;
-      case 'modifierAdded': out.push({ text: '능력이 바뀌었어요', tone: 'info' }); break;
+      case 'modifierAdded': out.push(modifierChip(e)); break;
+      case 'foresightQueued': out.push({ text: `다음 전투 예지 +${e.n}`, tone: 'good' }); break;
+      case 'nextCombatStatus': out.push({ text: `다음 전투 「${STATUS_INFO[e.status] ? STATUS_INFO[e.status].name : e.status}」 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: STATUS_INFO[e.status] && STATUS_INFO[e.status].kind === 'buff' ? 'good' : 'bad' }); break;
+      case 'combatQueued': out.push({ text: '전투가 시작돼요', tone: 'bad' }); break;
+      case 'flagSet': out.push({ text: FLAG_TEXT[e.flag] || '무언가를 기억해 뒀어요', tone: 'info' }); break;
+      case 'coinSwapped': out.push({ text: '코인의 앞뒷면을 맞바꿨어요', tone: 'info' }); break;
+      case 'itemDiscarded': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」 버림`, tone: 'info' }); break;
+      case 'shopOpened':
+        out.push({ text: '시장이 열렸어요', tone: 'info' });
+        if (e.shop && e.shop.discountPct > 0) out.push({ text: `모든 상품 ${e.shop.discountPct}% 할인`, tone: 'good' });
+        if (e.shop && e.shop.single) out.push({ text: '하나만 살 수 있어요', tone: 'info' });
+        break;
+      case 'purchased': out.push({ text: `${purchasedName(e, content)} 구입 −${e.price} 별빛 조각`, tone: 'info' }); break;
       default: break;
     }
   }

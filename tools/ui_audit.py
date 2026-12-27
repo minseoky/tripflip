@@ -57,7 +57,7 @@ PICK_JS = """async (n) => {
 
 CONFIRM_JS = """async () => {
   const tf = window.__tf; const verbs = ['앞면', '합성', '제거', '강화', '변환', '교환', '선택'];
-  const w = tf.widgets().find((x) => x.type === 'button' && !x.disabled && verbs.some((v) => x.label.includes(v)));
+  const w = tf.widgets().find((x) => x.type === 'button' && !x.disabled && verbs.some((v) => x.label === v || x.label.startsWith(v + ' ') || x.label.endsWith(' ' + v)) && !x.label.endsWith('만'));
   if (w) tf.click(w.label);
   await window.__ua.sleep(600);
 }"""
@@ -68,8 +68,20 @@ def drive_pick(page, sid):
     kind = page.evaluate("() => { const r = window.__tf.ctx.state.run; return r && r.pending ? r.pending.kind : null; }")
     if kind not in ('upgradeFace', 'removeCoin', 'merge', 'transform', 'swapFaces'):
         return []
-    r = page.evaluate(PICK_JS, 2 if kind == 'merge' else 1)
-    return [(f'{sid}@sel', 'picked'), (f'{sid}@done', 'confirm')] if r.get('ok') else [(f'{sid}@nocand', None)]
+    return [(f'{sid}@sel', 'picked:2' if kind == 'merge' else 'picked:1'), (f'{sid}@done', 'confirm')]
+
+
+def battle_check(page):
+    """전투 씬은 캔버스 직접 그리기 — k2 훅의 조작 좌표(손패·던지기·콜·메뉴·소모품·유물)가 캔버스 안인지 본다."""
+    r = page.evaluate("() => (window.__tf.k2 ? window.__tf.k2.rects() : null)")
+    if not r:
+        return [('필수버튼', 'battle', 'k2 훅 없음')]
+    pts = []
+    for k in ('hand', 'table', 'items', 'relics', 'enemies'):
+        pts += [(f'{k}[{i}]', e['cx'], e['cy']) for i, e in enumerate(r.get(k) or [])]
+    for k in ('cashout', 'callH', 'callT', 'menu'):
+        pts.append((k, r[k]['cx'], r[k]['cy']))
+    return [('범위', n, f'({x},{y}) 캔버스 밖') for n, x, y in pts if not (0 <= x < CW and 0 <= y < CH)]
 
 
 def rect_in(a, b):
@@ -177,6 +189,9 @@ def main():
                     if st.get('event'):
                         subs += drive_pick(page, st['id'])
                     for sid, ti in subs:
+                        if isinstance(ti, str) and ti.startswith('picked'):
+                            page.evaluate(PICK_JS, int(ti.split(':')[1]))
+                            time.sleep(0.3)
                         if ti == 'confirm':
                             page.evaluate(CONFIRM_JS)
                             time.sleep(0.9)
@@ -187,6 +202,8 @@ def main():
                         ws = page.evaluate('() => window.__tf.widgets()')
                         info = page.evaluate('() => ({ ...window.__ua.sceneInfo(), pending: !!(window.__tf.ctx.state.run && window.__tf.ctx.state.run.pending) })')
                         vs = check(ws, info)
+                        if info['scene'] == 'battle':
+                            vs = [x for x in vs if x[0] != '필수버튼'] + battle_check(page)
                         entry = {'res': f'{W}x{H}', 'state': sid, 'scene': info['scene'], 'n': len(ws), 'violations': vs}
                         report.append(entry)
                         shot = ('--shots' in FLAGS and full) or vs

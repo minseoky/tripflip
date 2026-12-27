@@ -259,7 +259,7 @@ function openShop(content, st, { discountPct = 0, single = false } = {}) {
   const K = content.constants;
   const discount = r.modifiers.shopDiscountPct + discountPct;
   const pool = content.rewardCoinPool({ speciesId: r.speciesId, unlockedCoins: r.unlocks.coins });
-  const shop = { coins: [], relics: [], items: [], removeCost: removeCost(r.removals, K), removeUsed: false, services: { ...K.SHOP.service }, single };
+  const shop = { coins: [], relics: [], items: [], removeCost: removeCost(r.removals, K), removeUsed: false, services: { ...K.SHOP.service }, single, discountPct };
   rollWith(r, 'shop', (g) => {
     const price = (base) => Math.max(1, Math.floor((Math.floor((base * (90 + g.int(0, 20)) + 50) / 100) * (100 - discount)) / 100));
     const rars = ['common', 'uncommon', 'rare'];
@@ -304,6 +304,8 @@ function afterEffects(content, st) {
   if (st.shop) {
     const s = st.shop;
     st.shop = null;
+    // 이벤트에서 열린 상점: 닫히면 이벤트 종료창으로 돌아오도록 맥락을 남긴다(finishEventShop).
+    r.x = { ...r.x, eventShop: { id: r.event.id, index: r.event.chosen, bought: [] } };
     r.event = null;
     openShop(content, st, s);
   }
@@ -614,11 +616,19 @@ export function dispatchRun(content, run, action) {
       return rej('unknownAction');
   }
 
+  if (st.run.x.eventShop && st.run.outcome === null) {
+    if (st.run.screen !== 'shop') finishEventShop(content, st);
+    else {
+      const es = st.run.x.eventShop;
+      const got = st.events.filter((e) => e.t === 'purchased').map((e) => ({ ...e }));
+      if (got.length) st.run.x = { ...st.run.x, eventShop: { ...es, bought: [...es.bought, ...got] } };
+    }
+  }
   if (st.run.outcome !== null && !st.events.some((e) => e.t === 'runEnded')) emitRunEnded(content, st);
   return { run: st.run, events: st.events, battleEvents };
 }
 
-const EVENT_FX = new Set(['gold', 'hp', 'relicGained', 'relicLost', 'coinAdded', 'coinRemoved', 'coinUpgraded', 'coinMerged', 'coinTransformed', 'itemGained', 'modifierAdded']);
+const EVENT_FX = new Set(['gold', 'hp', 'foresightQueued', 'nextCombatStatus', 'flagSet', 'coinSwapped', 'purchased', 'relicGained', 'relicLost', 'coinAdded', 'coinRemoved', 'coinUpgraded', 'coinMerged', 'coinTransformed', 'itemGained', 'modifierAdded']);
 
 /** 이벤트 결과 칩을 이어하기에서 복원할 수 있게, 이벤트 중 일어난 효과를 run.event.fx 에 누적한다. */
 function recordEventFx(st) {
@@ -626,6 +636,22 @@ function recordEventFx(st) {
   if (!ev || ev.chosen === null) return;
   const add = st.events.filter((e) => EVENT_FX.has(e.t)).map((e) => ({ ...e }));
   if (add.length) st.run.event = { ...ev, fx: [...(ev.fx || []), ...add] };
+}
+
+/** 이벤트에서 연 상점이 닫혔다 → 맵으로 가지 않고 이벤트 종료창(구매 요약 + shopEndText/shopLeaveText)으로. */
+function finishEventShop(content, st) {
+  const r = st.run;
+  const es = r.x.eventShop;
+  const { eventShop, ...rest } = r.x;
+  r.x = rest;
+  if (r.screen !== 'map') return;
+  const bought = [...es.bought, ...st.events.filter((e) => e.t === 'purchased').map((e) => ({ ...e }))];
+  let def = null;
+  try { def = content.getEvent(es.id); } catch { /* 모르는 이벤트 */ }
+  const ch = def?.choices?.[es.index];
+  const text = (bought.length ? (ch?.shopEndText ?? def?.shopEndText) : (ch?.shopLeaveText ?? def?.shopLeaveText)) ?? (bought.length ? '거래가 끝났다.' : '아무것도 사지 않고 시장을 나왔다.');
+  r.event = { id: es.id, chosen: es.index, result: text, success: null, toss: null, fx: bought.map((e) => ({ ...e })), shopEnd: true };
+  r.screen = 'event';
 }
 
 function closeShop(st) {

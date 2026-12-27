@@ -14,7 +14,11 @@ export function bustFormula(trip, safe, K = { BUST_STEP: 20, BUST_CAP: 95 }) {
 
 /** 게이지 툴팁 줄들([{text, color}] 의 text 만; 색은 호출부). */
 export function bustTipLines(bust, K) {
-  if (!bust || !(bust.pct > 0)) return ['다음 토스는 안전해요.'];
+  if (!bust || !(bust.pct > 0)) {
+    // 즉시 효과(냉정·트립 감소)가 판정을 없앤 경우: 그 이유를 같이(예전 식이면 n% 로 보였을 값)
+    if (bust && bust.detail && bust.base > 0) return ['다음 토스는 안전해요.', `이 코인의 효과(냉정·트립 감소) 덕분이에요 — 효과가 없었다면 ${bust.base}%.`];
+    return ['다음 토스는 안전해요.'];
+  }
   const out = [];
   const det = bust.detail;
   if (det) {

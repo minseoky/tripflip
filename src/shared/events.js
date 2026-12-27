@@ -244,7 +244,7 @@ function applyOne(content, st, eff, queue, depth) {
       r.maxHp = Math.max(1, r.maxHp + n);
       if (n > 0) r.hp += n;
       r.hp = Math.min(r.hp, r.maxHp);
-      st.events.push({ t: 'hp', delta: r.maxHp - before, hp: r.hp, maxHp: r.maxHp });
+      st.events.push({ t: 'hp', delta: r.maxHp - before, hp: r.hp, maxHp: r.maxHp, max: true });
       return false;
     }
     case 'addCoin': {
@@ -267,6 +267,7 @@ function applyOne(content, st, eff, queue, depth) {
     }
     case 'foresee':
       r.nextCombat.foresight += eff.n ?? 0;
+      st.events.push({ t: 'foresightQueued', n: eff.n ?? 0 });
       return false;
     case 'relic': {
       let id = eff.id;
@@ -374,6 +375,7 @@ function applyOne(content, st, eff, queue, depth) {
     }
     case 'combat':
       st.combat = { encounter: [...eff.encounter], rewards: eff.rewards ? { ...eff.rewards } : {}, playerStatus: eff.playerStatus ? { ...eff.playerStatus } : {} };
+      st.events.push({ t: 'combatQueued', encounter: [...eff.encounter], playerStatus: eff.playerStatus ? { ...eff.playerStatus } : {} });
       return true;
     case 'shop':
       st.shop = { discountPct: eff.discountPct ?? 0, single: Boolean(eff.single) };
@@ -402,6 +404,7 @@ function applyOne(content, st, eff, queue, depth) {
     }
     case 'nextCombat':
       r.nextCombat.playerStatus[eff.status] = (r.nextCombat.playerStatus[eff.status] ?? 0) + (eff.n ?? 0);
+      st.events.push({ t: 'nextCombatStatus', status: eff.status, n: eff.n ?? 0 });
       return false;
     default:
       st.events.push({ t: 'ignored', op: eff.op });

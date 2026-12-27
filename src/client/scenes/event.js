@@ -11,7 +11,7 @@ import { buildTossTimeline } from '../tosscinema.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
-import { dimRect } from '../runscreens/cards.js';
+import { dimRect, drawSlotIcon } from '../runscreens/cards.js';
 import { requireText, eventTossEvent, summarizeEvents } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
@@ -145,6 +145,8 @@ export function createEventScene(ctx) {
     result.done = true;
     contBtn.hidden = false;
     contBtn.label = r.screen === 'battle' ? '전투 시작' : r.screen === 'shop' ? '상점으로' : r.screen === 'over' ? '결과 보기' : '계속';
+    // 상점으로 이어질 때 이유를 말해 준다(할인율 · 단일 구매)
+    result.note = r.screen === 'shop' && r.shop ? [r.shop.discountPct > 0 ? `${r.shop.discountPct}% 할인` : '', r.shop.single ? '하나만 살 수 있어요' : ''].filter(Boolean).join(' · ') : '';
     ctx.audio.playSfx(result.success === false ? 'sfx_ui_cancel' : 'sfx_gold');
     hud.snap();
   }
@@ -258,7 +260,7 @@ export function createEventScene(ctx) {
     if (phase !== 'result' || !result || !result.done) return;
     drawPanel(g, 'ui_frame_neon', 6, CH_Y, 460, 88, { alpha: 0.95 });
     drawText(g, '이번 일의 결과', 16, CH_Y + 6, { font: 'sm', color: C.mauve_2, shadow: true });
-    const fx = result.effects.length ? result.effects : [{ text: '아무 일도 없었어요', tone: 'info' }];
+    const fx = result.effects.length ? result.effects : [{ text: result.text ? '변화 없음' : '아무 일도 없었어요', tone: 'info' }];
     let x = 16;
     let y = CH_Y + 24;
     for (const e of fx.slice(0, 9)) {
@@ -268,6 +270,19 @@ export function createEventScene(ctx) {
       drawText(g, e.text, x + 7, y + 3, { font: 'sm', color: TONE[e.tone] || C.white, shadow: true });
       x += tw + 6;
     }
+    if (result.note) drawText(g, result.note, 556, CH_Y + 72, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true });
+  }
+
+  /** 상점 종료창: 산 물건의 아이콘을 결과 문구 아래에 보여 준다. */
+  function drawBought(g) {
+    const b = (run().event && run().event.shopEnd && run().event.fx || []).find((e) => e.t === 'purchased' && (e.kind === 'coin' || e.kind === 'relic' || e.kind === 'item'));
+    if (!b) return;
+    const cx = RIGHT.x + (RIGHT.w >> 1);
+    const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 20));
+    try {
+      if (b.kind === 'coin') drawCoin(g, ctx.content.coinView({ id: b.id, up: { H: 0, T: 0 }, merged: false }), { x: cx - 16, y: RIGHT.y + 150 + bob, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), scale: 1, clock: ctx.cycle.clock });
+      else drawSlotIcon(g, b.kind, (b.kind === 'relic' ? ctx.content.getRelic(b.id) : ctx.content.getItem(b.id)).art, cx - 16, RIGHT.y + 154 + bob, {});
+    } catch { /* 모르는 id */ }
   }
 
   return {
@@ -337,6 +352,7 @@ export function createEventScene(ctx) {
       drawBand(g);
       drawLeft(g);
       drawRight(g);
+      drawBought(g);
       drawEffects(g);
       hud.render(g);
       ui.render(g);
