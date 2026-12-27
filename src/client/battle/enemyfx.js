@@ -40,7 +40,7 @@ export function motionPlan(kind, { boss = false, speed = 1 } = {}) {
   const sc = (n) => scaleTicks(n, speed);
   const tele = sc(ENEMY.telegraph);
   const wind = kind === 'attack' ? sc(boss ? ENEMY.bossWindup : ENEMY.windup) : kind === 'ranged' ? sc(ENEMY.windup) : 0;
-  const dash = kind === 'attack' ? sc(boss ? ENEMY.bossDash : ENEMY.dash) : kind === 'ranged' ? sc(6) : sc(ENEMY.support);
+  const dash = kind === 'attack' ? sc(boss ? ENEMY.bossDash : ENEMY.dash) : kind === 'ranged' ? sc(ENEMY.flight) : sc(ENEMY.support);
   const ret = sc(ENEMY.ret);
   return { tele, wind, dash, ret, lead: tele + wind + dash };
 }
@@ -144,8 +144,7 @@ export class EnemyFx {
     const len = this.phaseLen(c);
     const k = Number.isFinite(len) ? Math.min(1, c.t / Math.max(1, len)) : 0;
     const pz = poseAt(c.kind, c.phase, k, { boss: c.boss, reach: c.reach });
-    const reduce = this.E.reduce();
-    u.actor.pose = { dx: pz.dx, dy: pz.dy, ghost: pz.ghost && !reduce, ring: pz.ring, flash: c.phase === 'tele' && c.t < 2 && !reduce };
+    u.actor.pose = { dx: pz.dx, dy: pz.dy, ghost: pz.ghost && !this.E.reduce(), ring: pz.ring, flash: false };
   }
 
   clearPose() {
@@ -190,7 +189,7 @@ export class EnemyFx {
       const k = ease.inQuad(Math.min(1, c.t / Math.max(1, c.plan.dash)));
       const x = Math.round(ctr.x - 20 + (ptr.x + 12 - (ctr.x - 20)) * k);
       const y = Math.round(ctr.y - 6 + (ptr.y - 4 - (ctr.y - 6)) * k - Math.sin(Math.PI * k) * 10);
-      const s = c.boss ? 8 : 6;
+      const s = c.boss ? 10 : 6;
       for (let i = 3; i >= 1; i--) { g.globalAlpha = 0.28 * (4 - i) / 3; g.fillStyle = col; g.fillRect(x + i * 7 - (s >> 1), y - (s >> 1) + 1, s - 2, s - 2); }
       g.globalAlpha = 1;
       g.fillStyle = PAL[0]; g.fillRect(x - (s >> 1) - 1, y - (s >> 1) - 1, s + 2, s + 2);

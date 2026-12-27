@@ -44,11 +44,8 @@ def mock_title(bg):
     im = bg.copy()
     d = ImageDraw.Draw(im)
     logo = real("logo/logo_main.png")
-    sub = real("logo/logo_sub.png")
     if logo:
         im.alpha_composite(logo, (160, 26))
-    if sub:
-        im.alpha_composite(sub, (209, 128))
     panel(d, (240, 180, 399, 209), (122, 79, 224, 255), (207, 181, 255, 255))
     for i in range(4):
         panel(d, (151 + i * 86, 222, 151 + i * 86 + 79, 247), (92, 60, 190, 255), (166, 115, 255, 255))

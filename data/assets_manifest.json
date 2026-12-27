@@ -329,7 +329,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "신탁의 눈(`GLM_oracle_eye`)",
+   "desc": "미리보기 눈알(`GLM_oracle_eye`)",
    "file": "assets/coins/coin_glm_oracle_eye_h.png",
    "status": "todo"
   },
@@ -342,7 +342,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "신탁의 눈(`GLM_oracle_eye`)",
+   "desc": "미리보기 눈알(`GLM_oracle_eye`)",
    "file": "assets/coins/coin_glm_oracle_eye_t.png",
    "status": "todo"
   },
@@ -745,7 +745,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "공허 북(`NUL_void_drum`)",
+   "desc": "먹통 북(`NUL_void_drum`)",
    "file": "assets/coins/coin_nul_void_drum_h.png",
    "status": "todo"
   },
@@ -758,7 +758,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "공허 북(`NUL_void_drum`)",
+   "desc": "먹통 북(`NUL_void_drum`)",
    "file": "assets/coins/coin_nul_void_drum_t.png",
    "status": "todo"
   },
@@ -1993,7 +1993,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "공허 코인(`UNC_void_coin`)",
+   "desc": "수줍은 코인(`UNC_void_coin`)",
    "file": "assets/coins/coin_unc_void_coin_h.png",
    "status": "todo"
   },
@@ -2006,7 +2006,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "공허 코인(`UNC_void_coin`)",
+   "desc": "수줍은 코인(`UNC_void_coin`)",
    "file": "assets/coins/coin_unc_void_coin_t.png",
    "status": "todo"
   },
@@ -2019,7 +2019,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "시간 왜곡(`UNC_time_warp`)",
+   "desc": "접힌 시계(`UNC_time_warp`)",
    "file": "assets/coins/coin_unc_time_warp_h.png",
    "status": "todo"
   },
@@ -2032,7 +2032,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "시간 왜곡(`UNC_time_warp`)",
+   "desc": "접힌 시계(`UNC_time_warp`)",
    "file": "assets/coins/coin_unc_time_warp_t.png",
    "status": "todo"
   },
@@ -2175,7 +2175,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "예언(`UNC_prophecy`)",
+   "desc": "점괘 쪽지(`UNC_prophecy`)",
    "file": "assets/coins/coin_unc_prophecy_h.png",
    "status": "todo"
   },
@@ -2188,7 +2188,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "예언(`UNC_prophecy`)",
+   "desc": "점괘 쪽지(`UNC_prophecy`)",
    "file": "assets/coins/coin_unc_prophecy_t.png",
    "status": "todo"
   },
@@ -2253,7 +2253,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "무한 코인(보존)(`RAR_infinity_coin`)",
+   "desc": "눌러앉은 코인(보존)(`RAR_infinity_coin`)",
    "file": "assets/coins/coin_rar_infinity_coin_h.png",
    "status": "todo"
   },
@@ -2266,7 +2266,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "무한 코인(보존)(`RAR_infinity_coin`)",
+   "desc": "눌러앉은 코인(보존)(`RAR_infinity_coin`)",
    "file": "assets/coins/coin_rar_infinity_coin_t.png",
    "status": "todo"
   },
@@ -2305,7 +2305,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "운명 다이얼(`RAR_fate_dial`)",
+   "desc": "눈금 없는 다이얼(`RAR_fate_dial`)",
    "file": "assets/coins/coin_rar_fate_dial_h.png",
    "status": "todo"
   },
@@ -2318,7 +2318,7 @@
    "h": 16,
    "frames": 1,
    "source": "code",
-   "desc": "운명 다이얼(`RAR_fate_dial`)",
+   "desc": "눈금 없는 다이얼(`RAR_fate_dial`)",
    "file": "assets/coins/coin_rar_fate_dial_t.png",
    "status": "todo"
   },
@@ -2539,7 +2539,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "공허 눈동자(`REL_void_pupil`)",
+   "desc": "윙크 눈동자(`REL_void_pupil`)",
    "file": "assets/relics/relic_void_pupil.png",
    "status": "todo"
   },
@@ -2578,7 +2578,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "냉정의 돌(`REL_chill_stone`)",
+   "desc": "차가운 돌(`REL_chill_stone`)",
    "file": "assets/relics/relic_chill_stone.png",
    "status": "todo"
   },
@@ -2656,7 +2656,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "콜러의 반지(`REL_callers_ring`)",
+   "desc": "콜 반지(`REL_callers_ring`)",
    "file": "assets/relics/relic_callers_ring.png",
    "status": "todo"
   },
@@ -3085,7 +3085,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "공허 다이얼(`REL_void_dial`)",
+   "desc": "왼끝 다이얼(`REL_void_dial`)",
    "file": "assets/relics/relic_void_dial.png",
    "status": "todo"
   },
@@ -3098,7 +3098,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "탐욕 엔진(`REL_greed_engine`)",
+   "desc": "과속 엔진(`REL_greed_engine`)",
    "file": "assets/relics/relic_greed_engine.png",
    "status": "todo"
   },
@@ -3111,7 +3111,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "수도승의 고요(`REL_monks_calm`)",
+   "desc": "수도승 방석(`REL_monks_calm`)",
    "file": "assets/relics/relic_monks_calm.png",
    "status": "todo"
   },
@@ -3124,7 +3124,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "가장자리 군주(`REL_edge_lord`)",
+   "desc": "가장자리 왕관(`REL_edge_lord`)",
    "file": "assets/relics/relic_edge_lord.png",
    "status": "todo"
   },
@@ -3137,7 +3137,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "예언자의 혀(`REL_prophets_tongue`)",
+   "desc": "선수 치는 혀(`REL_prophets_tongue`)",
    "file": "assets/relics/relic_prophets_tongue.png",
    "status": "todo"
   },
@@ -3163,7 +3163,7 @@
    "h": 24,
    "frames": 1,
    "source": "code",
-   "desc": "무한 가방(`REL_infinite_bag`)",
+   "desc": "밑 빠진 가방(`REL_infinite_bag`)",
    "file": "assets/relics/relic_infinite_bag.png",
    "status": "todo"
   },
@@ -4943,7 +4943,7 @@
    "h": 64,
    "frames": 1,
    "source": "rd",
-   "desc": "2막 모래 신탁(`EV_sand_oracle`)",
+   "desc": "2막 모래 점쟁이(`EV_sand_oracle`)",
    "file": "assets/events/event_sand_oracle.png",
    "status": "todo"
   },
@@ -7506,19 +7506,6 @@
    "source": "code",
    "desc": "타이틀 로고(§8)",
    "file": "assets/logo/logo_main.png",
-   "status": "todo"
-  },
-  {
-   "id": "logo_sub",
-   "kind": "logo",
-   "group": "logo",
-   "size": "222x23",
-   "w": 222,
-   "h": 23,
-   "frames": 1,
-   "source": "code",
-   "desc": "부제 비트맵(neodgm 16px)",
-   "file": "assets/logo/logo_sub.png",
    "status": "todo"
   },
   {

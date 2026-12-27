@@ -18,3 +18,8 @@ extra = 'docs/playtest/AI_changes_fx4.md'
 if os.path.exists(extra):
     with open('docs/playtest/AI_changes.md', 'a', encoding='utf-8') as w:
         w.write(open(extra, encoding='utf-8').read())
+
+extra2 = 'docs/playtest/AI_changes_ai2.md'
+if os.path.exists(extra2):
+    with open('docs/playtest/AI_changes.md', 'a', encoding='utf-8') as w:
+        w.write(open(extra2, encoding='utf-8').read())

@@ -113,18 +113,22 @@ export function createSession(ctx, params = {}) {
   };
 
   S.refreshInfo = () => { S.infoCache.clear(); S.refreshPreview(); };
+  // [FX9] 배드 트립 미리보기는 콜 선택에 따라 달라진다(빗나간 면은 즉시 효과 없음) → 캐시 키에 콜 포함
+  const callNow = () => (S.callSel && S.real && S.real.player.callsLeft > 0 ? S.callSel : null);
   S.handInfo = (inst) => {
-    let v = S.infoCache.get(inst);
+    const key = `${inst}|${callNow() || ''}`;
+    let v = S.infoCache.get(key);
     if (v) return v;
-    v = { ok: false, reason: 'unknown', mode: null, cost: null, pH: null, pE: null, bustPct: 0, tripGain: 1 };
+    v = { ok: false, reason: 'unknown', mode: null, cost: null, pH: null, pE: null, bustPct: 0, tripGain: 1, bust: null };
     try {
       if (S.real && S.real.phase !== 'over' && S.real.hand.some((c) => c.inst === inst)) {
         const chk = canToss(content, S.real, inst);
-        const od = tossOdds(content, S.real, inst);
-        v = { ok: chk.ok, reason: chk.reason, mode: chk.mode, cost: chk.cost, pH: od.pH, pE: od.pE, bustPct: od.bustPct, tripGain: od.tripGain };
+        const od = tossOdds(content, S.real, inst, { call: callNow() });
+        const bust = { pct: od.bustPct, min: od.bustMin, exact: od.bustExact, uncertain: od.bustUncertain, base: od.bustBase, byFace: od.bustByFace, detail: od.bustDetail };
+        v = { ok: chk.ok, reason: chk.reason, mode: chk.mode, cost: chk.cost, pH: od.pH, pE: od.pE, bustPct: od.bustPct, tripGain: od.tripGain, bust };
       }
     } catch { /* 손패 밖 코인 */ }
-    S.infoCache.set(inst, v);
+    S.infoCache.set(key, v);
     return v;
   };
 
@@ -150,10 +154,32 @@ export function createSession(ctx, params = {}) {
     return tripMult({ trip: p.trip, hype: p.statuses.hype || 0, tripMulBonus: m.tripMulBonus || 0, noTrip: m.noTrip || false }) / 10;
   };
   S.effSafe = () => effectiveSafe(S.disp.player.tripSafe, S.disp.player.statuses.tilt || 0);
-  S.bustPct = (inst) => {
-    if (inst) { const i = S.handInfo(inst); if (i.pH != null) return i.bustPct; }
+  S.bustPct = (inst) => S.bustView(inst).pct;
+  /**
+   * [FX9] HUD·툴팁용 배드 트립 미리보기 { pct(최대), min, exact, detail(면별 판정 트립·안전선), inst }.
+   * 코인을 골랐으면 그 코인의 드라이런, 아니면 던질 수 있는 손 코인 전체 범위(bustOutlook). 판정 9단계 직전 최종 트립 기준.
+   */
+  S.bustView = (inst) => {
+    if (inst) { const i = S.handInfo(inst); if (i.pH != null && i.bust) return { ...i.bust, inst }; }
+    // 손 코인별 handInfo(캐시)를 모은다 — bustOutlook 과 같은 정의, 매 프레임 드라이런을 피하려고 캐시 재사용
+    const key = `__outlook|${callNow() || ''}`;
+    const hit = S.infoCache.get(key);
+    if (hit) return hit;
+    let o = null;
+    if (S.real && S.real.phase === 'toss' && !S.real.pending) {
+      for (const c of S.real.hand) {
+        const i = S.handInfo(c.inst);
+        if (!i.ok || !i.bust) continue;
+        if (!o) o = { pct: -1, min: 101, exact: true, detail: null, inst: null };
+        o.pct = Math.max(o.pct, i.bust.pct);
+        o.min = Math.min(o.min, i.bust.min);
+        if (!i.bust.exact) o.exact = false;
+      }
+      if (o) { o.exact = o.exact && o.min === o.pct; S.infoCache.set(key, o); return o; }
+    }
     const p = S.disp.player;
-    return bustOddsAfter({ trip: p.trip, coinTrip: 1, pushed: false, chill: p.statuses.chill || 0, noTrip: !!(S.real && S.real.modifiers.noTrip), tripSafe: p.tripSafe, tilt: p.statuses.tilt || 0 }, content.constants);
+    const pct = bustOddsAfter({ trip: p.trip, coinTrip: 1, pushed: false, chill: p.statuses.chill || 0, noTrip: !!(S.real && S.real.modifiers.noTrip), tripSafe: p.tripSafe, tilt: p.statuses.tilt || 0 }, content.constants);
+    return { pct, min: pct, exact: true, detail: null, inst: null };
   };
 
   // ── 상태 흐름 ──

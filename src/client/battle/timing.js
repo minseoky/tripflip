@@ -6,6 +6,7 @@ export const ENEMY = Object.freeze({
   telegraph: 21, // 0.35s: 하이라이트 + 행동 이름 라벨
   windup: 12, // 몸을 뒤로 젖힘
   dash: 8, // 돌진(여기서 끝나면 명중 이벤트가 이어진다)
+  flight: 14, // 원거리: 투사체 비행
   bossWindup: 18, // 보스는 더 큰 윈드업
   bossDash: 10,
   support: 20, // 방어·버프·디버프·소환: 모션 길이
@@ -31,7 +32,7 @@ export function scaleTicks(n, speed = 1) {
 export function actLeadTicks(kind, boss = false) {
   const tele = ENEMY.telegraph;
   if (kind === 'attack') return tele + (boss ? ENEMY.bossWindup + ENEMY.bossDash : ENEMY.windup + ENEMY.dash);
-  if (kind === 'ranged') return tele + ENEMY.windup + 6; // 투사체 비행 6틱 중 명중
+  if (kind === 'ranged') return tele + ENEMY.windup + ENEMY.flight; // 투사체가 도착하면 명중
   return tele + ENEMY.support;
 }
 

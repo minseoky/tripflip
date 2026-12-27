@@ -29,7 +29,7 @@ def my_ids():
         if not i.startswith(OTHER_AGENTS):
             ids.append(("ui", i))
     ids += [("icons", "icon_face_" + k) for k in FACES]
-    ids += [("logo", i) for i in ("logo_main", "logo_sub", "logo_small")]
+    ids += [("logo", i) for i in ("logo_main", "logo_small")]
     ids += [("fx", "fx_wipe_swirl")]
     return ids
 
@@ -41,7 +41,7 @@ class TestA2(unittest.TestCase):
             "ui_button", "ui_bar_hp", "ui_bar_block", "ui_bar_mojo", "ui_bar_luck", "ui_bar_trip", "ui_trip_gauge_bg_s4",
             "ui_trip_cells", "ui_trip_gauge_stage0", "ui_trip_gauge_stage3", "ui_slot_relic", "ui_slot_consum", "ui_slot_node",
             "ui_cursor", "ui_checkbox", "ui_slider_knob", "ui_tab", "ui_scroll_thumb", "ui_toast", "ui_bubble", "ui_icon_pouch",
-            "ui_campfire", "ui_badge_round", "ui_poster_frame", "ui_slot_empty", "ui_loading_coin", "logo_main", "logo_sub",
+            "ui_campfire", "ui_badge_round", "ui_poster_frame", "ui_slot_empty", "ui_loading_coin", "logo_main",
             "logo_small", "fx_wipe_swirl"]
         for n in need:
             self.assertIn(n, names, n)

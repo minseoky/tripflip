@@ -134,7 +134,7 @@ const RELICS = [
     modifiers: { mojoPerTurn: 1, tripSafe: -1 },
   },
   {
-    id: 'REL_monks_calm', name: '수도승의 고요', kind: 'boss', text: '트립이 오르지 않는다. 모든 payout 첫 수치 +3.', art: 'relic_monks_calm',
+    id: 'REL_monks_calm', name: '수도승 방석', kind: 'boss', text: '트립이 오르지 않는다. 모든 payout 첫 수치 +3.', art: 'relic_monks_calm',
     modifiers: { noTrip: true, payoutBonus: 3 },
   },
 ];

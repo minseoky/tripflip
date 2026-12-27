@@ -25,7 +25,7 @@
       "flavor": "같은 면이 두 번 이어지면 전류가 흐른다. 세 번이면 누군가 감전된다."
     },
     {
-      "id": "REL_void_pupil", "name": "공허 눈동자", "kind": "starter", "species": "SP_null", "art": "relic_void_pupil",
+      "id": "REL_void_pupil", "name": "윙크 눈동자", "kind": "starter", "species": "SP_null", "art": "relic_void_pupil",
       "text": "정산 직전 테이블이 전부 뒷면(1장 이상)이면 과열 +3(배수 +0.3).",
       "triggers": [ { "on": "beforeCashout", "effects": [ { "op": "if",
         "cond": { "all": [ { "var": "tailsOnTable", "op": ">=", "value": 1 }, { "var": "headsOnTable", "op": "==", "value": 0 }, { "var": "edgesOnTable", "op": "==", "value": 0 } ] },
@@ -46,7 +46,7 @@
       "flavor": "약관 1조: 한 번만. 약관 2조: 정말 한 번만."
     },
     {
-      "id": "REL_chill_stone", "name": "냉정의 돌", "kind": "common", "art": "relic_chill_stone",
+      "id": "REL_chill_stone", "name": "차가운 돌", "kind": "common", "art": "relic_chill_stone",
       "text": "안전선 +1.",
       "modifiers": { "tripSafe": 1 },
       "flavor": "손에 쥐면 차갑다. 그래서 한 번 더 던질 때 손이 안 떨린다."
@@ -82,7 +82,7 @@
       "flavor": "다음 두 번만 보인다. 그 다음은 수정 구슬도 궁금해한다."
     },
     {
-      "id": "REL_callers_ring", "name": "콜러의 반지", "kind": "common", "art": "relic_callers_ring",
+      "id": "REL_callers_ring", "name": "콜 반지", "kind": "common", "art": "relic_callers_ring",
       "text": "턴당 콜 +1.",
       "modifiers": { "calls": 1 },
       "flavor": "반지를 끼면 목소리가 커진다. 맞히는 건 여전히 네 몫."
@@ -282,31 +282,31 @@
       "flavor": "주머니가 무거워서 한 장 덜 꺼낸다. 꺼낸 건 전부 앞면 쪽으로 기운다."
     },
     {
-      "id": "REL_void_dial", "name": "공허 다이얼", "kind": "boss", "art": "relic_void_dial",
+      "id": "REL_void_dial", "name": "왼끝 다이얼", "kind": "boss", "art": "relic_void_dial",
       "text": "기본 행운 −15, 뒷면 정산 첫 수치 +3.",
       "modifiers": { "luckBase": -15, "tailsBonus": 3 },
       "flavor": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프게 때려서, 처음 쓰는 사람은 대개 다이얼을 의심한다."
     },
     {
-      "id": "REL_greed_engine", "name": "탐욕 엔진", "kind": "boss", "art": "relic_greed_engine",
+      "id": "REL_greed_engine", "name": "과속 엔진", "kind": "boss", "art": "relic_greed_engine",
       "text": "안전선 +2, 배드 트립 자해 2배.",
       "modifiers": { "tripSafe": 2, "bustDamagePct": 200 },
       "flavor": "더 멀리 간다. 돌아올 때 두 배로 아프다. 엔진은 그걸 효율이라고 부른다."
     },
     {
-      "id": "REL_monks_calm", "name": "수도승의 고요", "kind": "boss", "art": "relic_monks_calm",
+      "id": "REL_monks_calm", "name": "수도승 방석", "kind": "boss", "art": "relic_monks_calm",
       "text": "트립이 오르지 않는다(항상 0, 배수 없음). 모든 정산 첫 수치 +1. 대가: 푸시 불가, 최대 체력 −10.",
       "modifiers": { "noTrip": true, "payoutBonus": 1, "maxHp": -10 },
       "flavor": "던지되 취하지 않는다. 대신 모든 코인이 조금씩 묵직해진다."
     },
     {
-      "id": "REL_edge_lord", "name": "가장자리 군주", "kind": "boss", "art": "relic_edge_lord",
+      "id": "REL_edge_lord", "name": "가장자리 왕관", "kind": "boss", "art": "relic_edge_lord",
       "text": "가장자리 확률 +15%, 앞면 확률 −10.",
       "modifiers": { "edgeBonus": 15, "headsBonus": -10 },
       "flavor": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다."
     },
     {
-      "id": "REL_prophets_tongue", "name": "예언자의 혀", "kind": "boss", "art": "relic_prophets_tongue",
+      "id": "REL_prophets_tongue", "name": "선수 치는 혀", "kind": "boss", "art": "relic_prophets_tongue",
       "text": "턴 시작 시 예지 1. 턴당 콜 +1.",
       "triggers": [ { "on": "turnStart", "effects": [ { "op": "foresee", "n": 1 } ] } ],
       "modifiers": { "calls": 1 },
@@ -321,7 +321,7 @@
       "flavor": "첫마디가 두 번 들린다. 방이 좁아서 손도 좁다."
     },
     {
-      "id": "REL_infinite_bag", "name": "무한 가방", "kind": "boss", "art": "relic_infinite_bag",
+      "id": "REL_infinite_bag", "name": "밑 빠진 가방", "kind": "boss", "art": "relic_infinite_bag",
       "text": "턴당 드로우 +2, 턴당 모조 −1.",
       "modifiers": { "drawPerTurn": 2, "mojoPerTurn": -1 },
       "flavor": "꺼낼 건 무한하다. 던질 힘은 유한하다. 가방은 그걸 모른다."

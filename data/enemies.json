@@ -351,7 +351,7 @@
       },
       "ai": { "type": "sequence", "moves": ["dust", "wing", "pattern"], "loop": true },
       "art": "alien_kaleido_moth",
-      "quote": "조금만 더 던져 봐. 예쁘잖아.",
+      "quote": "조금만 더 던져 봐. 네 트립 색이 지금 제일 예뻐.",
       "flavor": "날개 무늬를 오래 보고 있으면 안전선이 어디였는지 헷갈린다. 사막 순회공연마다 ‘한 번만 더’를 외치는 관객이 늘어난 건 이 나방 탓이라는 얘기가 있다."
     },
     {
@@ -389,7 +389,7 @@
       },
       "ai": { "type": "sequence", "moves": ["deal", "cut", "sand"], "loop": true },
       "art": "alien_sand_dealer_jr",
-      "quote": "수습이라고 봐주면 안 돼. 패는 이미 섞었거든.",
+      "quote": "수습이라고 봐주면 곤란해요. 패는 이미 섞었고, 어느 쪽이 위인지는 저도 몰라요.",
       "flavor": "모래시계 딜러의 견습생. 아직 시간은 못 뒤집지만 코인 두 장쯤은 뒷면으로 눕힐 수 있다."
     },
     {

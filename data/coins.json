@@ -416,7 +416,7 @@
     },
     {
       "id": "GLM_oracle_eye",
-      "name": "신탁의 눈",
+      "name": "미리보기 눈알",
       "rarity": "common",
       "species": "SP_glim",
       "cost": 1,
@@ -1690,7 +1690,7 @@
     },
     {
       "id": "NUL_void_drum",
-      "name": "공허 북",
+      "name": "먹통 북",
       "rarity": "common",
       "species": "SP_null",
       "cost": 2,
@@ -5499,7 +5499,7 @@
     },
     {
       "id": "UNC_void_coin",
-      "name": "공허 코인",
+      "name": "수줍은 코인",
       "rarity": "uncommon",
       "species": null,
       "cost": 1,
@@ -5582,7 +5582,7 @@
     },
     {
       "id": "UNC_time_warp",
-      "name": "시간 왜곡",
+      "name": "접힌 시계",
       "rarity": "uncommon",
       "species": null,
       "cost": 1,
@@ -6049,7 +6049,7 @@
     },
     {
       "id": "UNC_prophecy",
-      "name": "예언",
+      "name": "점괘 쪽지",
       "rarity": "uncommon",
       "species": null,
       "cost": 1,
@@ -6359,7 +6359,7 @@
     },
     {
       "id": "RAR_infinity_coin",
-      "name": "무한 코인",
+      "name": "눌러앉은 코인",
       "rarity": "rare",
       "species": null,
       "cost": 1,
@@ -6548,7 +6548,7 @@
     },
     {
       "id": "RAR_fate_dial",
-      "name": "운명 다이얼",
+      "name": "눈금 없는 다이얼",
       "rarity": "rare",
       "species": null,
       "cost": 0,

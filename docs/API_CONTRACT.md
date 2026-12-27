@@ -1306,7 +1306,7 @@ E67: `{kills:10, hp:50, gold:100, victory:true, timeSec:1800, dose:2}` → parts
 | 13 | RULES §3.5-3 "첫 번째 damage\|block\|heal" | 조건 분기·기본 가장자리 목록에서 "첫" 의 기준 | 해결 순서상 첫 효과. 수정자 보너스(`payoutBonus` 등)도 같은 자리에 더함. E 면은 `payoutBonus` 만 |
 | 14 | RULES §8.4 keepTable "floor(n/2)" | n 에 보너스 포함 여부 | 보너스 포함 base 를 절반 → 이후 배수 평소대로(E72 와 일치) |
 | 15 | RULES §7.1 / GDD 신기루 쌍둥이 `damageTakenPct` | 적용 순서 | 취약 다음, 표적 전(`attackDamage` 순서 고정) |
-| 16 | DATA_SCHEMA §3.5 수정자 합산 | `bustDamagePct 0`(무그) + `×2`(탐욕 엔진), `keepBlockPct` 누적 | `MODIFIER_COMBINE`: pct 두 개는 100 기준 곱, keepBlockPct 합 후 100 상한, 불리언 OR, `ignoreFirstVibe` 충전 수 |
+| 16 | DATA_SCHEMA §3.5 수정자 합산 | `bustDamagePct 0`(무그) + `×2`(과속 엔진), `keepBlockPct` 누적 | `MODIFIER_COMBINE`: pct 두 개는 100 기준 곱, keepBlockPct 합 후 100 상한, 불리언 OR, `ignoreFirstVibe` 충전 수 |
 | 17 | GDD 유물·이벤트 효과가 기존 수정자로 표현 불가 | `REL_merge_glue`, `EV_glass_desert`, `EV_tarot_slug`, `REL_dealers_eye` | 확장 수정자 `mergedEdgeBonus`, `startSpikes`, `startForesight`, `vibeReveal` |
 | 18 | RULES §10.2 reactive "지난 턴 배드 트립" | 의도는 적 턴 끝에 정해지므로 1턴 늦게 반응 | reactive 규칙은 **의도 선택 시 + 플레이어 턴 종료 직후** 재평가(교체 `reason:'react'`). 규칙이 고른 행동은 fallback 상태를 진행하지 않음 |
 | 19 | RULES §10.1 | 공격 없는 복합 의도의 주 아이콘 | summon > vibe > defend > debuff > buff, 보조는 같은 순서의 다음 |

@@ -165,7 +165,7 @@ type Phase = "I"|"P";   // instant | payout (코인 면 효과 목록 구분)
 | `tailsBonus`/`headsPayoutBonus`/`payoutBonus` | 뒷면/앞면/모든 payout 첫 수치 가산 |
 | `damageTakenPct` | 적 전용: 받는 공격 피해 배율(허상) |
 | `ignoreFirstVibe` | 전투마다 첫 `hex/jinx/glitch/tilt`·음수 `luck` 1회 무시 |
-| `noTrip` | 트립이 오르지 않음(수도승의 고요) |
+| `noTrip` | 트립이 오르지 않음(수도승 방석) |
 | `dazedOnBust` | 버스트 시 혼미 n(무그) |
 | `swapAllFaces` | 모든 코인의 H/T 면 정의를 바꿔 해석(깨진 거울). `heads` 확률은 그대로 |
 
@@ -189,9 +189,9 @@ interface Coin {
 ```
 검증: `faces.H`·`faces.T` 필수. `instant` 에는 단계 I 허용 op 만, `payout` 에는 P 만(`if/repeat` 내부도 검사). `vision` 은 `instant` 단독. `rarity:"curse"` 는 `up` 금지, `species` null. `species` 가 있으면 접두가 종족 약어와 일치. `E` 면이 없는 코인의 `edge` 는 기본 2 를 넘을 수 있다(양면 동시 발동 강화형).
 
-### 4.1 예시 — 뒷면 특화·조건(눌 공허 북)
+### 4.1 예시 — 뒷면 특화·조건(눌 먹통 북)
 ```json
-{ "id": "NUL_void_drum", "name": "공허 북", "rarity": "common", "species": "SP_null", "cost": 2, "heads": 50, "tags": ["strike","combo"],
+{ "id": "NUL_void_drum", "name": "먹통 북", "rarity": "common", "species": "SP_null", "cost": 2, "heads": 50, "tags": ["strike","combo"],
   "faces": {
     "H": { "payout": [ { "op": "block", "n": 5 } ], "text": "방어 5" },
     "T": { "payout": [ { "op": "if", "cond": { "pattern": "TTT" },
@@ -213,7 +213,7 @@ interface Coin {
   "unlock": { "ach": "ACH_edge_10" }, "art": "coin_rar_golden_edge" }
 ```
 ```json
-{ "id": "RAR_infinity_coin", "name": "무한 코인", "rarity": "rare", "species": null, "cost": 1, "heads": 50, "tags": ["strike"], "retain": true,
+{ "id": "RAR_infinity_coin", "name": "눌러앉은 코인", "rarity": "rare", "species": null, "cost": 1, "heads": 50, "tags": ["strike"], "retain": true,
   "faces": { "H": { "payout": [ { "op": "damage", "n": 7 } ], "text": "피해 7" }, "T": { "payout": [ { "op": "damage", "n": 7 } ], "text": "피해 7" } },
   "up": { "H": { "payout": [ { "op": "damage", "n": 10 } ], "text": "피해 10" }, "T": { "payout": [ { "op": "damage", "n": 10 } ], "text": "피해 10" } },
   "art": "coin_rar_infinity_coin" }

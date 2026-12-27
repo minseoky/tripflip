@@ -2,7 +2,7 @@
   "name": "tripflip",
   "version": "0.1.0",
   "private": true,
-  "description": "TRIPFLIP — 싸이키델릭 픽셀 외계인 코인 토스 로그라이크",
+  "description": "TRIPFLIP — 코인을 던져 판돈을 쌓고 배드 트립이 오기 전에 정산하는 웹 로그라이크",
   "type": "module",
   "engines": {
     "node": ">=22"

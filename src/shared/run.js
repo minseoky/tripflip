@@ -56,7 +56,7 @@ const enemyScaleOf = (de) => ({
 const zeroStats = () => ({
   floors: 0, kills: 0, elites: 0, bosses: 0, actsCleared: 0, tosses: 0, heads: 0, tails: 0, edges: 0, busts: 0, maxStreak: 0,
   maxTrip: 0, calls: 0, callHits: 0, maxCallStreak: 0, maxLuck: 0, minLuck: 0, maxCashoutTrip: 0, allHeads5: 0, allTails5: 0,
-  merges: 0, oneTurnBoss: 0, fullHpBoss: 0, timeMs: 0,
+  merges: 0, oneTurnBoss: 0, fullHpBoss: 0, timeMs: 0, bustChecks: 0, bustOdds: 0,
 });
 
 export function createRun(content, { seed, speciesId, dose = 0, daily = null, unlocks = { coins: [], relics: [] } } = {}) {
@@ -141,6 +141,7 @@ function mergeBattleStats(r, s) {
   for (const k of ['tosses', 'heads', 'tails', 'edges', 'busts', 'calls', 'callHits', 'allHeads5', 'allTails5']) st[k] += s[k] ?? 0;
   for (const k of ['maxStreak', 'maxTrip', 'maxCallStreak', 'maxLuck', 'maxCashoutTrip']) st[k] = Math.max(st[k], s[k] ?? 0);
   st.minLuck = Math.min(st.minLuck, s.minLuck ?? 0);
+  for (const k of ['bustChecks', 'bustOdds']) st[k] = (st[k] ?? 0) + (s[k] ?? 0); // [FX9] 옛 세이브엔 없을 수 있다
 }
 
 function endRun(content, st, outcome) {

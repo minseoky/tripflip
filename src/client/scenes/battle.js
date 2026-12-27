@@ -387,8 +387,10 @@ export function createBattleScene(baseCtx) {
       targetId: S.targetOrFirst(), selReady: !!(S.sel && S.handInfo(S.sel).ok && !pend), hasCallPending: false,
     });
     const si = S.sel || (hh && hh.inst);
-    V.bustPct = S.bustPct(si);
-    V.nextTrip = si ? d.player.trip + (S.handInfo(si).tripGain || 1) : null;
+    V.bust = S.bustView(si); // [FX9] { pct(최대), min, exact, detail } — 판정 직전 최종 트립 기준
+    V.bustPct = V.bust.pct;
+    const det = si && V.bust.detail ? Object.values(V.bust.detail) : null;
+    V.nextTrip = si ? (det && det.length ? Math.max(...det.map((f) => f.trip)) : d.player.trip + (S.handInfo(si).tripGain || 1)) : null;
     return V;
   }
 

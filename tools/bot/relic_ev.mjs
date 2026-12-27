@@ -60,7 +60,7 @@ console.log('\n### R3. 럭키 세븐 — 트립 7 정산(모조 3 + 푸시 2) vs
   console.log(`| 트립 7 정산(유물 없음) | ${f(t.survive * 100)}% | ${f(pay7)} | ${f(t.survive * pay7)} |`);
   console.log(`| 트립 7 + REL_lucky_sevens(과열 9) | ${f(t.survive * 100)}% | ${f(pay7h)} | ${f(t.survive * pay7h)} |`);
   const t5 = turnEv({ ev: BASE_EV, mojoTosses: 3, pushes: 2, safe: 5 });
-  console.log(`| 트립 7 + 럭키 세븐 + 냉정의 돌(safe 5) | ${f(t5.survive * 100)}% | ${f(pay7h)} | ${f(t5.survive * pay7h)} |`);
+  console.log(`| 트립 7 + 럭키 세븐 + 차가운 돌(safe 5) | ${f(t5.survive * 100)}% | ${f(pay7h)} | ${f(t5.survive * pay7h)} |`);
 }
 
 console.log('\n### R4. 행운·뒷면 유물 — 코인 1회 토스 기대 피해');

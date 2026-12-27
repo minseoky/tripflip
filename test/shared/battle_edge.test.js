@@ -489,7 +489,7 @@ describe('RULES §8 트립·배드 트립(E17~E27, E72, E73)', () => {
     assert.equal(res.state.player.trip, 0);
   });
 
-  test('E73: noTrip 유물(수도승의 고요), 모조 토스 3회 → trip 0 유지, 버스트 없음, 배수 10/10, 푸시 불가(HW-05)', () => {
+  test('E73: noTrip 유물(수도승 방석), 모조 토스 3회 → trip 0 유지, 버스트 없음, 배수 10/10, 푸시 불가(HW-05)', () => {
     let s = start({ relics: ['REL_monks_calm'] });
     const bust0 = s.rng.bust;
     const insts = handIds(s);

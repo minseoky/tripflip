@@ -704,7 +704,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `coin_cur_bad_vibe_h` `coin_cur_bad_vibe_t` | coin | coin_emblem | 16×16 | 1 | code | 배드 바이브(저주)(`CUR_bad_vibe`) |
 | `coin_glm_star_chart_h` `coin_glm_star_chart_t` | coin | coin_emblem | 16×16 | 1 | code | 별자리표(`GLM_star_chart`) |
 | `coin_glm_fortune_dart_h` `coin_glm_fortune_dart_t` | coin | coin_emblem | 16×16 | 1 | code | 운세 다트(`GLM_fortune_dart`) |
-| `coin_glm_oracle_eye_h` `coin_glm_oracle_eye_t` | coin | coin_emblem | 16×16 | 1 | code | 신탁의 눈(`GLM_oracle_eye`) |
+| `coin_glm_oracle_eye_h` `coin_glm_oracle_eye_t` | coin | coin_emblem | 16×16 | 1 | code | 미리보기 눈알(`GLM_oracle_eye`) |
 | `coin_glm_wish_bell_h` `coin_glm_wish_bell_t` | coin | coin_emblem | 16×16 | 1 | code | 소원 종(`GLM_wish_bell`) |
 | `coin_mog_spore_bomb_h` `coin_mog_spore_bomb_t` | coin | coin_emblem | 16×16 | 1 | code | 포자 폭탄(`MOG_spore_bomb`) |
 | `coin_mog_mushroom_drum_h` `coin_mog_mushroom_drum_t` | coin | coin_emblem | 16×16 | 1 | code | 버섯 북(`MOG_mushroom_drum`) |
@@ -720,7 +720,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `coin_ziz_current_h` `coin_ziz_current_t` | coin | coin_emblem | 16×16 | 1 | code | 전류 코인(`ZIZ_current`) |
 | `coin_nul_shade_blade_h` `coin_nul_shade_blade_t` | coin | coin_emblem | 16×16 | 1 | code | 그림자 칼날(`NUL_shade_blade`) |
 | `coin_nul_inverse_coin_h` `coin_nul_inverse_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 역행 코인(`NUL_inverse_coin`) |
-| `coin_nul_void_drum_h` `coin_nul_void_drum_t` | coin | coin_emblem | 16×16 | 1 | code | 공허 북(`NUL_void_drum`) |
+| `coin_nul_void_drum_h` `coin_nul_void_drum_t` | coin | coin_emblem | 16×16 | 1 | code | 먹통 북(`NUL_void_drum`) |
 | `coin_nul_shadow_mirror_h` `coin_nul_shadow_mirror_t` | coin | coin_emblem | 16×16 | 1 | code | 그림자 거울(`NUL_shadow_mirror`) |
 | `coin_ech_twin_coin_h` `coin_ech_twin_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 쌍둥이 코인(`ECH_twin_coin`) |
 | `coin_ech_jelly_wall_h` `coin_ech_jelly_wall_t` | coin | coin_emblem | 16×16 | 1 | code | 젤리 벽(`ECH_jelly_wall`) |
@@ -768,19 +768,19 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `coin_unc_duplicator_h` `coin_unc_duplicator_t` | coin | coin_emblem | 16×16 | 1 | code | 복제기(`UNC_duplicator`) |
 | `coin_unc_spike_shell_h` `coin_unc_spike_shell_t` | coin | coin_emblem | 16×16 | 1 | code | 가시 껍질(`UNC_spike_shell`) |
 | `coin_unc_acid_rain_h` `coin_unc_acid_rain_t` | coin | coin_emblem | 16×16 | 1 | code | 산성비(`UNC_acid_rain`) |
-| `coin_unc_void_coin_h` `coin_unc_void_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 공허 코인(`UNC_void_coin`) |
-| `coin_unc_time_warp_h` `coin_unc_time_warp_t` | coin | coin_emblem | 16×16 | 1 | code | 시간 왜곡(`UNC_time_warp`) |
+| `coin_unc_void_coin_h` `coin_unc_void_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 수줍은 코인(`UNC_void_coin`) |
+| `coin_unc_time_warp_h` `coin_unc_time_warp_t` | coin | coin_emblem | 16×16 | 1 | code | 접힌 시계(`UNC_time_warp`) |
 | `coin_unc_glitch_coin_h` `coin_unc_glitch_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 글리치 코인(edge 10)(`UNC_glitch_coin`) |
 | `coin_unc_chill_pill_h` `coin_unc_chill_pill_t` | coin | coin_emblem | 16×16 | 1 | code | 진정제(`UNC_chill_pill`) |
 | `coin_unc_rally_cry_h` `coin_unc_rally_cry_t` | coin | coin_emblem | 16×16 | 1 | code | 집결 함성(`UNC_rally_cry`) |
 | `coin_unc_marked_card_h` `coin_unc_marked_card_t` | coin | coin_emblem | 16×16 | 1 | code | 표시된 카드(`UNC_marked_card`) |
 | `coin_unc_safety_net_h` `coin_unc_safety_net_t` | coin | coin_emblem | 16×16 | 1 | code | 안전망(`UNC_safety_net`) |
-| `coin_unc_prophecy_h` `coin_unc_prophecy_t` | coin | coin_emblem | 16×16 | 1 | code | 예언(`UNC_prophecy`) |
+| `coin_unc_prophecy_h` `coin_unc_prophecy_t` | coin | coin_emblem | 16×16 | 1 | code | 점괘 쪽지(`UNC_prophecy`) |
 | `coin_rar_third_eye_h` `coin_rar_third_eye_t` | coin | coin_emblem | 16×16 | 1 | code | 세 번째 눈(`RAR_third_eye`) |
 | `coin_rar_golden_edge_h` `coin_rar_golden_edge_t` | coin | coin_emblem | 16×16 | 1 | code | 황금 가장자리(edge 20)(`RAR_golden_edge`) |
-| `coin_rar_infinity_coin_h` `coin_rar_infinity_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 무한 코인(보존)(`RAR_infinity_coin`) |
+| `coin_rar_infinity_coin_h` `coin_rar_infinity_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 눌러앉은 코인(보존)(`RAR_infinity_coin`) |
 | `coin_rar_house_key_h` `coin_rar_house_key_t` | coin | coin_emblem | 16×16 | 1 | code | 하우스 열쇠(`RAR_house_key`) |
-| `coin_rar_fate_dial_h` `coin_rar_fate_dial_t` | coin | coin_emblem | 16×16 | 1 | code | 운명 다이얼(`RAR_fate_dial`) |
+| `coin_rar_fate_dial_h` `coin_rar_fate_dial_t` | coin | coin_emblem | 16×16 | 1 | code | 눈금 없는 다이얼(`RAR_fate_dial`) |
 | `coin_rar_chain_lightning_h` `coin_rar_chain_lightning_t` | coin | coin_emblem | 16×16 | 1 | code | 연쇄 번개(`RAR_chain_lightning`) |
 | `coin_rar_wild_coin_h` `coin_rar_wild_coin_t` | coin | coin_emblem | 16×16 | 1 | code | 와일드 코인(edge 50)(`RAR_wild_coin`) |
 | `coin_rar_phoenix_h` `coin_rar_phoenix_t` | coin | coin_emblem | 16×16 | 1 | code | 불사조 코인(소멸)(`RAR_phoenix`) |
@@ -795,16 +795,16 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `relic_spore_cap` | relic | relic | 24×24 | 1 | code | 포자 갓(`REL_spore_cap`) |
 | `relic_chitin_plate` | relic | relic | 24×24 | 1 | code | 키틴 판(`REL_chitin_plate`) |
 | `relic_eel_coil` | relic | relic | 24×24 | 1 | code | 뱀장어 코일(`REL_eel_coil`) |
-| `relic_void_pupil` | relic | relic | 24×24 | 1 | code | 공허 눈동자(`REL_void_pupil`) |
+| `relic_void_pupil` | relic | relic | 24×24 | 1 | code | 윙크 눈동자(`REL_void_pupil`) |
 | `relic_twin_bell` | relic | relic | 24×24 | 1 | code | 쌍둥이 종(`REL_twin_bell`) |
 | `relic_insurance` | relic | relic | 24×24 | 1 | code | 트립 보험 증서(`REL_insurance`) |
-| `relic_chill_stone` | relic | relic | 24×24 | 1 | code | 냉정의 돌(`REL_chill_stone`) |
+| `relic_chill_stone` | relic | relic | 24×24 | 1 | code | 차가운 돌(`REL_chill_stone`) |
 | `relic_hot_sauce` | relic | relic | 24×24 | 1 | code | 핫소스(`REL_hot_sauce`) |
 | `relic_weighted_coin` | relic | relic | 24×24 | 1 | code | 추 달린 코인(`REL_weighted_coin`) |
 | `relic_tails_charm` | relic | relic | 24×24 | 1 | code | 뒷면 부적(`REL_tails_charm`) |
 | `relic_rabbit_foot` | relic | relic | 24×24 | 1 | code | 토끼 발(`REL_rabbit_foot`) |
 | `relic_crystal_ball` | relic | relic | 24×24 | 1 | code | 수정 구슬(`REL_crystal_ball`) |
-| `relic_callers_ring` | relic | relic | 24×24 | 1 | code | 콜러의 반지(`REL_callers_ring`) |
+| `relic_callers_ring` | relic | relic | 24×24 | 1 | code | 콜 반지(`REL_callers_ring`) |
 | `relic_double_or_nothing` | relic | relic | 24×24 | 1 | code | 더블 오어 낫싱(`REL_double_or_nothing`) |
 | `relic_edge_grinder` | relic | relic | 24×24 | 1 | code | 가장자리 연마기(`REL_edge_grinder`) |
 | `relic_fat_wallet` | relic | relic | 24×24 | 1 | code | 두툼한 지갑(`REL_fat_wallet`) |
@@ -837,13 +837,13 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `relic_merge_glue` | relic | relic | 24×24 | 1 | code | 합성 접착제(`REL_merge_glue`) |
 | `relic_house_chip` | relic | relic | 24×24 | 1 | code | 하우스 칩(`REL_house_chip`) |
 | `relic_loaded_pouch` | relic | relic | 24×24 | 1 | code | 납 주머니(`REL_loaded_pouch`) |
-| `relic_void_dial` | relic | relic | 24×24 | 1 | code | 공허 다이얼(`REL_void_dial`) |
-| `relic_greed_engine` | relic | relic | 24×24 | 1 | code | 탐욕 엔진(`REL_greed_engine`) |
-| `relic_monks_calm` | relic | relic | 24×24 | 1 | code | 수도승의 고요(`REL_monks_calm`) |
-| `relic_edge_lord` | relic | relic | 24×24 | 1 | code | 가장자리 군주(`REL_edge_lord`) |
-| `relic_prophets_tongue` | relic | relic | 24×24 | 1 | code | 예언자의 혀(`REL_prophets_tongue`) |
+| `relic_void_dial` | relic | relic | 24×24 | 1 | code | 왼끝 다이얼(`REL_void_dial`) |
+| `relic_greed_engine` | relic | relic | 24×24 | 1 | code | 과속 엔진(`REL_greed_engine`) |
+| `relic_monks_calm` | relic | relic | 24×24 | 1 | code | 수도승 방석(`REL_monks_calm`) |
+| `relic_edge_lord` | relic | relic | 24×24 | 1 | code | 가장자리 왕관(`REL_edge_lord`) |
+| `relic_prophets_tongue` | relic | relic | 24×24 | 1 | code | 선수 치는 혀(`REL_prophets_tongue`) |
 | `relic_echo_chamber` | relic | relic | 24×24 | 1 | code | 메아리 방(`REL_echo_chamber`) |
-| `relic_infinite_bag` | relic | relic | 24×24 | 1 | code | 무한 가방(`REL_infinite_bag`) |
+| `relic_infinite_bag` | relic | relic | 24×24 | 1 | code | 밑 빠진 가방(`REL_infinite_bag`) |
 | `relic_blood_chips` | relic | relic | 24×24 | 1 | code | 피의 칩(`REL_blood_chips`) |
 | `relic_time_loop` | relic | relic | 24×24 | 1 | code | 시간 고리(`REL_time_loop`) |
 | `relic_croupier_badge` | relic | relic | 24×24 | 1 | code | 크루피에 배지(`REL_croupier_badge`) |
@@ -995,7 +995,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `event_moon_pool` | event | event | 64×64 | 1 | rd | 1막 달 웅덩이(`EV_moon_pool`) |
 | `event_jelly_wedding` | event | event | 64×64 | 1 | rd | 1막 해파리 결혼식(`EV_jelly_wedding`) |
 | `event_mirage_market` | event | event | 64×64 | 1 | rd | 2막 신기루 시장(`EV_mirage_market`) |
-| `event_sand_oracle` | event | event | 64×64 | 1 | rd | 2막 모래 신탁(`EV_sand_oracle`) |
+| `event_sand_oracle` | event | event | 64×64 | 1 | rd | 2막 모래 점쟁이(`EV_sand_oracle`) |
 | `event_glass_desert` | event | event | 64×64 | 1 | rd | 2막 유리 사막(`EV_glass_desert`) |
 | `event_cactus_duel` | event | event | 64×64 | 1 | rd | 2막 선인장 결투(`EV_cactus_duel`) |
 | `event_confession_booth` | event | event | 64×64 | 1 | rd | 3막 고해소(`EV_confession_booth`) |
@@ -1109,7 +1109,6 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `ui_campfire` | ui | ui | 32×48 | 3 | code | 휴식 모닥불 = 녹는 네온 촛불 ×3 프레임(6fps) |
 | `ui_loading_coin` | ui | ui | 24×24 | 5 | code | 부팅 로딩 코인 ×5(핑퐁 10fps) |
 | `logo_main` | logo | logo | 320×96 | 1 | code | 타이틀 로고(§8) |
-| `logo_sub` | logo | logo | 222×23 | 1 | code | 부제 비트맵(neodgm 16px) |
 | `logo_small` | logo | logo | 80×16 | 1 | code | 작은 로고(HUD·로딩·크레딧) |
 
 ---

@@ -34,8 +34,11 @@ async ({seed}) => {
 """
 # 표적 사건을 큐에 넣고, 대상(첫 적)이 연출을 거쳐 죽은 상태를 만든다(표시 모델·무대의 사망 처리와 같은 값).
 KILL = """
-() => {
+async () => {
   const tf = window.__tf; const S = tf.k2.S; const ctx = tf.ctx;
+  const cc = await import('/src/client/explain/concepts.js'); // 표적 카드만 남기고 나머지는 본 것으로(다른 카드가 먼저 뜨지 않게)
+  ctx.state.patchSettings({ tutorialSeen: Object.fromEntries(cc.CONCEPTS.filter((c) => c.id !== 'stMarked').map((c) => [c.id, true])) });
+  ctx.explain.clearQueue();
   const e0 = S.disp.enemies[0];
   ctx.explain.offerEvents([{ t: 'status', target: e0.instId, status: 'marked', delta: 2, value: 2 }], 0);
   e0.alive = false;
@@ -49,6 +52,8 @@ with sync_playwright() as p:
         q = K6(p, tag)
         q.boot()
         q.page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: true, tutorialSeen: {} })")
+        q.page.evaluate("""async () => { const cc = await import('/src/client/explain/concepts.js');
+          window.__tf.state.patchSettings({ tutorialSeen: Object.fromEntries(cc.CONCEPTS.filter((c) => c.id !== 'stMarked').map((c) => [c.id, true])) }); }""")
         n = 0
         for seed in range(1, 40):
             n = q.page.evaluate(INJECT, {'seed': seed})

@@ -213,7 +213,7 @@ export function createEventScene(ctx) {
     if (phase === 'choose') {
       const hov = hoverChoice >= 0 ? view.choices[hoverChoice] : null;
       if (hov && hov.chance) {
-        drawText(g, '운명의 코인 토스', cx, RIGHT.y + 12, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+        drawText(g, '코인으로 결정', cx, RIGHT.y + 12, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
         const p = hov.chance.p;
         drawCoin(g, ctx.content.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false }), { x: cx - 32, y: RIGHT.y + 40, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), scale: 2, clock: ctx.cycle.clock });
         if (ctx.state.settings.showProb) {

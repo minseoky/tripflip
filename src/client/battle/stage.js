@@ -90,7 +90,8 @@ export function createStage({ ctx, content, species, reduceFx }) {
     const u = units.get(id);
     if (!u) return { x: 500, y: FLOOR - 64 };
     const bb = bboxOf(u.actor);
-    return { x: Math.round(u.actor.x), y: FLOOR - 128 + Math.round((bb.y + bb.h / 2) * 2) };
+    const pz = u.actor.pose; // 돌진·도약 중이면 효과(방어막·피격 링)가 몸을 따라간다
+    return { x: Math.round(u.actor.x) + (pz ? pz.dx : 0), y: FLOOR - 128 + Math.round((bb.y + bb.h / 2) * 2) + (pz ? pz.dy : 0) };
   }
   function head(id) {
     if (id === 'player') {

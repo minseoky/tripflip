@@ -89,14 +89,14 @@ function changeLuck(env, delta) {
   return d;
 }
 
-function changeTrip(env, delta) {
+function changeTrip(env, delta, cause = null) {
   const { s, K } = env;
   const p = s.player;
   const nv = addTrip(p.trip, delta, K);
   const d = nv - p.trip;
   p.trip = nv;
   s.stats.maxTrip = Math.max(s.stats.maxTrip, nv);
-  if (d !== 0) emit(env, { t: 'trip', value: nv, delta: d });
+  if (d !== 0) emit(env, cause ? { t: 'trip', value: nv, delta: d, cause } : { t: 'trip', value: nv, delta: d });
   return d;
 }
 
@@ -1114,7 +1114,7 @@ function tossCheck(content, s, inst) {
   const costs = s.hand.map((c) => coinViewOf(content, s, c).cost);
   const mode = tossMode(v.cost, s.player.mojo, costs);
   if (mode === null) return { ok: false, reason: 'noPush', mode: null, cost: v.cost };
-  // 트립이 오르지 않는 유물(수도승의 고요)은 푸시 불가 — 안 그러면 모조 없이도 무한 토스(HW-05)
+  // 트립이 오르지 않는 유물(수도승 방석)은 푸시 불가 — 안 그러면 모조 없이도 무한 토스(HW-05)
   if (mode === 'push' && s.modifiers.noTrip) return { ok: false, reason: 'noPush', mode: null, cost: v.cost };
   return { ok: true, reason: null, mode, cost: v.cost };
 }
@@ -1181,7 +1181,10 @@ function actToss(env, action) {
   if (rw.streakAt >= 2) { fire(env, 'streak', { streakAt: rw.streakAt, inst: entry.inst }); drain(env); }
   if (env.over) return;
 
-  const frame = { k: 'toss', inst: entry.inst, inc: tripAfter > tripBefore, face, called: call !== null, hit: cr.hit === true, pushed, tags: v.tags };
+  const frame = {
+    k: 'toss', inst: entry.inst, inc: tripAfter > tripBefore, face, called: call !== null, hit: cr.hit === true, pushed, tags: v.tags,
+    rise: tripAfter - tripBefore, gain, coinTrip: v.trip, chillBefore: stat(p, 'chill'),
+  };
   env.active.push(frame);
   runCoinInstant(env, entry, true);
   if (s.pending !== null || env.over) return;
@@ -1189,10 +1192,25 @@ function actToss(env, action) {
   runTossRest(env, frame);
 }
 
+// [FX9] 규칙 스위치 — 되돌리려면 false 로(RULES §3.3-7a). 이번 토스의 즉시 효과로 냉정이 0→양수가 되면
+// 5단계 트립 가산을 냉정 반영 값으로 다시 계산해 차액만큼 트립을 되돌린다("냉정은 토스마다 트립 가산 −1" 이 자기 토스에도 적용).
+const CHILL_COUNTS_OWN_TOSS = true;
+
+function ownTossChill(env, fr) {
+  if (!CHILL_COUNTS_OWN_TOSS || !fr.inc || fr.chillBefore > 0 || fr.gain === undefined) return;
+  if (stat(env.s.player, 'chill') <= 0) return;
+  const back = fr.gain - tossTripGain({ coinTrip: fr.coinTrip, pushed: fr.pushed, chill: 1 });
+  if (back <= 0) return;
+  const d = changeTrip(env, -Math.min(back, fr.rise), 'chill');
+  fr.rise += d;
+  fr.inc = fr.rise > 0; // 가산이 0 이 되면 판정 없음(§8.2 "그 토스로 trip 이 실제로 증가했을 때만")
+}
+
 function runTossRest(env, fr) {
   const { s, K } = env;
   drain(env);
   if (env.over || s.pending !== null) return;
+  ownTossChill(env, fr);
   fire(env, 'tossed', { face: fr.face, pushed: fr.pushed, called: fr.called, hit: fr.hit, tags: fr.tags, inst: fr.inst });
   drain(env);
   if (fr.face === 'E') {
@@ -1208,6 +1226,9 @@ function runTossRest(env, fr) {
   const pBust = bustChance(p.trip, safe, K);
   if (pBust <= 0) return;
   const r = rollBust(pBust, env.rngs.bust);
+  // [FX9] 운/버그 구분용: 판정 횟수와 확률 합(기대 배드 트립 = bustOdds / 100)
+  s.stats.bustChecks = (s.stats.bustChecks ?? 0) + 1;
+  s.stats.bustOdds = (s.stats.bustOdds ?? 0) + pBust;
   emit(env, { t: 'bustCheck', inst: fr.inst, trip: p.trip, safe, pBust, r: r.r, bust: r.bust });
   if (r.bust) bustProcedure(env);
 }
@@ -1642,7 +1663,7 @@ export function createBattle(content, setup) {
     pending: null, queue: [], counters: { temp: 0, enemy: enemyIds.length, order: 0 },
     turnStats: zeroTurn(), lastTurn: zeroTurn(),
     stats: {
-      tosses: 0, heads: 0, tails: 0, edges: 0, busts: 0, maxStreak: 0, maxTrip: 0, calls: 0, callHits: 0, callStreak: 0, maxCallStreak: 0,
+      tosses: 0, heads: 0, tails: 0, edges: 0, busts: 0, bustChecks: 0, bustOdds: 0, maxStreak: 0, maxTrip: 0, calls: 0, callHits: 0, callStreak: 0, maxCallStreak: 0,
       maxLuck: 0, minLuck: 0, maxCashoutTrip: 0, allHeads5: 0, allTails5: 0, cashouts: 0, killed: [],
     },
     goldDelta: 0, pouchAdds: [], rewind: null, result: null, x: {},
@@ -1788,7 +1809,12 @@ export function canToss(content, state, inst) {
   return tossCheck(content, state, inst);
 }
 
-export function tossOdds(content, state, inst) {
+/**
+ * 토스 미리보기. [FX9] bustPct 는 판정 9단계 직전의 **최종** 트립(즉시 효과 `trip` op·트리거·틸트·이번 토스의 냉정 포함)으로
+ * 엔진 드라이런해 얻은 값의 면별 최댓값. 면마다 다르면 bustMin~bustPct 범위, bustByFace 로 면별 값.
+ * opts = { call, target } — 콜이 빗나간 면은 즉시 효과가 없으므로 콜 선택에 따라 값이 달라진다.
+ */
+export function tossOdds(content, state, inst, opts = {}) {
   const c = state.hand.find((x) => x.inst === inst);
   if (!c) throw fail('BAD_ARG', `손에 없는 코인: ${inst}`);
   const env = { s: state, content, K: content.constants };
@@ -1797,7 +1823,80 @@ export function tossOdds(content, state, inst) {
   const p = state.player;
   const pushed = chk.mode === 'push';
   const inp = { trip: p.trip, coinTrip: view.trip, pushed, chill: stat(p, 'chill'), noTrip: state.modifiers.noTrip, tripSafe: p.tripSafe, tilt: stat(p, 'tilt') };
-  return { pH, pE, odds: faceOdds(pH, pE), bustPct: bustOddsAfter(inp, content.constants), tripGain: tossTripGain(inp) };
+  const base = bustOddsAfter(inp, content.constants);
+  const out = {
+    pH, pE, odds: faceOdds(pH, pE), bustPct: base, tripGain: tossTripGain(inp),
+    bustBase: base, bustMin: base, bustByFace: null, bustExpected: base, bustExact: true, bustUncertain: false, bustDetail: null,
+  };
+  if (!chk.ok || state.phase !== 'toss' || state.pending !== null) return out;
+  const dry = bustDryRun(content, state, inst, opts);
+  const vals = Object.values(dry.byFace).map((f) => f.pBust);
+  if (vals.length === 0) return out;
+  out.bustByFace = Object.fromEntries(Object.entries(dry.byFace).map(([k, f]) => [k, f.pBust]));
+  out.bustDetail = dry.byFace;
+  out.bustPct = Math.max(...vals);
+  out.bustMin = Math.min(...vals);
+  out.bustExpected = Math.round(Object.entries(dry.byFace).reduce((a, [k, f]) => a + dry.odds[k] * f.pBust, 0) / 10000);
+  out.bustUncertain = dry.uncertain;
+  out.bustExact = out.bustMin === out.bustPct && !dry.uncertain;
+  return out;
+}
+
+/**
+ * [FX9] 코인을 고르지 않았을 때 HUD 의 "다음 토스 배드 n%": 던질 수 있는 손 코인 전부의 tossOdds 범위.
+ * (예전 값은 "trip 1 코인·모조 토스" 가정이라 푸시·트립 코인·즉시 효과에서 실제보다 낮게 보였다.)
+ * 반환 { pct: 최댓값, min: 최솟값, exact: 모두 같은 값·불확실 없음, n: 던질 수 있는 코인 수 }. 던질 코인이 없으면 null.
+ */
+export function bustOutlook(content, state, opts = {}) {
+  if (state.phase !== 'toss' || state.pending !== null) return null;
+  let pct = -1;
+  let min = 101;
+  let exact = true;
+  let n = 0;
+  for (const c of state.hand) {
+    if (!tossCheck(content, state, c.inst).ok) continue;
+    const o = tossOdds(content, state, c.inst, opts);
+    n += 1;
+    pct = Math.max(pct, o.bustPct);
+    min = Math.min(min, o.bustMin);
+    if (!o.bustExact) exact = false;
+  }
+  if (n === 0) return null;
+  return { pct, min, exact: exact && min === pct, n };
+}
+
+// 면 하나를 강제한 토스 드라이런(상태 복제·이벤트 버림). 면 결정 rng 만 바꾸고 나머지(전투 rng 등)는 실제 상태 그대로라 결정적이다.
+// 판정 rng 는 항상 "안전"을 내 판정 이후 절차가 돌지 않게 한다. 선택 대기·추가 면 결정(리토스)이 끼면 uncertain.
+function bustDryRun(content, state, inst, { call = null, target = null } = {}) {
+  const c = state.hand.find((x) => x.inst === inst);
+  const { pH, pE } = tossChances({ s: state, content, K: content.constants }, c);
+  const hex = stat(state.player, 'hex') > 0;
+  const odds = hex ? { H: 0, T: 10000, E: 0 } : faceOdds(pH, pE);
+  const byFace = {};
+  let uncertain = false;
+  for (const face of ['H', 'T', 'E']) {
+    if (odds[face] <= 0) continue;
+    const s = structuredClone(state);
+    const env = makeEnv(content, s);
+    const forced = hex ? [] : face === 'E' ? [0] : [99, face === 'H' ? 0 : 99];
+    const real = env.rngs.toss;
+    let extra = false;
+    env.rngs.toss = { pct: () => (forced.length ? forced.shift() : ((extra = true), real.pct())), next: () => ((extra = true), real.next()) };
+    env.rngs.bust = { pct: () => 99, next: () => 0.99 };
+    const a = { type: 'toss', inst };
+    if (call) a.call = call;
+    if (target) a.target = target;
+    actToss(env, a);
+    const tossEv = env.events.find((e) => e.t === 'toss');
+    const chk = env.events.find((e) => e.t === 'bustCheck' && e.inst === inst);
+    const pl = s.player;
+    const safe = chk ? chk.safe : effectiveSafe(pl.tripSafe, stat(pl, 'tilt'));
+    let pBust = chk ? chk.pBust : 0;
+    if (!chk && s.pending !== null && tossEv && tossEv.tripAfter > tossEv.tripBefore) { pBust = bustChance(pl.trip, safe, env.K); uncertain = true; }
+    if (extra) uncertain = true;
+    byFace[face] = { pBust, trip: chk ? chk.trip : pl.trip, safe, gain: tossEv ? tossEv.tripGain : 0, check: !!chk, miss: !!(tossEv && tossEv.miss) };
+  }
+  return { odds, byFace, uncertain };
 }
 
 export function foresightPreview(content, state, inst) {

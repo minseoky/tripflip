@@ -93,7 +93,7 @@ items[], relics[], relicUses{}, modifiers{}, pending(null|선택 대기), lastTu
 10. 각 효과 해결 직후 사망 판정(§13.1). (토스 단계의 instant 효과로 적이 죽을 수 있다: `loseHp` 류.)
 
 ### 3.4 푸시(한 번 더) 조건
-> [FX2/HW-05] `modifiers.noTrip`(수도승의 고요)이 있으면 푸시 불가(`tossCheck` 가 `noPush` 로 거부). 트립이 오르지 않으면 푸시의 대가가 사라져 모조 제한이 무력해지기 때문. 같은 유물은 payoutBonus 3→1, maxHp −10 으로 조정(docs/BALANCE_NOTES.md).
+> [FX2/HW-05] `modifiers.noTrip`(수도승 방석)이 있으면 푸시 불가(`tossCheck` 가 `noPush` 로 거부). 트립이 오르지 않으면 푸시의 대가가 사라져 모조 제한이 무력해지기 때문. 같은 유물은 payoutBonus 3→1, maxHp −10 으로 조정(docs/BALANCE_NOTES.md).
 
 `canPush = hand.length ≥ 1 && hand.every(c => cost(c) > mojo)`. 즉 **모조로 던질 수 있는 코인이 손에 하나도 없을 때** 어떤 손 코인이든 모조 없이 던질 수 있고, 그 토스는 `pushed=true` 로 트립을 `coin.trip + 1` 만큼 올린다. 비용 0 코인이 손에 있으면 푸시가 불가능하다(그 코인은 그냥 던질 수 있으므로).
 

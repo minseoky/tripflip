@@ -3,7 +3,7 @@
 - 글리프는 외부 폰트 없이 도형(캡슐·둥근 사각·링)으로 직접 설계한 36×56 두꺼운 둥근 글자.
 - 팔레트 사이클링용 인덱스 설계: 글자 줄무늬 = rainbow 6색(순서대로 순환), 외곽 네온 = glow_core(연한 4색)/glow_halo(진한 4색).
   그 밖의 모든 색(외곽선·그림자·눈·소용돌이·코인·하이라이트)은 순환 그룹과 겹치지 않는 고정 색.
-출력: assets/logo/logo_main.png(+json, 확정 시안), logo_sub, logo_small, out/art/logo_options.png(시안 3종 비교)
+출력: assets/logo/logo_main.png(+json, 확정 시안), logo_small (부제 `logo_sub` 는 AI2 에서 삭제), out/art/logo_options.png(시안 3종 비교)
 """
 import json
 import math
@@ -344,31 +344,6 @@ def small_logo():
     return cv
 
 
-def sub_logo():
-    """서브타이틀 "코인 던지는 우주 도박꾼": neodgm 16px 비트맵(임계값) + 2px 외곽 + 그림자 + 양쪽 반짝이."""
-    font = ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "neodgm.woff2"), 16)
-    txt = "코인 던지는 우주 도박꾼"
-    im = Image.new("L", (W, 40), 0)
-    d = ImageDraw.Draw(im)
-    d.fontmode = "1"
-    d.text((0, 0), txt, font=font, fill=255)
-    bb = im.getbbox()
-    glyphs = np.array(im.crop(bb)) > 0
-    gh, gw = glyphs.shape
-    cv = Idx(gw + 40, gh + 10)
-    body = np.zeros((cv.h, cv.w), bool)
-    body[3:3 + gh, 20:20 + gw] = glyphs
-    sil = K.dilate(body, True)
-    sil2 = K.dilate(sil, False)
-    cv.fill_mask(K.shift(sil2, 1, 1) & ~sil2, VOID)
-    cv.fill_mask(sil2 & ~body, INK)
-    cv.fill_mask(body, WHITE)
-    ys = np.mgrid[0:cv.h, 0:cv.w][0]
-    sparkle(cv, 8, cv.h // 2, CY4, True)
-    sparkle(cv, cv.w - 9, cv.h // 2, MAG4, True)
-    return cv
-
-
 def main():
     ims = options()
     preview(ims, os.path.join(ROOT, "out", "art", "logo_options.png"), ["%s %s" % (k, STYLES[k]["name"]) for k in "ABC"])
@@ -379,16 +354,126 @@ def main():
                              anchor="중앙 상단 y=48", glitch="런타임(§8·§9.4)"))
     small = small_logo()
     K.save_asset(small, "logo", "logo_small", "logo", frames=1, **meta_logo("logo_small", small.w, small.h, desc="작은 로고(HUD·로딩·크레딧)"))
-    sub = sub_logo()
-    K.save_asset(sub, "logo", "logo_sub", "logo", frames=1, desc="서브타이틀 코인 던지는 우주 도박꾼(neodgm 16px 비트맵)")
-    return main_im, small, sub
+    return main_im, small
+
+
+# ── AI2 시각 슬롭 개선 시안(채택·교체 안 함: 사용자 취향 판단) ──────────────────────────────
+# 현행 로고의 생성형 티: 무지개 세로줄 채움 + 글자 속 눈알·소용돌이 + 무작위 반짝이 + 순환색 글로우.
+# 시안 3종은 장식을 덜고 "코인 던지기"라는 한 가지 아이디어만 남긴다. 사이클링 인덱스는 쓰지 않는 정적 시안이다.
+V2_NAMES = {"a": "리소 어긋남", "b": "앞면·뒷면 2색", "c": "코인 점"}
+
+
+def _place(m, n):
+    big = np.zeros((H, W), bool)
+    x0 = (W - (ADV * 7 + GW)) // 2
+    big[19:19 + GH, x0 + n * ADV:x0 + n * ADV + GW] = m
+    return big
+
+
+def _letter_masks(style):
+    out = []
+    for n, ch in enumerate("TRIPFLIP"):
+        m, cnt = glyph(ch)
+        if cnt is not None:
+            m = m & ~cnt                      # 카운터는 진짜 구멍으로 둔다
+        if style == "c" and ch == "I":        # I 의 위·아래 serif 를 없애고 위에 코인 점
+            m = rr(GW, GH, 10, 17, 26, 54, 6)
+        out.append(_place(m, n))
+    return out
+
+
+def _outline_all(cv, extra=None):
+    m = cv.a >= 0
+    cv.fill_mask(K.dilate(m, True) & ~m, INK)
+
+
+def build_v2(style):
+    cv = Idx(W, H)
+    masks = _letter_masks(style)
+    union = np.zeros((H, W), bool)
+    for m in masks:
+        union |= m
+
+    def sh(m, dx, dy):
+        return K.shift(m, dx, dy)
+
+    if style == "a":
+        # 리소 인쇄: 마젠타·시안 두 장이 어긋나게 겹치고 종이색(연노랑) 글자가 맨 위
+        cv.fill_mask(sh(union, 4, 4), CY3)
+        cv.fill_mask(sh(union, 2, 2) & ~union, MAG3)
+        cv.fill_mask(union, YE4)
+        hi = union & (~K.shift(union, 0, 1) | ~K.shift(union, 1, 0))
+        cv.fill_mask(hi, WHITE)
+    elif style == "b":
+        for n, m in enumerate(masks):
+            heads = n < 4
+            body, shade, light = (YE3, OR2, YE4) if heads else (CY3, CY1, CY4)
+            cv.fill_mask(sh(m, 3, 3) & ~union, shade)
+            cv.fill_mask(m, body)
+            cv.fill_mask(m & (~K.shift(m, 0, 1) | ~K.shift(m, 1, 0)), light)
+    else:
+        for n, m in enumerate(masks):
+            cv.fill_mask(sh(m, 3, 3) & ~union, PLUM)
+            cv.fill_mask(m, YE4)
+            cv.fill_mask(m & (~K.shift(m, 0, 1) | ~K.shift(m, 1, 0)), WHITE)
+        x0 = (W - (ADV * 7 + GW)) // 2
+        ys, xs = np.mgrid[0:H, 0:W]
+        for n, heads in ((2, True), (6, False)):
+            cx, cy = x0 + n * ADV + 18, 27
+            if heads:
+                d = np.hypot(xs + 0.5 - cx, ys + 0.5 - cy)
+                disc_m = d <= 8.5
+                cv.fill_mask(sh(disc_m, 3, 3) & ~disc_m, PLUM)
+                cv.fill_mask(disc_m, INK)
+                cv.fill_mask(d <= 7.2, YE2)
+                cv.fill_mask(d <= 5.6, OR2)
+                cv.fill_mask((d <= 5.6) & (xs + ys > cx + cy + 3), OR1)
+                cv.fill_mask(d <= 2.4, YE4)
+                cv.set(int(cx - 4), int(cy - 4), WHITE)
+            else:                              # 공중에서 옆면이 보이는 코인
+                e = ((xs + 0.5 - cx) / 3.6) ** 2 + ((ys + 0.5 - cy) / 8.5) ** 2 <= 1
+                cv.fill_mask(sh(e, 3, 3) & ~e, PLUM)
+                cv.fill_mask(e, INK)
+                e2 = ((xs + 0.5 - cx) / 2.4) ** 2 + ((ys + 0.5 - cy) / 7.2) ** 2 <= 1
+                cv.fill_mask(e2, CY3)
+                cv.fill_mask(e2 & (xs + 0.5 < cx), CY4)
+    _outline_all(cv)
+    return cv
+
+
+def v2_mock(logo_rgba, path, label):
+    bg = Image.open(os.path.join(ROOT, "assets", "bg", "bg_title_far.png")).convert("RGBA")
+    bg.alpha_composite(logo_rgba, (160, 62))
+    d = ImageDraw.Draw(bg)
+    d.fontmode = "1"
+    d.text((8, 6), label, font=ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "neodgm.woff2"), 16), fill=(255, 255, 255, 255))
+    bg.convert("RGB").save(path)
+    return bg
+
+
+def v2_main():
+    out = os.path.join(ROOT, "out", "pt")
+    os.makedirs(out, exist_ok=True)
+    cur = Image.open(os.path.join(ROOT, "assets", "logo", "logo_main.png")).convert("RGBA")
+    mocks = [v2_mock(cur, os.path.join(out, "logo_v2_current.png"), "현행(무지개 세로줄 + 눈알)")]
+    for k in "abc":
+        im = build_v2(k).to_rgba()
+        im.save(os.path.join(out, "logo_v2_%s_raw.png" % k))
+        mocks.append(v2_mock(im, os.path.join(out, "logo_v2_%s.png" % k), "시안 %s %s" % (k.upper(), V2_NAMES[k])))
+    sheet = Image.new("RGB", (1280, 720))
+    for i, m in enumerate(mocks):
+        sheet.paste(m.convert("RGB"), ((i % 2) * 640, (i // 2) * 360))
+    sheet.save(os.path.join(out, "logo_v2_compare.png"))
+    print("ok", [os.path.join(out, "logo_v2_%s.png" % k) for k in "abc"])
 
 
 if __name__ == "__main__":
-    a, b, c = main()
-    sheet = Image.new("RGBA", (W * 3, 96 * 3 + 200), (29, 20, 70, 255))
+    if "--v2" in sys.argv:
+        v2_main()
+        sys.exit(0)
+    a, b = main()
+    sheet = Image.new("RGBA", (W * 3, 96 * 3 + 100), (29, 20, 70, 255))
     sheet.alpha_composite(a.to_rgba().resize((W * 3, 96 * 3), 0), (0, 0))
-    sheet.alpha_composite(c.to_rgba().resize((c.w * 3, c.h * 3), 0), (20, 96 * 3 + 8))
-    sheet.alpha_composite(b.to_rgba().resize((b.w * 3, b.h * 3), 0), (20, 96 * 3 + 100))
+    sheet.alpha_composite(b.to_rgba().resize((b.w * 3, b.h * 3), 0), (20, 96 * 3 + 8))
     sheet.convert("RGB").save(os.path.join(ROOT, "out", "art", "logo_final.png"))
-    print("ok", c.w, c.h)
+    print("ok", b.w, b.h)

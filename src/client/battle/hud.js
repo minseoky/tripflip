@@ -133,9 +133,10 @@ export function drawGauge(g, v, hot) {
   const tc = stage >= 2 ? C.magenta_3 : stage === 1 ? C.orange_3 : C.cyan_3;
   drawText(g, `트립 ${p.trip}`, 2, GAUGE.y + GAUGE.h + 3, { font: 'sm', color: tc, outline: PAL[0] });
   const pct = v.bustPct;
+  const ranged = pct > 0 && v.bust && !v.bust.exact; // [FX9] 면·코인에 따라 다르면 최댓값을 "최대"로
   if (pct > 0) {
-    drawText(g, '다음 토스', 2, GAUGE.y + GAUGE.h + 14, { font: 'sm', color: C.violet_4, outline: PAL[0] });
-    drawText(g, `배드 ${pct}%`, 2, GAUGE.y + GAUGE.h + 25, { font: 'sm', color: pct >= 40 ? C.magenta_3 : C.orange_3, outline: PAL[0] });
+    drawText(g, ranged ? '배드 트립' : '다음 토스', 2, GAUGE.y + GAUGE.h + 14, { font: 'sm', color: C.violet_4, outline: PAL[0] });
+    drawText(g, ranged ? `최대 ${pct}%` : `배드 ${pct}%`, 2, GAUGE.y + GAUGE.h + 25, { font: 'sm', color: pct >= 40 ? C.magenta_3 : C.orange_3, outline: PAL[0] });
   } else {
     drawText(g, '안전', 2, GAUGE.y + GAUGE.h + 14, { font: 'sm', color: C.lime_3, outline: PAL[0] });
   }

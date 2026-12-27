@@ -34,7 +34,7 @@ async ({species, seed, enemies, pouch}) => {
   if (pouch) run = { ...run, pouch: { ...run.pouch, cards: pouch.map((id, i) => ({ inst: 'q' + (i + 1), id, up: { H: 0, T: 0 }, merged: false })) } };
   const { state, events } = bt.createBattle(ctx.content, {
     rng: { toss: run.rng.toss, bust: run.rng.bust, combat: run.rng.combat },
-    kind: enemies.length === 1 && enemies[0].includes('boss') ? 'boss' : 'normal', speciesId: run.speciesId, player: { hp: run.hp, maxHp: run.maxHp }, pouch: run.pouch.cards,
+    kind: enemies.length === 1 && enemies[0].startsWith('BOSS') ? 'boss' : 'normal', speciesId: run.speciesId, player: { hp: run.hp, maxHp: run.maxHp }, pouch: run.pouch.cards,
     enemies, relics: run.relics, items: run.items, modifiers: run.modifiers, flags: run.flags,
   });
   run = { ...run, screen: 'battle', battle: state, rng: { ...run.rng, toss: state.rng.toss, bust: state.rng.bust, combat: state.rng.combat } };
@@ -93,6 +93,7 @@ class K15(K6):
         time.sleep(0.15)
         frames = []
         first_act = None
+        last_act = 0
         ticks = 0
         skipped = False
         for i in range(max_frames):
@@ -101,6 +102,8 @@ class K15(K6):
             s = self.snap()
             if first_act is None and s['phase']:
                 first_act = ticks
+            if s['phase']:
+                last_act = ticks
             frames.append({k: s[k] for k in ('phase', 'kind', 'name', 'hp', 'pops')})
             if i >= shot_from:
                 self.page.screenshot(path=f'{d}/f{i:03d}.png')
@@ -109,7 +112,7 @@ class K15(K6):
                 skipped = True
             if not s['busy'] and not s['resolving'] and ticks > 12:
                 break
-        return {'ticks': ticks, 'first_act': first_act, 'frames': frames}
+        return {'ticks': ticks, 'first_act': first_act, 'act_ticks': (last_act - first_act) if first_act else 0, 'frames': frames}
 
 
 def boot(p, tag):
@@ -142,7 +145,7 @@ def part_turns(p):
                 q.idle()
                 time.sleep(0.4)
             m = q.enemy_turn(f'{name}_t{turn}')
-            measure[f'{name}_t{turn}'] = {'ticks': m['ticks'], 'sec': round(m['ticks'] / 60, 2), 'first_act': m['first_act'], 'enemies': r['enemies']}
+            measure[f'{name}_t{turn}'] = {'ticks': m['ticks'], 'sec': round(m['ticks'] / 60, 2), 'first_act': m['first_act'], 'act_ticks': m['act_ticks'], 'enemies': r['enemies']}
             check(f'{name} 턴{turn}: 적 턴이 끝난다', m['ticks'] < 70 * 6, f"{m['ticks']}틱 ({m['ticks'] / 60:.2f}s)")
             q.thaw()
             q.idle()
@@ -151,7 +154,7 @@ def part_turns(p):
 
 def part_boss(p):
     q = boot(p, 'pc')
-    r = q.start(species='SP_glim', seed=7, enemies=['EN_dune_colossus'])
+    r = q.start(species='SP_glim', seed=7, enemies=['BOSS_slime_croupier'])
     q.idle()
     time.sleep(0.8)
     m = q.enemy_turn('boss_t1', max_frames=60)
@@ -186,7 +189,7 @@ NOTE_JS = "() => { const R = window.__tf.k2.S.res; return { note: R.note ? { t: 
 def part_notice(p):
     """공명 ×4 → 하단 문구(공명 보상 한 줄)가 몇 틱 떠 있는지 잰다(시간을 멈춘 채 사라질 때까지 진행)."""
     q = boot(p, 'pc')
-    q.start(species='SP_zizi', seed=11)
+    q.start(species='SP_zizi', seed=11, enemies=['EN_moon_snail'])
     q.idle()
     time.sleep(0.8)
     r = None

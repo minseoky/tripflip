@@ -1209,7 +1209,11 @@ describe('legalActions / 미리보기 계약 §8.1 / §8.4', () => {
     const s = start();
     const inst = s.hand[0].inst;
     const o = assertNotMutated(s, (x) => tossOdds(C, x, inst));
-    assert.deepEqual(o, { pH: 50, pE: 2, odds: { H: 4900, T: 4900, E: 200 }, bustPct: 0, tripGain: 1 });
+    // [FX9] 드라이런 필드(bustMin·bustByFace·bustExact…)가 추가됐다 — 계약 필드만 비교
+    const { pH, pE, odds, bustPct, tripGain } = o;
+    assert.deepEqual({ pH, pE, odds, bustPct, tripGain }, { pH: 50, pE: 2, odds: { H: 4900, T: 4900, E: 200 }, bustPct: 0, tripGain: 1 });
+    assert.deepEqual(o.bustByFace, { H: 0, T: 0, E: 0 });
+    assert.equal(o.bustExact, true);
     const t4 = tossOdds(C, mod(s, (x) => { x.player.trip = 4; }), inst);
     assert.equal(t4.bustPct, 20); // 토스 후 trip 5
     const push = tossOdds(C, mod(s, (x) => { x.player.trip = 3; x.player.mojo = 0; }), inst);

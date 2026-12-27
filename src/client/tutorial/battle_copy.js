@@ -32,7 +32,7 @@ export const COPY = Object.freeze({
     body: (preview) => `「정산」 버튼을 누르면 테이블의 효과가 한꺼번에 터져요. 예상 피해는 ${preview}!`,
   },
   finish: {
-    title: '승리! 이제 진짜 모험이에요',
+    title: '승리! 이제 진짜 런이에요',
     body: '보상에서 새 코인을 고르고, 맵을 따라 보스에게 가요. 나머지는 하다 보면 그때그때 알려 드릴게요.',
   },
 });
