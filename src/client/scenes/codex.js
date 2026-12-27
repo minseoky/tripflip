@@ -4,6 +4,7 @@ import { spinOpts } from '../coinrender.js';
 import { createBackdrop, drawHeader } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { drawUseChip } from '../gfx/relicfx.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, wrapText, measureText, PAL, C } from '../text.js';
@@ -168,6 +169,7 @@ export function createCodexScene(ctx) {
       drawAsset(g, tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', DET.x + 12, DET.y + 12, { scale: 2, frame: 0 });
       drawIcon(g, e.art, DET.x + 12 + (tab === 'relics' ? 2 : 4) * 2, DET.y + 12 + (tab === 'relics' ? 2 : 4) * 2, { scale: 2 });
       drawText(g, r.name, DET.x + 80, DET.y + 16, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 72 });
+      if (tab === 'relics' && r.manual) drawUseChip(g, DET.x + 84 + Math.min(measureText(r.name, 'md'), w - 72), DET.y + 17);
       const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${(ctx.viewContent || ctx.content).getSpecies(r.species).name}` : ''}` : `소모품 · 별빛 ${r.price}`;
       drawText(g, sub, DET.x + 80, DET.y + 34, { font: 'sm', color: C.mauve_2, shadow: true });
       let y = lines(g, r.text, x, DET.y + 80, w, C.white, 'md', 13, true);

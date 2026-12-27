@@ -5,6 +5,7 @@ import { drawCoin, RARITY_COLOR, RARITY_LABEL } from '../gfx/coins.js';
 import { drawAura, auraTier, seedOf, coinFlicker } from '../gfx/aura.js';
 import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
 import { rainbowIndex } from '../palettecycle.js';
+import { relicUseState, drawManualFx, nowMs, reduceFxNow, drawUseChip } from '../gfx/relicfx.js';
 import { faceSummary } from './model.js';
 import { layoutKeywordText, drawKeywordLayout } from '../keywords/draw.js';
 
@@ -111,11 +112,13 @@ export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm',
 }
 
 /** 유물/소모품 슬롯(26×26 / 28×28 프레임 + 24×24 아이콘). kind 'relic'|'item'. hover 면 프레임 1. */
-export function drawSlotIcon(g, kind, art, x, y, { hover = false, empty = false, alpha = 1 } = {}) {
+export function drawSlotIcon(g, kind, art, x, y, { hover = false, empty = false, alpha = 1, def = null } = {}) {
   const sheet = kind === 'item' ? 'ui_slot_consum' : 'ui_slot_relic';
   const sz = kind === 'item' ? 28 : 26;
   drawAsset(g, empty ? 'ui_slot_empty' : sheet, x, y, empty ? { w: sz, h: sz } : { frame: hover ? 1 : 0, alpha });
   if (!empty && art) drawIcon(g, art, x + ((sz - 24) >> 1), y + ((sz - 24) >> 1), { alpha });
+  // 사용형 유물(FX19): 전투 밖에서도 같은 금색 이중 테두리 + ▶ 배지로 패시브와 구분
+  if (kind === 'relic' && def && def.manual) drawManualFx(g, { x, y }, { info: relicUseState({ def, outside: true }), now: nowMs(), hov: hover, reduce: reduceFxNow() });
   return sz;
 }
 

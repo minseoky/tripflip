@@ -2,6 +2,7 @@
 // 앞부분은 순수 레이아웃(단위 테스트), 뒷부분은 트레이 컨트롤러(입력·그리기).
 import { drawPanel, drawAsset, drawIcon } from './sprites.js';
 import { drawText, measureText, C } from '../text.js';
+import { relicUseState, drawManualFx, nowMs, reduceFxNow } from './relicfx.js';
 
 export const ROW = Object.freeze({ pitch: 26, size: 26, moreW: 24 });
 export const TRAY = Object.freeze({ cols: 12, cell: 28, pad: 6, head: 12, maxRows: 5 });
@@ -66,9 +67,10 @@ export function drawMoreButton(g, more, hidden, { active = false } = {}) {
   drawText(g, label, more.x + ((more.w - measureText(label, 'sm')) >> 1), y + 8, { font: 'sm', color: C.yellow_3, shadow: true });
 }
 
-const defaultCell = (g, art, x, y, hov) => {
+const defaultCell = (g, art, x, y, hov, def) => {
   drawAsset(g, 'ui_slot_relic', x, y, { frame: hov ? 1 : 0 });
   drawIcon(g, art, x + 1, y + 1);
+  if (def && def.manual) drawManualFx(g, { x, y }, { info: relicUseState({ def, outside: true }), now: nowMs(), hov, reduce: reduceFxNow() }); // FX19
 };
 
 /**
@@ -79,7 +81,7 @@ const defaultCell = (g, art, x, y, hov) => {
  *  top = 트레이 패널 상단 y(= HUD 높이).
  * 사용: 매 프레임 render 전에 sync(row), onInput(ev) 가 true 면 아래 화면 입력을 막는다.
  */
-export function createRelicTray({ getIds, artOf, drawCell = null, drawTip = null, onCell = null, top = 28, anchorX = 0, reduceFx = () => false }) {
+export function createRelicTray({ getIds, artOf, defOf = null, drawCell = null, drawTip = null, onCell = null, top = 28, anchorX = 0, reduceFx = () => false }) {
   let open = false;
   let pinned = false;
   let scroll = 0;
@@ -171,7 +173,7 @@ export function createRelicTray({ getIds, artOf, drawCell = null, drawTip = null
         const id = ids[c.i];
         const hov = c.i === cur;
         const rx = c.x - 1;
-        if (drawCell) drawCell(g, id, rx, c.y - 1, hov); else defaultCell(g, artOf(id), rx, c.y - 1, hov);
+        if (drawCell) drawCell(g, id, rx, c.y - 1, hov); else defaultCell(g, artOf(id), rx, c.y - 1, hov, defOf ? defOf(id) : null);
       }
       if (L.scrollMax > 0) {
         const bh = Math.max(8, Math.round((L.grid.h * L.visRows) / L.rows));

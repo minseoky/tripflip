@@ -3,6 +3,7 @@ import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
 import { drawBar, fillEllipse, strokeRect } from './draw.js';
 import { luckText } from './model.js';
+import { relicUseState, observe, drawManualFx, iconAlpha, nowMs } from '../gfx/relicfx.js';
 import { relicRowLayout, drawMoreButton, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import {
   HUD_H, RELIC, ITEM, MENU, SPEED, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, gaugeCellY, itemRect, itemsX, touchRect,
@@ -15,24 +16,22 @@ const stageOfCells = (trip, safe) => (trip <= safe ? 0 : trip <= safe + 3 ? 1 : 
 /** 트립 게이지 칸 단계(ui_trip_cells 규칙: s0 trip<=safe, s1 safe+1..safe+3, s2 ..9, s3 >=10). */
 export const cellStage = stageOfCells;
 
-/** 유물 한 칸(줄·트레이 공용). 수동 사용 가능 점·봉인/소진 흐림·펄스·K11 원인 테두리. 반환 { manual }. */
+/** 유물 한 칸(줄·트레이 공용). 사용형은 gfx/relicfx 가 금색 이중 테두리·배지를 그린다(FX19). 반환 { manual, info }. */
 export function drawRelicCell(g, v, id, r, hov) {
   const def = v.content.getRelic(id);
   const sealed = v.disp.sealed.includes(id);
-  const used = def.manual ? (v.real.relicUses[id] ?? 0) >= def.manual.perCombat : false;
+  const info = relicUseState({ def, sealed, uses: v.real.relicUses[id] ?? 0, tableCount: v.disp.table ? v.disp.table.length : null });
+  const now = nowMs();
+  const ob = def.manual ? observe(`b:${id}`, info, now, { firstFlash: true, reduce: v.reduceFx }) : null;
+  const shown = ob ? ob.shown : info.state;
   const pu = v.pulse.relic[id] > 0;
   drawAsset(g, 'ui_slot_relic', r.x, r.y, { frame: hov || pu ? 1 : 0 });
-  drawIcon(g, def.art, r.x + 1, r.y + 1 - (pu && !v.reduceFx ? Math.round(Math.sin(v.pulse.relic[id] / 3)) : 0), { alpha: sealed || used ? 0.4 : 1 });
+  drawIcon(g, def.art, r.x + 1, r.y + 1 - (pu && !v.reduceFx ? Math.round(Math.sin(v.pulse.relic[id] / 3)) : 0), { alpha: sealed ? 0.4 : iconAlpha(shown) });
   // 자원 변화의 원인이 이 유물이면 테두리 펄스(K11)
   if (v.res && v.res.hl.relic[id] > 0 && (v.reduceFx || Math.floor(v.res.hl.relic[id] / 5) % 2 === 0)) strokeRect(g, r.x - 1, r.y - 1, 28, 28, PAL[27]);
   if (pu) { g.globalAlpha = Math.min(1, v.pulse.relic[id] / 12); g.fillStyle = PAL[28]; g.fillRect(r.x, r.y + 26, 26, 1); g.fillRect(r.x, r.y - 1, 26, 1); g.globalAlpha = 1; }
-  const manual = !!def.manual && !sealed && !used;
-  if (manual) {
-    // 사용 가능한 수동 유물: 깜빡이지 않는 작은 점
-    g.fillStyle = PAL[17];
-    g.fillRect(r.x + 21, r.y + 21, 3, 3);
-  }
-  return { manual };
+  if (def.manual) drawManualFx(g, r, { info, ob, now, hov, reduce: v.reduceFx, target: { x: 320, y: 190 } });
+  return { manual: info.state === 'ready', info };
 }
 
 export function drawTopBar(g, v, hot) {

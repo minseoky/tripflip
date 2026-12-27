@@ -1,5 +1,6 @@
 // 툴팁: 코인(앞/뒤/에지·현재 확률), 적 의도(설명·확률 간섭), 상태, 유물·소모품, 게이지·행운·모조·콜.
 import { cantTossLine } from './cant_toss.js';
+import { relicUseState, useTipLines } from '../gfx/relicfx.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawCoinTip } from '../gfx/coins.js';
 import { drawText, measureText, wrapText, C } from '../text.js';
@@ -141,12 +142,10 @@ function tipForRaw(v, h) {
     }
     case 'relic': {
       const def = content.getRelic(h.id);
-      const lines = [{ text: def.name, color: C.yellow_3, font: 'md' }, { text: def.text, color: C.white }];
-      if (disp.sealed.includes(h.id)) lines.push({ text: '봉인되어 효과가 멈췄어요.', color: C.magenta_3 });
-      else if (def.manual) {
-        const left = def.manual.perCombat - (v.real.relicUses[h.id] ?? 0);
-        lines.push({ text: left > 0 ? `눌러서 사용 (이번 전투 ${left}회 남음)` : '이번 전투에서는 다 썼어요.', color: left > 0 ? C.lime_3 : C.mauve_2, gap: 2 });
-      }
+      const info = relicUseState({ def, sealed: disp.sealed.includes(h.id), uses: v.real.relicUses[h.id] ?? 0, tableCount: disp.table ? disp.table.length : null });
+      const lines = [...useTipLines(info), { text: def.name, color: C.yellow_3, font: 'md' }, { text: def.text, color: C.white }];
+      if (info.state === 'sealed') lines.push({ text: '봉인되어 효과가 멈췄어요.', color: C.magenta_3 });
+      else if (info.state === 'ready') lines.push({ text: `이번 전투 ${info.left}회 남음`, color: C.lime_3, gap: 2 });
       return { lines };
     }
     case 'item': {

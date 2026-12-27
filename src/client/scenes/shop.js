@@ -8,6 +8,7 @@ import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect } from '../runscreens/cards.js';
+import { drawUseChip } from '../gfx/relicfx.js';
 import { splitRelicText } from '../runscreens/model.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { tagText } from '../tags.js';
@@ -168,7 +169,7 @@ export function createShopScene(ctx) {
     const poor = !c.sold && c.price > gold();
     const hot = (st.hover || sel === slotKey('relic', i)) && !c.sold;
     drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
-    drawSlotIcon(g, 'relic', rel.art, rect.x + 4, rect.y + 4, { hover: hot, alpha: c.sold || poor ? 0.45 : 1 });
+    drawSlotIcon(g, 'relic', rel.art, rect.x + 4, rect.y + 4, { hover: hot, alpha: c.sold || poor ? 0.45 : 1, def: rel });
     const words = rel.name.split(' ');
     const lines2 = words.length > 1 && wrapText(rel.name, 52, 'sm').length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : wrapText(rel.name, 52, 'sm'); // 단어 중간 줄바꿈 금지(HW-22)
     drawText(g, lines2.slice(0, 2).join('\n'), rect.x + 33, rect.y + 5, { font: 'sm', color: c.sold || poor ? C.mauve_1 : C.yellow_3, shadow: true });
@@ -219,6 +220,7 @@ export function createShopScene(ctx) {
     } else if (d.kind === 'relic') {
       const { gain, cost } = splitRelicText(d.def.text);
       drawText(g, d.def.name, 176, 268, { font: 'md', color: C.yellow_3, shadow: true });
+      if (d.def.manual) drawUseChip(g, 176 + measureText(d.def.name, 'md') + 6, 269);
       drawKeywordText(g, gain.join(', ') || d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
       if (cost.length) drawKeywordText(g, `대가: ${cost.join(', ')}`, 176, 311, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 340 });
       if (d.def.flavor) drawText(g, d.def.flavor, 176, 325, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });

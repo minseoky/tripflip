@@ -5,9 +5,10 @@
 import { spinOpts } from '../coinrender.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
-import { drawText, wrapText, C, PAL } from '../text.js';
+import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
+import { drawUseChip } from '../gfx/relicfx.js';
 import { splitRelicText } from './model.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { coinColumns, coinDescLayout } from './reward_layout.js';
@@ -222,6 +223,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const tx = c.x + dx + 68;
     const tw = c.w - 76;
     drawText(g, name, tx, c.y + 7, { font: 'md', color: dis ? C.mauve_1 : e.kind === 'relic' ? C.yellow_3 : C.cyan_3, shadow: true });
+    if (e.kind === 'relic' && v.rel.manual) drawUseChip(g, tx + measureText(name, 'md') + 5, c.y + 8);
     if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
     let ty = c.y + 22;
     if (e.kind === 'relic') {

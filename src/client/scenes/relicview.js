@@ -4,7 +4,8 @@ import { createUi } from '../gfx/widgets.js';
 import { josaQ } from '../josa.js';
 import { dimScreen } from './common.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
-import { drawText, wrapText, C } from '../text.js';
+import { drawUseChip } from '../gfx/relicfx.js';
+import { drawText, wrapText, measureText, C } from '../text.js';
 import { splitRelicText } from '../runscreens/model.js';
 import { runAct } from '../runscreens/flow.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
@@ -54,6 +55,7 @@ export function createRelicViewScene(ctx) {
     drawPanel(g, 'ui_frame_neon', X, 64, 84, 84);
     drawIcon(g, d.art, X + 6, 70 + bob, { scale: 3 });
     drawText(g, d.name, X + 96, 68, { font: 'lg', color: cur.kind === 'relic' ? C.yellow_3 : C.cyan_3, shadow: true });
+    if (cur.kind === 'relic' && d.manual) drawUseChip(g, X + 100 + measureText(d.name, 'lg'), 72);
     drawText(g, cur.kind === 'relic' ? KIND_LABEL[d.kind] || d.kind : `소모품 · 가격 ${d.price}`, X + 96, 90, { font: 'sm', color: C.mauve_2, shadow: true });
     let y = 156;
     if (cur.kind === 'relic') {
@@ -87,6 +89,7 @@ export function createRelicViewScene(ctx) {
           if (row.def) {
             drawIcon(g, row.def.art, x + 5, y + 5);
             drawText(g, row.def.name, x + 34, y + 10, { font: 'md', color: row.kind === 'relic' ? C.white : C.cyan_3, shadow: true });
+            if (row.kind === 'relic' && row.def.manual) drawUseChip(g, x + 38 + measureText(row.def.name, 'md'), y + 11);
           } else drawText(g, `빈 칸 ${row.slot + 1}`, x + 34, y + 10, { font: 'md', color: C.mauve_1 });
         },
         onSelect: (item, i) => { sel = i; syncDrop(); },

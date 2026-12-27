@@ -4,6 +4,7 @@ import { drawText, measureText, C } from '../text.js';
 import { drawSlotIcon } from './cards.js';
 import { drawIcon } from '../gfx/sprites.js';
 import { relicRowLayout, drawMoreButton, createRelicTray, actFloorLabel, runFloor } from '../gfx/relictray.js';
+import { relicUseState, useTipLines } from '../gfx/relicfx.js';
 import { drawLinesTip } from '../battle/tips.js';
 
 export const HUD_H = 32;
@@ -37,7 +38,8 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
   const itemRect = (i) => runItemRect(i, nItems());
   const tray = createRelicTray({
     getIds: () => (run() ? run().relics : []), artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC_X - 4,
-    drawTip: (g, id, rect) => { const d = ctx.content.getRelic(id); drawLinesTip(g, [{ text: d.name, color: C.yellow_3, font: 'md' }, { text: d.text, color: C.white }], rect, 'right'); },
+    defOf: (id) => ctx.content.getRelic(id),
+    drawTip: (g, id, rect) => { const d = ctx.content.getRelic(id); drawLinesTip(g, [...useTipLines(relicUseState({ def: d, outside: true })), { text: d.name, color: C.yellow_3, font: 'md' }, { text: d.text, color: C.white }], rect, 'right'); },
     onCell: (id, i) => { tray.close(); ctx.scenes.push('relicView', { tab: 'relic', select: i }); },
   });
 
@@ -67,7 +69,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     const row = rowNow();
     row.cells.forEach((rr, i) => {
       const rel = ctx.content.getRelic(r.relics[i]);
-      ui.tipRegion(rr, [rel.name, rel.text], `hud_rel${i}`);
+      ui.tipRegion(rr, [rel.name, rel.text, ...(rel.manual ? [`사용형 유물 · 전투 중 클릭해서 사용(전투당 ${rel.manual.perCombat}회)`] : [])], `hud_rel${i}`);
     });
     ui.tipRegion({ x: pouchBtn.x, y: pouchBtn.y, w: pouchBtn.w, h: pouchBtn.h }, ['주머니', `가진 코인 ${r.pouch.cards.length}장. 눌러서 확인해요(P).`], 'hud_pouch');
     r.items.forEach((id, i) => {
@@ -116,7 +118,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     drawText(g, actFloorLabel(r.act, runFloor(r)), 6 + 14 + measureText(gtxt, 'sm') + 6, 18, { font: 'sm', color: C.mauve_2, shadow: true });
     // 유물 줄(넘치면 +N → 트레이)
     const row = rowNow();
-    row.cells.forEach((rr, i) => drawSlotIcon(g, 'relic', ctx.content.getRelic(r.relics[i]).art, rr.x, rr.y, {}));
+    row.cells.forEach((rr, i) => { const d = ctx.content.getRelic(r.relics[i]); drawSlotIcon(g, 'relic', d.art, rr.x, rr.y, { def: d }); });
     tray.sync(row, RELIC_X - 4);
     if (row.more) drawMoreButton(g, row.more, row.hidden, { active: tray.isOpen() });
     // 소모품

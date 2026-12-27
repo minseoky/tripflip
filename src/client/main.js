@@ -1,4 +1,5 @@
 // 부트스트랩: 폰트 → 매니페스트·팔레트 → 렌더러·입력·오디오·씬 → 콘텐츠·우선 에셋 → 세이브 → 타이틀.
+import { setRelicFxReduce } from './gfx/relicfx.js';
 import { createExplain } from './explain/index.js';
 import { avoidRects } from './tooltip.js';
 import { createRenderer } from './renderer.js';
@@ -189,6 +190,7 @@ export async function start() {
     now: () => Date.now(),
     onSettings: (s) => {
       cycle.reduceFx = !!s.reduceFx;
+      setRelicFxReduce(cycle.reduceFx);
       audio.setVolume({ bgm: s.bgm, sfx: s.sfx });
       renderer.setScale(s.scale === 2 || s.scale === 3 || s.scale === 4 ? s.scale : null);
     },

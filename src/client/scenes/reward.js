@@ -4,12 +4,13 @@ import { josa, josaQ } from '../josa.js';
 import { drawBackground, drawPanel, drawIcon, drawNumber } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { createUi } from '../gfx/widgets.js';
-import { drawText, C, PAL } from '../text.js';
+import { drawText, measureText, C, PAL } from '../text.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPicker } from '../runscreens/picker.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, dimRect, drawGold } from '../runscreens/cards.js';
+import { drawUseChip } from '../gfx/relicfx.js';
 import { splitRelicText } from '../runscreens/model.js';
 import { COIN_AREA, rewardRight } from '../runscreens/reward_layout.js';
 import { startCoach } from '../tutorial/run_coach.js';
@@ -107,6 +108,7 @@ export function createRewardScene(ctx) {
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 10) * 2);
     drawIcon(g, rel.art, rc.x + 10, rc.y + 22 + bob, { scale: 2 });
     drawText(g, rel.name, rc.x + 66, rc.y + 21, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: rc.w - 74 });
+    if (rel.manual) drawUseChip(g, rc.x + 66 + Math.min(measureText(rel.name, 'md'), rc.w - 74) + 4, rc.y + 22);
     const { gain } = splitRelicText(rel.text);
     drawKeywordText(g, (gain.length ? gain.join(', ') : rel.text), rc.x + 66, rc.y + 37, { font: 'sm', color: C.white, shadow: true, maxWidth: rc.w - 74 });
   }

@@ -1,6 +1,7 @@
 // 전투 화면 v2(Rules v2 · C1): 열기 게이지·두 버튼(던지기/정산)·던지기 직전 막대·서스펜스 연출.
 // scenes/battle.js 가 run.rulesVersion === 2 일 때 이 씬으로 위임한다. 모델·연출은 src/client/battle/v2/*.
 // 입력: 포인터(드래그로 던지기·클릭)·터치·키보드. 연출 시퀀서·적 턴 연출(FX7)·스테이지는 v1 구조를 그대로 상속한다.
+import { josa } from '../josa.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawBackground, drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
@@ -45,6 +46,7 @@ const NEED_ART = (content, run, bosses) => {
 
 /** 적 호버 툴팁이 가리지 않을 영역: 손 위 안내 줄 + 손패(FX16-4). */
 const HAND_ZONE = Object.freeze({ x: 130, y: 246, w: 400, h: 114 });
+let manualBattlesSeen = 0; // 사용형 유물이 있는 전투를 몇 번 치렀나(안내 한도 2, FX19)
 let multiBattlesSeen = 0; // 두 마리 이상 전투를 이 세션에서 몇 번 치렀나(대상 안내 한도)
 
 export function createBattleSceneV2(baseCtx, self = null) {
@@ -64,6 +66,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
   let t = 0;
   let leaving = false;
   let multiTargetHint = false;
+  let manualHint = null; // 사용형 유물 이름(첫 두 전투, 첫 토스 전)
   let V = null;
   let tray = null;
   let ex = null; // 해설 카드 컨트롤러(battle/v2/explain.js)
@@ -426,6 +429,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
         rows.push({ text: d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요', color: C.yellow_3 });
       }
       if (multiTargetHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: '적을 눌러 공격 대상을 바꿔요 (▼ 가 지금 대상)', color: C.yellow_3 });
+      if (manualHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: `${josa(manualHint, '은/는')} 눌러서 쓰는 유물이에요`, color: C.yellow_3 });
       // KID #9: 소모품(젤리)을 받고도 쓰는 법을 몰랐다 → 소모품이 있고 아직 한 번도 안 던졌으면 한 줄 더.
       if (d.hand.length && d.table.length === 0 && (d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) rows.push({ text: '위쪽 칸의 소모품은 눌러서 써요', color: C.lime_3 });
       const goal = d.hand.length && S.hv ? nextGoalLine(S.hv.table, S.real.player.heat) : null;
@@ -479,6 +483,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       leaving = false;
       loading = true;
       multiTargetHint = false;
+      manualHint = null;
       isTutorial = !!(params && params.tutorial);
       ctx = isTutorial ? makeTutorialCtxV2(baseCtx) : baseCtx;
       tut = null;
@@ -502,6 +507,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
           onCell: (id) => { if (ctx.content.getRelic(id).manual) S.useRelic(id); },
         });
         loading = false;
+        if (!isTutorial) { const m = S.run.relics.map((id) => ctx.content.getRelic(id)).find((r) => r.manual); if (m && ++manualBattlesSeen <= 2) manualHint = m.name; }
         if (!isTutorial && S.alive().length >= 2) multiTargetHint = ++multiBattlesSeen <= 2; // 두 마리 전투 첫 두 번만 대상 바꾸는 법 안내(FX16-5)
         // 튜토리얼은 자기 안내만 쓴다(상황 해설 카드·큐 없음).
         ex = isTutorial ? NO_EXPLAIN : createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
