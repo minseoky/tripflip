@@ -12,7 +12,8 @@ export const seenCount = (settings) => Object.keys((settings && settings.tutoria
 /**
  * 해설 큐. getSettings() 는 매번 최신 settings 를 돌려준다.
  * offer(items) → 새로 큐에 들어간 개수. next() → 지금 띄울 항목({id, at}) 또는 null(한도·꺼짐·비어 있음).
- * 우선순위 prio(작을수록 먼저) → 들어온 순. 큐는 전투가 바뀌어도 유지된다(한 전투 최대 2장, 나머지는 다음 기회로).
+ * 우선순위 prio(작을수록 먼저) → 들어온 순. 큐는 전투 단위다: startBattle·clear 로 비우고(이월 금지), 한 전투 최대 3장이며 상한을 넘는 건 버린다.
+ * 버려진 개념은 seen 으로 기록되지 않으므로 다음에 같은 사건이 일어났을 때 다시 뜬다.
  */
 export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 'battle' } = {}) {
   let queue = [];
@@ -22,27 +23,28 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
   const known = (id) => CONCEPT_BY_ID[id] && (!group || CONCEPT_BY_ID[id].group !== 'run');
 
   return {
-    offer(items) {
+    offer(items, ts = 0) {
       let n = 0;
       for (const it of items || []) {
         const id = typeof it === 'string' ? it : it.id;
         if (!known(id) || isSeen(settings(), id) || queue.some((q) => q.id === id)) continue;
-        queue.push({ id, at: typeof it === 'string' ? null : it.at || null, n: order++ });
+        queue.push({ id, at: typeof it === 'string' ? null : it.at || null, ts, n: order++ });
         n++;
       }
       queue.sort((a, b) => CONCEPT_BY_ID[a.id].prio - CONCEPT_BY_ID[b.id].prio || a.n - b.n);
       if (queue.length > QUEUE_CAP) queue.length = QUEUE_CAP;
       return n;
     },
-    /** 새 전투 시작: 이번 전투에 보여 준 장수 초기화. */
-    startBattle() { shown = 0; },
+    /** 새 전투 시작: 이월 금지 — 큐를 비우고 이번 전투에 보여 준 장수 초기화. */
+    startBattle() { queue = []; shown = 0; },
     next() {
-      if (!explainOn(settings()) || shown >= max) return null;
+      if (!explainOn(settings())) return null;
+      if (shown >= max) { queue = []; return null; }
       while (queue.length) {
         const it = queue.shift();
         if (isSeen(settings(), it.id)) continue;
         shown++;
-        return { id: it.id, at: it.at };
+        return { id: it.id, at: it.at, ts: it.ts };
       }
       return null;
     },

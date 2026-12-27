@@ -221,6 +221,8 @@ def kw_all(tag, vp, touch):
             tip = page.evaluate("() => window.__tf.tipLast")
             # 상태 아이콘 툴팁 자체가 그 키워드의 설명(이름 + long) — 패널에는 그 안에 든 다른 키워드가 뜬다
             hit = bool(tip) and e['name'] in tip['text']
+            if e['id'] == 'vision' and not hit:
+                continue  # 비전은 아이콘 상태가 아니다(코인 면 효과 문구 — 아래 손패 코인 경로로 확인)
             if hit:
                 got.setdefault(e['id'], '상태 아이콘 툴팁')
             check(f'{tag} 상태 {e["id"]}({e["name"]}) 아이콘 호버 → 설명 툴팁', hit, f'{tip} {ids}')
@@ -265,7 +267,7 @@ def kw_all(tag, vp, touch):
                     check(f'{tag} {kid} ← HUD 소모품 {iid} 호버', ok(kid, 'HUD 소모품', ids), str(ids))
 
         # C. 전투 손패 코인(위에서 못 찾은 비상태 키워드)
-        todo = [e for e in src if e['scan'] and e['id'] not in got and e['category'] != 'status' and 'coin' in e['src']]
+        todo = [e for e in src if e['scan'] and e['id'] not in got and 'coin' in e['src']]
         for e in todo:
             cid = e['src']['coin']['id']
             k.start_battle('SP_glim', 7, 1, 'combat', pouch=[cid] * 8)
@@ -285,8 +287,26 @@ def kw_all(tag, vp, touch):
             ids = hover_panel(k, page, 320, 240 + 32 * ev['choice'] + 14, wait=0.5)
             check(f'{tag} {e["id"]} ← 이벤트 {ev["id"]} 선택지{ev["choice"]} 호버', ok(e['id'], '이벤트 선택지', ids), str(ids))
 
-        # E. 종족 선택 라벨/도즈 문구
+        # F. 전투 더미 아이콘(자기 설명 툴팁)
+        k.start_battle('SP_glim', 7, 1, 'combat')
+        time.sleep(0.7)
+        page.evaluate("() => { window.__tf.tipLast = null; }")
+        hover_panel(k, page, 36, 347, wait=0.5, shot=f'{tag}_kw_pile')
+        tip = page.evaluate("() => window.__tf.tipLast")
+        check(f'{tag} pile ← 전투 더미 아이콘 호버 → 설명 툴팁', bool(tip) and '더미' in tip['text'], str(tip))
+        if tip and '더미' in tip['text']:
+            got.setdefault('pile', '전투 더미 아이콘')
+
+        # E. 종족 선택 라벨/도즈 문구/종족 설명·유물
         go_scene(page, 'speciesSelect')
+        for i in range(6):
+            k.click(10 + i * 104 + 50, 76, wait=0.4)
+            for (x, y) in [(400, 142), (400, 200)]:
+                ids = hover_panel(k, page, x, y, wait=0.5)
+                for kid in ids['ids'] if ids else []:
+                    got.setdefault(kid, '종족 선택 설명/유물')
+        ids = hover_panel(k, page, 200, 232, wait=0.5)
+        check(f'{tag} pouch ← 종족 선택 "시작 주머니" 호버', ok('pouch', '종족 선택 라벨', ids), str(ids))
         ids = hover_panel(k, page, 200, 286, wait=0.5, shot=f'{tag}_kw_dose_label')
         check(f'{tag} dose ← 종족 선택 "난이도(도즈)" 호버', ok('dose', '종족 선택 라벨', ids), str(ids))
         ids = hover_panel(k, page, 200, 176, wait=0.5)

@@ -1,9 +1,9 @@
 // "방금 일어난 일" 해설 카드 데이터(개념 44개). 문구만 고치면 되도록 로직과 분리했다.
 // 카드 본문 = "방금 발생한 건 <what>이야." + " 이건 <rule>" + (tip 있으면 " <tip>")  — 전부 "~야." 체, 총 2~3문장(test/client/explain.test.js 가 강제).
 //  - id: settings.tutorialSeen 키(영문 시작 영숫자 ≤ 24자). 화면 해설 5개는 옛 코치마크 키(map·reward·shop·rest·event)를 그대로 쓴다.
-//  - target: 전투 UI 대상 이름(targets.js) 또는 런 화면이 넘기는 사각형 이름(rects). prefer: 카드 위치 선호. prio: 작을수록 먼저(한 전투 최대 2장).
+//  - target: 전투 UI 대상 이름(targets.js) 또는 런 화면이 넘기는 사각형 이름(rects). prefer: 카드 위치 선호. prio: 작을수록 먼저(한 전투 최대 3장).
 //  - 상태이상 18종은 아래 STATUS_TEXT 에서 만든다(RULES 상태표 전부).
-export const MAX_PER_BATTLE = 2;
+export const MAX_PER_BATTLE = 3;
 
 const BATTLE = [
   { id: 'bust', name: '배드 트립', what: '배드 트립', rule: '트립이 안전선을 넘은 상태에서 던지면, 확률로 테이블에 쌓인 판돈을 전부 잃어버리는 일이야.', tip: '멈추는 것도 실력이야.', target: ['table', 'gauge'], prefer: 'top', prio: 1 },

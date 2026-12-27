@@ -1,4 +1,4 @@
-// 상황 해설 매니저(ctx.explain): 전투 이벤트 → 개념 후보 → 대기열(한 전투 최대 2장) → 씬이 띄운다. 본 기록은 settings.tutorialSeen.
+// 상황 해설 매니저(ctx.explain): 전투 이벤트 → 개념 후보 → 대기열(한 전투 최대 3장, 이월 없음) → 씬이 띄운다. 본 기록은 settings.tutorialSeen.
 // 씬(전투·런 화면)은 enter 때 ctx.explain.host = { scene, show(id, at) } 를 등록한다(디버그 force 와 용어 사전용).
 import { CONCEPTS, CONCEPT_BY_ID, bodyOf, titleOf } from './concepts.js';
 import { conceptsFromEvents } from './detect.js';
@@ -13,7 +13,7 @@ export function createExplain(ctx) {
     /** 자동 해설을 띄워도 되나: 설정이 켜져 있고(기본) QA 억제 모드가 아님. */
     enabled: () => explainOn(settings()) && !tutorialSuppressed(ctx),
     startBattle() { queue.startBattle(); },
-    offerEvents(events) { if (api.enabled()) queue.offer(conceptsFromEvents(events)); },
+    offerEvents(events, ts = 0) { if (api.enabled()) queue.offer(conceptsFromEvents(events), ts); },
     nextBattle() { return api.enabled() ? queue.next() : null; },
     /** 개념을 "봄" 으로 기록(저장 실패해도 진행). */
     mark(id) { try { ctx.state.patchSettings(seenPatch(settings(), id)); } catch { /* 저장 실패해도 진행 */ } },

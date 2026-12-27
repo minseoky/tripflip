@@ -284,19 +284,27 @@ export function createBattleScene(baseCtx) {
     if (auto) ctx.explain.mark(c.id);
     return true;
   }
-  /** 연출이 모두 끝나 입력 가능한 조용한 순간(큐가 비었을 때)에만, 한 전투 최대 2장. */
+  /** 연출이 모두 끝나 입력 가능한 조용한 순간(큐가 비었을 때)에만, 한 전투 최대 3장. */
   function explainTick() {
     if (!exCard || exCard.active || isTutorial || ui.hasModal() || (tut && tut.active)) return;
     const calm = S.canAct() && !S.dir.busy && S.dir.jobs.length === 0 && !S.disp.pending && !S.ending && !S.buffered && !(drag && drag.active);
     if (!calm) { exCalm = 0; return; }
-    if (++exCalm < 30) return;
+    if (++exCalm < 12) return; // 사건 연출이 끝난 직후(≤0.5초)
     const it = ctx.explain.nextBattle();
     if (it) showExplain(it);
   }
 
+  /** 전투를 끝낸 사건의 해설: 승패 연출이 끝난 뒤 화면을 넘기기 전에 띄운다(true = 카드를 띄웠다). */
+  function endingExplain() {
+    if (isTutorial || !exCard || ui.hasModal() || !ctx.explain.enabled() || !ctx.explain.queued().length) return false;
+    if (++S.ending.quiet < 12) return true; // 연출 직후 0.2초 숨 고르기(그 사이 이동 금지)
+    const it = ctx.explain.nextBattle();
+    return it ? showExplain(it) || false : false;
+  }
   function leave() {
     if (leaving) return;
     leaving = true;
+    if (!isTutorial) ctx.explain.clearQueue(); // 이월 금지
     if (isTutorial) { endTutorial(S.run.screen !== 'battle' && S.run.screen !== 'over' ? 'finished' : 'skipped'); return; }
     ctx.scenes.go(sceneForRunScreen(S.run.screen));
   }
@@ -430,8 +438,8 @@ export function createBattleScene(baseCtx) {
         ctx.explain.host = { scene: 'battle', show: (id, at) => showExplain({ id, at }, false), card: () => exCard.debug() };
         if (!isTutorial) {
           ctx.explain.startBattle();
-          S.onEvents = (evs) => ctx.explain.offerEvents(evs);
-          if (S.introEv) ctx.explain.offerEvents(S.introEv);
+          S.onEvents = (evs) => ctx.explain.offerEvents(evs, t);
+          if (S.introEv) ctx.explain.offerEvents(S.introEv, t);
         }
         tut = isTutorial ? createBattleTutorial(ctx, S, { onSkip: () => endTutorial('skipped') }) : null;
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
@@ -456,7 +464,7 @@ export function createBattleScene(baseCtx) {
       if (S.style.bgm === 'bgm_house') ctx.audio.setBgmStage(ctx.cycle.stage);
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
       if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
-      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy && !(tut && tut.active)) leave(); } // 튜토리얼은 마지막 안내가 끝난 뒤 퇴장
+      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy && !(tut && tut.active)) { if (S.ending.quiet === undefined) S.ending.quiet = 0; if (!endingExplain()) leave(); } } // 튜토리얼은 마지막 안내가 끝난 뒤 퇴장
       if (tut && !ui.hasModal()) tut.update();
       explainTick();
     },

@@ -6,6 +6,7 @@ import { tableSlot } from './geom.js';
 import { C, PAL } from '../text.js';
 import { drawCoin } from '../gfx/coins.js';
 import { ease } from '../tween.js';
+import { RES_KEYS, recordChange, pushBubble, highlightCause, streakNote } from './resource_log.js';
 
 const DRAW_POS = { x: 22, y: 348 };
 const DISCARD_POS = { x: 618, y: 348 };
@@ -210,9 +211,28 @@ export class Director {
     return i + 1 + tail;
   }
 
+  /** 자원 변화(mojo·luck·trip·calls)를 원인(job.causes)과 함께 기록하고, 늘었으면 그 자리에 +n 과 원인 말풍선을 띄운다. */
+  noteRes(t) {
+    const E = this.E;
+    const R = E.res;
+    if (!R || !RES_KEYS.includes(t.t) || !t.delta) return;
+    const cause = (this.job && this.job.causes && this.job.causes.get(t)) || null;
+    recordChange(R, t.t, t.delta, cause, E.disp.turn);
+    if (this.fast || !(t.delta > 0)) return;
+    highlightCause(R, cause);
+    if (cause && cause.kind === 'relic' && cause.ref) E.pulse.relic[cause.ref] = 40;
+    if (t.t === 'trip' && cause && cause.kind === 'toss') return; // 던질 때마다 오르는 트립은 말풍선 없이 게이지로만
+    const b = pushBubble(R, t.t, cause, t.delta);
+    if (b && (t.t === 'mojo' || t.t === 'calls')) {
+      const at = t.t === 'mojo' ? { x: 36, y: 290 } : { x: 66, y: 276 };
+      E.ctx.fx.text(`+${t.delta}`, at.x, at.y, { font: 'md', color: t.t === 'mojo' ? C.violet_4 : C.yellow_3, ticks: 36, rise: E.reduce() ? 0 : 8 });
+    }
+  }
+
   applyTail(t) {
     const E = this.E;
     this.apply(t);
+    this.noteRes(t);
     if (this.fast) return;
     if (t.t === 'mojo') { E.pulse.mojo = 10; if (t.delta < 0) this.sfx('sfx_mojo'); }
     else if (t.t === 'luck') this.luckFx(t);
@@ -245,14 +265,8 @@ export class Director {
     const col = [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)];
     fx.text(`공명 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: col, ticks: 44, rise: 8 });
     this.sfx('sfx_resonance', { semitones: 2 * (t.streakAt - 2) });
-    if (t.draw > 0 || t.mojo > 0 || t.calls > 0 || t.bonus > 0) {
-      const parts = [];
-      if (t.bonus) parts.push(`판돈 +${t.bonus}`);
-      if (t.draw) parts.push(`드로우 +${t.draw}`);
-      if (t.mojo) parts.push(`모조 +${t.mojo}`);
-      if (t.calls) parts.push(`콜 +${t.calls}`);
-      fx.text(parts.join(' '), TABLE_CENTER.x, 238, { font: 'sm', color: C.lime_3, ticks: 44, rise: 4 });
-    }
+    const note = streakNote(t, E.disp.player);
+    if (note && E.res) E.res.note = { ...note, t: 0 };
   }
 
   // ── 정산 ──

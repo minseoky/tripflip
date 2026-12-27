@@ -71,7 +71,7 @@ describe('개념 데이터', () => {
       assert.ok(sz.h <= 180, `${c.id} 높이 ${sz.h}`);
     }
     assert.equal(DIM, 0.35);
-    assert.equal(MAX_PER_BATTLE, 2);
+    assert.equal(MAX_PER_BATTLE, 3);
   });
 });
 
@@ -144,16 +144,30 @@ describe('실제 엔진 이벤트로 배드 트립 감지', { skip: !hasRealCont
 
 describe('대기열', () => {
   const mk = (settings = {}, max) => { const st = { ...settings }; const q = createExplainQueue({ getSettings: () => st, max }); return { q, st }; };
-  test('우선순위(bust 가 먼저)·중복 제거·한 전투 최대 2장·남은 건 다음 전투로 보류', () => {
+  test('우선순위(bust 가 먼저)·중복 제거·한 전투 최대 3장·상한 초과는 버림', () => {
     const { q } = mk();
-    q.offer(['luck', 'bust', 'luck', 'edge']);
-    assert.deepEqual(q.pending, ['bust', 'edge', 'luck']);
+    q.offer(['luck', 'bust', 'luck', 'edge', 'push']);
+    assert.deepEqual(q.pending, ['bust', 'push', 'edge', 'luck'].sort((a, b) => q.pending.indexOf(a) - q.pending.indexOf(b)));
     assert.equal(q.next().id, 'bust');
-    assert.equal(q.next().id, 'edge');
-    assert.equal(q.next(), null, '이번 전투 2장 끝');
-    assert.deepEqual(q.pending, ['luck'], '남은 건 큐에 저장');
+    q.next(); q.next();
+    assert.equal(q.next(), null, '이번 전투 3장 끝');
+    assert.deepEqual(q.pending, [], '넘친 건 버린다');
+  });
+  test('이월 금지: startBattle 후 큐가 비어 있고, 버린 개념은 seen 이 아니라 다시 제안 가능', () => {
+    const { q } = mk();
+    q.offer(['bust', 'push']);
     q.startBattle();
-    assert.equal(q.next().id, 'luck', '다음 전투에서 나온다');
+    assert.deepEqual(q.pending, []);
+    assert.equal(q.next(), null);
+    assert.equal(q.offer(['push']), 1, '같은 사건이 다시 일어나면 다시 들어온다');
+    assert.equal(q.next().id, 'push');
+  });
+  test('사건 시각(ts)·대상(at)을 보존, clear 는 큐를 비움', () => {
+    const { q } = mk();
+    q.offer([{ id: 'stWeak', at: 'enemy' }], 77);
+    assert.deepEqual(q.next(), { id: 'stWeak', at: 'enemy', ts: 77 });
+    q.offer(['bust']); q.clear();
+    assert.deepEqual(q.pending, []);
   });
   test('이미 본 개념은 큐에 들어가지 않고, 꺼져 있으면 next 는 null(큐는 유지)', () => {
     const { q, st } = mk({ tutorialSeen: { bust: true } });
@@ -173,7 +187,7 @@ describe('대기열', () => {
   test('상태이상 항목은 at 을 보존, 큐 길이 상한', () => {
     const { q } = mk({}, 99);
     q.offer([{ id: 'stWeak', at: 'enemy' }]);
-    assert.deepEqual(q.next(), { id: 'stWeak', at: 'enemy' });
+    assert.deepEqual(q.next(), { id: 'stWeak', at: 'enemy', ts: 0 });
     q.offer(STATUS_KEYS.map((k) => statusConceptId(k)).concat(['bust', 'push', 'edge']));
     assert.ok(q.pending.length <= QUEUE_CAP);
   });

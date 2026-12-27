@@ -69,6 +69,7 @@ export function createSpeciesSelectScene(ctx) {
     const relic = ctx.content.getRelic(s.relic);
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');
     ui.tipRegion({ x: 184, y: 280, w: 90, h: 12 }, keywordPanelTip(['난이도(도즈)']), 'lbl_dose');
+    ui.tipRegion({ x: 184, y: 226, w: 80, h: 12 }, keywordPanelTip(['시작 주머니']), 'lbl_pouch');
     const descText = unlocked(s) ? s.desc : unlockHint(ctx.content, s);
     if (hasKeywords([descText])) ui.tipRegion({ x: 180, y: 122, w: 448, h: 44 }, keywordPanelTip([descText]), 'desc');
     ui.tipRegion({ x: 184, y: 184, w: 250, h: 34 }, [relic.name, relic.text], 'relic');
@@ -169,7 +170,7 @@ export function createSpeciesSelectScene(ctx) {
       drawKeywordText(g, relic.text, 218, 201, { font: 'sm', color: C.white, shadow: true, maxWidth: 400 });
       drawText(g, `체력 ${s.maxHp}`, 628, 172, { font: 'md', align: 'right', color: C.orange_3, shadow: true });
       // 주머니
-      drawText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { font: 'sm', color: C.violet_3, shadow: true });
+      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { font: 'sm', color: C.violet_3, shadow: true });
       coinViews.forEach((v, k) => {
         const hovering = hoverCoin === k;
         const bob = hovering ? -2 : 0;

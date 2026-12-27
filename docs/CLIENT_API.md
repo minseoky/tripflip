@@ -211,3 +211,11 @@ state.savedRun() / state.loadSave()
 - **세이브 키**(모두 선택): `settings.tutorialDone`(bool) · `tutorialHints`(bool, 없으면 켜짐) · `tutorialSeen`(`{키:true}` ≤ 64개 — 해설 개념 ID). `shared/save.js` 검증·`setSettings`·`repairSave` 확장, 테스트 `test/shared/save_tutorial.test.js`·`test/server/tutorial_save.test.js`.
 - **QA 훅**(`?debug=1`): `__tf.tutorial()` → 튜토리얼 전투 스포트라이트 상태 `{index,id,kind,phase,holes,panel,buttons,state}`, `__tf.coach()` → 런 화면 코치마크, `__tf.hubTour()`. `?debug=1` 페이지는 기존 스모크가 막히지 않게 **첫 접속 모달·코치마크를 숨긴다** — 튜토리얼 검수는 `window.__tfTutorial = true` 를 먼저 심는다(`tools/k6_lib.py`).
 - **도구**: `tools/smoke_k6.py`(전체 UI 스모크, 단계 캡처 `out/k6/step_<n>.png`·`steps_sheet.png`) · `shots_k6.py`(전투 단계 캡처) · `shots_k6b.py`(허브·설정·도움말) · `shots_k6c.py`(런 코치마크) · `k6_lib.py`(UI 봇) · `k6_seedsearch.mjs`.
+
+---
+## 11. K9 진단 로그 (`src/client/diag.js` → `POST /api/diag`)
+- **SceneManager 분석**: `pop(result)` 는 위 씬의 `exit()` 후 아래 씬에 `onResume(result)` **만** 부른다 — `enter()` 를 다시 부르지 않는다(창 크기 변경·탭 숨김/복귀도 씬 훅을 부르지 않는다). 따라서 휴식 씬의 `svc`/`result` 는 push/pop 으로는 소실되지 않고, `go()` 로 스택이 통째로 바뀔 때만 새 인스턴스가 생긴다(테스트 `test/client/diag.test.js`, 퍼저 `tools/rest_fuzz.py` 뒤로가기·리사이즈·탭 숨김 변형).
+- **로거**: `createDiag` 링 버퍼 300개, 항목 `{n,t(ms),tag,d}`, 데이터는 깊이 2·문자열 80자·`pass|nick|recover|save|token|cookie` 키 제외. `ctx.diag.log/urgent/flush`, 씬은 `dlog(ctx, tag, data, urgent)`. 태그: `scene:go|push|pop|enter|exit|resume`, `rest:*`(enter·options·choose·pouch·resume·act·done·result·route·exit·warn), `act`·`rejected`·`route`(flow.js), `error`·`unhandledrejection`·`console.error`·`visibility`·`resize`.
+- **전송**: 5초 디바운스, urgent(에러·거부·서비스 완료·경고)는 최소 3초 간격, 페이지 숨김은 `sendBeacon`. 한 번에 ≤100개·≤16KB, 보낸 항목은 재전송하지 않음. 끄기: `settings.diagLog=false`(설정 「오류 진단 로그 보내기」, 선택 불리언·기본 켜짐).
+- **서버**: `POST /api/diag`(인증 불필요, IP 당 분당 30회, 본문 ≤20KB) → `STORE_DIR/diag.ndjson` 한 줄 `{at, ip(sha256 8자), sid, ua, meta, items}`, 2MB 초과 시 `diag.1.ndjson` 으로 회전(최대 2개). `BUILD_SHA` 환경변수가 있으면 `/api/config` 의 `build` 로 노출되어 `meta.build` 에 실린다. 읽기: `kubectl exec <pod> -- cat /data/diag.ndjson`.
+- **경고 태그 `rest:warn`**: `reenter`(한 인스턴스에서 enter 2회+) · `resume-no-svc`(svc 없는데 결과가 옴) · `reopen-no-result`(합성/강화를 골랐는데 결과 표시 없이 휴식이 다시 열림) · `screen-mismatch`(엔진 screen≠rest 인데 선택지가 30프레임+ 보임).

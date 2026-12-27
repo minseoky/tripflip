@@ -7,6 +7,8 @@ import { createStage } from './stage.js';
 import { createOverlay } from './overlay.js';
 import { createHandTable } from './handtable.js';
 import { Director } from './director.js';
+import { attributeCauses } from './cause.js';
+import { createResState, tickResState } from './resource_log.js';
 import { Flight } from './flight.js';
 import { tableSlot, handSlots, actStyle } from './geom.js';
 import { gaugeStage } from '../palettecycle.js';
@@ -22,7 +24,7 @@ export function createSession(ctx, params = {}) {
     sel: null, callSel: null, targetId: null, buffered: null, resolving: false, ending: null,
     lastTossStart: -999, lastLand: 47, nextTossAt: 0, infoCache: new Map(), infoTick: -1,
     gaugeShown: 0, hpShown: 0, hpGhost: 1, luckShown: 0, itemTarget: null,
-    tossFlick: 0,
+    tossFlick: 0, res: createResState(), mojoShown: 0, mojoFx: [],
   };
   S.species = content.getSpecies(run0.speciesId);
   S.style = actStyle(run0, run0.battle.kind);
@@ -51,6 +53,7 @@ export function createSession(ctx, params = {}) {
   S.hpShown = S.disp.player.hp;
   S.hpGhost = S.disp.player.hp / Math.max(1, S.disp.player.maxHp);
   S.luckShown = S.disp.player.luck;
+  S.mojoShown = S.disp.player.mojo;
 
   S.overlay = createOverlay({ reduceFx: S.reduce });
   S.stage = createStage({ ctx, content, species: S.species, reduceFx: S.reduce });
@@ -59,7 +62,7 @@ export function createSession(ctx, params = {}) {
   S.reduce = S.reduce;
 
   const env = {
-    ctx, content, audio: ctx.audio, stage: S.stage, overlay: S.overlay, ht: S.ht, flights: S.flights, pulse: S.pulse,
+    ctx, content, audio: ctx.audio, stage: S.stage, overlay: S.overlay, ht: S.ht, flights: S.flights, pulse: S.pulse, res: S.res,
     get disp() { return S.disp; },
     get previewMap() { return S.previewMap; },
     viewOf: S.viewOf, reduce: S.reduce, tick: () => S.tick,
@@ -76,7 +79,8 @@ export function createSession(ctx, params = {}) {
   if (fresh) {
     const events = introEvents(content, run0.battle);
     S.introEv = events; // 상황 해설(explain/)이 시작 연출 이벤트(적 의도 등)도 읽는다
-    S.dir.enqueue({ events, coinIdx: coinIndex(run0.battle), final: run0.battle, intro: true });
+    const coinIdx0 = coinIndex(run0.battle);
+    S.dir.enqueue({ events, coinIdx: coinIdx0, final: run0.battle, intro: true, causes: attributeCauses(events, content, { coinIdx: coinIdx0 }) });
     S.resolving = true;
     const boss = S.disp.enemies.find((e) => e.size === 'boss' && e.kind === 'boss');
     if (boss) S.overlay.intro(boss.name, S.run.act >= 4 ? '최종 보스' : `${S.run.act}막 보스`, 80);
@@ -246,7 +250,7 @@ export function createSession(ctx, params = {}) {
     if (S.onEvents) S.onEvents(r.battleEvents); // 상황 해설 후보 수집(연출이 끝난 뒤 scenes/battle.js 가 띄운다)
     S.infoCache.clear();
     const idx = coinIndex(before, r.run.battle);
-    const job = { events: r.battleEvents, coinIdx: idx, final: r.run.battle };
+    const job = { events: r.battleEvents, coinIdx: idx, final: r.run.battle, causes: attributeCauses(r.battleEvents, content, { coinIdx: idx }) };
     return { job, run: r.run, events: r.battleEvents };
   };
 
@@ -363,6 +367,17 @@ export function tickSession(S) {
   S.previewShown.damage = countStep(S.previewShown.damage, S.preview.damage, 8);
   S.previewShown.block = countStep(S.previewShown.block, S.preview.block, 8);
   S.previewShown.heal = countStep(S.previewShown.heal, S.preview.heal, 8);
+  // 모조 구슬: 늘 땐 한 알씩 점등(4틱 간격 + 반짝임), 줄 땐 한꺼번에 소모(효과 줄이기면 즉시)
+  if (S.mojoShown < p.mojo) {
+    if (S.reduce()) S.mojoShown = p.mojo;
+    else if (S.tick % 4 === 0) { S.mojoShown++; S.mojoFx.push({ i: S.mojoShown - 1, t: 0, kind: 'on' }); }
+  } else if (S.mojoShown > p.mojo) {
+    if (!S.reduce()) for (let i = p.mojo; i < S.mojoShown; i++) S.mojoFx.push({ i, t: 0, kind: 'off' });
+    S.mojoShown = p.mojo;
+  }
+  for (const f of S.mojoFx) f.t++;
+  S.mojoFx = S.mojoFx.filter((f) => f.t < 14);
+  tickResState(S.res);
   const pu = S.pulse;
   for (const k of ['mojo', 'luck', 'gauge', 'calls', 'pile', 'cashout', 'mult', 'hp', 'vibe']) if (pu[k] > 0) pu[k]--;
   for (const k of Object.keys(pu.relic)) if (pu.relic[k] > 0) pu.relic[k]--;
