@@ -1,4 +1,5 @@
 // 툴팁: 코인(앞/뒤/에지·현재 확률), 적 의도(설명·확률 간섭), 상태, 유물·소모품, 게이지·행운·모조·콜.
+import { cantTossLine } from './cant_toss.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawCoinTip } from '../gfx/coins.js';
 import { drawText, measureText, wrapText, C } from '../text.js';
@@ -9,7 +10,7 @@ import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { statusNowLine } from '../keywords/status_tip.js';
 import { mojoLines, recentChangeLines, resonanceLines, resonanceTiers } from './res_tips.js';
-import { bustTipLines, bustRunLine, liveBustStats } from './bust_text.js';
+import { bustTipLines, bustRunLine, liveBustStats, rollDetailLine } from './bust_text.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
 
@@ -84,7 +85,7 @@ function tipForRaw(v, h) {
       const c = disp.hand[h.index];
       if (!c) return null;
       const info = v.handInfo(c.inst);
-      return { coin: v.viewOf(c), odds: info.pH != null ? { pH: info.pH, pE: info.pE } : null, extra: info.ok ? (info.mode === 'push' ? '푸시: 모조 없이 던져요(트립 +2).' : null) : reasonText(info.reason) };
+      return { coin: v.viewOf(c), odds: info.pH != null ? { pH: info.pH, pE: info.pE } : null, extra: info.ok ? (info.mode === 'push' ? '푸시: 모조 없이 던져요(트립 +2).' : null) : reasonText(info.reason, !!(v.real && v.real.modifiers.noTrip)) };
     }
     case 'tableCoin': {
       const e = disp.table[h.index];
@@ -160,6 +161,7 @@ function tipForRaw(v, h) {
         { text: '코인을 던질수록 트립이 쌓이고 정산 배수가 올라가요(×' + v.mult.toFixed(1) + ').', color: C.white },
         { text: '안전선을 넘으면 토스마다 배드 트립 판정!', color: v.bustPct > 0 ? C.orange_3 : C.lime_3 },
         ...bustTipLines(v.bust, content.constants).map((text, i) => ({ text, color: i === 0 ? (v.bustPct > 0 ? C.orange_3 : C.lime_3) : C.violet_4 })), // [FX9] 산식·면별 값
+        ...(v.lastRoll ? [{ text: rollDetailLine(v.lastRoll), color: C.mauve_2 }] : []), // S1: 판정 숫자는 호버 한 줄에만
         { text: '배드 트립이 터지면 테이블 코인을 전부 잃어요.', color: C.mauve_2 },
         ...(v.run && v.run.stats ? [{ text: bustRunLine(liveBustStats(v.run)), color: C.mauve_2 }] : []), // [FX9] 운인지 확인용
         ...recentChangeLines(v.res, 'trip', RC),
@@ -169,7 +171,7 @@ function tipForRaw(v, h) {
     case 'mojo': return { lines: mojoLines(content, v.real, v.res, disp.player.mojo, RC) };
     case 'call': return { lines: [{ text: h.face === 'H' ? '앞면 콜' : '뒷면 콜', color: h.face === 'H' ? C.orange_3 : C.cyan_3, font: 'md' }, { text: '던지기 전에 예측해요. 맞으면 효과 ×1.5(행운 +5), 틀리면 그 코인은 무효(행운 −5). 턴당 횟수 제한.', color: C.white }, { text: `콜 ${disp.player.callsLeft}`, color: C.yellow_3 }, ...recentChangeLines(v.res, 'calls', RC)] };
     case 'resLabel': return { lines: resonanceLines(content, v.real, h.n, RC) };
-    case 'pile': return { lines: [{ text: { draw: '뽑기 더미', discard: '버림 더미', vanish: '소멸 더미' }[h.pile], color: C.yellow_3, font: 'md' }, { text: '눌러서 안에 든 코인을 봐요.', color: C.white }] };
+    case 'pile': return { lines: [{ text: '주머니', color: C.yellow_3, font: 'md' }, { text: '눌러서 뽑기·버림 더미에 든 코인을 봐요.', color: C.white }] };
     case 'hp': return { lines: [{ text: `체력 ${disp.player.hp}/${disp.player.maxHp}`, color: C.orange_3, font: 'md' }, { text: '0 이 되면 런이 끝나요.', color: C.white }] };
     case 'block': return { lines: [{ text: `방어 ${disp.player.block}`, color: C.cyan_3, font: 'md' }, { text: '받는 공격을 먼저 막아요. 다음 턴 시작에 사라져요.', color: C.white }] };
     case 'floor': return { lines: [{ text: `${v.run.act >= 4 ? '최종막' : `${v.run.act}막`} · ${Math.max(1, v.disp.turn)}턴`, color: C.mauve_2, font: 'md' }, { text: '지금 있는 막과 층, 그리고 이번 전투의 턴이에요.', color: C.white }] };
@@ -180,14 +182,7 @@ function tipForRaw(v, h) {
   }
 }
 
-function reasonText(r) {
-  switch (r) {
-    case 'noPush': return '모조가 모자라고 푸시 조건도 아니에요(0비용 코인이 손에 있어요).';
-    case 'tableFull': return '테이블이 가득 찼어요.';
-    case 'pendingChoice': return '먼저 선택을 끝내 주세요.';
-    default: return r ? '지금은 던질 수 없어요.' : null;
-  }
-}
+const reasonText = (r, noTrip = false) => (r ? `던질 수 없음 — ${cantTossLine(r, { noTrip })}` : null);
 
 /** 툴팁 그리기. anchor = 핫 영역. 코인은 gfx/coins.drawCoinTip, 나머지는 줄 목록 패널. 키워드 패널은 툴팁(과 코인의 보조 상자) 옆에 붙는다. */
 export function drawTip(g, tip, anchor, prefer) {

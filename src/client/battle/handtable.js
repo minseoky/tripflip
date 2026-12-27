@@ -249,6 +249,14 @@ export function createHandTable({ ctx, content, viewOf }) {
       if (!dragging) drawCoinShadow(g, cx, cy + 15, lift ? 12 : 0, 0.8);
       else drawCoinShadow(g, cx, s.cy + 15, 30, 0.7);
       drawCoin(g, view, { x: cx - 16 * scale, y: cy - 16 * scale + (dragging ? 0 : -lift) + idle, frame: 0, scale, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock, aura: 'subtle', hover: hov });
+      // S1: 던질 수 없는(회색) 코인에는 막힘 아이콘 — 모조 구슬에 사선
+      if (disabled && !dragging && !v.pendingHand && !v.locked) {
+        const ix = cx - 15;
+        const iy = cy - 17 - lift;
+        drawIcon(g, 'icon_res_mojo', ix, iy, { alpha: 0.9 });
+        g.fillStyle = PAL[0]; for (let k = 0; k < 12; k++) g.fillRect(ix + k + 1, iy + 12 - k, 2, 2);
+        g.fillStyle = PAL[28]; for (let k = 0; k < 12; k++) g.fillRect(ix + k, iy + 12 - k, 2, 2);
+      }
       // 비용 배지
       if (!dragging) {
         const bx = cx + 5;

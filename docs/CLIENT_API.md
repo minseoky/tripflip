@@ -257,3 +257,43 @@ state.savedRun() / state.loadSave()
 - **FX11(이벤트 결과·종료창)**: `runscreens/model.summarizeEvents` 가 엔진의 모든 이벤트 효과(`shopOpened`·`purchased`·`combatQueued`·`foresightQueued`·`nextCombatStatus`·`flagSet`·`coinSwapped`·`hp{max}`·`modifierAdded` 구체 문구 등)를 칩으로 만든다(전수 테스트 `test/client/event_summary.test.js`). 효과가 없을 때 칩은 '변화 없음'(결과 문구가 있으면) — 본문은 선택지 `resultText`. 이벤트에서 연 상점이 닫히면 `screen:'event'`(`run.event.shopEnd`)로 돌아와 같은 결과 화면에 구입 칩·구입품 아이콘·`shopEndText|shopLeaveText` 를 보여 주고 「계속」→ 맵(API_CONTRACT '이벤트 상점 종료창'). 상점 화면 상단에 `하나만 살 수 있어요 · n% 할인` 배너(`shop.drawEventBanner`), 이벤트 결과의 「상점으로」 아래에 같은 이유 한 줄.
 
 - **툴팁 금지 영역(FX12, `client/tooltip.js`)**: `avoid(rects, key)`(매 프레임, TTL 200ms)로 조작 버튼 사각형을 등록하면 `placePanel`·`keywords/layout.placeBeside`·`drawCoinTip` 이 그 위를 피해 배치한다(`avoidRects()`). 위젯 호스트(`createUi`)와 전투 씬이 자동 등록. `placeBeside` 가 `blocked:true` 면 `drawKeywordPanel` 은 항목을 줄이다가 생략. 디버그: `__tf.tipTargets()`·`__tf.avoidRects()`·`__tf.tipDrawn`, `?noavoid=1` 로 회피를 끈다. 감사 `tools/tooltip_audit.py`.
+
+## 16. Rules v2 전투 화면 (C1 — `scenes/battle_v2.js` + `src/client/battle/v2/*`)
+정본: `docs/REDESIGN_V2.md` §8·§4, `docs/API_CONTRACT_V2.md`(이벤트 §8·`tossOdds`/`cashoutPreview`/`heatView` §9). 엔진은 `src/shared/v2/*`(완성). v1 경로는 한 줄도 옮기지 않았다.
+
+### 16.1 규칙 선택·진입(분기는 한 곳)
+- **분기**: `scenes/battle.js` 맨 아래 `createBattleScene` — 기존 v1 씬(`createBattleSceneV1`)을 만든 뒤 `enter` 에서 `run.rulesVersion === 2`(튜토리얼 제외)이면 같은 씬 객체의 메서드를 v2 씬(`createBattleSceneV2(ctx, self)`)의 것으로 바꿔 끼운다. 씬 객체의 정체성(`scenes.current().scene`)이 그대로라 두 구현의 기존 비교 코드가 안 깨진다. 맵·보상·상점·휴식·이벤트·주머니는 공용.
+- **`src/client/rules.js`**: `dispatchRun/legalRunActions/summarizeRun/restoreRun/createRun/doseEffects` 를 `run.rulesVersion`(없으면 1)으로 v1/v2 엔진에 위임(화면은 `shared/run.js` 대신 여기서 가져온다). `pickRulesVersion(ctx, opts)` = `opts.rulesVersion` > URL `?rules=2`(`ctx.rulesFlag`) > `settings.rulesVersion` > `DEFAULT_RULES_VERSION`(현재 **1**). v2 콘텐츠가 없으면 항상 1. 일일 도전은 `dailyRulesVersion(date)`(현재 항상 1)로 고정.
+- **`ctx.content`** 는 getter: 진행 중인 런(`ctx.state.run`)이 v2 면 v2 콘텐츠(`ctx.contentV2`), 아니면 v1(`ctx.contentV1`). 키워드 사전(`data/v2/keywords.json` 36항목)도 같이 바뀐다. v2 데이터는 부팅 때 `/data/v2/*.json` 을 읽어 `createContent`(실패하면 v1 만 동작).
+- **설정**: `settings.rulesVersion`(1|2, 선택 키 — `shared/save.js` 에 추가). 설정 화면 「새 규칙(실험)」 토글(새 런부터 적용, 진행 중 런은 시작한 규칙으로 끝까지).
+- 튜토리얼은 v1 그대로(T1 이 v2 5단계로 교체). 튜토리얼 진입은 항상 v1 씬.
+
+### 16.2 모듈(`src/client/battle/v2/`)
+| 파일 | 역할 |
+|---|---|
+| `model.js` | 표시 모델(순수): `makeDisp/makeDispAtStart/applyEvent/introEvents/coinIndex`, `tossTailLength/splitCashout/segmentTarget`, 상태 8종 `STATUS_INFO_V2`·`statusListV2`, 의도 `intentWordV2/NumberV2/IconsV2`, 열기 표 `gaugeRows/bustStage/multText/settleSummary`. 테스트가 "이벤트 재생 = `makeDisp(엔진 상태)`" 를 보장한다 |
+| `session.js` | 행동·표시 상태: `S.act/throwCoin/cashout/useItem/useRelic/choose`, `S.oddsOf(inst)`(= `tossOdds`), `S.hv`(= `heatView`), `S.refreshPreview`(= `cashoutPreview` → 판돈 숫자·합계), `S.nextHeat`, `S.heatStage()`(배경 사이클·오라 0..3) |
+| `director.js` | `DirectorV2 extends Director`(v1 시퀀서·적 턴 연출 FX7 그대로): `doToss`(착지 → 열기 반영·원인 문구), `doBustCheck`(`안전!`/`터짐!`), `doBust`(용해·카메라), `doCashout`(배수 → 코인 비행 → 결과 배너), 승패 연출은 결과 배너 뒤 |
+| `flight.js` · `fx.js` | `FlightV2`(97틱 타임라인 + 서스펜스), 순수: `hasSuspense/stretchTimeline/pulseAlpha/classifyCashout/outcomeLine/zoomCurve`, `createCamera`, `drawEdgePulse` |
+| `hud.js` · `buttons.js` · `oddsbar.js` | 열기 게이지(10칸+바닥 줄, 칸마다 `터짐%·×배수`, 잔열 칸 어둡게)·"터짐 n%" 큰 글씨·"지금 정산하면" 합계 / 두 버튼 `[던지기]`(선택 코인) `[정산]`(상시, 첫 토스 후 1Hz 맥동, 터치 영역 88×40) / 던지기 직전 막대(`oddsBarModel` 순수) |
+| `handtable.js` · `stage.js` | 손(코인 아래 앞/뒤 두 줄 `🔥2 6`, 유형 링) · 판 / 무대(체력바는 게이지 라벨을 피해 오른쪽으로 좁힘) |
+| `tips.js` · `cause.js` · `turnlog.js` · `explain.js` · `debug.js` | 툴팁(게이지·버튼·코인·의도·상태 한 문장) / 열기 원인(`← 코인 「이름」 🔥2`·`← 잔열`·`← 불씨`) / 패배 원인 문구(터짐·열기 용어) / 해설 카드 연결 / `window.__tf.c1` |
+
+### 16.3 화면 배치(640×360)
+열기 게이지 x 0..64·y 36..(게이지 11줄)+큰 글씨 · 판 `TABLE_PANEL` · 판 아래 우측(x≤352,y 236) "지금 정산하면 피해 24 · 방어 6 · ×1.6"(배수는 열기와 같은 색) · 손 위 막대 y 248..277(x 144..542 안) · 버튼 `THROW_BTN{552,272,80,28}` `CASHOUT_BTN{552,304,80,28}`(터치 `*_HIT` 높이 40) · 주머니 버튼 왼쪽 아래. `tests: c1_ui.test.js "레이아웃 충돌"` 이 겹침을 지킨다.
+
+### 16.4 연출 규칙
+- **서스펜스**: 그 토스의 터짐 판정 확률 `bustCheck.pBust ≥ 25`(`SUSPENSE.minPct`)이면 착지 직전 20틱을 ×3 느리게(= 60틱 1.0초, 착지 +40틱) + `sfx_heartbeat` + 가장자리 마젠타 맥동(주기 50틱 = 초당 2.4회, ≤3Hz). **효과 줄이기**: 슬로우만 남기고 맥동·줌·흔들림·점멸 없음.
+- **판정 배너**: `안전!`(시안) / `터짐!`(마젠타 색수차, `sfx_bust`). 굴림 숫자는 게이지 호버 한 줄에만.
+- **결과 3감정**: 대박(처치·배수 ≥ ×2.0·잭팟 면 정산) = 배너 `대박!`+`sfx_cashout_big`+줌 1.1×+흔들림 / 보통 = `정산 ×1.2 · 피해 7`+`sfx_cashout` / 쪽박(터짐) = `터짐!`+용해+줌 1.1×+흔들림.
+- 신규 SFX 2종 `sfx_heartbeat`·`sfx_cashout_big`(`shared/constants.SFX_NAMES` 57종, `sfx_defs.js` 합성). `text.js` 가 🔥 를 7×10 픽셀 불꽃으로 직접 그린다(폰트 의존 없음, 폭 8).
+
+### 16.5 코인 표시 어댑터 `gfx/coinfaces.js`
+v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰를 한 곳에서 흡수: `isV2View`, `coinTypeOf/typeLabel/typeRingColor`(안전 시안·도박 마젠타·준비 노랑 — `gfx/coins.drawCoin` 이 v2 뷰에 안쪽 링을 그린다), `handLines/faceSummary`(손 두 줄), `coinSubline`(보상·상점·주머니 한 줄), `coinOddsFor`(상세 확률), `costKey`(정렬 「열기」), 툴팁 `coinTipModel` 의 v2 분기(모조·트립 없음, 앞/뒤 두 줄 + 잭팟 한 줄).
+
+### 16.6 해설 카드 v2
+`explain/concepts_v2.js`(열기·터짐·정산·의도 4장, id 는 `heat2/bust2/cashout2/intent2`), `explain/detect_v2.js`, `explain/index.js` 가 v2 런이면 별도 큐(`createExplainQueue({byId,autoIds})`)를 쓴다. 한 전투 1장·조용한 순간에만(S1 구조 그대로).
+
+### 16.7 검증 도구
+`tools/c1_srv.sh start|stop`(포트 8272) · `tools/c1_shots.py [pc|touch] [장면]` · `tools/c1_flow.py` · `tools/c1_nodes.py`(모든 노드 종류 v2 열기) · `tools/smoke_c1.py`(v2 전투 자동 진행 + 위젯 존재·범위 + 서스펜스·터짐·정산·이어하기·효과 줄이기, PC·터치) · `ui_audit.py --only battle_v2`·`tooltip_audit.py --only battle_v2`(상태 `battle_v2*` 4종). 디버그 훅 `window.__tf.c1`(`state/rects/force/setHeat/step/freeze/thaw/throwCoin`, `tf.autoWinV2`). 해설 카드를 검수하려면 페이지 시작 전에 `window.__tfTutorial = true`.
+

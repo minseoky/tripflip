@@ -1,5 +1,5 @@
 // 런 화면 공용 흐름: dispatchRun 호출 → 거부 토스트 · commitRun(스냅샷) · 도감 반영 · 화면 이동. 런 상태는 여기서만 바꾼다.
-import { dispatchRun } from '../../shared/run.js';
+import { dispatchRun } from '../rules.js';
 import { sceneForRunScreen } from '../nav.js';
 import { dlog, runSummary } from '../diag.js';
 

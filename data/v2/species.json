@@ -1,0 +1,381 @@
+{
+  "species": [
+    {
+      "id": "SP_glim",
+      "name": "글림",
+      "subtitle": "별눈 외계인 · 확률 조작형",
+      "pitch": "앞면이 잘 나오는 별눈: 축복과 확률의 달인",
+      "maxHp": 80,
+      "relic": "REL_lucky_antenna",
+      "pouch": [
+        {
+          "id": "BAS_jab",
+          "count": 3
+        },
+        {
+          "id": "BAS_shell",
+          "count": 2
+        },
+        {
+          "id": "BAS_penny",
+          "count": 1
+        },
+        {
+          "id": "GLM_star_chart",
+          "count": 1
+        },
+        {
+          "id": "GLM_fortune_dart",
+          "count": 1
+        },
+        {
+          "id": "GLM_oracle_eye",
+          "count": 1
+        },
+        {
+          "id": "GLM_wish_bell",
+          "count": 1
+        }
+      ],
+      "modifiers": {
+        "headsBonus": 10
+      },
+      "unlock": {},
+      "sprite": "species_glim",
+      "portrait": "portrait_glim",
+      "desc": "앞면이 잘 나온다",
+      "flavor": "글림은 코인이 공중에 떠 있는 동안 눈을 한 번도 깜빡이지 않는다. 착지하면 한꺼번에 세 번 깜빡인다.",
+      "lines": [
+        "운은 확률이 아니라 태도야.",
+        "앞면. 아니, 잠깐. 앞면.",
+        "별이 그렇게 말했어. 별이 틀린 건 지난주랑 그 전주뿐이야."
+      ]
+    },
+    {
+      "id": "SP_moog",
+      "name": "무그",
+      "subtitle": "버섯 외계인 · 탐욕 배수형",
+      "pitch": "조심스러운 버섯: 위험에 강해요",
+      "maxHp": 65,
+      "relic": "REL_spore_cap",
+      "pouch": [
+        {
+          "id": "BAS_jab",
+          "count": 3
+        },
+        {
+          "id": "BAS_shell",
+          "count": 2
+        },
+        {
+          "id": "BAS_penny",
+          "count": 1
+        },
+        {
+          "id": "MOG_spore_bomb",
+          "count": 1
+        },
+        {
+          "id": "MOG_mushroom_drum",
+          "count": 1
+        },
+        {
+          "id": "MOG_chill_spore",
+          "count": 1
+        },
+        {
+          "id": "MOG_cap_shield",
+          "count": 1
+        }
+      ],
+      "modifiers": {
+        "safeHeat": 1,
+        "bustDamagePct": 0
+      },
+      "unlock": {},
+      "sprite": "species_moog",
+      "portrait": "portrait_moog",
+      "desc": "터져도 아프지 않고, 열기 한 칸은 공짜",
+      "flavor": "무그의 모자에서 포자가 날리면 방금 무슨 결정을 하려던 참이었는지부터 잊는다. 그래서 무그는 늘 첫 토스처럼 던진다.",
+      "lines": [
+        "한 번 더? 한 번 더.",
+        "판돈 날렸네. 어차피 던지려고 있던 거잖아, 판돈은.",
+        "머리에서 버섯이 자라면 생각이 가벼워져."
+      ]
+    },
+    {
+      "id": "SP_carapace",
+      "name": "카라파스",
+      "subtitle": "갑각 외계인 · 방어·반격형",
+      "pitch": "단단한 껍질: 막고 되받아쳐요",
+      "maxHp": 70,
+      "relic": "REL_chitin_plate",
+      "pouch": [
+        {
+          "id": "BAS_jab",
+          "count": 3
+        },
+        {
+          "id": "BAS_shell",
+          "count": 2
+        },
+        {
+          "id": "BAS_penny",
+          "count": 1
+        },
+        {
+          "id": "CAR_shell_slam",
+          "count": 1
+        },
+        {
+          "id": "CAR_spike_curl",
+          "count": 1
+        },
+        {
+          "id": "CAR_tide_pool",
+          "count": 1
+        },
+        {
+          "id": "CAR_claw",
+          "count": 1
+        }
+      ],
+      "modifiers": {
+        "keepBlockPct": 25
+      },
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 1,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "unlock": {},
+      "sprite": "species_carapace",
+      "portrait": "portrait_carapace",
+      "desc": "방어가 남고, 맞으면 되갚는다",
+      "flavor": "카라파스의 등껍질 안쪽에는 작은 책상과 의자가 있다고 한다. 직접 본 사람은 없고, 본 사람은 껍질에 부딪혔다고만 말한다.",
+      "lines": [
+        "천천히. 껍질은 급하지 않아.",
+        "때려 봐. 어느 쪽이 아픈지 보자.",
+        "방어는 공격의 반을 저축하는 거야."
+      ]
+    },
+    {
+      "id": "SP_zizi",
+      "name": "지지",
+      "subtitle": "전기 뱀장어 외계인 · 연속 콤보형",
+      "pitch": "손이 많은 번개: 같은 면을 이어요",
+      "maxHp": 70,
+      "relic": "REL_eel_coil",
+      "pouch": [
+        {
+          "id": "BAS_jab",
+          "count": 3
+        },
+        {
+          "id": "BAS_shell",
+          "count": 2
+        },
+        {
+          "id": "BAS_penny",
+          "count": 1
+        },
+        {
+          "id": "ZIZ_spark_chain",
+          "count": 1
+        },
+        {
+          "id": "ZIZ_eel_tail",
+          "count": 1
+        },
+        {
+          "id": "ZIZ_pulse",
+          "count": 1
+        },
+        {
+          "id": "ZIZ_current",
+          "count": 1
+        }
+      ],
+      "modifiers": {
+        "drawPerTurn": 1
+      },
+      "triggers": [
+        {
+          "on": "streak",
+          "filter": {
+            "min": 3
+          },
+          "oncePerTurn": true,
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "unlock": {},
+      "sprite": "species_zizi",
+      "portrait": "portrait_zizi",
+      "desc": "같은 면이 이어지면 코인이 는다",
+      "flavor": "지지는 가만히 있는 법이 없다. 가만히 있으면 전기가 남아서 귀 끝이 찌릿하기 때문이다. 본인은 이걸 환불해 달라고 한다.",
+      "lines": [
+        "같은 거 또! 같은 거 또!",
+        "찌릿. 그게 다야. 찌릿.",
+        "셋이 이어지면 넷째는 공짜야."
+      ]
+    },
+    {
+      "id": "SP_null",
+      "name": "눌",
+      "subtitle": "그림자 외계인 · 뒷면 특화",
+      "pitch": "뒷면 전문: 어두울수록 강해요",
+      "maxHp": 70,
+      "relic": "REL_void_pupil",
+      "pouch": [
+        {
+          "id": "BAS_jab",
+          "count": 3
+        },
+        {
+          "id": "BAS_shell",
+          "count": 2
+        },
+        {
+          "id": "BAS_penny",
+          "count": 1
+        },
+        {
+          "id": "NUL_shade_blade",
+          "count": 1
+        },
+        {
+          "id": "NUL_inverse_coin",
+          "count": 1
+        },
+        {
+          "id": "NUL_void_drum",
+          "count": 1
+        },
+        {
+          "id": "NUL_shadow_mirror",
+          "count": 1
+        }
+      ],
+      "modifiers": {
+        "headsBonus": -20,
+        "tailsBonus": 2
+      },
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "T"
+          },
+          "perTurn": 1,
+          "effects": [
+            {
+              "op": "cool",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "unlock": {
+        "ach": "ACH_act3"
+      },
+      "sprite": "species_null",
+      "portrait": "portrait_null",
+      "desc": "뒷면이 강하고 뒷면이 식힌다",
+      "flavor": "눌이 지나간 자리에는 그림자가 반 박자 늦게 따라온다. 코인을 던지면 앞면 쪽이 먼저 어두워진다.",
+      "lines": [
+        "뒷면. 늘 뒷면. 그게 편해.",
+        "운이 나쁘다고? 거꾸로 서서 보면 괜찮아.",
+        "……(그림자가 고개를 끄덕인다)."
+      ]
+    },
+    {
+      "id": "SP_echo",
+      "name": "에코",
+      "subtitle": "쌍둥이 젤리 외계인 · 복제형",
+      "pitch": "둘이 되는 젤리: 복제로 판을 채워요",
+      "maxHp": 70,
+      "relic": "REL_twin_bell",
+      "pouch": [
+        {
+          "id": "BAS_jab",
+          "count": 3
+        },
+        {
+          "id": "BAS_shell",
+          "count": 2
+        },
+        {
+          "id": "BAS_penny",
+          "count": 1
+        },
+        {
+          "id": "ECH_twin_coin",
+          "count": 1
+        },
+        {
+          "id": "ECH_jelly_wall",
+          "count": 1
+        },
+        {
+          "id": "ECH_echo_bell",
+          "count": 1
+        },
+        {
+          "id": "ECH_resonator",
+          "count": 1
+        }
+      ],
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "H"
+          },
+          "once": true,
+          "effects": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ]
+        },
+        {
+          "on": "cloned",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "unlock": {
+        "ach": "ACH_house_down"
+      },
+      "sprite": "species_echo",
+      "portrait": "portrait_echo",
+      "desc": "앞면 하나가 둘이 된다",
+      "flavor": "둘이 한 몸인지 하나가 두 몸인지는 본인들도 합의를 못 봤다.",
+      "lines": [
+        "하나 더! (하나 더!)",
+        "우리가 말했잖아. 우리가.",
+        "복제? 그냥 한 번 더 말하는 거야. 한 번 더. 한 번 더."
+      ]
+    }
+  ]
+}

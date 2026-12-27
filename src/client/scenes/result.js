@@ -6,7 +6,7 @@ import { drawCoin } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, drawTextScaled, PAL, C } from '../text.js';
 import { mulberry32 } from '../gfx/dissolve.js';
-import { summarizeRun, createRun } from '../../shared/run.js';
+import { summarizeRun, createRun } from '../rules.js';
 import { sceneForRunScreen } from '../nav.js';
 import { newSeed } from './speciesselect.js';
 import { settleRun } from '../meta/settle.js';
@@ -97,7 +97,7 @@ export function createResultScene(ctx) {
     leave(() => {
       const save = ctx.state.save;
       if (summary.daily || !save.unlocks.species.includes(summary.speciesId)) { ctx.scenes.go('speciesSelect'); return; }
-      const { run } = createRun(ctx.content, { seed: newSeed(), speciesId: summary.speciesId, dose: Math.min(summary.dose, save.unlocks.doseMax), unlocks: { coins: save.unlocks.coins, relics: save.unlocks.relics } });
+      const { run } = createRun(ctx.content, { seed: newSeed(), speciesId: summary.speciesId, dose: Math.min(summary.dose, save.unlocks.doseMax), unlocks: { coins: save.unlocks.coins, relics: save.unlocks.relics } }, ctx);
       ctx.state.commitRun(run);
       ctx.scenes.go(sceneForRunScreen(run.screen));
     });

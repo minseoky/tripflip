@@ -5,6 +5,7 @@ import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites
 import { drawText, measureText, wrapText, C, col } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
+import { isV2View, typeRingColor, tipParts, faceTipText, JACKPOT_TIP } from './coinfaces.js';
 import { tagText } from '../tags.js';
 import { placePanel, noteTipRect } from '../tooltip.js';
 import { kwIndex } from '../keywords/index.js';
@@ -73,6 +74,19 @@ export function runDrawOps(g, ops, base, { alpha = 1 } = {}) {
   g.globalAlpha = prev;
 }
 
+/** 코인 유형 링(Rules v2): 안쪽 링 색이 안전(시안)·도박(마젠타)·준비(노랑). 풀 면(앞·뒤) 프레임에서만, 회전 중에는 생략. */
+export function drawTypeRing(g, view, x, y, frame, scale, alpha = 1) {
+  const c = typeRingColor(view);
+  if (!c) return;
+  const f = COIN_FRAMES[frame || 0];
+  if (f.side !== 'H' && f.side !== 'T') return;
+  if (f.faceRy < 13) return;
+  const prev = g.globalAlpha;
+  g.globalAlpha = prev * alpha * 0.95;
+  pxEllipse(g, x + 16 * scale, y + 16 * scale, 13 * scale, Math.max(1, Math.round((f.faceRy - 2) * scale)), c);
+  g.globalAlpha = prev;
+}
+
 /** 희귀도 표식(DY-23): 색 링 + 모서리 점 개수(고급 1·희귀 2·저주 ×)로 색에 기대지 않고도 구분된다. basic/common 은 표식 없음. */
 const MARK = { uncommon: { color: 13, pips: 1 }, rare: { color: 27, pips: 2 }, curse: { color: 9, pips: 0 } };
 export function drawRarityMark(g, view, x, y, frame, scale, alpha = 1) {
@@ -115,6 +129,7 @@ export function drawCoin(g, view, opts = {}) {
   }
   runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha });
   if (!spinning && opts.rarityMark !== false) drawRarityMark(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
+  if (!spinning && opts.typeRing !== false && isV2View(view)) drawTypeRing(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
   return ops;
 }
 
@@ -127,6 +142,7 @@ const INNER = TIP_W - 16;
  * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
  */
 export function coinTipModel(view, { odds = null, compact = false } = {}) {
+  if (isV2View(view)) return coinTipModelV2(view, { odds, compact });
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
   const pct = faceOddsPct(pH, pE);
@@ -166,6 +182,39 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
   return { w: TIP_W, h: y + 4, rows };
 }
 
+/** v2 코인 툴팁: 제목 · 유형·희귀도 줄 · 확률(앞/뒤/잭팟) · 앞/뒤 두 줄(🔥 접두는 문구에 들어 있다) · 잭팟 한 줄 · 태그. 모조·트립은 없다. */
+function coinTipModelV2(view, { odds = null, compact = false } = {}) {
+  const tp = tipParts(view, { odds });
+  const pct = faceOddsPct(tp.pH, tp.pJ);
+  const rows = [];
+  let y = 8;
+  rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: null });
+  y += 14;
+  rows.push({ y, kind: 'sub', flags: tp.subFlags, text: tp.subFlags, tail: '' });
+  y += 12;
+  if (!compact) {
+    rows.push({ y, kind: 'odds', pct, live: !!odds });
+    y += 14;
+  }
+  for (const f of ['H', 'T']) {
+    const fv = view.faces[f];
+    const text = faceTipText(view, f);
+    const kl = keywordLines(text, INNER - 16, 'sm', kwSpans);
+    rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines: kl.lines, kl, text, from: fv.from && fv.from !== view.id ? fv.from : null });
+    y += 10 * kl.lines.length + 5;
+  }
+  if (!compact) {
+    const lines = wrapText(JACKPOT_TIP, INNER - 16, 'sm');
+    rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: JACKPOT_TIP, dim: true });
+    y += 10 * lines.length + 5;
+  }
+  if (view.tags && view.tags.length && !compact) {
+    rows.push({ y, kind: 'tags', text: tagText(view.tags) });
+    y += 11;
+  }
+  return { w: TIP_W, h: y + 4, rows };
+}
+
 /** 툴팁을 anchor({x,y,w,h}) 옆에 그린다(화면 밖으로 안 나가게 배치). 반환 {x,y,w,h}. */
 export function drawCoinTip(g, view, anchor, opts = {}) {
   const m = coinTipModel(view, opts);
@@ -179,7 +228,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
     if (r.kind === 'title') {
       drawText(g, r.name, x + 8, ry, { font: 'md', color: col(RARITY_COLOR[r.rarity] ?? 31), shadow: true });
       const cw = 8 + 8 * 3;
-      drawText(g, `모조 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
+      if (r.cost != null) drawText(g, `모조 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
       void cw;
     } else if (r.kind === 'sub') {
       drawKeywordText(g, r.flags, x + 8, ry, { font: 'sm', color: C.mauve_2, maxWidth: 400 });
@@ -196,7 +245,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       if (r.live) drawText(g, '현재', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
     } else if (r.kind === 'face') {
       drawIcon(g, `icon_face_${r.face.toLowerCase()}`, x + 8, ry - 1);
-      const fc = r.face === 'E' && r.lines[0].startsWith('기본') ? C.mauve_2 : C.white;
+      const fc = (r.face === 'E' && r.lines[0].startsWith('기본')) || r.dim ? C.mauve_2 : C.white;
       if (r.kl) drawKeywordLayout(g, r.kl, x + 8 + 16, ry, { font: 'sm', color: fc });
       else drawText(g, r.lines.join('\n'), x + 8 + 16, ry, { font: 'sm', color: fc });
       if (r.up) drawText(g, '▲', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
@@ -209,7 +258,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
 
 /** 키워드 패널 후보 텍스트: 표기 줄(합성·소멸·보유)과 면 효과 문장(트립 +n·태그는 모든 코인에 있어 뺀다). */
 export function coinTipTexts(m) {
-  return m.rows.filter((r) => r.kind === 'face' || r.kind === 'sub').map((r) => (r.kind === 'face' ? r.text : r.flags));
+  return m.rows.filter((r) => (r.kind === 'face' && !r.dim) || r.kind === 'sub').map((r) => (r.kind === 'face' ? r.text : r.flags));
 }
 
 export { shadowSize, RARITY_COLOR, RARITY_LABEL, FACE_LABEL, recolorLut, assetInfo };

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadRealContent, hasRealContent } from '../helpers/content_loader.js';
 import { setMeasure } from '../../src/client/text.js';
 import {
-  CONCEPTS, CONCEPT_BY_ID, STATUS_KEYS, MAX_PER_BATTLE, iya, titleOf, sentencesOf, bodyOf, statusConceptId, RUN_KEYS,
+  CONCEPTS, CONCEPT_BY_ID, STATUS_KEYS, MAX_PER_BATTLE, AUTO_IDS, iya, titleOf, sentencesOf, bodyOf, statusConceptId, RUN_KEYS,
 } from '../../src/client/explain/concepts.js';
 import { conceptsFromEvents } from '../../src/client/explain/detect.js';
 import { createExplainQueue, explainOn, isSeen, seenPatch, QUEUE_CAP } from '../../src/client/explain/logic.js';
@@ -71,7 +71,7 @@ describe('개념 데이터', () => {
       assert.ok(sz.h <= 180, `${c.id} 높이 ${sz.h}`);
     }
     assert.equal(DIM, 0.35);
-    assert.equal(MAX_PER_BATTLE, 3);
+    assert.equal(MAX_PER_BATTLE, 1, 'S1: 전투당 1장');
   });
 });
 
@@ -105,8 +105,8 @@ describe('이벤트 → 개념', () => {
     assert.deepEqual(ids([{ t: 'damage', target: 'player', blocked: 3, kind: 'attack' }]), ['blockHit']);
     assert.deepEqual(ids([{ t: 'damage', target: 'player', blocked: 0, kind: 'attack' }]), []);
     assert.deepEqual(ids([{ t: 'heal', target: 'player', amount: 3 }]), ['heal']);
-    assert.deepEqual(ids([{ t: 'cashoutStart', mult: 14 }]), []);
-    assert.deepEqual(ids([{ t: 'cashoutStart', mult: 15 }]), ['bigMult']);
+    assert.deepEqual(ids([{ t: 'cashoutStart', mult: 14 }]), ['cashout']);
+    assert.deepEqual(ids([{ t: 'cashoutStart', mult: 15 }]), ['cashout', 'bigMult']);
     assert.deepEqual(ids([{ t: 'itemUsed', slot: 0, id: 'x' }]), ['item']);
     assert.deepEqual(ids([{ t: 'trigger', source: 'relic', id: 'r' }, { t: 'relicUsed', id: 'r' }]), ['relic']);
     assert.deepEqual(ids([{ t: 'trigger', source: 'vision', id: 'v' }]), []);
@@ -115,8 +115,9 @@ describe('이벤트 → 개념', () => {
     assert.deepEqual(ids([{ t: 'shuffle', initial: false }]), ['reshuffle']);
     assert.deepEqual(ids([{ t: 'draw', inst: 'a' }]), ['draw']);
     assert.deepEqual(ids([{ t: 'turnStart', side: 'player' }, { t: 'draw', inst: 'a' }]), [], '턴 시작의 기본 드로우는 설명하지 않는다');
-    assert.deepEqual(ids([{ t: 'intent', view: { vibe: true, hidden: false } }]), ['vibe']);
-    assert.deepEqual(ids([{ t: 'intent', view: { vibe: false } }]), []);
+    assert.deepEqual(ids([{ t: 'intent', view: { vibe: true, hidden: false } }]), ['vibe', 'intent']);
+    assert.deepEqual(ids([{ t: 'intent', view: { vibe: false, icon: 'attack' } }]), ['intent']);
+    assert.deepEqual(ids([{ t: 'intent', view: { vibe: false, hidden: true, icon: 'unknown' } }]), [], '숨은 의도는 설명하지 않는다');
   });
 });
 
@@ -139,6 +140,24 @@ describe('실제 엔진 이벤트로 배드 트립 감지', { skip: !hasRealCont
       if (state.phase !== 'toss') break;
     }
     assert.ok(safeSeen || bustSeen, '안전선 초과 또는 배드 트립 감지');
+  });
+});
+
+describe('S1: 자동 해설 4장', () => {
+  test('자동으로 뜨는 개념은 안전선·배드 트립·정산·적 의도 4장뿐이고 전부 전투 개념이다', () => {
+    assert.deepEqual([...AUTO_IDS].sort(), ['bust', 'cashout', 'intent', 'overSafe']);
+    for (const id of AUTO_IDS) assert.equal(CONCEPT_BY_ID[id].group, 'battle', id);
+  });
+  test('자동 큐(autoOnly)는 그 4장만 받고, 나머지 개념(푸시·공명·상태이상…)은 사전에서만 본다', () => {
+    const st = {};
+    const q = createExplainQueue({ getSettings: () => st, max: MAX_PER_BATTLE, autoOnly: true });
+    assert.equal(q.offer(['push', 'edge', 'streak', 'stWeak', 'flip', 'intent', 'cashout', 'bust']), 3);
+    assert.equal(q.next().id, 'bust', '배드 트립이 먼저');
+    assert.equal(q.next(), null, '한 전투 1장');
+    assert.deepEqual(q.pending, []);
+  });
+  test('사전에는 자동이 아닌 개념도 그대로 남는다(도움말에서만)', () => {
+    for (const id of ['push', 'edge', 'streak', 'luck', 'flip', 'clone', 'heal', 'draw', 'stWeak']) assert.ok(CONCEPT_BY_ID[id], id);
   });
 });
 

@@ -17,8 +17,9 @@ CARD = "() => window.__tf.explain.card()"
 STATE = "() => window.__tf.k2.state()"
 
 # 사건 → 개념: bust, push, flip, retoss (서로 다른 우선순위 4개)
-EVS = [{'t': 'bust'}, {'t': 'toss', 'mode': 'push'}, {'t': 'flip'}, {'t': 'retoss'}]
-IDS = ['bust', 'push', 'flip', 'retoss']
+# S1: 자동 해설은 4장(안전선·배드 트립·정산·적 의도)만, 전투당 1장
+EVS = [{'t': 'bust'}, {'t': 'cashoutStart', 'mult': 10}]  # 적 의도 카드는 실제 전투 시작 사건이 이미 띄우므로 여기선 제외
+IDS = ['bust', 'cashout']
 
 # 사건을 넣고 카드가 뜰 때까지의 틱을 잰다(카드가 뜨면 S.tick 이 멈춘다)
 WAIT_CARD_JS = """async () => {
@@ -81,7 +82,7 @@ def part1(p):
         time.sleep(0.4)
         if not dismiss(q):
             break
-    check('① 새 개념 4개 → 3장만 연달아', len(shown) == 3, str(shown))
+    check('① 새 개념 2개 → 1장만(전투당 상한)', len(shown) == 1, str(shown))
     check('① 우선순위 순(bust 먼저)', shown and shown[0]['id'] == 'bust', str([s['id'] for s in shown]))
     check('① 상한 넘는 건 버려 큐가 비어 있다', q.page.evaluate("() => window.__tf.explain.queued()") == [])
     dropped = [i for i in IDS if i not in [s['id'] for s in shown]]
@@ -105,7 +106,7 @@ KILL_JS = """() => { const k = window.__tf.k2; const S = k.S;
 
 def part2(p):
     q = boot(p)
-    only_unseen(q, ['push'])
+    only_unseen(q, ['bust'])
     q.inject('combat', wait=3.5)
     # 적 HP 1 → 한 번 던지고 정산하면 전투가 끝난다. 정산 직전에 사건(푸시)을 올린다.
     def wait(key):
@@ -127,7 +128,7 @@ def part2(p):
             q.mclick(r['enemies'][0]['cx'], r['enemies'][0]['cy'])
         q.mclick(r['cashout']['cx'], r['cashout']['cy'])
         if offer:  # 정산 연출 중에 생긴 사건
-            q.page.evaluate("(e) => window.__tf.ctx.explain.offerEvents(e, 0)", [{'t': 'toss', 'mode': 'push'}])
+            q.page.evaluate("(e) => window.__tf.ctx.explain.offerEvents(e, 0)", [{'t': 'bust'}])
 
     for _ in range(4):  # 적이 둘 이상이면 하나씩 잡고, 마지막 한 마리를 잡는 정산에서 사건을 올린다
         st0 = q.page.evaluate(STATE)
@@ -149,7 +150,7 @@ def part2(p):
         time.sleep(0.1)
     st = q.page.evaluate(STATE) if got else None
     print('state at card', st)
-    check('② 전투 종료 정산의 개념 카드가 뜬다', got and got['id'] == 'push', str(got and got['id']))
+    check('② 전투 종료 정산의 개념 카드가 뜬다', got and got['id'] == 'bust', str(got and got['id']))
     check('② 카드가 뜬 때 아직 전투 씬(보상 화면 전)', scene_at_card == 'battle', str(scene_at_card))
     check('② 그 시점은 승리 연출이 끝난 뒤(ending)', st and st['ending'] and st['screen'] != 'battle', str(st and (st['ending'], st['screen'])))
     if got:

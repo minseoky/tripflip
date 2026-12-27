@@ -225,12 +225,11 @@ export function createEventScene(ctx) {
           drawText(g, `뒷면 ${100 - p}%`, cx + 24, RIGHT.y + 131, { font: 'md', color: C.cyan_3, shadow: true });
         }
         drawText(g, '앞면이 나오면 성공!', cx, RIGHT.y + 156, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-      } else if (!(hov && keywordsFor([hov.label]).length)) {
+      } else {
         drawText(g, '어떻게 할까요?', cx, RIGHT.y + 74, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
         drawText(g, '확률이 걸린 선택지는\n코인을 던져 정해요', cx, RIGHT.y + 98, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       }
-      // 선택지 글귀에 나온 용어 설명(호버/포커스한 선택지)
-      if (hov) drawKeywordPanel(g, keywordsFor([hov.label]), null, null, { at: hov.chance ? { x: RIGHT.x + 6, y: RIGHT.y + 170, w: RIGHT.w - 12, maxH: 24 } : { x: RIGHT.x + 6, y: RIGHT.y + 6, w: RIGHT.w - 12, maxH: RIGHT.h - 12 } });
+      // S1(KID #66): 오른쪽 "용어 설명" 패널은 없앴다 — 낱말 설명은 가리킬 때 뜨는 툴팁(evTips)으로만
       return;
     }
     if (phase === 'toss' && cinema) {

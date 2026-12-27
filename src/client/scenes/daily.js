@@ -4,7 +4,8 @@ import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, drawTextScaled, PAL, C } from '../text.js';
-import { createRun } from '../../shared/run.js';
+import { createRun } from '../rules.js';
+import { dailyRulesVersion } from '../../shared/rules.js';
 import { dailySetup, canStartDaily, dailyStatus, dailyHistory } from '../../shared/daily.js';
 import { goRunStart } from './runstart.js';
 import { fmtNum, todayKey } from '../meta/model.js';
@@ -42,7 +43,7 @@ export function createDailyScene(ctx) {
 
   function begin() {
     const save = ctx.state.save;
-    const { run } = createRun(ctx.content, { seed: setup.seed, speciesId: setup.speciesId, dose: setup.dose, daily: date, unlocks: { coins: save.unlocks.coins, relics: save.unlocks.relics } });
+    const { run } = createRun(ctx.content, { seed: setup.seed, speciesId: setup.speciesId, dose: setup.dose, daily: date, rulesVersion: dailyRulesVersion(date), unlocks: { coins: save.unlocks.coins, relics: save.unlocks.relics } });
     ctx.state.commitRun(run);
     ctx.state.codex({ species: [setup.speciesId] });
     ctx.audio.playSfx('sfx_node_select');

@@ -1,0 +1,1097 @@
+{
+  "relics": [
+    {
+      "id": "REL_lucky_antenna",
+      "name": "행운 안테나",
+      "kind": "starter",
+      "species": "SP_glim",
+      "art": "relic_lucky_antenna",
+      "text": "전투 시작 시 축복 1.",
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "수신 감도 1칸. 우주에서 오는 좋은 소식은 원래 한 칸이면 충분하다."
+    },
+    {
+      "id": "REL_spore_cap",
+      "name": "포자 갓",
+      "kind": "starter",
+      "species": "SP_moog",
+      "art": "relic_spore_cap",
+      "text": "정산 시 열기가 5 이상이면 체력 1 회복.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "heat",
+                "op": ">=",
+                "value": 5
+              },
+              "then": [
+                {
+                  "op": "heal",
+                  "n": 1,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "깊이 들어갈수록 포자가 잘 자란다. 버섯의 사업 모델이다."
+    },
+    {
+      "id": "REL_chitin_plate",
+      "name": "키틴 판",
+      "kind": "starter",
+      "species": "SP_carapace",
+      "art": "relic_chitin_plate",
+      "text": "정산 시 판에 뒷면이 2장 이상이면 방어 2.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tailsOnTable",
+                "op": ">=",
+                "value": 2
+              },
+              "then": [
+                {
+                  "op": "block",
+                  "n": 2,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "뒷면이 나오면 등을 돌린다. 등이 제일 단단하니까."
+    },
+    {
+      "id": "REL_eel_coil",
+      "name": "뱀장어 코일",
+      "kind": "starter",
+      "species": "SP_zizi",
+      "art": "relic_eel_coil",
+      "text": "연속 2 이상이 될 때마다 무작위 적에게 피해 3.",
+      "triggers": [
+        {
+          "on": "streak",
+          "filter": {
+            "min": 2
+          },
+          "effects": [
+            {
+              "op": "damage",
+              "n": 3,
+              "target": "randomEnemy"
+            }
+          ]
+        }
+      ],
+      "flavor": "같은 면이 두 번 이어지면 전류가 흐른다. 세 번이면 누군가 감전된다."
+    },
+    {
+      "id": "REL_void_pupil",
+      "name": "윙크 눈동자",
+      "kind": "starter",
+      "species": "SP_null",
+      "art": "relic_void_pupil",
+      "text": "정산 직전 판이 전부 뒷면(1장 이상)이면 열기 +3.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "all": [
+                  {
+                    "var": "tailsOnTable",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  {
+                    "var": "headsOnTable",
+                    "op": "==",
+                    "value": 0
+                  },
+                  {
+                    "var": "jackpotsOnTable",
+                    "op": "==",
+                    "value": 0
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "op": "heat",
+                  "n": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "테이블이 전부 뒷면이면 눈동자가 한쪽만 깜빡인다. 반가워서인지 눈이 마른 건지는 확인된 바 없다."
+    },
+    {
+      "id": "REL_twin_bell",
+      "name": "쌍둥이 종",
+      "kind": "starter",
+      "species": "SP_echo",
+      "art": "relic_twin_bell",
+      "text": "턴 첫 토스가 앞면이면 그 코인을 복제한다.",
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "H"
+          },
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tableCount",
+                "op": "==",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "clone",
+                  "target": "last"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "한 번 울리면 두 번 들린다. 두 번째 소리가 진짜라는 소문이 있다."
+    },
+    {
+      "id": "REL_insurance",
+      "name": "트립 보험 증서",
+      "kind": "common",
+      "art": "relic_insurance",
+      "text": "전투마다 첫 터짐을 무효로 한다(열기와 판은 그대로).",
+      "triggers": [
+        {
+          "on": "beforeBust",
+          "once": true,
+          "effects": [
+            {
+              "op": "cancelBust"
+            }
+          ]
+        }
+      ],
+      "flavor": "약관 1조: 한 번만. 약관 2조: 정말 한 번만."
+    },
+    {
+      "id": "REL_chill_stone",
+      "name": "차가운 돌",
+      "kind": "common",
+      "art": "relic_chill_stone",
+      "text": "열기 1칸은 공짜.",
+      "modifiers": {
+        "safeHeat": 1
+      },
+      "flavor": "손에 쥐면 차갑다. 그래서 한 번 더 던질 때 손이 안 떨린다."
+    },
+    {
+      "id": "REL_hot_sauce",
+      "name": "핫소스",
+      "kind": "common",
+      "art": "relic_hot_sauce",
+      "text": "정산 배수 +0.1.",
+      "modifiers": {
+        "multBonus": 10
+      },
+      "flavor": "주인은 모든 음식에 뿌려 먹었고 코인에도 뿌려 봤다. 결과는 매운 코인이었고, 손가락을 핥은 사람은 한동안 말을 못 했다."
+    },
+    {
+      "id": "REL_weighted_coin",
+      "name": "추 달린 코인",
+      "kind": "common",
+      "art": "relic_weighted_coin",
+      "text": "앞면 확률 +5%p.",
+      "modifiers": {
+        "headsBonus": 5
+      },
+      "flavor": "앞면이 조금 무겁다. 아니, 뒷면이 조금 가볍다. 물리학자는 둘 다 맞다고 했다."
+    },
+    {
+      "id": "REL_tails_charm",
+      "name": "뒷면 부적",
+      "kind": "common",
+      "art": "relic_tails_charm",
+      "text": "앞면 확률 −5%p, 뒷면 정산 첫 수치 +1.",
+      "modifiers": {
+        "headsBonus": -5,
+        "tailsBonus": 1
+      },
+      "flavor": "앞면을 포기한 사람한테 뒷면이 인사를 한다. 보답이라고 하기엔 소박한 수준이지만 받으면 기분은 좋다."
+    },
+    {
+      "id": "REL_rabbit_foot",
+      "name": "토끼 발",
+      "kind": "common",
+      "art": "relic_rabbit_foot",
+      "text": "앞면 확률 +5%p.",
+      "modifiers": {
+        "headsBonus": 5
+      },
+      "flavor": "토끼한테는 행운이 아니었다. 그래서 더 잘 듣는다는 이론."
+    },
+    {
+      "id": "REL_crystal_ball",
+      "name": "수정 구슬",
+      "kind": "common",
+      "art": "relic_crystal_ball",
+      "text": "전투 시작 시 축복 2.",
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2
+            }
+          ]
+        }
+      ],
+      "flavor": "다음 두 번만 보인다. 그 다음은 수정 구슬도 궁금해한다."
+    },
+    {
+      "id": "REL_callers_ring",
+      "name": "콜 반지",
+      "kind": "common",
+      "art": "relic_callers_ring",
+      "text": "턴당 뽑기 +1.",
+      "flavor": "반지를 끼면 목소리가 커진다. 맞히는 건 여전히 네 몫.",
+      "modifiers": {
+        "drawPerTurn": 1
+      }
+    },
+    {
+      "id": "REL_double_or_nothing",
+      "name": "더블 오어 낫싱",
+      "kind": "common",
+      "art": "relic_double_or_nothing",
+      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 잃음.",
+      "flavor": "두 배 아니면 없음. 세 번째 선택지는 원래 없었다.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "heat",
+                "op": ">=",
+                "value": 6
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 8,
+                  "nonAttack": true,
+                  "target": "allEnemies"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "on": "afterBust",
+          "effects": [
+            {
+              "op": "loseHp",
+              "n": 3,
+              "target": "player"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REL_edge_grinder",
+      "name": "가장자리 연마기",
+      "kind": "common",
+      "art": "relic_edge_grinder",
+      "text": "잭팟 확률 +5%.",
+      "modifiers": {
+        "jackpotBonus": 5
+      },
+      "flavor": "코인을 갈아서 두껍게 만든다. 물리학적으로 말이 안 되지만 여긴 카지노다."
+    },
+    {
+      "id": "REL_fat_wallet",
+      "name": "두툼한 지갑",
+      "kind": "common",
+      "art": "relic_fat_wallet",
+      "text": "별빛 조각 보상 +25%.",
+      "modifiers": {
+        "goldBonusPct": 25
+      },
+      "flavor": "별빛 조각이 지갑에 더 들어간다. 지갑이 두꺼워질수록 주머니에서 꺼낼 때 지퍼 소리가 자랑스러워진다."
+    },
+    {
+      "id": "REL_discount_card",
+      "name": "카지노 회원증",
+      "kind": "common",
+      "art": "relic_discount_card",
+      "text": "상점 20% 할인.",
+      "modifiers": {
+        "shopDiscountPct": 20
+      },
+      "flavor": "VIP 는 아니다. 문어 딜러가 \"IP\" 정도라고 했다."
+    },
+    {
+      "id": "REL_extra_pocket",
+      "name": "여분 주머니",
+      "kind": "common",
+      "art": "relic_extra_pocket",
+      "text": "소모품 슬롯 +1.",
+      "modifiers": {
+        "itemSlots": 1
+      },
+      "flavor": "바지 안쪽에 또 바지가 있다. 그 안에 주머니가 있다."
+    },
+    {
+      "id": "REL_big_hand",
+      "name": "큰 손",
+      "kind": "common",
+      "art": "relic_big_hand",
+      "text": "턴당 드로우 +1.",
+      "modifiers": {
+        "drawPerTurn": 1
+      },
+      "flavor": "손이 크면 코인을 한 장 더 쥘 수 있다. 던지는 건 여전히 하나씩이라서, 남는 손가락은 대체로 허공을 가리키며 시간을 보낸다."
+    },
+    {
+      "id": "REL_mojo_jar",
+      "name": "모조 단지",
+      "kind": "common",
+      "art": "relic_mojo_jar",
+      "text": "턴당 뽑기 +1, 열기 1칸 더 위험.",
+      "modifiers": {
+        "drawPerTurn": 1,
+        "safeHeat": -1
+      },
+      "flavor": "단지 안에 모조가 가득하다. 뚜껑을 열면 손이 먼저 들어간다."
+    },
+    {
+      "id": "REL_first_sip",
+      "name": "첫 모금",
+      "kind": "common",
+      "art": "relic_first_sip",
+      "text": "전투 첫 턴 뽑기 +1.",
+      "modifiers": {
+        "firstTurnDraw": 1
+      },
+      "flavor": "첫 모금이 제일 맛있다. 두 번째 모금은 그냥 모금이다."
+    },
+    {
+      "id": "REL_neon_heart",
+      "name": "네온 심장",
+      "kind": "common",
+      "art": "relic_neon_heart",
+      "text": "최대 체력 +12.",
+      "modifiers": {
+        "maxHp": 12
+      },
+      "flavor": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다."
+    },
+    {
+      "id": "REL_snack_bag",
+      "name": "간식 봉지",
+      "kind": "common",
+      "art": "relic_snack_bag",
+      "text": "휴식 회복 +15.",
+      "modifiers": {
+        "restHealBonus": 15
+      },
+      "flavor": "휴식 때 촛불 옆에서 먹는 과자는 치유 효과가 있다. 근거를 묻는 사람에게는 한 개 나눠 주면 조용해진다."
+    },
+    {
+      "id": "REL_lucky_cat",
+      "name": "행운 고양이",
+      "kind": "common",
+      "art": "relic_lucky_cat",
+      "text": "전투 종료 시 체력 3 회복.",
+      "triggers": [
+        {
+          "on": "combatEnd",
+          "effects": [
+            {
+              "op": "heal",
+              "n": 3,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "앞발을 흔드는 고양이는 원래 손님을 부른다. 이 고양이는 전투가 끝날 때마다 앞발로 네 상처를 슬쩍 쓸어 준다. 시킨 사람은 없다."
+    },
+    {
+      "id": "REL_pair_pin",
+      "name": "페어 핀",
+      "kind": "common",
+      "art": "relic_pair_pin",
+      "text": "연속 2 이상이면 적에게 피해 2.",
+      "flavor": "둘이 같으면 셋이라고 핀은 주장한다. 산수 교사가 항의했지만 핀은 다음 판에도 같은 주장을 했다.",
+      "triggers": [
+        {
+          "on": "streak",
+          "filter": {
+            "min": 2
+          },
+          "effects": [
+            {
+              "op": "damage",
+              "n": 2,
+              "nonAttack": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REL_triple_crown",
+      "name": "트리플 왕관",
+      "kind": "common",
+      "art": "relic_triple_crown",
+      "text": "연속 3 이상이 될 때 뽑기 +1(턴당 1회).",
+      "triggers": [
+        {
+          "on": "streak",
+          "filter": {
+            "min": 3
+          },
+          "oncePerTurn": true,
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "세 번 같으면 왕이다. 왕은 한 번 더 던질 수 있다."
+    },
+    {
+      "id": "REL_pattern_book",
+      "name": "패턴 노트",
+      "kind": "common",
+      "art": "relic_pattern_book",
+      "text": "정산 시 판 패턴이 HTH 또는 THT 로 끝나면 체력 3 회복.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "any": [
+                  {
+                    "pattern": "HTH"
+                  },
+                  {
+                    "pattern": "THT"
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "op": "heal",
+                  "n": 3,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "앞뒤앞. 뒤앞뒤. 노트의 나머지 페이지는 전부 낙서다."
+    },
+    {
+      "id": "REL_spike_bracelet",
+      "name": "가시 팔찌",
+      "kind": "common",
+      "art": "relic_spike_bracelet",
+      "text": "전투 시작 시 가시 2.",
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "패션이다. 찔리는 쪽 의견은 묻지 않았다."
+    },
+    {
+      "id": "REL_slime_armor",
+      "name": "점액 갑옷",
+      "kind": "common",
+      "art": "relic_slime_armor",
+      "text": "턴 시작 시 방어도 25% 유지.",
+      "modifiers": {
+        "keepBlockPct": 25
+      },
+      "flavor": "벗어도 한 겹은 몸에 남는다. 점액은 그걸 애정 표현으로 이해하고, 세탁소는 접수를 거부했다."
+    },
+    {
+      "id": "REL_moon_dust",
+      "name": "달 먼지",
+      "kind": "common",
+      "art": "relic_moon_dust",
+      "text": "전투 시작 시 모든 적에게 용해 2.",
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 2,
+              "target": "allEnemies"
+            }
+          ]
+        }
+      ],
+      "flavor": "달에서 긁어 온 가루. 녹는 달이라 가루도 녹인다."
+    },
+    {
+      "id": "REL_laser_pointer",
+      "name": "레이저 포인터",
+      "kind": "common",
+      "art": "relic_laser_pointer",
+      "text": "앞면이 착지할 때마다 무작위 적에게 피해 1(비공격).",
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "H"
+          },
+          "effects": [
+            {
+              "op": "damage",
+              "n": 1,
+              "nonAttack": true,
+              "target": "randomEnemy"
+            }
+          ]
+        }
+      ],
+      "flavor": "고양이용이었다. 외계인도 똑같이 반응한다."
+    },
+    {
+      "id": "REL_tail_lamp",
+      "name": "뒷면 램프",
+      "kind": "common",
+      "art": "relic_tail_lamp",
+      "text": "뒷면이 착지할 때마다 방어 1.",
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "T"
+          },
+          "effects": [
+            {
+              "op": "block",
+              "n": 1,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "달이 뜨면 켜진다. 빛보다 그림자가 더 두껍다."
+    },
+    {
+      "id": "REL_flip_glove",
+      "name": "플립 장갑",
+      "kind": "common",
+      "art": "relic_flip_glove",
+      "text": "전투마다 1회: 판 코인 하나를 뒤집는다.",
+      "manual": {
+        "label": "뒤집기",
+        "perCombat": 1,
+        "effects": [
+          {
+            "op": "flip",
+            "target": "choose"
+          }
+        ]
+      },
+      "flavor": "장갑을 끼면 코인을 만져도 된다. 딜러가 못 본 척해 준다. 한 번만."
+    },
+    {
+      "id": "REL_retoss_token",
+      "name": "리토스 토큰",
+      "kind": "common",
+      "art": "relic_retoss_token",
+      "text": "전투마다 1회: 판 코인 하나를 다시 던진다.",
+      "manual": {
+        "label": "다시 던지기",
+        "perCombat": 1,
+        "effects": [
+          {
+            "op": "flip",
+            "target": "choose"
+          }
+        ]
+      },
+      "flavor": "\"무효! 다시!\" 라고 적혀 있다. 뒷면에는 \"진짜 마지막\" 이라고 적혀 있다."
+    },
+    {
+      "id": "REL_spare_change",
+      "name": "잔돈",
+      "kind": "common",
+      "art": "relic_spare_change",
+      "text": "코인 보상 건너뛰기 별빛 조각 +10(5 → 15).",
+      "modifiers": {
+        "skipGoldBonus": 10
+      },
+      "flavor": "고르지 않으면 잔돈을 준다. 문어 딜러는 이걸 ‘거절 수수료의 환불’이라고 부르는데, 환불이라기엔 매번 금액이 모자란다."
+    },
+    {
+      "id": "REL_gilded_frame",
+      "name": "금박 액자",
+      "kind": "common",
+      "art": "relic_gilded_frame",
+      "text": "코인 보상 전설 가중치 +10, 일반 −10.",
+      "modifiers": {
+        "rarityDelta": {
+          "common": -10,
+          "rare": 10
+        }
+      },
+      "flavor": "액자가 금이면 그림도 비싸 보인다. 코인도 그렇다."
+    },
+    {
+      "id": "REL_fourth_choice",
+      "name": "네 번째 선택",
+      "kind": "common",
+      "art": "relic_fourth_choice",
+      "text": "코인 보상 선택지 +1(4택1).",
+      "modifiers": {
+        "rewardChoices": 1
+      },
+      "flavor": "고르는 칸이 하나 늘었다. 고민도 하나 늘었고, 후회는 원래 있던 자리에 그대로 있다."
+    },
+    {
+      "id": "REL_hex_breaker",
+      "name": "저주 파쇄기",
+      "kind": "common",
+      "art": "relic_hex_breaker",
+      "text": "전투마다 첫 나쁜 상태(징크스·불씨) 1회 무시.",
+      "modifiers": {
+        "ignoreFirstJinx": true
+      },
+      "flavor": "저주를 넣으면 가루가 나온다. 가루는 무해하다. 쓸어 담는 건 네 몫이다."
+    },
+    {
+      "id": "REL_tilt_guard",
+      "name": "틸트 가드",
+      "kind": "common",
+      "art": "relic_tilt_guard",
+      "text": "불씨 면역(턴 시작 열기가 늘지 않는다).",
+      "modifiers": {
+        "emberImmune": true
+      },
+      "flavor": "기울어도 안 넘어진다. 멘탈 이야기다. 코인은 넘어진다."
+    },
+    {
+      "id": "REL_bust_battery",
+      "name": "배드 트립 배터리",
+      "kind": "common",
+      "art": "relic_bust_battery",
+      "text": "터짐 직후 뽑기 +2.",
+      "triggers": [
+        {
+          "on": "afterBust",
+          "effects": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ]
+        }
+      ],
+      "flavor": "망한 에너지를 모아 둔다. 망할수록 충전된다. 설계자가 걱정된다."
+    },
+    {
+      "id": "REL_shadow_dice",
+      "name": "그림자 주사위",
+      "kind": "common",
+      "art": "relic_shadow_dice",
+      "text": "정산 시 판에 뒷면이 3장 이상이면 무작위 적에게 피해 8.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tailsOnTable",
+                "op": ">=",
+                "value": 3
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 8,
+                  "target": "randomEnemy"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "눈이 전부 검은 주사위. 굴리면 어둠이 나온다. 어둠은 8 이다."
+    },
+    {
+      "id": "REL_sun_dice",
+      "name": "태양 주사위",
+      "kind": "common",
+      "art": "relic_sun_dice",
+      "text": "정산 시 판에 앞면이 3장 이상이면 축복 1.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "headsOnTable",
+                "op": ">=",
+                "value": 3
+              },
+              "then": [
+                {
+                  "op": "apply",
+                  "status": "blessed",
+                  "n": 1,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "눈이 전부 태양인 주사위. 쳐다보면 안 된다. 굴리기만 해라."
+    },
+    {
+      "id": "REL_merge_glue",
+      "name": "합성 접착제",
+      "kind": "common",
+      "art": "relic_merge_glue",
+      "text": "합성 코인의 잭팟 확률 +5% 추가.",
+      "modifiers": {
+        "jackpotBonus": 5
+      },
+      "flavor": "두 코인을 붙이면 두꺼워진다. 두꺼우면 가장자리로 선다. 접착제의 논리."
+    },
+    {
+      "id": "REL_house_chip",
+      "name": "하우스 칩",
+      "kind": "boss",
+      "art": "relic_house_chip",
+      "text": "턴당 뽑기 +1, 최대 체력 −10.",
+      "modifiers": {
+        "drawPerTurn": 1,
+        "maxHp": -10
+      },
+      "flavor": "하우스의 칩을 들고 있으면 하우스 사람이 된다. 월급은 체력에서 나간다."
+    },
+    {
+      "id": "REL_loaded_pouch",
+      "name": "납 주머니",
+      "kind": "boss",
+      "art": "relic_loaded_pouch",
+      "text": "앞면 확률 +15%p, 턴당 드로우 −1.",
+      "modifiers": {
+        "headsBonus": 15,
+        "drawPerTurn": -1
+      },
+      "flavor": "주머니가 무거워서 한 장 덜 꺼낸다. 꺼낸 건 전부 앞면 쪽으로 기운다."
+    },
+    {
+      "id": "REL_void_dial",
+      "name": "왼끝 다이얼",
+      "kind": "boss",
+      "art": "relic_void_dial",
+      "text": "앞면 확률 −15%p, 뒷면 정산 첫 수치 +3.",
+      "modifiers": {
+        "headsBonus": -15,
+        "tailsBonus": 3
+      },
+      "flavor": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프게 때려서, 처음 쓰는 사람은 대개 다이얼을 의심한다."
+    },
+    {
+      "id": "REL_greed_engine",
+      "name": "과속 엔진",
+      "kind": "boss",
+      "art": "relic_greed_engine",
+      "text": "열기 2칸은 공짜, 터짐 자해 2배.",
+      "modifiers": {
+        "safeHeat": 2,
+        "bustDamagePct": 200
+      },
+      "flavor": "더 멀리 간다. 돌아올 때 두 배로 아프다. 엔진은 그걸 효율이라고 부른다."
+    },
+    {
+      "id": "REL_monks_calm",
+      "name": "수도승 방석",
+      "kind": "boss",
+      "art": "relic_monks_calm",
+      "text": "열기가 오르지 않는다(항상 0, 배수 없음). 모든 정산 첫 수치 +1. 대가: 최대 체력 −10.",
+      "modifiers": {
+        "noHeat": true,
+        "payoutBonus": 1,
+        "maxHp": -10
+      },
+      "flavor": "던지되 취하지 않는다. 대신 모든 코인이 조금씩 묵직해진다."
+    },
+    {
+      "id": "REL_edge_lord",
+      "name": "가장자리 왕관",
+      "kind": "boss",
+      "art": "relic_edge_lord",
+      "text": "잭팟 확률 +15%, 앞면 확률 −10.",
+      "modifiers": {
+        "jackpotBonus": 15,
+        "headsBonus": -10
+      },
+      "flavor": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다."
+    },
+    {
+      "id": "REL_prophets_tongue",
+      "name": "선수 치는 혀",
+      "kind": "boss",
+      "art": "relic_prophets_tongue",
+      "text": "턴 시작 시 축복 1, 뽑기 1.",
+      "triggers": [
+        {
+          "on": "turnStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "말하기 전에 안다. 알고 나서 말한다. 그래도 가끔 틀린다."
+    },
+    {
+      "id": "REL_echo_chamber",
+      "name": "메아리 방",
+      "kind": "boss",
+      "art": "relic_echo_chamber",
+      "text": "턴 첫 토스 코인을 복제한다. 손 상한 −2.",
+      "triggers": [
+        {
+          "on": "tossed",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tableCount",
+                "op": "==",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "clone",
+                  "target": "last"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "modifiers": {
+        "handMax": -2
+      },
+      "unlock": {
+        "ach": "ACH_house_down"
+      },
+      "flavor": "첫마디가 두 번 들린다. 방이 좁아서 손도 좁다."
+    },
+    {
+      "id": "REL_infinite_bag",
+      "name": "밑 빠진 가방",
+      "kind": "boss",
+      "art": "relic_infinite_bag",
+      "text": "턴당 뽑기 +1, 손 상한 −2.",
+      "modifiers": {
+        "drawPerTurn": 1,
+        "handMax": -2
+      },
+      "flavor": "꺼낼 건 무한하다. 던질 힘은 유한하다. 가방은 그걸 모른다."
+    },
+    {
+      "id": "REL_blood_chips",
+      "name": "피의 칩",
+      "kind": "boss",
+      "art": "relic_blood_chips",
+      "text": "정산 배수 +0.3. 정산할 때마다 체력 2 잃음.",
+      "modifiers": {
+        "multBonus": 30
+      },
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "loseHp",
+              "n": 2,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "unlock": {
+        "ach": "ACH_house_down"
+      },
+      "flavor": "칩 대신 몸으로 건다. 하우스가 제일 좋아하는 손님이다."
+    },
+    {
+      "id": "REL_time_loop",
+      "name": "시간 고리",
+      "kind": "boss",
+      "art": "relic_time_loop",
+      "text": "전투마다 1회: 이번 턴을 턴 시작 상태로 되돌린다(판·손·자원. 굴림 결과는 되돌리지 않음).",
+      "manual": {
+        "label": "되감기",
+        "perCombat": 1,
+        "effects": [
+          {
+            "op": "rewindTurn"
+          }
+        ]
+      },
+      "unlock": {
+        "ach": "ACH_house_down"
+      },
+      "flavor": "같은 턴을 두 번 산다. 코인은 기억하지 못한다. 너만 기억한다."
+    },
+    {
+      "id": "REL_croupier_badge",
+      "name": "크루피에 배지",
+      "kind": "boss",
+      "art": "relic_croupier_badge",
+      "text": "적 공격 피해 −2(최소 1). 상점 가격 +20%.",
+      "modifiers": {
+        "damageTakenFlat": 2,
+        "shopDiscountPct": -20
+      },
+      "flavor": "직원 배지. 직원은 덜 맞는다. 직원 할인은 없다. 오히려 비싸다."
+    },
+    {
+      "id": "REL_cracked_mirror",
+      "name": "깨진 거울",
+      "kind": "event",
+      "art": "relic_cracked_mirror",
+      "text": "모든 코인의 앞면·뒷면 효과가 서로 바뀐다(확률은 그대로).",
+      "modifiers": {
+        "swapAllFaces": true
+      },
+      "flavor": "거울 속의 너는 뒷면을 던지고 있다. 어느 쪽이 거울인지는 아무도 모른다."
+    },
+    {
+      "id": "REL_moth_wings",
+      "name": "나방 날개",
+      "kind": "event",
+      "art": "relic_moth_wings",
+      "text": "전투 시작 시 축복 2(앞면 +20%p, 턴마다 1 감소).",
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "빛을 향해 간다. 빛은 앞면이다. 나방은 그렇게 믿는다."
+    },
+    {
+      "id": "REL_dealers_eye",
+      "name": "딜러의 눈",
+      "kind": "event",
+      "art": "relic_dealers_eye",
+      "text": "적의 확률 간섭 의도가 미리 자세히 보인다. 전투마다 확률 간섭 1회 무효.",
+      "modifiers": {
+        "hinderReveal": true,
+        "ignoreFirstJinx": true
+      },
+      "flavor": "딜러가 눈을 하나 떨어뜨리고 갔다. 눈은 아직 테이블을 보고 있다."
+    },
+    {
+      "id": "REL_lucky_sevens",
+      "name": "럭키 세븐",
+      "kind": "event",
+      "art": "relic_lucky_sevens",
+      "text": "열기가 정확히 7 인 채로 정산하면 열기 +9(배수 2.2 → 3.0).",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "heat",
+                "op": "==",
+                "value": 7
+              },
+              "then": [
+                {
+                  "op": "heat",
+                  "n": 9
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다."
+    }
+  ]
+}

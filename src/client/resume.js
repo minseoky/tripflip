@@ -1,5 +1,5 @@
 // 저장된 런 이어하기(허브·타이틀 공용). restoreRun 이 검증하고, 깨졌으면 런을 비우고 알린다.
-import { restoreRun } from '../shared/run.js';
+import { restoreRun } from './rules.js';
 import { sceneForRunScreen } from './nav.js';
 
 /** 이어하기 가능 여부(세이브에 진행 중인 런). */

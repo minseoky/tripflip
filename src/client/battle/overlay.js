@@ -7,6 +7,7 @@ import { TURN_BANNER_TICKS } from '../tosscinema.js';
 import { TABLE_PANEL, tableSlot } from './geom.js';
 import { strokeRect, fillEllipse } from './draw.js';
 import { ease } from '../tween.js';
+import { rollVerdict } from './bust_text.js';
 
 export function createOverlay({ reduceFx }) {
   let tick = 0;
@@ -16,6 +17,7 @@ export function createOverlay({ reduceFx }) {
   let bandUntil = 0;
   let bandColor = PAL[24];
   let roll = null;
+  let last = null; // S1: 방금 판정(호버 한 줄용)
   let melt = null;
   let boostUntil = 0;
   let intro = null;
@@ -48,12 +50,13 @@ export function createOverlay({ reduceFx }) {
     tableBand(until, color = PAL[24]) { bandUntil = until; bandColor = color; },
     bgBoost(until) { boostUntil = Math.max(boostUntil, until); },
     boosting: () => tick < boostUntil,
-    bustRoll(pBust, r, bust, ticks = 18) { roll = { pBust, r, bust, t: 0, ticks }; },
+    bustRoll(pBust, r, bust, ticks = 18) { roll = { pBust, r, bust, t: 0, ticks }; last = { pBust, r, bust }; },
+    get lastRoll() { return last; },
     startMelt(coins, ticks = 18) { melt = { t: 0, ticks, coins }; },
     get melting() { return !!melt && melt.t < melt.ticks; },
     get meltActive() { return !!melt; },
     clearMelt() { melt = null; },
-    clear() { texts.length = 0; banner = null; flash = 0; roll = null; melt = null; intro = null; speech = null; },
+    clear() { texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; },
     isIdle: () => !texts.length && !banner && !roll && !melt,
 
     /** 테이블 아래 띠·플래시(점멸 없이 1틱 플래시 한 번만). */
@@ -129,17 +132,15 @@ export function createOverlay({ reduceFx }) {
         drawTextScaled(g, q.text, q.x - (wide >> 1), y, q.scale, { font: q.font, color: q.color, outline: q.outline });
         g.globalAlpha = 1;
       }
-      // 배드 트립 숫자 롤: 위험 임계 대비 굴린 값
+      // 배드 트립 판정(S1): 굴리는 동안 점멸 점, 결과는 한 단어(안전! / 배드 트립!). 숫자는 게이지 호버에만
       if (roll) {
         const x = 256;
         const y = 90;
         const settled = roll.t >= roll.ticks || reduceFx();
-        const shown = settled ? roll.r : Math.floor(((tick * 37 + roll.t * 11) % 100));
         drawPanel(g, 'ui_frame_dark', x - 52, y, 104, 22);
-        drawText(g, '배드 트립', x - 46, y + 5, { font: 'sm', color: C.orange_3 });
         const col = settled ? (roll.bust ? C.magenta_3 : C.cyan_3) : C.white;
-        drawText(g, `${String(shown).padStart(2, '0')}`, x + 14, y + 4, { font: 'md', color: col, outline: PAL[0] });
-        drawText(g, `/${roll.pBust}`, x + 28, y + 6, { font: 'sm', color: C.violet_4 });
+        const word = settled ? rollVerdict(roll.bust) : '판정' + '.'.repeat(1 + (Math.floor(tick / 4) % 3));
+        drawText(g, word, x, y + 5, { font: 'md', align: 'center', color: col, outline: PAL[0] });
       }
       // 보스 등장·전투 시작 배너
       if (intro) {

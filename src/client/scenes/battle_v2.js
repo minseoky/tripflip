@@ -1,0 +1,576 @@
+// 전투 화면 v2(Rules v2 · C1): 열기 게이지·두 버튼(던지기/정산)·던지기 직전 막대·서스펜스 연출.
+// scenes/battle.js 가 run.rulesVersion === 2 일 때 이 씬으로 위임한다. 모델·연출은 src/client/battle/v2/*.
+// 입력: 포인터(드래그로 던지기·클릭)·터치·키보드. 연출 시퀀서·적 턴 연출(FX7)·스테이지는 v1 구조를 그대로 상속한다.
+import { createUi } from '../gfx/widgets.js';
+import { drawBackground, drawPanel } from '../gfx/sprites.js';
+import { drawText, PAL, C } from '../text.js';
+import { createHoldMachine, avoid as setTipAvoid } from '../tooltip.js';
+import { sceneForRunScreen } from '../nav.js';
+import { bossRep } from '../story.js';
+import { createSessionV2, tickSession } from '../battle/v2/session.js';
+import { handKeyIndex, dragState } from '../battle/v2/model.js';
+import { drawTopBar, drawRelicCell, drawHeatGauge, drawSettleLine, drawPouchButton } from '../battle/v2/hud.js';
+import { drawButtons, THROW_BTN, CASHOUT_BTN } from '../battle/v2/buttons.js';
+import { drawOddsBar } from '../battle/v2/oddsbar.js';
+import { tipForV2, drawTip } from '../battle/v2/tips.js';
+import { drawEdgePulse } from '../battle/v2/fx.js';
+import { installDebugV2 } from '../battle/v2/debug.js';
+import { createRelicTray } from '../gfx/relictray.js';
+import { HUD_H, RELIC, tableSlot, TABLE_HIT, MENU, inRect, PENDING_Y, touchRect } from '../battle/geom.js';
+import { strokeRect } from '../battle/draw.js';
+import { createExplainCardV2 } from '../battle/v2/explain.js';
+
+const NEED_ART = (content, run, bosses) => {
+  const ids = new Set([content.getSpecies(run.speciesId).sprite]);
+  const addEnemy = (id) => {
+    const d = content.getEnemy(id);
+    ids.add(d.art);
+    const rep = d.kind === 'boss' ? bossRep(bosses, id) : null;
+    if (rep && rep.portrait) ids.add(rep.portrait);
+    for (const s of d.satellites || []) ids.add(s.art);
+    for (const p of d.party || []) addEnemy(p);
+    for (const m of Object.values(d.moves || {})) for (const e of m.effects || []) if (e.op === 'summon' && e.enemy) { try { addEnemy(e.enemy); } catch { /* 모르는 적 */ } }
+  };
+  for (const e of run.battle.enemies) addEnemy(e.id);
+  return ids;
+};
+
+export function createBattleSceneV2(baseCtx, self = null) {
+  const ctx = baseCtx;
+  let S = null;
+  let ui = null;
+  let hold = null;
+  let hot = [];
+  let press = null;
+  let drag = null;
+  let hover = null;
+  let lastHoverKey = null;
+  let pin = null;
+  let loading = true;
+  let t = 0;
+  let leaving = false;
+  let V = null;
+  let tray = null;
+  let ex = null; // 해설 카드 컨트롤러(battle/v2/explain.js)
+  let oddsRect = null; // 마지막으로 그린 막대 영역(검수·스모크용)
+  const me = () => self || scene; // 씬 매니저에 등록된 객체(battle.js 가 메서드만 바꿔 끼운다)
+
+  const keyOf = (p) => {
+    if (!p) return null;
+    switch (p.kind) {
+      case 'handCoin': return `hc:${S.disp.hand[p.index] && S.disp.hand[p.index].inst}`;
+      case 'tableCoin': return `tc:${S.disp.table[p.index] && S.disp.table[p.index].inst}`;
+      case 'enemy': case 'intent': return `${p.kind}:${p.id}`;
+      case 'status': return `st:${p.owner}:${p.status}`;
+      case 'relic': return `rl:${p.id}`;
+      case 'item': return `it:${p.slot}`;
+      case 'pile': return `pile:${p.pile}`;
+      default: return p.kind;
+    }
+  };
+
+  // ── 선택·히트 ──
+  function handRect(i) {
+    const c = S.disp.hand[i];
+    const p = S.ht.handCenter(c.inst, i, S.disp.hand.length);
+    return { x: p.x - 16, y: p.y - 16, w: 32, h: 32 };
+  }
+  function pick(x, y) {
+    for (let i = hot.length - 1; i >= 0; i--) if ((hot[i].kind === 'throw' || hot[i].kind === 'cashout') && inRect(hot[i], x, y)) return hot[i];
+    const hi = S.ht.hitHand(V, x, y);
+    if (hi >= 0) return { kind: 'handCoin', index: hi, rect: handRect(hi) };
+    const ti = S.ht.hitTable(V, x, y);
+    if (ti >= 0) { const s = tableSlot(ti); return { kind: 'tableCoin', index: ti, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; }
+    for (let i = hot.length - 1; i >= 0; i--) if (inRect(hot[i], x, y)) return hot[i];
+    return null;
+  }
+  const enemyAt = (x, y) => {
+    for (const u of S.stage.units.values()) {
+      if (u.dying || u.gone) continue;
+      const cx = Math.round(u.actor.x);
+      if (x >= cx - 44 && x < cx + 44 && y >= 90 && y < 250) return u.instId;
+    }
+    return null;
+  };
+
+  // ── 입력 동작 ──
+  function selectCoin(inst) {
+    S.sel = S.sel === inst ? null : inst;
+    ctx.audio.playSfx('sfx_ui_click');
+  }
+  function throwSelected(from = null) {
+    if (!S.sel) { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast('손에서 코인을 먼저 골라요', { tone: 'info', frames: 50 }); return; }
+    S.throwCoin(S.sel, { from });
+  }
+  function cycleSpeed() {
+    const next = { 1: 1.5, 1.5: 2, 2: 1 }[S.speed()] || 1;
+    ctx.state.patchSettings({ fastAnim: next > 1, animSpeed: next });
+    ctx.audio.playSfx('sfx_ui_click');
+    ctx.ui.toast(`연출 속도 ${next}×`, { frames: 50 });
+  }
+  function openMenu() {
+    if (ui.hasModal()) return;
+    ui.modal({
+      title: '일시 정지',
+      width: ctx.touch ? 300 : 400,
+      body: ctx.touch ? '전투는 자동 저장돼요.' : '전투는 자동 저장돼요. 키보드: 1~9 코인 선택 · Enter 던지기 · Space 정산 · A/S/D 소모품 · P 주머니 · V 연출 속도',
+      buttons: [
+        { label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'battle' }) },
+        { label: '런 포기', variant: 'danger', onClick: () => ui.modal({ title: '런을 포기할까요?', body: '이번 런이 여기서 끝나고 결과 화면으로 가요. 점수는 보이지만 최고 기록에는 들어가지 않아요.', buttons: [{ label: '포기', variant: 'danger', onClick: abandon }, { label: '취소' }] }) },
+        { label: '계속하기' },
+      ],
+    });
+  }
+  function abandon() { if (S.abandon()) leave(); }
+  function openPile(pile) {
+    const b = S.real;
+    const list = (arr) => arr.map((c) => ({ ...c }));
+    ctx.scenes.push('pouchView', { mode: 'battle', from: 'battle', pile, piles: { draw: list(b.drawPile), discard: list(b.discardPile), vanish: list(b.vanishPile), hand: list(b.hand), table: list(b.table) } });
+  }
+  /** 정산 버튼: 터치에서 판이 비었는데 던질 코인이 남았으면 한 번 묻는다(오터치 방지). */
+  function doCashout() {
+    if (S.disp.pending) return;
+    const left = S.disp.hand.length;
+    if (ctx.touch && S.disp.table.length === 0 && left > 0 && S.canAct() && !ui.hasModal()) {
+      ui.modal({ title: '정산할까요?', body: `판이 비어 있어요. 정산하면 턴이 끝나요 (코인 ${left}장 남음).`, buttons: [{ label: '정산', onClick: () => S.cashout() }, { label: '돌아가기' }] });
+      return;
+    }
+    S.cashout();
+  }
+  function clickHot(p) {
+    switch (p.kind) {
+      case 'menu': openMenu(); break;
+      case 'speed': cycleSpeed(); break;
+      case 'throw': throwSelected(); break;
+      case 'cashout': doCashout(); break;
+      case 'pile': openPile(p.pile); break;
+      case 'relic': if (p.manual) S.useRelic(p.id); break;
+      case 'item': useItemSlot(p.slot); break;
+      case 'enemy': case 'intent': case 'player': {
+        if (S.itemTarget && p.id) { finishItemTarget(p.id); break; }
+        if (p.id && S.alive().length >= 2) { S.targetId = p.id; ctx.audio.playSfx('sfx_ui_click'); }
+        break;
+      }
+      case 'pendingSkip': S.choose(0, true); break;
+      default: break;
+    }
+  }
+  function useItemSlot(slot) {
+    if (S.disp.items[slot] == null) return;
+    if (!S.canAct()) { ctx.ui.toast('연출이 끝나면 쓸 수 있어요', { tone: 'info', frames: 40 }); return; }
+    const acts = S.itemActions(slot);
+    if (!acts.length) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
+    if (acts.length === 1) S.useItem(slot, acts[0].target || null);
+    else { S.itemTarget = { slot, targets: acts.map((a) => a.target) }; ctx.ui.toast('대상을 고르세요 (Esc 취소)', { frames: 90 }); }
+  }
+  function finishItemTarget(id) {
+    const it = S.itemTarget;
+    if (!it || !it.targets.includes(id)) return;
+    S.itemTarget = null;
+    S.useItem(it.slot, id);
+  }
+
+  function onDown(ev) {
+    if (loading || S.ending) return;
+    pin = null;
+    const p = pick(ev.x, ev.y);
+    press = { x: ev.x, y: ev.y, p, type: ev.pointerType, moved: false };
+    if (ev.pointerType && ev.pointerType !== 'mouse') hover = p;
+    hold.down(ev.x, ev.y, keyOf(p), ev.pointerType || 'mouse');
+    if (p && (p.kind === 'cashout' || p.kind === 'throw')) V.pressKind = p.kind;
+    if (p && p.kind === 'handCoin') {
+      const c = S.disp.hand[p.index];
+      const ctr = S.ht.handCenter(c.inst, p.index, S.disp.hand.length);
+      drag = { inst: c.inst, sx: ev.x, sy: ev.y, cx: ctr.x, cy: ctr.y, x: ctr.x, y: ctr.y, active: false, armed: false, vy: 0 };
+    }
+  }
+  function onDrag(ev) {
+    if (!drag) return;
+    const ds = dragState(drag.sx, drag.sy, ev.x, ev.y);
+    if (!drag.active && Math.hypot(ev.x - drag.sx, ev.y - drag.sy) > 4) { drag.active = true; hold.cancel(); S.sel = drag.inst; }
+    if (!drag.active) return;
+    drag.x = Math.max(8, Math.min(632, drag.cx + ds.dx));
+    drag.y = Math.max(40, Math.min(352, drag.cy + ds.dy));
+    drag.vy = ev.dy;
+    const was = drag.armed;
+    drag.armed = ds.armed && S.canThrow();
+    if (drag.armed && !was) ctx.audio.playSfx('sfx_ui_hover');
+    ctx.cursorFrame = drag.armed ? 1 : 0;
+  }
+  function onUp(ev) {
+    hold.up();
+    V.pressKind = null;
+    ctx.cursorFrame = 0;
+    if (ev.pointerType && ev.pointerType !== 'mouse') { hover = null; lastHoverKey = null; }
+    const d = drag;
+    drag = null;
+    const pr = press;
+    press = null;
+    if (loading || !pr) return;
+    if (ev.afterLongPress) return;
+    if (d && d.active) {
+      const dy = ev.y - d.sy;
+      if (dy <= -24 && S.canThrow()) {
+        const tgt = S.alive().length >= 2 ? enemyAt(ev.x, ev.y) : null;
+        S.sel = d.inst;
+        S.throwCoin(d.inst, { from: { x: d.x, y: d.y }, flick: S.flickOf(d.vy), targetId: tgt });
+      }
+      return;
+    }
+    const up = pick(ev.x, ev.y);
+    if (S.overlay.speaking && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.overlay.endSpeech(); return; }
+    if (S.resolving && S.dir.busy && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.dir.skip(); return; }
+    const pend = S.disp.pending;
+    if (pend && up) {
+      if (up.kind === 'tableCoin') { const e = S.disp.table[up.index]; const i = pend.options.indexOf(e.inst); if (i >= 0) { S.choose(i); return; } }
+      if (up.kind === 'handCoin') { const e = S.disp.hand[up.index]; const i = pend.options.indexOf(e.inst); if (i >= 0) { S.choose(i); return; } }
+    }
+    if (up && up.kind === 'handCoin') {
+      if (pend) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
+      selectCoin(S.disp.hand[up.index].inst);
+      return;
+    }
+    if (up && up.kind === 'tableCoin') { if (S.sel && !pend) throwSelected(); return; }
+    if (up) { clickHot(up); return; }
+    const en = enemyAt(ev.x, ev.y);
+    if (en) { clickHot({ kind: 'enemy', id: en }); return; }
+    if (inRect(TABLE_HIT, ev.x, ev.y) && S.sel && !pend) { throwSelected(); return; }
+    if (S.sel) S.sel = null;
+    if (S.itemTarget) S.itemTarget = null;
+  }
+  let lastSettleKey = 0;
+  function onKey(ev) {
+    if (loading) return;
+    const k = ev.key;
+    if (ui.hasModal()) { ui.onInput(ev); return; }
+    if (S.ending) return;
+    if (k === 'Escape') {
+      if (S.overlay.speaking) { S.overlay.endSpeech(); return; }
+      if (S.itemTarget) { S.itemTarget = null; return; }
+      if (S.sel) { S.sel = null; return; }
+      if (S.resolving && S.dir.busy) { S.dir.skip(); return; }
+      openMenu();
+      return;
+    }
+    if (S.resolving && S.dir.busy && (k === ' ' || k === 'Enter' || k === 'e')) { S.dir.skip(); return; }
+    const hi = handKeyIndex(k);
+    if (hi >= 0 && hi < S.disp.hand.length) {
+      const c = S.disp.hand[hi];
+      const pend = S.disp.pending;
+      if (pend) { const i = pend.options.indexOf(c.inst); if (i >= 0) S.choose(i); return; }
+      selectCoin(c.inst);
+      return;
+    }
+    switch (k) {
+      case 'Enter': throwSelected(); break;
+      case ' ': case 'e': {
+        if (S.disp.pending) { S.choose(0, true); break; }
+        const emptyTable = S.disp.table.length === 0;
+        if (emptyTable && ctx.now() - lastSettleKey < 900) break; // 정산 직후 연타로 다음 턴이 날아가지 않게
+        if (!emptyTable) lastSettleKey = ctx.now();
+        S.cashout();
+        break;
+      }
+      case 'v': cycleSpeed(); break;
+      case 'Tab': { const live = S.alive(); if (live.length >= 2) { const i = live.findIndex((e) => e.instId === S.targetOrFirst()); S.targetId = live[(i + (ev.shift ? live.length - 1 : 1)) % live.length].instId; } break; }
+      case 'p': openPile('draw'); break;
+      case 'a': useItemSlot(0); break;
+      case 's': useItemSlot(1); break;
+      case 'd': useItemSlot(2); break;
+      default: break;
+    }
+  }
+
+  function leave() {
+    if (leaving) return;
+    leaving = true;
+    ctx.explain.clearQueue();
+    if (S.run.screen === 'over') {
+      try {
+        const list = S.disp.enemies.filter((e) => e.alive);
+        const e0 = (list[0] || S.disp.enemies[0]) || null;
+        const kind = e0 ? ctx.content.getEnemy(e0.id).kind : null;
+        ctx.storyMemo = { bossId: kind === 'boss' ? e0.id : null, kind, act: S.run.act };
+      } catch { ctx.storyMemo = null; }
+    }
+    ctx.scenes.go(sceneForRunScreen(S.run.screen));
+  }
+
+  // ── 렌더 보조 ──
+  function buildView() {
+    const d = S.disp;
+    const hh = hover && hover.kind === 'handCoin' ? d.hand[hover.index] : null;
+    const pend = d.pending;
+    const opts = pend ? new Set(pend.options) : null;
+    V = V || {};
+    const si = S.sel || (hh && hh.inst);
+    Object.assign(V, {
+      disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, res: S.res, clock: ctx.cycle.clock, reduceFx: S.reduce(), speed: S.speed(), hover,
+      heatTable: S.hv ? S.hv.table : [], heatView: S.hv, heatShown: S.heatShown, heatBase: d.player.heatBase, previewShown: S.previewShown, previewMap: S.previewMap,
+      pendingUi: !!pend, itemTargetSlot: S.itemTarget ? S.itemTarget.slot : -1, flights: S.flights, selInst: S.sel, hoverInst: hh ? hh.inst : null,
+      dragInst: drag && drag.active ? drag.inst : null, dragPos: drag && drag.active ? { x: drag.x, y: drag.y } : null, dragArmed: drag ? drag.armed : false,
+      viewOf: S.viewOf, oddsOf: S.oddsOf, melting: S.overlay.meltActive, pendingOpts: opts && d.table.some((c) => opts.has(c.inst)) ? opts : null,
+      pendingHand: opts && d.hand.some((c) => opts.has(c.inst)) ? opts : null, showProb: S.settings().showProb !== false, colorAssist: !!S.settings().colorAssist,
+      targetId: S.targetOrFirst(), selReady: !!(S.sel && !pend && S.canThrow()), locked: S.locked(), canThrow: S.canThrow() && !!S.sel, tossedThisTurn: S.tossedThisTurn(),
+      nextHeat: si && !S.locked() ? S.nextHeat(si) : null, lastRoll: S.overlay.lastRoll,
+    });
+    return V;
+  }
+
+  function drawSettleNote(g) {
+    const n = S.note;
+    if (!n) return;
+    const fade = n.t > 110 ? (130 - n.t) / 20 : Math.min(1, (n.t + 1) / 6);
+    const w = 232;
+    const h = 8 + n.lines.length * 12;
+    const x = 320 - (w >> 1);
+    const y = 112;
+    g.globalAlpha = 0.86 * fade;
+    g.fillStyle = PAL[0];
+    g.fillRect(x, y, w, h);
+    g.globalAlpha = fade;
+    g.fillStyle = PAL[3];
+    g.fillRect(x, y, w, 1);
+    g.fillRect(x, y + h - 1, w, 1);
+    n.lines.forEach((l, i) => drawText(g, l.text, 320, y + 5 + i * 12, { font: 'sm', align: 'center', color: l.tone === 'bad' ? C.orange_3 : l.tone === 'warn' ? C.yellow_3 : C.cyan_3 }));
+    g.globalAlpha = 1;
+  }
+
+  /** 손 위 정보: 코인을 고르면(또는 올려 두면) 던지기 직전 막대, 아니면 안내 한 줄. */
+  function drawInfo(g) {
+    const d = S.disp;
+    oddsRect = null;
+    const pend = d.pending;
+    if (pend) {
+      const txt = { flip: '뒤집을 판의 코인을 고르세요', vanish: '소멸시킬 코인을 고르세요' }[pend.kind] || '코인을 고르세요';
+      drawPanel(g, 'ui_frame_neon', 112, PENDING_Y, 416, 24);
+      drawText(g, txt, 300, PENDING_Y + 6, { font: 'md', align: 'center', color: C.yellow_4, shadow: true });
+      const r = { x: 448, y: PENDING_Y + 3, w: 74, h: 18 };
+      const hv = hover && hover.kind === 'pendingSkip';
+      drawPanel(g, 'ui_button', r.x, r.y, r.w, r.h, { frame: hv ? 1 : 0 });
+      drawText(g, '건너뛰기', r.x + 37, r.y + 4, { font: 'sm', align: 'center', color: C.white, shadow: true });
+      hot.push({ ...touchRect(r, 40), x: r.x - 2, w: r.w + 4, kind: 'pendingSkip' });
+      return;
+    }
+    if (S.itemTarget) {
+      drawText(g, '소모품을 쓸 적을 고르세요  (Esc 취소)', 320, 254, { font: 'md', align: 'center', color: C.lime_3, outline: PAL[0] });
+      return;
+    }
+    const hh = hover && hover.kind === 'handCoin' ? d.hand[hover.index] : null;
+    const cid = S.sel || (hh && hh.inst);
+    const c = cid ? d.hand.find((x) => x.inst === cid) : null;
+    if (c && !S.locked()) {
+      const od = S.oddsOf(c.inst);
+      if (od) {
+        const r = drawOddsBar(g, od, S.viewOf(c), { cx: 290, y: 250, maxW: 400, minLeft: 144, maxRight: 542 });
+        oddsRect = r ? { x: r.x0, y: 248, w: r.w, h: 30 } : null;
+        if (r) hot.push({ x: r.x0 - 2, y: 247, w: r.w + 4, h: 30, kind: 'oddsBar', inst: c.inst });
+      }
+    } else if (S.resolving && S.dir.busy && !S.ending) {
+      drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    } else if (d.hand.length && !S.locked() && d.table.length === 0) {
+      drawText(g, '코인을 골라 위로 끌어 던지세요', 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    }
+  }
+
+  function drawEnemyMarks(g) {
+    const live = S.alive();
+    if (live.length < 2) return;
+    const tid = S.targetOrFirst();
+    for (const e of live) {
+      const u = S.stage.unit(e.instId);
+      if (!u || u.dying) continue;
+      const cx = Math.round(u.actor.x);
+      if (S.itemTarget && S.itemTarget.targets.includes(e.instId)) {
+        if (S.reduce() || Math.floor(t / 10) % 2 === 0) strokeRect(g, cx - 36, 70, 72, 168, PAL[17]);
+      } else if (e.instId === tid) {
+        const bob = S.reduce() ? 0 : Math.round(Math.sin(t / 8));
+        const y = Math.max(36, S.stage.head(e.instId).y - 46) + bob;
+        g.fillStyle = PAL[27];
+        for (let k = 0; k < 4; k++) g.fillRect(cx - 4 + k, y + k, 9 - k * 2, 1);
+      }
+    }
+  }
+
+  function drawBg(g) {
+    drawBackground(g, S.style.bg, ctx.cycle.clock, { reduceFx: S.reduce(), dim: 0.12 });
+    g.globalAlpha = 0.58;
+    g.fillStyle = PAL[1];
+    g.fillRect(0, 240, 640, 120);
+    g.globalAlpha = 1;
+    g.fillStyle = PAL[3];
+    g.fillRect(0, 240, 640, 1);
+    g.fillStyle = PAL[20];
+    g.globalAlpha = 0.5;
+    g.fillRect(0, 241, 640, 1);
+    g.globalAlpha = 1;
+  }
+
+  /** 해설 카드: 전투 이벤트에서 모은 개념을 연출이 끝난 조용한 순간에 한 장씩. */
+  function explainCalm() {
+    return S.canAct() && !S.dir.busy && S.dir.jobs.length === 0 && !S.disp.pending && !S.ending && !S.buffered && !(drag && drag.active);
+  }
+
+  const scene = {
+    enter(_c, params) {
+      t = 0;
+      leaving = false;
+      loading = true;
+      ui = createUi(ctx);
+      hold = createHoldMachine({ hoverMs: 140 });
+      const run = ctx.state.run;
+      if (!run || run.screen !== 'battle' || !run.battle) { ctx.scenes.go(run ? sceneForRunScreen(run.screen) : 'hub'); return; }
+      const ids = NEED_ART(ctx.content, run, ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses);
+      const need = ctx.manifest.assets.filter((a) => (ids.has(a.id) && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'coin' && ctx.assets.status(a.id) !== 'loaded') || (a.id.startsWith('bg_act') && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'relic' && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'consum' && ctx.assets.status(a.id) !== 'loaded'));
+      const go = () => {
+        if (ctx.scenes.current() && ctx.scenes.current().scene !== me()) return;
+        S = createSessionV2(ctx, params || {});
+        V = null;
+        buildView();
+        ctx.fx.resetCounters();
+        ctx.audio.playBgm(S.style.bgm, { stage: 0 });
+        tray = createRelicTray({
+          getIds: () => S.disp.relics, artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC.x - 4,
+          drawCell: (g, id, x, y, hov) => drawRelicCell(g, V, id, { x: x + 1, y: y + 1 }, hov),
+          drawTip: (g, id, rect) => drawTip(g, tipForV2(V, { kind: 'relic', id }), rect, 'right'),
+          onCell: (id) => { if (ctx.content.getRelic(id).manual) S.useRelic(id); },
+        });
+        loading = false;
+        ex = createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
+        if (ctx.debug) installDebugV2(ctx, S, scene, { oddsBar: () => oddsRect, hot: () => hot.map((h) => ({ kind: h.kind, x: h.x, y: h.y, w: h.w, h: h.h })) });
+      };
+      if (need.length) { const ids2 = new Set(need.map((a) => a.id)); ctx.assets.load((a) => ids2.has(a.id)).then(go); } else go();
+    },
+    update() {
+      t++;
+      if (loading) return;
+      if (ex && ex.update()) return; // 해설 카드가 떠 있는 동안 게임 시계를 멈춘다
+      if (S.freeze > 0) { S.freeze--; return; }
+      tickSession(S);
+      buildView();
+      S.dir.update();
+      S.overlay.update();
+      S.stage.update(S.disp);
+      S.ht.update(V);
+      ui.update();
+      hold.update(1000 / 60);
+      S.hoverKey = hold.state();
+      ctx.cycle.stage = S.reduce() ? 0 : Math.max(S.heatStage(), S.overlay.boosting() ? 3 : 0);
+      if (S.style.bgm === 'bgm_house') ctx.audio.setBgmStage(ctx.cycle.stage);
+      if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
+      if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
+      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) { if (S.ending.quiet === undefined) S.ending.quiet = 0; if (!ex.endingTick(S.ending)) leave(); } }
+      ex.tick(ui.hasModal());
+    },
+    render(g) {
+      if (loading || !S) {
+        g.fillStyle = PAL[1];
+        g.fillRect(0, 0, 640, 360);
+        drawText(g, '전투 준비 중…', 320, 170, { font: 'lg', align: 'center', color: C.mauve_2, shadow: true });
+        return;
+      }
+      buildView();
+      hot = [];
+      const zoomed = S.camera.begin(g);
+      drawBg(g);
+      S.ht.drawTable(g, V);
+      S.overlay.drawTable(g, t);
+      S.overlay.drawMelt(g, ctx.cycle.clock);
+      for (const u of S.stage.units.values()) if (!u.dying && !u.gone) hot.push({ x: Math.round(u.actor.x) - 44, y: 90, w: 88, h: 150, kind: 'enemy', id: u.instId });
+      S.stage.drawActors(g, S.disp, S.heatStage());
+      drawEnemyMarks(g);
+      for (const fl of S.flights.values()) if (fl.visible) fl.draw(g, ctx.cycle.clock);
+      S.stage.drawOverhead(g, S.disp, hot);
+      S.dir.efx.draw(g);
+      S.stage.drawPlayerOverhead(g, S.disp, hot, { shown: S.hpShown, ghost: S.hpGhost });
+      S.dir.drawFlies(g, ctx.cycle.clock);
+      drawHeatGauge(g, V, hot);
+      drawSettleLine(g, V, hot);
+      drawPouchButton(g, V, hot);
+      drawButtons(g, V, hot);
+      drawSettleNote(g);
+      S.ht.drawHand(g, V);
+      V.relicTrayOpen = tray.isOpen();
+      tray.sync(drawTopBar(g, V, hot), RELIC.x - 4);
+      tray.render(g);
+      if (zoomed) g.restore();
+      if (S.suspenseUntil > S.tick) drawEdgePulse(g, S.tick, PAL, { reduceFx: S.reduce() });
+      S.overlay.draw(g);
+      if (drag && drag.active) {
+        if (!S.reduce()) {
+          g.fillStyle = drag.armed ? PAL[27] : PAL[29];
+          for (let y = drag.y - 20; y > 152; y -= 8) g.fillRect(drag.x, y, 1, 3);
+        }
+        drawText(g, drag.armed ? '놓으면 던져요!' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
+      }
+      const hs = hold.state();
+      const cur = ctx.scenes.current();
+      setTipAvoid(cur && cur.scene !== me() ? [] : [THROW_BTN, CASHOUT_BTN, MENU, ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
+      if (!ui.hasModal() && !tray.isOpen() && !(ex && ex.active)) {
+        const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
+        if (target) {
+          const tip = tipForV2(V, target);
+          drawTip(g, tip, target.rect || target, hs.touch ? 'above' : 'right');
+          if (tip && ctx.explain) ctx.explain.noteTip(tip);
+        }
+      }
+      drawInfo(g); // 막대는 툴팁 위에(결정에 가장 필요한 정보)
+      if (ex) ex.render(g);
+      ui.render(g);
+    },
+    onInput(ev) {
+      if (loading) return;
+      if (ex && ex.active) { ex.onInput(ev); return; }
+      if (ui.hasModal()) { ui.onInput(ev); return; }
+      if (tray && tray.onInput(ev)) {
+        if (ev.type === 'pointermove') { hover = null; lastHoverKey = null; hold.cancel(); }
+        return;
+      }
+      switch (ev.type) {
+        case 'pointermove':
+          hover = pick(ev.x, ev.y);
+          if (hover && hover.kind === 'player') hover = null;
+          if (ev.pointerType === 'mouse' && hover && (hover.kind === 'handCoin' || hover.kind === 'cashout' || hover.kind === 'throw') && keyOf(hover) !== lastHoverKey) ctx.audio.playSfx('sfx_ui_hover');
+          lastHoverKey = keyOf(hover);
+          hold.move(ev.x, ev.y, lastHoverKey, ev.pointerType || 'mouse');
+          break;
+        case 'pointerdown': if (ev.button === 0 || ev.pointerType !== 'mouse') onDown(ev); break;
+        case 'drag': onDrag(ev); break;
+        case 'pointerup': if (ev.button === 0 || ev.pointerType !== 'mouse') onUp(ev); break;
+        case 'contextmenu': { const p = pick(ev.x, ev.y); if (p && (p.kind === 'handCoin' || p.kind === 'tableCoin')) { pin = { ...p, pinned: true }; ctx.audio.playSfx('sfx_ui_click'); } break; }
+        case 'keydown': onKey(ev); break;
+        default: break;
+      }
+    },
+    onResume() { if (S) { S.infoCache.clear(); S.refreshInfo(); } },
+    exit() {
+      if (S) { for (const f of S.flights.values()) if (f.spin && f.spin.stop) f.spin.stop(); S.camera.clear(); }
+      ctx.fx.clear();
+      ctx.cycle.stage = 0;
+      ctx.cursorFrame = 0;
+      ctx.tweens.clear();
+      ctx.audio.setBgmStage(0);
+    },
+  };
+
+  function hotByKey(key) {
+    for (let i = hot.length - 1; i >= 0; i--) if (keyOf(hot[i]) === key) return hot[i];
+    if (key.startsWith('hc:')) { const i = S.disp.hand.findIndex((c) => `hc:${c.inst}` === key); if (i >= 0) return { kind: 'handCoin', index: i, rect: handRect(i) }; }
+    if (key.startsWith('tc:')) { const i = S.disp.table.findIndex((c) => `tc:${c.inst}` === key); if (i >= 0) { const s = tableSlot(i); return { kind: 'tableCoin', index: i, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; } }
+    return null;
+  }
+
+  const reported = new Set();
+  for (const name of ['update', 'render', 'onInput']) {
+    const fn = scene[name].bind(scene);
+    scene[name] = (...a) => {
+      try { return fn(...a); } catch (e) {
+        const k = `${name}:${e && e.message}`;
+        if (!reported.has(k)) { reported.add(k); console.error(`[battle v2] ${name} 오류`, e); }
+        return undefined;
+      }
+    };
+  }
+
+  return scene;
+}

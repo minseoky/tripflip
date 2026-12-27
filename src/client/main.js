@@ -17,6 +17,8 @@ import { loadFonts } from './text.js';
 import { makeCycles, createClock, tickClock } from './palettecycle.js';
 import { stubFactory } from './scenes/stub.js';
 import { createContent } from '../shared/content.js';
+import { createContent as createContentV2 } from '../shared/v2/index.js';
+import { setRulesContent } from './rules.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
@@ -24,7 +26,8 @@ import { auraTick, auraBeginFrame } from './gfx/aura.js';
 import { setKeywords } from './keywords/index.js';
 import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
-const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords'];
+const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords', 'help'];
+const V2_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'keywords', 'help'];
 const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
 
 // 씬 id → [모듈, 팩토리 이름, 한글 이름]. 파일은 전부 존재한다(아직 구현 전인 씬은 stubFactory 스텁 파일).
@@ -105,6 +108,9 @@ export async function start() {
 
   // 진단 로그: 가장 먼저 만들어 부팅 오류도 잡는다. 끄기는 settings.diagLog === false(세이브가 로드되기 전에는 켜짐).
   let diagState = null;
+  let contentV1 = null;
+  let contentV2 = null;
+  const raw2Keywords = () => (ctx.raw2 && ctx.raw2.keywords) || null;
   const diag = createDiag({
     enabled: () => !(diagState && diagState.settings && diagState.settings.diagLog === false),
     meta: { ua: summarizeUa(win.navigator && win.navigator.userAgent), vp: `${win.innerWidth}x${win.innerHeight}@${win.devicePixelRatio || 1}` },
@@ -276,7 +282,7 @@ export async function start() {
     const raw = {};
     let done = 0;
     await Promise.all(DATA_FILES.map(async (n) => {
-      try { raw[n] = await fetchJson(`/data/${n}.json`); } catch (e) { if (!['achievements', 'flavor', 'lore', 'coin_glyphs', 'constants', 'keywords'].includes(n)) throw e; }
+      try { raw[n] = await fetchJson(`/data/${n}.json`); } catch (e) { if (!['achievements', 'flavor', 'lore', 'coin_glyphs', 'constants', 'keywords', 'help'].includes(n)) throw e; }
       done++;
       boot.progress = (done / DATA_FILES.length) * 0.3;
     }));
@@ -284,11 +290,38 @@ export async function start() {
     ctx.raw = raw;
     setKeywords(raw.keywords);
     try {
-      ctx.content = createContent(raw);
+      contentV1 = createContent(raw);
     } catch (e) {
       console.warn('[content] 검증 실패', e.errors || e);
-      ctx.content = createContent(raw, { validate: false });
+      contentV1 = createContent(raw, { validate: false });
     }
+    // Rules v2 콘텐츠(data/v2/*.json). 실패해도 v1 은 그대로 동작한다(v2 런만 만들 수 없다).
+    try {
+      const raw2 = {};
+      await Promise.all(V2_FILES.map(async (n) => { try { raw2[n] = await fetchJson(`/data/v2/${n}.json`); } catch (e) { if (!['achievements', 'constants', 'keywords', 'help', 'tuning'].includes(n)) throw e; } }));
+      raw2.assets_manifest = manifest;
+      ctx.raw2 = raw2;
+      contentV2 = createContentV2(raw2);
+    } catch (e) {
+      console.warn('[content] v2 콘텐츠를 불러오지 못함 — v1 만 사용', e && (e.errors || e));
+      contentV2 = null;
+    }
+    setRulesContent({ v1: contentV1, v2: contentV2 });
+    ctx.contentV1 = contentV1;
+    ctx.contentV2 = contentV2;
+    ctx.rulesFlag = (() => { try { return new URL(win.location.href).searchParams.get('rules') === '2' ? 2 : 0; } catch { return 0; } })();
+    // ctx.content = 진행 중인 런의 규칙에 맞는 콘텐츠(v2 런이면 v2). 키워드 사전도 같이 바꾼다.
+    let kwVer = 1;
+    Object.defineProperty(ctx, 'content', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        const run = ctx.state && ctx.state.run;
+        const v = contentV2 && run && run.rulesVersion === 2 ? 2 : 1;
+        if (v !== kwVer) { kwVer = v; setKeywords(v === 2 && raw2Keywords() ? raw2Keywords() : raw.keywords); }
+        return v === 2 ? contentV2 : contentV1;
+      },
+    });
 
     // 2) 우선 에셋(UI·로고·아이콘·타이틀 배경·이펙트·코인 몸체)
     boot.label = '그림';

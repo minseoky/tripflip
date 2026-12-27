@@ -11,6 +11,7 @@ import { drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel,
 import { splitRelicText } from './model.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { coinColumns, coinDescLayout } from './reward_layout.js';
+import { coinSubline } from '../gfx/coinfaces.js';
 
 const FLY_TICKS = 26;
 
@@ -191,7 +192,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       drawText(g, v.name, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: rarityColor(v.rarity), shadow: true });
       ty += 12;
     }
-    drawText(g, `${rarityLabel(v.rarity)} · 모조 ${v.cost}`, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+    drawText(g, coinSubline(v, { rarity: rarityLabel(v.rarity) }), c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
     // 면 효과 줄: 열 폭 안에서 줄바꿈하고 영역 아래(rect 바닥)를 넘으면 줄 수를 줄인다(전체 문구는 툴팁).
     const L = coinDescLayout(v, c, { bottom: rect.y + rect.h });
     for (const r of L.rows) {

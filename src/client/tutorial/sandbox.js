@@ -3,7 +3,7 @@
 import { tutorialContent, buildTutorialRun } from './scenario.js';
 
 export function makeTutorialCtx(base) {
-  const content = tutorialContent(base.content);
+  const content = tutorialContent(base.contentV1 || base.content); // 진행 중인 런이 v2 여도 튜토리얼은 v1 규칙(T1 이 v2 5단계로 교체할 때까지)
   const run = buildTutorialRun(content);
   const state = Object.create(base.state);
   const own = (o, k, value) => Object.defineProperty(o, k, { value, writable: true, enumerable: true, configurable: true });

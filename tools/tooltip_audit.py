@@ -38,7 +38,11 @@ PROBE_JS = """() => {
   const ws = tf.widgets().filter((w) => !w.noPointer && ['button', 'toggle', 'slider', 'tabs'].includes(w.type)).map((w) => ({ x: w.x, y: w.y, w: w.w, h: w.h, label: w.type + ':' + (w.label || '-') }));
   const cur = tf.scenes.current();
   let fixed = [];
-  if (cur && cur.id === 'battle' && tf.k2) {
+  if (cur && cur.id === 'battle' && tf.c1) {
+    const r = tf.c1.rects();
+    const box = (c, w, h) => ({ x: c.cx - (w >> 1), y: c.cy - (h >> 1), w, h });
+    fixed = [{ ...box(r.throw, 80, 28), label: 'throw' }, { ...box(r.cashout, 80, 28), label: 'cashout' }, { ...box(r.menu, 32, 22), label: 'menu' }];
+  } else if (cur && cur.id === 'battle' && tf.k2) {
     const r = tf.k2.rects();
     const box = (c, w, h) => ({ x: c.cx - (w >> 1), y: c.cy - (h >> 1), w, h });
     fixed = [{ ...box(r.cashout, 72, 28), label: 'cashout' }, { ...box(r.callH, 32, 20), label: 'callH' }, { ...box(r.callT, 32, 20), label: 'callT' }, { ...box(r.menu, 32, 22), label: 'menu' }];
@@ -53,9 +57,10 @@ TARGETS_JS = """() => {
   for (const t of tf.tipTargets()) out.push({ n: 'tip:' + t.key, x: t.x + (t.w >> 1), y: t.y + (t.h >> 1) });
   for (const w of tf.widgets()) if (w.type !== 'list' && !w.noPointer) out.push({ n: 'w:' + w.label, x: w.x + (w.w >> 1), y: w.y + (w.h >> 1) });
   if (cur && cur.scene && cur.scene.debugCells) for (const c of cur.scene.debugCells()) out.push({ n: 'cell:' + c.id, x: c.x, y: c.y });
-  if (cur && cur.id === 'battle' && tf.k2) {
-    const r = tf.k2.rects();
+  if (cur && cur.id === 'battle' && (tf.c1 || tf.k2)) {
+    const r = (tf.c1 || tf.k2).rects();
     for (const k of ['hand', 'table', 'items', 'relics', 'enemies']) (r[k] || []).forEach((e, i) => out.push({ n: k + i, x: e.cx, y: e.cy }));
+    if (tf.c1) { out.push({ n: 'gauge', x: r.gauge.x + 20, y: r.gauge.y + 40 }, { n: 'throw', x: r.throw.cx, y: r.throw.cy }, { n: 'cashout', x: r.cashout.cx, y: r.cashout.cy }); }
   }
   return out;
 }"""
@@ -85,7 +90,7 @@ def main():
     if ONLY:
         states = [s for s in states if ONLY in s['id']]
     if '--quick' in FLAGS:
-        keep = ('hub', 'species', 'map1', 'battle', 'shop', 'rest', 'reward', 'pouchview', 'codex', 'event_EV_forge', 'rest_merge', 'battle_trayopen')
+        keep = ('hub', 'species', 'map1', 'battle', 'battle_v2', 'shop', 'rest', 'reward', 'pouchview', 'codex', 'event_EV_forge', 'rest_merge', 'battle_trayopen')
         states = [s for s in states if s['id'] in keep or s['id'].startswith('event_EV_forge')]
     page_js = open(f'{ROOT}/tools/ui_audit_page.js').read()
     report = []
@@ -110,7 +115,7 @@ def main():
             page.evaluate(page_js)
             primary = (W, H) in ((1280, 720), (844, 390))
             for st in states:
-                if not primary and st['id'] not in ('hub', 'map1', 'battle', 'shop', 'rest', 'reward', 'rest_merge') and not st['id'].startswith('event_EV_forge'):
+                if not primary and st['id'] not in ('hub', 'map1', 'battle', 'battle_v2', 'shop', 'rest', 'reward', 'rest_merge') and not st['id'].startswith('event_EV_forge'):
                     continue
                 try:
                     def setup():

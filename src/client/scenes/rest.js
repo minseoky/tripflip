@@ -14,7 +14,7 @@ import { mulberry32 } from '../gfx/dissolve.js';
 import { dlog, runSummary } from '../diag.js';
 import { drawKeywordText, keywordPanelTip } from '../keywords/draw.js';
 
-const CARD = { y: 250, w: 188, h: 82, xs: [28, 226, 424] };
+const CARD = { y: 250, w: 232, h: 82, xs: [72, 336] }; // S1: 선택지 2장(회복·강화) — 합성 옵션은 비노출(엔진 op 는 그대로)
 
 export function createRestScene(ctx) {
   let coach = null;
@@ -53,12 +53,10 @@ export function createRestScene(ctx) {
   function options() {
     const r = run();
     const ups = upgradableFaces(ctx.content, r.pouch);
-    const pairs = mergeCandidates(ctx.content, r.pouch);
     const heal = Math.min(healAmount(), r.maxHp - r.hp);
     return [
-      { id: 'heal', title: '회복', icon: 'icon_status_regen', line: heal > 0 ? `체력 +${heal}  (${r.hp} → ${r.hp + heal})` : '체력이 이미 가득해요', ok: true, color: C.lime_3 },
-      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? `코인 한 면을 강화해요 · 후보 ${ups.length}면` : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
-      { id: 'merge', title: '합성', icon: 'icon_res_pouch', line: pairs.length ? `같은 코인 두 장을 한 장으로 · 후보 ${pairs.length}종` : '같은 코인 두 장이 없어요', ok: pairs.length > 0, color: C.cyan_3 },
+      { id: 'heal', title: '회복', icon: 'icon_status_regen', line: heal > 0 ? `체력 +${heal}` : '체력이 이미 가득해요', ok: true, color: C.lime_3 },
+      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? '코인 한 면을 강화해요' : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
     ];
   }
 
@@ -173,7 +171,7 @@ export function createRestScene(ctx) {
       embers = [];
       flavor = pickLine('enter');
       const opts = options();
-      rl('options', { heal: opts[0].ok, upgrade: opts[1].ok, merge: opts[2].ok });
+      rl('options', { heal: opts[0].ok, upgrade: opts[1].ok });
       cards = opts.map((o, i) => ui.add({
         x: CARD.xs[i], y: CARD.y, w: CARD.w, h: CARD.h, opt: o,
         activate: () => { if (o.ok) choose(o.id); else { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast(o.line, { tone: 'warn' }); } },
@@ -190,7 +188,7 @@ export function createRestScene(ctx) {
       refreshHud();
       ctx.audio.playBgm('bgm_hub', { loop: true });
       coach = startCoach(ctx, 'rest', {
-        cards: { x: CARD.xs[0], y: CARD.y, w: CARD.xs[2] + CARD.w - CARD.xs[0], h: CARD.h },
+        cards: { x: CARD.xs[0], y: CARD.y, w: CARD.xs[1] + CARD.w - CARD.xs[0], h: CARD.h },
         hp: { x: 4, y: 0, w: 160, h: 18 },
       }, { gate: () => !result && !ui.hasModal() });
     },
@@ -247,7 +245,7 @@ export function createRestScene(ctx) {
       drawFire(g);
       if (!result) {
         drawText(g, flavor.slice(0, Math.floor(typed)), 320, 64, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 440 });
-        drawText(g, '셋 중 하나만 고를 수 있어요', 320, 228, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+        drawText(g, '둘 중 하나만 고를 수 있어요', 320, 228, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       } else drawResult(g);
       hud.render(g);
       ui.render(g);

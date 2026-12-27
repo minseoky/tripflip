@@ -96,6 +96,18 @@ export function intentIcons(view, move) {
   return { main, badge };
 }
 
+/** S1: 의도 한 단어(공격/방어/강화/방해/소환). 숨은 의도는 ''(물음표 아이콘만). */
+export function intentWord(view) {
+  if (!view || view.hidden || view.icon === 'unknown') return '';
+  if (view.icon === 'stun') return '기절';
+  if (view.icon === 'attack') return '공격';
+  if (view.icon === 'defend') return '방어';
+  if (view.icon === 'buff') return '강화';
+  if (view.icon === 'summon') return '소환';
+  if (view.icon === 'debuff' || view.icon === 'vibe') return '방해';
+  return view.damage != null ? '공격' : '';
+}
+
 /** 의도 숫자 문자열: 공격 "7" / "7×3" / 숨김 "?" / 그 외 ''. */
 export function intentNumber(view) {
   if (!view || view.hidden) return view && view.hidden ? '?' : '';

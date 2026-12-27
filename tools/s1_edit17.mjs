@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const f = 'tools/smoke_k12.py';
+let s = fs.readFileSync(f, 'utf8');
+const rep = (a, b) => { if (!s.includes(a)) throw new Error('missing: ' + a.slice(0, 50)); s = s.replace(a, () => b); };
+rep("EVS = [{'t': 'bust'}, {'t': 'toss', 'mode': 'push'}, {'t': 'flip'}, {'t': 'retoss'}]\nIDS = ['bust', 'push', 'flip', 'retoss']", "# S1: 자동 해설은 4장(안전선·배드 트립·정산·적 의도)만, 전투당 1장\nEVS = [{'t': 'bust'}, {'t': 'cashoutStart', 'mult': 10}, {'t': 'intent', 'instId': 'e0', 'view': {'icon': 'attack', 'hidden': False, 'vibe': False}}]\nIDS = ['bust', 'cashout', 'intent']");
+rep("check('① 새 개념 4개 → 3장만 연달아', len(shown) == 3, str(shown))", "check('① 새 개념 3개 → 1장만(전투당 상한)', len(shown) == 1, str(shown))");
+rep("only_unseen(q, ['push'])", "only_unseen(q, ['bust'])");
+rep("[{'t': 'toss', 'mode': 'push'}])", "[{'t': 'bust'}])");
+rep("got['id'] == 'push'", "got['id'] == 'bust'");
+fs.writeFileSync(f, s);

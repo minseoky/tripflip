@@ -177,3 +177,31 @@ ID | 상태 | 변경 파일 | 검증
 | resume_audit | 36건 불일치 0 | |
 | tooltip_audit | 92건 위반 0 | battle.js 수정 뒤 전체 재실행(수정 전 battle_pile 3건) |
 | explain_subject_fuzz | 통과 | |
+
+## S1 — Rules v2 1단계: 용어·표시 단순화(규칙·데이터 수치 변경 없음)
+정본 `docs/REDESIGN_V2.md` §9.1·§8·§5.2. 엔진(`src/shared/*`)·`data/*.json` 수치는 그대로(`data/help.json` 만 신규). 전투 HUD(트립 게이지·두 버튼)는 2단계 몫이라 재배치하지 않았다.
+| ID | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| S1-1 해설 카드 | 고침: 자동 카드는 `AUTO_IDS` 4장(트립 안전선·배드 트립·정산·적의 의도)만, 전투당 1장(`MAX_PER_BATTLE` 3→1), 나머지 개념(푸시·공명·상태이상 등)은 사전에서만. 신규 `cashout`·`intent` 개념(감지: `cashoutStart`·`intent`), 큐는 `autoOnly` 옵션. FX5/FX8 주체·대상 구조·테스트 유지 | `explain/{concepts,detect,logic,index}.js` | `explain.test.js`(S1 절)·`explain_dead_target`·`story.test.js`(64키 계산식 정정: 런 화면 5개는 CONCEPTS 에 이미 포함) |
+| S1-2a 판정 숫자 | 고침: "31/20" 롤 패널 → 굴리는 동안 「판정...」, 결과 **안전! / 배드 트립!**; 원시 수치는 트립 게이지 호버 한 줄(「방금 판정: …」)에만 | `battle/{overlay,bust_text,tips}.js`, `scenes/battle.js` | `s1_display.test.js`, 캡처 `out/pt/s1/shots/0056` |
+| S1-2b 더미 숫자 | 고침: 뽑기·버림·소멸 숫자 삭제, 「주머니」 버튼 하나(누르면 주머니 화면, 더미 장수는 거기서) | `battle/hud.js`, `battle/tips.js` | 캡처 |
+| S1-2c 적 의도 | 고침: 아이콘 + **한 단어**(공격/방어/강화/방해/소환) + 숫자 상시 표시 | `battle/{model,stage}.js` | `s1_display.test.js`, 캡처 |
+| S1-3 이벤트·상점·휴식 | 고침: 이벤트 오른쪽 「용어」 패널 삭제(호버 툴팁은 유지), 상점 서비스 4→2(제거·강화; 합성·리포지 UI 숨김, 엔진 op 그대로), 휴식 선택지 3→2(합성 비노출), 휴식 `(30 → 38)`·`후보 N면` 수치 삭제 | `scenes/{event,shop,rest}.js` | `smoke_k3.py`(서비스·휴식 2종으로 갱신), 캡처 `out/k3/pc_shop_end.png` |
+| S1-4 종족 선택 | 고침: 패시브 한 줄 + 종족별 아이콘(`PASSIVE_ICON`), 긴 설명은 「자세히」 펼침, 도즈는 `doseMax==0`(첫 승리 전) 숨김 | `scenes/speciesselect.js` | `s1_display.test.js`, 캡처 |
+| S1-5 사전·도움말 | 고침: 용어 사전은 전체 49개를 회색 이름으로 먼저 보이고 만난 것만 밝힘(DY-36), 도움말 규칙 6쪽 → 1화면 「이것만 알면 돼요」(문구는 `data/help.json` 한 곳, v2 에서 이 파일만 교체). 튜토리얼 8단계·`force.js` 미변경 | `scenes/help.js`, `data/help.json`, `main.js`, `explain/index.js` | `smoke_k6.py`(도움말 1화면), 캡처 |
+| S1-6 던질 수 없음 | 고침: 이유+해결 한 줄(「모조가 부족해요. 모조가 덜 드는 코인을 던지거나 정산해요」), 토스트·손패 정보 줄·코인 툴팁 공용 문구(`battle/cant_toss.js`), 회색 코인에 모조 사선 아이콘 | `battle/{cant_toss,session,tips,handtable}.js`, `scenes/battle.js` | `s1_display.test.js`, 캡처 `0041·0049` |
+| 보류 | 해설 카드 "화면 위 띠": 카드 위치는 기존 `placePanel`(대상을 가리지 않는 자리) 그대로 — 전투당 1장·4장 한정으로 JA-05·DY-09 의 과다 문제는 해소, 띠 형태 재디자인은 2단계 HUD 와 함께 | | |
+
+## E1 — Rules v2 엔진 (2026-12-27)
+src/shared/v2/(constants, toss, dsl, content, battle, run, keywords, index).js 와 src/shared/rules.js(디스패처). v1 src/shared/*.js 는 수정하지 않았다.
+
+| 범위 | 결과 |
+|---|---|
+| node --test test/shared/v2 | 326 pass, 0 fail, todo 5 (toss 34, heat 36, bust 12, cashout 21, status 25, dsl 36, odds 37, flow 18 퍼저 1,000판 포함, run_dispatch 18, migrate 82, keywords 12) |
+| npm test 전체(v1 포함) | 3,170 중 3,165 pass, 0 fail, todo 5 (약 19초) |
+| 성능(tools/e1_perf.mjs) | 전투 1판 평균 1.3ms, tossOdds 평균 0.16ms |
+
+- 테스트 수정 1건: dsl.test.js "flip choose → pending" 을 arrangeHand 로 손 고정(E1-NOTE; 시드 셔플 순서 가정이 틀림).
+- 계약 차이는 docs/API_CONTRACT_V2.md 변경 이력에, 구현 기준 규칙서는 docs/RULES_V2.md 에 적었다.
+- 사고: E1 이 D1 의 src/shared/v2/keywords.js 를 한 번 덮어썼다. data/v2/keywords.json, help.json 으로 빌더를 복원(출력 동일)하고 D1 에 알렸다.
+| S1 검증 | `npm test` 3164/3170(실패 1건은 E1 의 `battle/v2/*` 미분류 — S1 무관) · k3 56 · k5 74 · k6 54 · k7 142 · k8 5 · k12 13 · k13 42 · k16 2 · ui_audit 355건 위반 0 · tooltip_audit 40건 위반 0 · resume_audit 36건 불일치 0. k3·k6·k7·k12 스크립트는 새 UI(서비스 2종·도움말 1화면·해설 1장)에 맞게 갱신 | | |

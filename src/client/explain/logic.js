@@ -1,5 +1,5 @@
 // 해설 대기열·본 기록·한도(순수). 저장은 settings.tutorialSeen(개념 ID → true) 에 한다(settings 패치를 돌려주고 호출자가 patchSettings).
-import { CONCEPT_BY_ID, MAX_PER_BATTLE } from './concepts.js';
+import { CONCEPT_BY_ID, MAX_PER_BATTLE, AUTO_IDS } from './concepts.js';
 
 export const QUEUE_CAP = 8;
 export const RATE_WINDOW_MS = 5 * 60 * 1000; // 최근 5분 안에
@@ -17,13 +17,13 @@ export const seenCount = (settings) => Object.keys((settings && settings.tutoria
  * 우선순위 prio(작을수록 먼저) → 들어온 순. 큐는 전투 단위다: startBattle·clear 로 비우고(이월 금지), 한 전투 최대 3장이며 상한을 넘는 건 버린다.
  * 버려진 개념은 seen 으로 기록되지 않으므로 다음에 같은 사건이 일어났을 때 다시 뜬다.
  */
-export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 'battle', now = null, rateMax = RATE_MAX, rateWindow = RATE_WINDOW_MS } = {}) {
+export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 'battle', now = null, rateMax = RATE_MAX, rateWindow = RATE_WINDOW_MS, autoOnly = false, byId = CONCEPT_BY_ID, autoIds = AUTO_IDS } = {}) {
   let queue = [];
   let recent = []; // 최근에 띄운 시각(전투를 넘어 유지)
   let shown = 0;
   let order = 0;
   const settings = () => (getSettings ? getSettings() : null);
-  const known = (id) => CONCEPT_BY_ID[id] && (!group || CONCEPT_BY_ID[id].group !== 'run');
+  const known = (id) => byId[id] && (!group || byId[id].group !== 'run') && (!autoOnly || autoIds.includes(id));
 
   return {
     offer(items, ts = 0) {
@@ -35,7 +35,7 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
         queue.push({ id, at: o.at || null, ts, n: order++, ...(o.subject ? { subject: o.subject } : {}), ...(o.instId ? { instId: o.instId } : {}), ...(o.info ? { info: o.info } : {}) });
         n++;
       }
-      queue.sort((a, b) => CONCEPT_BY_ID[a.id].prio - CONCEPT_BY_ID[b.id].prio || a.n - b.n);
+      queue.sort((a, b) => byId[a.id].prio - byId[b.id].prio || a.n - b.n);
       if (queue.length > QUEUE_CAP) queue.length = QUEUE_CAP;
       return n;
     },

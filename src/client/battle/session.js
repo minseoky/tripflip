@@ -1,4 +1,5 @@
 // 전투 세션: 런 행동 디스패치(dispatchRun 만 사용) + 표시 상태·감독·비행 객체를 묶는다. 입력 제스처는 scenes/battle.js 가 맡고, 여기서는 "행동 → 이벤트 → 연출 큐"를 만든다.
+import { cantTossLine } from './cant_toss.js';
 import { dispatchRun } from '../../shared/run.js';
 import { canToss, tossOdds, cashoutPreview, legalActions } from '../../shared/battle.js';
 import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../story.js';
@@ -307,7 +308,7 @@ export function createSession(ctx, params = {}) {
 
   S.reject = (reason) => {
     S.ctx.audio.playSfx('sfx_ui_cancel');
-    const msg = { noPush: '모조가 모자라고 푸시 조건도 아니에요', tableFull: '테이블이 가득 찼어요', pendingChoice: '먼저 선택을 끝내 주세요', noCalls: '콜을 다 썼어요', notInHand: '손에 없는 코인이에요' }[reason];
+    const msg = ['noPush', 'tableFull', 'pendingChoice', 'noCalls', 'notInHand'].includes(reason) ? cantTossLine(reason, { noTrip: !!(S.real && S.real.modifiers.noTrip) }) : null;
     if (msg) ctx.ui.toast(msg, { tone: 'warn', frames: 60 });
   };
 

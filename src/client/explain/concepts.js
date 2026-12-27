@@ -3,7 +3,8 @@
 //  - id: settings.tutorialSeen 키(영문 시작 영숫자 ≤ 24자). 화면 해설 5개는 옛 코치마크 키(map·reward·shop·rest·event)를 그대로 쓴다.
 //  - target: 전투 UI 대상 이름(targets.js) 또는 런 화면이 넘기는 사각형 이름(rects). prefer: 카드 위치 선호. prio: 작을수록 먼저(한 전투 최대 3장).
 //  - 상태이상 18종은 아래 STATUS_TEXT 에서 만든다(RULES 상태표 전부).
-export const MAX_PER_BATTLE = 3;
+export const MAX_PER_BATTLE = 1; // S1: 한 전투 1장 — 자동으로 뜨는 건 AUTO_IDS 4장(안전선·배드 트립·정산·적 의도)뿐, 나머지 개념은 도움말 사전에서만
+export const AUTO_IDS = Object.freeze(['bust', 'overSafe', 'cashout', 'intent']);
 
 const MOJO_WHY = {
   turn: () => '턴이 시작될 때 모조가 기본치까지 자동으로 차오른 일이야.',
@@ -16,8 +17,10 @@ const MOJO_WHY = {
 };
 
 const BATTLE = [
-  { id: 'bust', name: '배드 트립', what: '배드 트립', rule: '트립이 안전선을 넘은 상태에서 던지면, 확률로 테이블에 쌓인 판돈을 전부 잃어버리는 일이야.', tip: '멈추는 것도 실력이야.', target: ['table', 'gauge'], prefer: 'top', prio: 1 },
-  { id: 'overSafe', name: '안전선 돌파', what: '안전선 돌파', rule: '트립이 안전선을 넘었다는 뜻이야.', tip: '지금부터는 던질 때마다 배드 트립 확률이 붙으니까 욕심낼지 정산할지 고르는 게 승부처야.', target: ['gauge'], prefer: 'right', prio: 2 },
+  { id: 'bust', name: '배드 트립', what: '배드 트립', rule: '트립이 안전선을 넘은 상태에서 던지다가, 판 위에 쌓인 걸 전부 잃어버린 일이야.', tip: '숫자가 커지면 멈추고 정산하는 것도 실력이야.', target: ['table', 'gauge'], prefer: 'top', prio: 1 },
+  { id: 'overSafe', name: '트립 안전선', what: '트립 안전선 돌파', rule: '던질 때마다 오르는 트립이 안전선을 넘었다는 뜻이야.', tip: '지금부터는 던질 때마다 배드 트립 위험이 붙으니까 더 던질지 정산할지 고르는 게 승부처야.', target: ['gauge'], prefer: 'top', prio: 2 },
+  { id: 'cashout', name: '정산', what: '정산', rule: '판 위에 쌓인 피해와 방어를 한꺼번에 적용하는 일이야.', tip: '트립이 높을수록 세게 들어가지만, 정산하기 전에 배드 트립이 나면 전부 사라지는 게 규칙이야.', target: ['table', 'cashout'], prefer: 'top', prio: 3 },
+  { id: 'intent', name: '적의 의도', what: '적의 의도', rule: '적 머리 위에 떠 있는, 다음 차례에 적이 할 행동이야.', tip: '공격 숫자만큼 아프니까 방어로 막아 둘지 정하는 기준이야.', target: ['enemyIntent'], prefer: 'bottom', prio: 4 },
   { id: 'pushReady', name: '모조 바닥', what: '모조 바닥', rule: '모조가 바닥났어. 손에 코인이 남았다면 모조 없이 한 번 더(푸시) 던질 수 있는 때야.', tip: '푸시는 트립이 +2 올라서 배드 트립 위험이 커져. 더 쌓을지 지금 정산할지가 이 게임의 승부처야.', target: ['mojo', 'gauge'], prefer: 'right', prio: 2 },
   { id: 'push', name: '푸시', what: '푸시', rule: '모조가 없어도 코인을 한 번 더 던질 수 있는 방법이야.', tip: '대신 트립이 +2 올라가서 배드 트립 위험이 커지는 게 대가야.', target: ['mojo', 'gauge'], prefer: 'right', prio: 3 },
   { id: 'edge', name: '가장자리', what: '가장자리', rule: '코인이 옆으로 서서 앞면과 뒷면 효과가 둘 다 발동하는 드문 결과(약 2%)야.', tip: '콜은 항상 적중이고, 공명에서는 어느 면과도 이어지는 만능 면이야.', target: ['tableLast'], prefer: 'top', prio: 4 },
@@ -87,8 +90,8 @@ const STATUS = STATUS_KEYS.map((key) => {
 const RUN = [
   { id: 'map', name: '지도', what: '지도 화면', rule: '반짝이는 노드를 눌러 갈 길을 골라 올라가는 화면이야.', tip: '전투·정예·이벤트·상점·휴식·보스가 섞여 있고, 정예를 이기면 유물을 받는 게 특징이야.', rects: ['legend'], prefer: 'right' },
   { id: 'reward', name: '보상', what: '보상 화면', rule: '이긴 대가로 코인 3장 중 1장을 주머니에 넣는 화면이야.', tip: '마음에 드는 게 없으면 건너뛰고 별빛 조각을 받는 쪽도 괜찮은 선택이야.', rects: ['coins', 'skip'], prefer: 'top' },
-  { id: 'shop', name: '상점', what: '상점', rule: '별빛 조각으로 코인·유물·소모품을 사고 서비스 4종(코인 제거·면 강화·합성·리포지)을 받는 곳이야.', tip: '코인 수가 줄면 좋은 코인이 나올 확률이 올라가는 거래야.', rects: ['services'], prefer: 'top' },
-  { id: 'rest', name: '휴식', what: '휴식', rule: '회복·강화·합성 중 딱 하나만 고르는 쉼터야.', tip: '체력이 위험하면 회복이 정답인 게 보통이야.', rects: ['cards'], prefer: 'top' },
+  { id: 'shop', name: '상점', what: '상점', rule: '별빛 조각으로 코인·유물·소모품을 사고 서비스 2종(코인 제거·면 강화)을 받는 곳이야.', tip: '코인 수가 줄면 좋은 코인이 나올 확률이 올라가는 거래야.', rects: ['services'], prefer: 'top' },
+  { id: 'rest', name: '휴식', what: '휴식', rule: '회복·강화 중 딱 하나만 고르는 쉼터야.', tip: '체력이 위험하면 회복이 정답인 게 보통이야.', rects: ['cards'], prefer: 'top' },
   { id: 'event', name: '이벤트', what: '이벤트', rule: '선택지를 골라 결과를 맞이하는 짧은 이야기이고, 어떤 선택지는 코인 토스로 결과가 정해지는 거야.', tip: '회색 선택지는 조건이 안 맞는 거야.', rects: ['choices'], prefer: 'top' },
 ];
 

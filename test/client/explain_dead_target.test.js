@@ -52,7 +52,7 @@ describe('대상이 죽은 뒤의 해설 카드', () => {
   });
   test('큐: 대기 중에 대상이 죽으면 폐기분은 장수·본 기록에 넣지 않고 다음 카드로 넘어간다', () => {
     const S = mockSession(fakeState(2, ['e0']));
-    const q = createExplainQueue({ getSettings: () => ({}) });
+    const q = createExplainQueue({ getSettings: () => ({}), max: 3 });
     q.offer([...conceptsFromEvents([{ t: 'block', target: 'e0', delta: 4 }]), markedOn('e0'), ...conceptsFromEvents([{ t: 'heal', target: 'e1', amount: 1 }])], 1);
     const got = [];
     for (let it; (it = q.next((x) => resolveDeadSubject(S, x))); ) got.push(it);

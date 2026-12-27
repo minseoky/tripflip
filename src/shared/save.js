@@ -33,9 +33,10 @@ const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'sho
 //  tutorialDone  = 튜토리얼 전투를 끝냈거나 건너뜀(없으면 false → 허브가 첫 접속 안내 모달을 띄운다)
 //  tutorialHints = 상황 해설(처음 일어났을 때 한 번 뜨는 카드) 켜기(없으면 true; 설정 「상황 해설」 끄기 = false)
 //  diagLog       = 오류 진단 로그 서버 전송(없으면 true; 설정 「오류 진단 로그 보내기」 끄기 = false)
+//  rulesVersion  = 새 런의 규칙 버전 1|2(없으면 1 — Rules v2 실험 토글, API_CONTRACT_V2 §13.2)
 //  tutorialSeen  = 상황 해설(개념 ID)·화면 해설을 본 기록 { bust:true, map:true, … }(값은 true 만, 키 ≤ 64개; 옛 화면 키 map·reward·shop·rest·event 를 그대로 재사용)
 const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints', 'diagLog'];
-const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen'];
+const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen', 'rulesVersion'];
 const SEEN_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
 const SEEN_MAX = 64;
 const validSeen = (v) => isObj(v) && Object.keys(v).length <= SEEN_MAX && Object.entries(v).every(([k, x]) => SEEN_KEY_RE.test(k) && x === true);
@@ -193,6 +194,7 @@ export function validateSave(blob) {
       for (const k of Object.keys(s)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_KEYS.includes(k)) add(`settings.${k}`, 'UNKNOWN_KEY');
       for (const k of OPTIONAL_SETTING_BOOLS) if (k in s && typeof s[k] !== 'boolean') add(`settings.${k}`, 'BAD_VALUE');
       if ('tutorialSeen' in s && !validSeen(s.tutorialSeen)) add('settings.tutorialSeen', 'BAD_VALUE');
+      if ('rulesVersion' in s && s.rulesVersion !== 1 && s.rulesVersion !== 2) add('settings.rulesVersion', 'BAD_VALUE');
       for (const k of ['bgm', 'sfx']) {
         if (k in s && !(typeof s[k] === 'number' && s[k] >= 0 && s[k] <= 1)) add(`settings.${k}`, 'BAD_VALUE');
       }
@@ -340,6 +342,7 @@ export function addCodex(save, add = {}) {
 export function setSettings(save, patch, now) {
   for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_KEYS.includes(k)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
   if ('tutorialSeen' in patch && !validSeen(patch.tutorialSeen)) throw err('BAD_ARG', 'setSettings: tutorialSeen 은 { 이름: true } 객체(최대 64개)');
+  if ('rulesVersion' in patch && patch.rulesVersion !== 1 && patch.rulesVersion !== 2) throw err('BAD_ARG', 'setSettings: rulesVersion 은 1 또는 2');
   const out = clone(save);
   out.settings = { ...out.settings, ...patch };
   out.updatedAt = now;

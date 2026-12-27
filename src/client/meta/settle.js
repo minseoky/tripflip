@@ -2,7 +2,7 @@
 import { applyRunEnd } from '../../shared/unlocks.js';
 import { addCodex } from '../../shared/save.js';
 import { evaluateAchievements } from '../../shared/achievements.js';
-import { summarizeRun } from '../../shared/run.js';
+import { summarizeRun } from '../rules.js';
 import { codexGains, newRecords } from './model.js';
 
 /**

@@ -2,6 +2,8 @@
 // 씬(전투·런 화면)은 enter 때 ctx.explain.host = { scene, show(id, at) } 를 등록한다(디버그 force 와 용어 사전용).
 import { CONCEPTS, CONCEPT_BY_ID, bodyOf, titleOf, statusConceptId } from './concepts.js';
 import { conceptsFromEvents } from './detect.js';
+import { CONCEPT_BY_ID_V2, AUTO_IDS_V2 } from './concepts_v2.js';
+import { conceptsFromEventsV2 } from './detect_v2.js';
 import { createExplainQueue, explainOn, isSeen, seenPatch } from './logic.js';
 import { tutorialSuppressed } from '../tutorial/progress.js';
 import { kwIndex } from '../keywords/index.js';
@@ -15,13 +17,17 @@ const collectStrings = (v, out, depth = 0) => {
 
 export function createExplain(ctx) {
   const settings = () => (ctx.state ? ctx.state.settings : null);
-  const queue = createExplainQueue({ getSettings: settings, now: () => ctx.now() });
+  const queue = createExplainQueue({ getSettings: settings, now: () => ctx.now(), autoOnly: true }); // S1: 자동 카드는 AUTO_IDS 4장만(나머지는 사전에서만)
+  // Rules v2 전투(열기·터짐·정산·의도 4장)는 별도 큐·사전을 쓴다 — 지금 진행 중인 런의 rulesVersion 으로 고른다.
+  const queue2 = createExplainQueue({ getSettings: settings, now: () => ctx.now(), autoOnly: true, byId: CONCEPT_BY_ID_V2, autoIds: AUTO_IDS_V2 });
+  const v2 = () => !!(ctx.state && ctx.state.run && ctx.state.run.rulesVersion === 2);
   const api = {
     host: null,
     /** 자동 해설을 띄워도 되나: 설정이 켜져 있고(기본) QA 억제 모드가 아님. */
     enabled: () => explainOn(settings()) && !tutorialSuppressed(ctx),
-    startBattle() { queue.startBattle(); },
+    startBattle() { queue.startBattle(); queue2.startBattle(); },
     offerEvents(events, ts = 0) {
+      if (v2()) { if (api.enabled()) queue2.offer(conceptsFromEventsV2(events), ts); return; }
       if (api.enabled()) { queue.offer(conceptsFromEvents(events, { content: ctx.content }), ts); return; }
       // 해설을 꺼 둬도 실제로 겪은 개념은 용어 사전에 남긴다(HW-03)
       if (!explainOn(settings()) && !tutorialSuppressed(ctx)) for (const c of conceptsFromEvents(events, { content: ctx.content })) if (CONCEPT_BY_ID[c.id] && !api.seen(c.id)) api.mark(c.id);
@@ -29,9 +35,9 @@ export function createExplain(ctx) {
     /** 툴팁에 나온 키워드도 "본 개념"으로 기록(HW-03). tip 은 문자열·배열·객체 어느 것이든 된다. */
     noteTip(tip) {
       if (tutorialSuppressed(ctx)) return;
-      for (const s of collectStrings(tip, [])) for (const h of kwIndex().hits(s)) { const cid = conceptOfKeyword(h.id); if (cid && !api.seen(cid)) api.mark(cid); }
+      for (const s of collectStrings(tip, [])) for (const h of kwIndex().hits(s)) { const cid = v2() ? (CONCEPT_BY_ID_V2[`${h.id}2`] ? `${h.id}2` : null) : conceptOfKeyword(h.id); if (cid && !api.seen(cid)) api.mark(cid); }
     },
-    nextBattle(resolve = null) { return api.enabled() ? queue.next(resolve) : null; },
+    nextBattle(resolve = null) { return api.enabled() ? (v2() ? queue2 : queue).next(resolve) : null; },
     /** 개념을 "봄" 으로 기록(저장 실패해도 진행). */
     mark(id) { try { ctx.state.patchSettings(seenPatch(settings(), id)); } catch { /* 저장 실패해도 진행 */ } },
     seen: (id) => isSeen(settings(), id),
@@ -41,11 +47,11 @@ export function createExplain(ctx) {
     glossary() {
       return CONCEPTS.map((c) => {
         const seen = api.seen(c.id);
-        return { id: c.id, group: c.group, seen, name: seen ? c.name : '???', title: seen ? titleOf(c) : '???', body: seen ? bodyOf(c) : '아직 만나지 못한 개념이야. 게임을 하다 보면 알려 줄게.' };
+        return { id: c.id, group: c.group, seen, name: c.name, title: seen ? titleOf(c) : `${c.name} — 아직 만나지 못했어요`, body: seen ? bodyOf(c) : '아직 만나지 못한 개념이야. 게임을 하다 보면 알려 줄게.' };
       });
     },
-    queued: () => queue.pending,
-    clearQueue() { queue.clear(); },
+    queued: () => (v2() ? queue2 : queue).pending,
+    clearQueue() { queue.clear(); queue2.clear(); },
   };
   return api;
 }

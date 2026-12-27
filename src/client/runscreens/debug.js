@@ -1,6 +1,6 @@
 // ?debug=1 전용 QA 훅(K3): window.__tf.autoWin() — 전투를 즉시 승리 처리하고 보상 화면으로, giveGold(n), act(action).
 // 전투 씬(K2)이 아직 없거나 느려도 런 화면 흐름을 끝까지 검증할 수 있게 한다. 실서비스 경로에는 영향이 없다.
-import { dispatchRun, legalRunActions } from '../../shared/run.js';
+import { dispatchRun, legalRunActions } from '../rules.js';
 import { routeRun, runAct } from './flow.js';
 
 /** 정책 봇: pending 이면 첫 선택, 아니면 첫 토스, 없으면 정산. 적 HP 1·플레이어 HP 크게 바꾼 복제본으로 끝까지 돌린다. */

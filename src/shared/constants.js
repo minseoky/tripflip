@@ -182,6 +182,7 @@ export const SFX_NAMES = F([
   'sfx_mojo', 'sfx_luck_up', 'sfx_luck_down', 'sfx_trip_up', 'sfx_trip_down', 'sfx_draw', 'sfx_gold', 'sfx_relic_get', 'sfx_item_use',
   'sfx_ui_click', 'sfx_ui_cancel', 'sfx_ui_hover', 'sfx_text_tick', 'sfx_node_select', 'sfx_shop_buy', 'sfx_upgrade',
   'sfx_merge', 'sfx_remove', 'sfx_unlock', 'sfx_achievement',
+  'sfx_heartbeat', 'sfx_cashout_big', // Rules v2: 터질 확률 ≥25% 서스펜스 · 대박 정산
 ]);
 
 export const SAVE_VERSION = 1;

@@ -5,7 +5,7 @@ import { drawBar, fillEllipse, strokeRect } from './draw.js';
 import { luckText } from './model.js';
 import { relicRowLayout, drawMoreButton, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import {
-  HUD_H, RELIC, ITEM, MENU, SPEED, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, VANISH_PILE, gaugeCellY, itemRect, touchRect,
+  HUD_H, RELIC, ITEM, MENU, SPEED, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, gaugeCellY, itemRect, touchRect,
 } from './geom.js';
 
 export const HUD_H_PX = HUD_H;
@@ -215,17 +215,13 @@ export function drawBottomLeft(g, v, hot) {
     hot.push({ ...touchRect(r, 36), kind: 'call', face: f });
   }
   // 더미
-  const pile = (r, icon, n, key) => {
-    const hov = v.hover && v.hover.kind === 'pile' && v.hover.pile === key;
-    drawPanel(g, 'ui_badge_pill', r.x, r.y, r.w, r.h, { frame: hov ? 1 : 0, slice: 5 });
-    drawIcon(g, icon, r.x + 3, r.y + 2);
-    drawText(g, `${n}`, r.x + r.w - 5, r.y + 3, { font: 'sm', align: 'right', color: C.white });
-    drawText(g, { draw: '뽑기', discard: '버림', vanish: '소멸' }[key] || '', r.x + (r.w >> 1), r.y - 10, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] }); // HW-03: 더미 이름을 상시 표기
-    hot.push({ ...touchRect(r, 36), kind: 'pile', pile: key });
-  };
-  pile(DRAW_PILE, 'icon_res_pouch', v.disp.drawN, 'draw');
-  pile(DISCARD_PILE, 'icon_res_discard', v.disp.discardN, 'discard');
-  if (v.disp.vanishN > 0) pile(VANISH_PILE, 'icon_res_exhaust', v.disp.vanishN, 'vanish');
+  // S1: 더미(뽑기·버림·소멸) 숫자는 전투 HUD 에서 숨긴다 — 주머니 버튼 하나만 두고, 장수는 주머니 화면에서 본다
+  const r = DRAW_PILE;
+  const hov = v.hover && v.hover.kind === 'pile';
+  drawPanel(g, 'ui_badge_pill', r.x, r.y, r.w, r.h, { frame: hov ? 1 : 0, slice: 5 });
+  drawIcon(g, 'icon_res_pouch', r.x + 3, r.y + 2);
+  drawText(g, '주머니', r.x + r.w - 5, r.y + 3, { font: 'sm', align: 'right', color: C.white });
+  hot.push({ ...touchRect(r, 36), kind: 'pile', pile: 'draw' });
 }
 
 /** 정산 버튼 + 예상 피해/방어/회복 + 배수. */

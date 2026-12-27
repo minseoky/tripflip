@@ -37,6 +37,14 @@ export function bustTipLines(bust, K) {
   return out;
 }
 
+/** S1: 판정 결과 한 단어. 굴린 숫자(31/20)는 화면에 올리지 않는다. */
+export const rollVerdict = (bust) => (bust ? '배드 트립!' : '안전!');
+/** S1: 방금 판정 호버 한 줄(원시 수치는 여기에만). roll = { r, pBust, bust } */
+export function rollDetailLine(roll) {
+  if (!roll) return null;
+  return `방금 판정: ${roll.bust ? '배드 트립' : '안전'} (굴림 ${roll.r}, 위험 ${roll.pBust}% 미만이면 걸려요)`;
+}
+
 /** 배드 트립 배너 아래 한 줄: 판정 확률을 일반 사용자 말로. */
 export function bustHitLine(pBust) {
   if (!(pBust > 0)) return null;

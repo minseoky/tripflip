@@ -1,0 +1,358 @@
+// 전투 화면 v2 표시 모델(순수·DOM 없음). 엔진(src/shared/v2)의 최종 상태는 이미 확정돼 있고, 연출은 이벤트 로그를 따라
+// "표시 상태(disp)"를 한 이벤트씩 앞으로 돌리며 보여 준다 → 연출을 건너뛰어도(reconcile) 상태는 같다.
+// v1 model.js 와 같은 모양(player/enemies/hand/table/…)에 열기(heat)·잭팟(J)·의도 v2 를 더한 것.
+import { intentView, heatView } from '../../../shared/v2/index.js';
+
+export const KNOWN_EVENTS_V2 = new Set([
+  'battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'heat', 'jackpot', 'streak', 'bustCheck', 'bust', 'bustCancelled', 'flip', 'clone',
+  'fizzle', 'consume', 'cashoutStart', 'payout', 'cashoutEnd', 'damage', 'block', 'blockReset', 'heal', 'maxHp', 'status', 'statusBlocked', 'coinMoved', 'coinAdded',
+  'choiceRequest', 'choiceMade', 'choiceSkipped', 'trigger', 'triggerDepth', 'itemUsed', 'itemGained', 'itemLost', 'relicUsed', 'relicSealed', 'rewind',
+  'intent', 'enemyMove', 'phase', 'summon', 'summonFailed', 'death', 'gold', 'ignored', 'rejected', 'victory', 'defeat',
+]);
+
+// ───────── 상태 8종(REDESIGN §4.8) — 설명은 한 문장·변수 n 금지 ─────────
+export const STATUS_INFO_V2 = Object.freeze({
+  strength: { name: '힘', kind: 'buff', desc: '공격 한 번마다 피해가 수치만큼 늘어요.' },
+  weak: { name: '약화', kind: 'debuff', desc: '주는 공격과 얻는 방어가 4분의 3으로 줄어요.' },
+  vulnerable: { name: '취약', kind: 'debuff', desc: '받는 공격 피해가 1.5배가 돼요.' },
+  melt: { name: '용해', kind: 'debuff', desc: '턴이 시작될 때 체력을 잃어요.' },
+  spikes: { name: '가시', kind: 'buff', desc: '공격을 맞을 때마다 상대에게 피해를 돌려줘요.' },
+  blessed: { name: '축복', kind: 'buff', desc: '앞면이 나올 확률이 올라요.' },
+  jinx: { name: '징크스', kind: 'debuff', desc: '앞면이 나올 확률이 내려가요.' },
+  ember: { name: '불씨', kind: 'debuff', desc: '다음 턴 열기가 더 높게 시작해요.' },
+});
+export const STATUS_ORDER_V2 = Object.freeze(['strength', 'spikes', 'blessed', 'weak', 'vulnerable', 'melt', 'jinx', 'ember']);
+/** 상태 키 → 아이콘 에셋 id(불씨는 틸트 아이콘을 쓴다 — 새 그림 없음). */
+export const statusIconV2 = (key) => (key === 'ember' ? 'icon_status_tilt' : `icon_status_${key}`);
+
+/** 상태 아이콘 표시 순서(강화 → 약화). 반환 [{key, n, kind}]. */
+export function statusListV2(statuses) {
+  const out = [];
+  for (const k of STATUS_ORDER_V2) {
+    const n = statuses && statuses[k];
+    if (!n) continue;
+    out.push({ key: k, n, kind: STATUS_INFO_V2[k].kind });
+  }
+  return out;
+}
+
+// ───────── 적 의도(§4.9): 아이콘 + 한 단어 + 숫자 ─────────
+const INTENT_WORD = { attack: '공격', defend: '방어', buff: '강화', hinder: '방해', summon: '소환' };
+export const intentWordV2 = (view) => (!view || view.hidden || view.icon === 'unknown' ? '' : INTENT_WORD[view.icon] || '');
+
+/** 의도 숫자 문자열: 공격 "7"·"5×2", 방어·강화·방해는 라벨 끝 숫자("방어 8"→"8", "힘 +2"→"+2"), 숨김 "?". */
+export function intentNumberV2(view) {
+  if (!view) return '';
+  if (view.hidden || view.icon === 'unknown') return '?';
+  if (view.icon === 'attack') return view.damage == null ? '' : view.times > 1 ? `${view.damage}×${view.times}` : `${view.damage}`;
+  const m = /([+−-]?\d+)\s*$/.exec(view.label || '');
+  return m ? m[1].replace('-', '−') : '';
+}
+
+/** 의도 아이콘(main, badge). move = 적 행동 정의(없으면 null). */
+export function intentIconsV2(view, move) {
+  if (!view || view.hidden || view.icon === 'unknown') return { main: 'icon_intent_unknown', badge: null };
+  const badgeOf = (s) => (s === 'defend' ? 'icon_intent_defend' : s === 'hinder' ? 'icon_intent_debuff' : s === 'buff' ? 'icon_intent_buff' : null);
+  let main = `icon_intent_${view.icon}`;
+  if (view.icon === 'hinder') {
+    main = 'icon_intent_debuff';
+    const eff = [];
+    const walk = (l) => { for (const e of l || []) { eff.push(e); if (e.op === 'if') walk(e.then); if (e.op === 'repeat') walk(e.effects); } };
+    walk(move && move.effects);
+    const st = eff.find((e) => e.op === 'apply' && e.target !== 'self' && (e.status === 'jinx' || e.status === 'ember'));
+    if (st) main = st.status === 'jinx' ? 'icon_intent_jinx' : 'icon_intent_tilt';
+  }
+  if (view.icon === 'attack' && view.total >= 15) main = 'icon_intent_attack_heavy';
+  return { main, badge: view.icon === 'attack' ? badgeOf(view.secondary) : null };
+}
+
+/** 적 행동(DSL)을 한 줄로(툴팁): 피해·방어·상태. */
+export function describeEffectsV2(effects) {
+  const parts = [];
+  const walk = (list) => {
+    for (const e of list || []) {
+      switch (e.op) {
+        case 'damage': parts.push(`피해 ${e.n}${e.times > 1 ? `×${e.times}` : ''}`); break;
+        case 'block': parts.push(`방어 ${e.n}${e.target === 'allAllies' ? '(모두)' : ''}`); break;
+        case 'heal': parts.push(`회복 ${e.n}`); break;
+        case 'apply': { const s = STATUS_INFO_V2[e.status]; parts.push(`${s ? s.name : e.status} ${e.n > 0 ? '+' : ''}${e.n}${e.target === 'self' ? '(자신)' : ''}`); break; }
+        case 'summon': parts.push('소환'); break;
+        case 'cleanse': parts.push('정화'); break;
+        case 'loseHp': parts.push(`체력 −${e.n}`); break;
+        case 'if': walk(e.then); break;
+        case 'repeat': walk(e.effects); break;
+        default: break;
+      }
+    }
+  };
+  walk(effects);
+  return parts.join(', ');
+}
+
+// ───────── 열기 표(게이지·색) ─────────
+/** 터질 확률 → 단계 0..3: 0 안전(≤5%) · 1 주의(≤15%) · 2 위험(≤45%) · 3 극한. 게이지 색·배경 사이클·오라가 같이 쓴다. */
+export function bustStage(pct) {
+  if (!(pct > 5)) return 0;
+  if (pct <= 15) return 1;
+  if (pct <= 45) return 2;
+  return 3;
+}
+
+/** 열기 칸 라벨: { heat, bust, mult, stage, label }. heat = 0..10, 표는 heatView().table. */
+export function gaugeRows(table) {
+  return table.map((r) => ({ ...r, stage: bustStage(r.bust), label: `${r.bust}% ${multText(r.mult)}` }));
+}
+
+/** 배수 문구 "×1.6"(정수 분수 분모 100 → 소수 한 자리). */
+export const multText = (mult) => `×${(mult / 100).toFixed(1)}`;
+
+/** "지금 정산하면" 합계: 피해·방어·회복이 있는 것만 + 배수. */
+export function settleSummary(total, mult) {
+  const parts = [];
+  if (total && total.damage > 0) parts.push(`피해 ${total.damage}`);
+  if (total && total.block > 0) parts.push(`방어 ${total.block}`);
+  if (total && total.heal > 0) parts.push(`회복 ${total.heal}`);
+  parts.push(multText(mult));
+  return parts.join(' · ');
+}
+
+// ───────── 표시 상태 ─────────
+const copyCoin = (c) => ({ ...c, up: c.up ? { ...c.up } : { H: 0, T: 0 }, ...(c.faceFrom ? { faceFrom: { ...c.faceFrom } } : {}) });
+
+function playerDisp(st) {
+  const p = st.player;
+  const added = st.table.reduce((a, c) => a + (c.heatAdded || 0), 0);
+  return { hp: p.hp, maxHp: p.maxHp, block: p.block, heat: p.heat || 0, heatBase: Math.max(0, Math.min(p.heat || 0, (p.heat || 0) - added)), statuses: { ...p.statuses } };
+}
+
+function safeIntent(content, st, instId) {
+  try { return intentView(content, st, instId); } catch { return null; }
+}
+
+function enemyDisp(content, st, e) {
+  const def = content.getEnemy(e.id);
+  return {
+    instId: e.instId, id: e.id, slot: e.slot, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, alive: e.alive !== false,
+    move: e.intent ? e.intent.move : null, view: e.intent && e.alive !== false ? safeIntent(content, st, e.instId) : null,
+    name: def.name, art: def.art, size: def.size, kind: def.kind, phase: 0,
+  };
+}
+
+/** 상태(BattleState v2)에서 표시 상태를 만든다(이어하기·reconcile). */
+export function makeDisp(content, st, { gold = 0 } = {}) {
+  return {
+    turn: st.turn, phase: st.phase, player: playerDisp(st),
+    enemies: st.enemies.map((e) => enemyDisp(content, st, e)),
+    hand: st.hand.map(copyCoin), table: st.table.map((c) => ({ ...copyCoin(c) })),
+    drawN: st.drawPile.length, discardN: st.discardPile.length, vanishN: st.vanishPile.length,
+    items: [...st.items], relics: [...st.relics], sealed: [...(st.sealed || [])],
+    pending: st.pending ? { kind: st.pending.kind, options: [...st.pending.options], remaining: st.pending.remaining ?? 1 } : null,
+    gold, goldDelta: 0, outcome: st.outcome ?? null,
+  };
+}
+
+/** 새 전투의 첫 화면: 손·판이 비어 있고 모든 코인이 뽑기 더미에 있다(이벤트 재생으로 코인이 날아 들어온다). */
+export function makeDispAtStart(content, st, { gold = 0 } = {}) {
+  const total = st.hand.length + st.drawPile.length + st.discardPile.length + st.vanishPile.length + st.table.length;
+  return {
+    turn: 0, phase: 'toss',
+    player: { hp: st.player.hp, maxHp: st.player.maxHp, block: 0, heat: 0, heatBase: 0, statuses: {} },
+    enemies: st.enemies.map((e) => {
+      const def = content.getEnemy(e.id);
+      return { instId: e.instId, id: e.id, slot: e.slot, hp: e.hp, maxHp: e.maxHp, block: 0, statuses: {}, alive: true, move: null, view: null, name: def.name, art: def.art, size: def.size, kind: def.kind, phase: 0 };
+    }),
+    hand: [], table: [], drawN: total, discardN: 0, vanishN: 0,
+    items: [...st.items], relics: [...st.relics], sealed: [], pending: null, gold, goldDelta: 0, outcome: null,
+  };
+}
+
+/** inst → 코인 객체 사전(여러 BattleState 의 모든 더미 합집합). */
+export function coinIndex(...states) {
+  const m = new Map();
+  for (const st of states) {
+    if (!st) continue;
+    for (const pile of [st.hand, st.drawPile, st.discardPile, st.vanishPile, st.table]) for (const c of pile) if (!m.has(c.inst)) m.set(c.inst, copyCoin(c));
+  }
+  return m;
+}
+
+const entity = (d, id) => (id === 'player' ? d.player : d.enemies.find((e) => e.instId === id) || null);
+const removeInst = (list, inst) => { const i = list.findIndex((c) => c.inst === inst); if (i >= 0) return list.splice(i, 1)[0]; return null; };
+
+/** 토스 착지 시 판에 올릴 항목. */
+export function landEntry(ev, coin) {
+  const base = coin ? copyCoin(coin) : { inst: ev.inst, id: ev.id, up: { H: 0, T: 0 }, merged: false };
+  return { ...base, face: ev.face, heatAdded: ev.heatAdded || 0, bonus: ev.bonus || 0, order: ev.order, streakAt: ev.streakAt || 1, target: ev.target ?? null };
+}
+
+/** 이벤트 하나를 표시 상태에 반영. aux = { coin(inst), content, warn(msg) }. */
+export function applyEvent(d, ev, aux = {}) {
+  const coin = aux.coin || (() => null);
+  switch (ev.t) {
+    case 'battleStart': case 'drawStop': case 'bustCheck': case 'bustCancelled': case 'fizzle': case 'consume': case 'trigger': case 'triggerDepth':
+    case 'statusBlocked': case 'relicUsed': case 'rewind': case 'enemyMove': case 'summonFailed': case 'ignored': case 'rejected': case 'cashoutStart':
+    case 'cashoutEnd': case 'turnEnd': case 'bust': case 'jackpot':
+      break;
+    case 'payout': { const c = d.table.find((x) => x.inst === ev.inst); if (c) c.paid = true; break; }
+    case 'turnStart':
+      d.turn = ev.turn;
+      if (ev.side === 'player') { d.table = []; d.phase = 'toss'; d.player.heatBase = d.player.heat; } else d.phase = 'enemy';
+      break;
+    case 'shuffle':
+      if (!ev.initial) { d.drawN += d.discardN; d.discardN = 0; }
+      break;
+    case 'draw': {
+      const c = coin(ev.inst) || { inst: ev.inst, id: ev.id, up: { H: 0, T: 0 }, merged: false };
+      d.hand.push(copyCoin(c));
+      d.drawN = Math.max(0, d.drawN - 1);
+      break;
+    }
+    case 'toss': {
+      const c = removeInst(d.hand, ev.inst) || coin(ev.inst);
+      d.table.push(landEntry(ev, c));
+      break;
+    }
+    case 'heat':
+      d.player.heat = ev.value;
+      if (ev.cause === 'carry') d.player.heatBase = ev.value;
+      else if (ev.cause === 'bust') d.player.heatBase = 0;
+      else d.player.heatBase = Math.min(d.player.heatBase || 0, ev.value);
+      break;
+    case 'streak': { const c = d.table.find((x) => x.inst === ev.inst); if (c) c.streakAt = ev.streakAt; break; }
+    case 'flip': { const c = d.table.find((x) => x.inst === ev.inst); if (c) c.face = ev.to; break; }
+    case 'clone': {
+      const src = d.table.find((x) => x.inst === ev.from);
+      const base = src ? { ...copyCoin(src) } : { inst: ev.inst, id: ev.inst, up: { H: 0, T: 0 }, merged: false };
+      d.table.push({ ...base, inst: ev.inst, face: ev.face, heatAdded: 0, bonus: 0, temp: true, paid: false });
+      break;
+    }
+    case 'damage': {
+      const e = entity(d, ev.target);
+      if (e) { e.block = Math.max(0, e.block - (ev.blocked || 0)); e.hp = ev.hp; }
+      break;
+    }
+    case 'block': { const e = entity(d, ev.target); if (e) e.block = ev.value; break; }
+    case 'blockReset': { const e = entity(d, ev.target); if (e) e.block = ev.to; break; }
+    case 'heal': { const e = entity(d, ev.target); if (e) e.hp = ev.hp; break; }
+    case 'maxHp': { const e = entity(d, ev.target); if (e) { e.maxHp = ev.maxHp; e.hp = ev.hp; } break; }
+    case 'status': {
+      const e = entity(d, ev.target);
+      if (e) { if (ev.value) e.statuses[ev.status] = ev.value; else delete e.statuses[ev.status]; }
+      break;
+    }
+    case 'coinMoved': {
+      if (ev.from === 'hand') removeInst(d.hand, ev.inst);
+      else if (ev.from === 'table') removeInst(d.table, ev.inst);
+      else if (ev.from === 'draw') d.drawN = Math.max(0, d.drawN - 1);
+      else if (ev.from === 'discard') d.discardN = Math.max(0, d.discardN - 1);
+      if (ev.to === 'discard') d.discardN += 1;
+      else if (ev.to === 'vanish') d.vanishN += 1;
+      else if (ev.to === 'draw') d.drawN += 1;
+      break;
+    }
+    case 'coinAdded': {
+      const c = coin(ev.inst) || { inst: ev.inst, id: ev.id, up: { H: 0, T: 0 }, merged: false, temp: !!ev.temp };
+      if (ev.to === 'hand') d.hand.push(copyCoin(c));
+      else if (ev.to === 'discard') d.discardN += 1;
+      else d.drawN += 1;
+      break;
+    }
+    case 'choiceRequest': d.pending = { kind: ev.kind, options: [...ev.options], remaining: 1 }; break;
+    case 'choiceMade': case 'choiceSkipped': d.pending = null; break;
+    case 'itemUsed': case 'itemLost': if (ev.slot != null) d.items[ev.slot] = null; break;
+    case 'itemGained': if (ev.slot != null) d.items[ev.slot] = ev.id; break;
+    case 'relicSealed': if (!d.sealed.includes(ev.id)) d.sealed.push(ev.id); break;
+    case 'intent': { const e = entity(d, ev.instId); if (e) { e.move = ev.move; e.view = ev.view || null; } break; }
+    case 'phase': { const e = entity(d, ev.instId); if (e) e.phase = ev.phase; break; }
+    case 'summon': {
+      const def = aux.content ? aux.content.getEnemy(ev.id) : null;
+      d.enemies.push({ instId: ev.instId, id: ev.id, slot: ev.slot, hp: ev.hp, maxHp: ev.maxHp, block: 0, statuses: {}, alive: true, move: null, view: null,
+        name: def ? def.name : ev.id, art: def ? def.art : null, size: def ? def.size : 'normal', kind: def ? def.kind : 'normal', phase: 0 });
+      break;
+    }
+    case 'death': { const e = entity(d, ev.target); if (e) e.alive = false; break; }
+    case 'gold': d.goldDelta += ev.delta; break;
+    case 'victory': d.outcome = 'victory'; break;
+    case 'defeat': d.outcome = 'defeat'; break;
+    default:
+      if (aux.warn) aux.warn(`알 수 없는 전투 이벤트 무시: ${ev.t}`);
+  }
+}
+
+/** 새 전투의 도입 연출용 합성 이벤트(상태에서 역산): 의도·시작 수치·시작 열기·첫 손 드로우. makeDispAtStart 와 짝. */
+export function introEvents(content, st) {
+  const out = [];
+  for (const e of st.enemies) {
+    for (const [status, value] of Object.entries(e.statuses)) out.push({ t: 'status', target: e.instId, status, delta: value, value });
+    if (e.block > 0) out.push({ t: 'block', target: e.instId, delta: e.block, value: e.block, inst: null });
+    out.push({ t: 'intent', instId: e.instId, move: e.intent ? e.intent.move : null, view: e.alive === false ? null : safeIntent(content, st, e.instId), reason: 'init' });
+  }
+  out.push({ t: 'turnStart', side: 'player', turn: st.turn, instId: null });
+  const p = st.player;
+  for (const [status, value] of Object.entries(p.statuses)) out.push({ t: 'status', target: 'player', status, delta: value, value });
+  if (p.block > 0) out.push({ t: 'block', target: 'player', delta: p.block, value: p.block, inst: null });
+  if (p.heat > 0) out.push({ t: 'heat', value: p.heat, delta: p.heat, cause: 'carry' });
+  for (const c of st.hand) out.push({ t: 'draw', inst: c.inst, id: c.id });
+  return out;
+}
+
+// ───────── 이벤트 묶음 ─────────
+/** events[i] 가 toss 일 때 같이 묶을 꼬리 이벤트 수: heat(cause face)·jackpot·streak 는 착지와 함께 반영한다. */
+export function tossTailLength(events, i) {
+  let n = 0;
+  for (let j = i + 1; j < events.length; j++) {
+    const t = events[j].t;
+    if (t === 'heat' && events[j].cause === 'face') { n++; continue; }
+    if (t === 'jackpot' || t === 'streak') { n++; continue; }
+    break;
+  }
+  return n;
+}
+
+/**
+ * cashoutStart(= events[i]) 부터 cashoutEnd 까지를 코인별 조각으로 나눈다.
+ * 반환 { pre, segments:[{payout, effects}], post, end } — end = cashoutEnd 다음 인덱스.
+ */
+export function splitCashout(events, i) {
+  const pre = []; const segments = []; const post = [];
+  let j = i + 1;
+  let cur = null;
+  for (; j < events.length; j++) {
+    const e = events[j];
+    if (e.t === 'cashoutEnd') { j++; break; }
+    if (e.t === 'payout') { cur = { payout: e, effects: [] }; segments.push(cur); continue; }
+    if (e.t === 'victory' || e.t === 'defeat') { (cur ? cur.effects : pre).push(e); continue; }
+    if (cur && !(e.t === 'coinMoved' && e.reason === 'cashout')) cur.effects.push(e);
+    else if (cur) post.push(e);
+    else pre.push(e);
+  }
+  return { pre, segments, post, end: j };
+}
+
+/** 한 조각의 날아갈 목표: 첫 damage 가 있으면 적, block/heal 이면 플레이어, 아니면 null. */
+export function segmentTarget(seg) {
+  for (const e of seg.effects) {
+    if (e.t === 'damage' && e.kind !== 'bust') return e.target;
+    if (e.t === 'block' && e.delta > 0) return e.target;
+    if (e.t === 'heal') return e.target;
+  }
+  return null;
+}
+
+// ───────── 입력 보조(v1 과 같은 규칙) ─────────
+export function handKeyIndex(key) {
+  if (key.length !== 1) return -1;
+  if (key >= '1' && key <= '9') return Number(key) - 1;
+  if (key === '0') return 9;
+  return -1;
+}
+export function dragState(sx, sy, x, y) { const dy = y - sy; return { dx: x - sx, dy, armed: dy <= -24 }; }
+export function flickAmount(vy) { return Math.max(0, Math.min(16, Math.round(Math.max(0, -vy) * 1.6))); }
+export function countStep(cur, target, ticksLeft) {
+  if (cur === target) return target;
+  if (ticksLeft <= 1) return target;
+  const step = Math.ceil(Math.abs(target - cur) / ticksLeft);
+  return cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step);
+}
+
+export { heatView };

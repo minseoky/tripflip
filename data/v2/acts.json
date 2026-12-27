@@ -1,0 +1,314 @@
+{
+  "acts": [
+    {
+      "id": "ACT_1",
+      "n": 1,
+      "title": "용해하는 버섯 달",
+      "subtitle": "느리게 녹는 보라색 밤",
+      "rows": 10,
+      "rowTemplates": [
+        "combatWeak",
+        "combatWeakOrEvent",
+        "shopGuaranteed",
+        "eliteGuaranteed",
+        "restGuaranteed",
+        "combatStrongOrEvent",
+        "eliteGuaranteed",
+        "shopGuaranteed",
+        "shopOrRestOnly"
+      ],
+      "bg": "bg_act1",
+      "bgm": "bgm_act1",
+      "bossBgm": "bgm_boss",
+      "shopkeeper": "portrait_octo_dealer",
+      "bosses": [
+        "BOSS_slime_croupier",
+        "BOSS_moon_moth"
+      ],
+      "events": [
+        "EV_melting_clock",
+        "EV_spore_cloud",
+        "EV_moon_pool",
+        "EV_jelly_wedding"
+      ]
+    },
+    {
+      "id": "ACT_2",
+      "n": 2,
+      "title": "만화경 사막",
+      "subtitle": "거울 모래 위의 여섯 겹 태양",
+      "rows": 10,
+      "rowTemplates": [
+        "combatWeak",
+        "combatWeakOrEvent",
+        "shopGuaranteed",
+        "eliteGuaranteed",
+        "restGuaranteed",
+        "combatStrongOrEvent",
+        "eliteGuaranteed",
+        "shopGuaranteed",
+        "shopOrRestOnly"
+      ],
+      "bg": "bg_act2",
+      "bgm": "bgm_act2",
+      "bossBgm": "bgm_boss",
+      "shopkeeper": "portrait_octo_dealer",
+      "bosses": [
+        "BOSS_mirage_twins",
+        "BOSS_sand_dealer"
+      ],
+      "events": [
+        "EV_mirage_market",
+        "EV_sand_oracle",
+        "EV_glass_desert",
+        "EV_cactus_duel"
+      ]
+    },
+    {
+      "id": "ACT_3",
+      "n": 3,
+      "title": "글리치 성당",
+      "subtitle": "깨진 스테인드글라스와 스캔라인 성가",
+      "rows": 10,
+      "rowTemplates": [
+        "combatWeak",
+        "combatWeakOrEvent",
+        "shopGuaranteed",
+        "eliteGuaranteed",
+        "restGuaranteed",
+        "combatStrongOrEvent",
+        "eliteGuaranteed",
+        "shopGuaranteed",
+        "shopOrRestOnly"
+      ],
+      "bg": "bg_act3",
+      "bgm": "bgm_act3",
+      "bossBgm": "bgm_boss",
+      "shopkeeper": "portrait_octo_dealer",
+      "bosses": [
+        "BOSS_bishop_404",
+        "BOSS_choir_static"
+      ],
+      "events": [
+        "EV_confession_booth",
+        "EV_broken_stained_glass",
+        "EV_glitch_altar",
+        "EV_pit_boss_office"
+      ]
+    },
+    {
+      "id": "ACT_4",
+      "n": 4,
+      "title": "공허 카지노",
+      "subtitle": "검은 벨벳, 네온 룰렛, 별을 칩처럼 쌓은 테이블",
+      "rows": 3,
+      "rowTemplates": [
+        "rest",
+        "elite"
+      ],
+      "bg": "bg_final",
+      "bgm": "bgm_house",
+      "bossBgm": "bgm_house",
+      "shopkeeper": "portrait_octo_dealer",
+      "bosses": [
+        "BOSS_the_house"
+      ],
+      "events": [],
+      "skipEliteFlag": "skip_final_elite"
+    }
+  ],
+  "rowTemplateDefs": {
+    "combatWeak": {
+      "rowRange": [
+        1,
+        1
+      ],
+      "guarantee": {},
+      "fill": {
+        "combat": 100
+      },
+      "combatPool": "weak"
+    },
+    "combatWeakOrEvent": {
+      "rowRange": [
+        2,
+        2
+      ],
+      "guarantee": {},
+      "fill": {
+        "combat": 60,
+        "event": 40
+      },
+      "combatPool": "weak"
+    },
+    "shopGuaranteed": {
+      "rowRange": [
+        3,
+        8
+      ],
+      "guarantee": {
+        "shop": 1
+      },
+      "fill": {
+        "combat": 60,
+        "event": 40
+      },
+      "combatPool": "byRow"
+    },
+    "eliteGuaranteed": {
+      "rowRange": [
+        4,
+        7
+      ],
+      "guarantee": {
+        "elite": 1
+      },
+      "fill": {
+        "combat": 70,
+        "event": 30
+      },
+      "combatPool": "byRow"
+    },
+    "restGuaranteed": {
+      "rowRange": [
+        5,
+        5
+      ],
+      "guarantee": {
+        "rest": 1
+      },
+      "fill": {
+        "combat": 50,
+        "event": 50
+      },
+      "combatPool": "weak"
+    },
+    "combatStrongOrEvent": {
+      "rowRange": [
+        6,
+        6
+      ],
+      "guarantee": {},
+      "fill": {
+        "combat": 60,
+        "event": 40
+      },
+      "combatPool": "strong"
+    },
+    "shopOrRestOnly": {
+      "rowRange": [
+        9,
+        9
+      ],
+      "guarantee": {
+        "rest": 1,
+        "shop": 1
+      },
+      "fill": {
+        "rest": 50,
+        "shop": 50
+      },
+      "combatPool": "none"
+    },
+    "rest": {
+      "rowRange": [
+        1,
+        1
+      ],
+      "guarantee": {
+        "rest": 1
+      },
+      "fill": {
+        "rest": 100
+      },
+      "combatPool": "none"
+    },
+    "elite": {
+      "rowRange": [
+        2,
+        2
+      ],
+      "guarantee": {
+        "elite": 1
+      },
+      "fill": {
+        "elite": 100
+      },
+      "combatPool": "elite"
+    }
+  },
+  "rowTemplateNotes": {
+    "combatPool.byRow": "행 ≤5 는 weak 풀, 행 ≥6 은 strong 풀(GDD §6.1: 4층 정예+약한 전투, 7층 정예+강한 전투/이벤트).",
+    "guarantee": "그 층의 노드 1~3개 중 보장 수만큼 먼저 배정하고 나머지를 fill 가중치(rng.map)로 채운다. 노드가 1개면 보장 타입만 놓인다.",
+    "shopOrRestOnly": "노드가 1개면 rest. 2개 이상이면 rest·shop 각 1 보장.",
+    "eventRule": "같은 이벤트는 런 내 재등장 금지(seenEvents). 막 전용 이벤트(acts 필드)는 그 막에서만, acts 가 없는 13종은 1~3막 공용.",
+    "doseExtraElite": "도즈 2 이상이면 5층(restGuaranteed)에 정예 1 추가 보장(노드 2개 이상일 때, rest 보장은 유지).",
+    "skipEliteFlag": "런 플래그 skip_final_elite(핏 보스 사무실 뇌물)가 있으면 최종막 2층 정예 노드를 rest 로 바꾼다."
+  },
+  "doses": [
+    {
+      "n": 1,
+      "name": "한 알",
+      "text": "적 체력 +10%.",
+      "enemyHpPct": 110
+    },
+    {
+      "n": 2,
+      "name": "두 알",
+      "text": "정예 1 추가(매 막 5층에 정예 보장).",
+      "extraElite": true
+    },
+    {
+      "n": 3,
+      "name": "빈 지갑",
+      "text": "시작 별빛 조각 60.",
+      "startGold": 60
+    },
+    {
+      "n": 4,
+      "name": "얇은 선",
+      "text": "터짐 확률이 열기 한 칸만큼 높아져요.",
+      "modifiers": {
+        "safeHeat": -1
+      }
+    },
+    {
+      "n": 5,
+      "name": "큰 손님",
+      "text": "보스 체력 +20%, 보스 행동 피해 +10%.",
+      "bossHpPct": 120,
+      "bossDmgPct": 110
+    },
+    {
+      "n": 6,
+      "name": "짧은 잠",
+      "text": "휴식 회복 20%.",
+      "restHealPct": 20
+    },
+    {
+      "n": 7,
+      "name": "무딘 가장자리",
+      "text": "잭팟 기본 확률 1%.",
+      "jackpotBase": 1
+    },
+    {
+      "n": 8,
+      "name": "말 없는 입",
+      "text": "저주 코인 '납 조각' 1장으로 시작.",
+      "startCurse": "CUR_lead_slug"
+    },
+    {
+      "n": 9,
+      "name": "성난 바이브",
+      "text": "적 전원 첫 턴 힘 +1.",
+      "enemyStrength": 1
+    },
+    {
+      "n": 10,
+      "name": "과다 복용",
+      "text": "하우스 체력 400, 3단계 진입 시 하우스가 유물 1개를 봉인(전투 동안).",
+      "houseHp": 400,
+      "sealRelic": true
+    }
+  ]
+}

@@ -139,8 +139,8 @@ test("'봤음' 기록: 키가 세이브 스키마(영숫자 24자 이하)를 통
   assert.equal(seenCut(undefined, CUT_INTRO), false);
 });
 
-test('tutorialSeen 64키 한도: 해설 개념 + 화면 해설 8 + 컷 키 9 가 한도 안에 든다', () => {
-  assert.ok(CONCEPTS.length + 8 + 2 + reps.length <= 64, `${CONCEPTS.length}+8+${2 + reps.length}`);
+test('tutorialSeen 64키 한도: 해설 개념(런 화면 5 포함) + 그 밖의 화면 해설 3 + 컷 키 9 가 한도 안에 든다', () => {
+  assert.ok(CONCEPTS.length + 3 + 2 + reps.length <= 64, `${CONCEPTS.length}+3+${2 + reps.length}`);
 });
 
 test('서사 문구에 금지 용어(당신·골드·payout·HP)가 없다', () => {

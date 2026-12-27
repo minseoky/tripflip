@@ -1,0 +1,30 @@
+// C1 탐색용: v2 전투 상태·이벤트·미리보기 모양 덤프.
+import fs from 'node:fs';
+import * as V2 from '../src/shared/v2/index.js';
+
+const FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants'];
+const raw = {};
+for (const n of FILES) raw[n] = JSON.parse(fs.readFileSync(`data/v2/${n}.json`, 'utf8'));
+const content = V2.createContent(raw);
+const { run } = V2.createRun(content, { seed: 7, speciesId: 'SP_glim', dose: 0 });
+const node = run.map.nodes.find((n) => n.type === 'combat');
+run.map.start.push(node.id);
+const r = V2.dispatchRun(content, run, { type: 'selectNode', node: node.id });
+const st = r.run.battle;
+console.log('screen', r.run.screen, Object.keys(st));
+console.log('player', JSON.stringify(st.player), 'hand', st.hand.map((c) => c.id));
+console.log('enemy', JSON.stringify(st.enemies.map((e) => ({ id: e.id, intent: e.intent }))));
+console.log('intentView', JSON.stringify(V2.intentView(content, st, st.enemies[0].instId)));
+console.log('heatView', JSON.stringify(V2.heatView(content, st)));
+const inst = st.hand[0].inst;
+console.log('tossOdds', JSON.stringify(V2.tossOdds(content, st, { inst })));
+console.log('cashoutPreview', JSON.stringify(V2.cashoutPreview(content, st)));
+console.log('coinView', JSON.stringify(content.coinView(st.hand[0])));
+let res = V2.dispatchRun(content, r.run, { type: 'battle', action: { type: 'toss', inst } });
+console.log('toss events', JSON.stringify(res.battleEvents));
+res = V2.dispatchRun(content, res.run, { type: 'battle', action: { type: 'cashout' } });
+console.log('cashout events', res.battleEvents.map((e) => e.t).join(','));
+console.log(JSON.stringify(res.battleEvents.filter((e) => ['cashoutStart', 'payout', 'cashoutEnd', 'intent', 'enemyMove', 'damage'].includes(e.t)).slice(0, 14)));
+console.log('coins sample', JSON.stringify(content.getCoin('BAS_jab')));
+console.log('enemy sample', JSON.stringify(content.getEnemy('EN_drip_bat')).slice(0, 400));
+console.log('species', JSON.stringify(content.getSpecies('SP_glim')).slice(0, 500));

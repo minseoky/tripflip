@@ -3,7 +3,6 @@ import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
-import { faceOddsPct } from '../../shared/toss.js';
 import { upgradableFaces, mergeCandidates, transformCandidates } from '../../shared/pouch.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
@@ -12,14 +11,13 @@ import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarit
 import { splitRelicText } from '../runscreens/model.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { tagText } from '../tags.js';
+import { coinSubline } from '../gfx/coinfaces.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할수록 다음엔 더 비싸져요. (이번 상점에서는 한 번만)'] },
-  { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면을 강화하려면 두 번, 또는 합성하세요.'] },
-  { id: 'merge', label: '합성', text: ['같은 코인 두 장을 한 장으로 합쳐요.', '양면이 강화되고 앞면·가장자리 확률 보너스를 받아요.'] },
-  { id: 'reforge', label: '리포지', text: ['코인 한 면을 무작위 다른 코인의 같은 면으로 갈아요.', '어느 코인이 될지는 문어도 몰라요.'] },
-];
+  { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면을 강화하려면 두 번 받으세요.'] },
+]; // S1: 서비스는 제거·강화 2종만(합성·리포지 UI 는 숨김 — 엔진 op buyMerge·buyReforge 는 그대로)
 
 export function createShopScene(ctx) {
   let ui = null;
@@ -217,7 +215,7 @@ export function createShopScene(ctx) {
     if (d.kind === 'coin') {
       const v = d.view;
       drawText(g, v.name, 176, 268, { font: 'md', color: rarityColor(v.rarity), shadow: true });
-      drawText(g, `${rarityLabel(v.rarity)} · 모조 ${v.cost} · 앞면 ${faceOddsPct(v.heads, v.edge ?? 2).H}%${v.tags.length ? ` · ${tagText(v.tags)}` : ''}`, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+      drawText(g, coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true, tags: v.tags.length ? tagText(v.tags) : '' }), 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       drawFaceLines(g, v, 176, 286, 344, { faces: ['H', 'T', 'E'], gap: 2 });
     } else if (d.kind === 'relic') {
       const { gain, cost } = splitRelicText(d.def.text);
@@ -285,7 +283,7 @@ export function createShopScene(ctx) {
       lines = (ctx.raw.flavor && ctx.raw.flavor.shop) || {};
       pending = createPendingFlow(ctx, { ui, refresh: () => { hud.snap(); hud.refresh(tips); }, onSettled: () => { hud.snap(); hud.refresh(tips); } });
       makeSlots();
-      svcBtns = SERVICES.map((s, i) => ui.button({ x: 172 + i * 116, y: 218, w: 112, h: 34, label: s.label, font: 'sm', onClick: () => openService(s.id) }));
+      svcBtns = SERVICES.map((s, i) => ui.button({ x: 188 + i * 208, y: 218, w: 196, h: 34, label: s.label, font: 'sm', onClick: () => openService(s.id) }));
       svcBtns.forEach((b, i) => { b.key2 = slotKey('svc', i); });
       ui.button({ x: 536, y: 300, w: 96, h: 40, label: '떠나기', variant: 'primary', hotkey: 'Escape', onClick: () => {
         speak('leave');

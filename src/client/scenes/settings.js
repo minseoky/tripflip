@@ -73,7 +73,14 @@ export function createSettingsScene(ctx) {
         if (!v && ctx.explain) ctx.explain.clearQueue();
         ctx.ui.toast(v ? '처음 일어나는 일을 카드로 알려 줘요' : '상황 해설을 껐어요', { tone: 'good', frames: 90 });
       } });
-      ui.toggle({ x: X, y: 288, label: '오류 진단 로그 보내기', value: s().diagLog !== false, onChange: (v) => set({ diagLog: v }) });
+      const dg = ui.toggle({ x: X, y: 288, label: '오류 진단 로그 보내기', value: s().diagLog !== false, onChange: (v) => set({ diagLog: v }) });
+      ui.tipRegion({ x: dg.x, y: dg.y, w: 190, h: 24 }, '문제 원인을 찾는 데만 쓰이고\n개인정보는 보내지 않아요.', 'dg');
+      // 실험: 새 규칙(Rules v2: 열기·터짐·정산). 새 런부터 적용되고, 진행 중인 런은 시작한 규칙으로 끝까지 간다.
+      const nr = ui.toggle({ x: 330, y: 288, label: '새 규칙(실험)', value: s().rulesVersion === 2, onChange: (v) => {
+        set({ rulesVersion: v ? 2 : 1 });
+        ctx.ui.toast(v ? '새 규칙은 새 런부터 적용돼요' : '예전 규칙으로 돌아왔어요', { tone: 'good', frames: 90 });
+      } });
+      ui.tipRegion({ x: nr.x, y: nr.y, w: 150, h: 24 }, '열기·터짐·정산 규칙으로 새 런을 시작해요.\n아직 실험 중이에요. 진행 중인 런은 그대로예요.', 'nr');
       ui.button({ x: X, y: 258, w: 118, h: 28, label: '튜토리얼 시작', font: 'sm', onClick: () => ctx.scenes.go('battle', { tutorial: true }) });
       ui.button({ x: X + 126, y: 258, w: 90, h: 28, label: '도움말', font: 'sm', onClick: () => ctx.scenes.push('help') });
       ui.button({
@@ -109,7 +116,6 @@ export function createSettingsScene(ctx) {
       drawRfPreview(g);
       cap('앞/뒷면을 모양 아이콘으로도 구분해요', 200);
       cap('코인 툴팁에 확률을 보여 줘요', 232);
-      drawText(g, '문제 원인을 찾는 데만 쓰이고 개인정보는 보내지 않아요', 290, 297, { font: 'sm', color: C.mauve_2, shadow: true });
       drawText(g, '화면 배율', 296, 268, { font: 'sm', color: C.mauve_2, shadow: true });
       ui.render(g);
     },

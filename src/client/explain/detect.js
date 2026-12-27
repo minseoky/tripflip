@@ -39,11 +39,11 @@ export function conceptsFromEvents(events, opts = {}) {
       case 'flip': add('flip'); break;
       case 'retoss': add('retoss'); break;
       case 'clone': add('clone'); break;
-      case 'intent': if (e.view && e.view.vibe && !e.view.hidden) add('vibe', 'enemy', null, e.instId); break;
+      case 'intent': if (e.view && e.view.vibe && !e.view.hidden) add('vibe', 'enemy', null, e.instId); if (e.view && !e.view.hidden && e.view.icon !== 'unknown') add('intent', 'enemy', null, e.instId); break;
       case 'block': if (e.delta > 0) { if (isPlayer(e.target)) add('block', 'player'); else add('enemyBlock', 'enemy', null, e.target); } break;
       case 'damage': if (isPlayer(e.target) && e.blocked > 0 && e.kind === 'attack') add('blockHit', 'player'); break; // 내 공격이 적 방어에 막힌 일은 enemyBlock 카드가 맡는다(tutorialSeen 64키 한도)
       case 'heal': if (e.amount > 0) { if (isPlayer(e.target)) add('heal', 'player', { side: 'player' }); else add('heal', 'enemy', { side: 'enemy' }, e.target); } break;
-      case 'cashoutStart': if (e.mult >= 15) add('bigMult'); break;
+      case 'cashoutStart': add('cashout'); if (e.mult >= 15) add('bigMult'); break;
       case 'itemUsed': add('item'); break;
       case 'relicUsed': add('relic'); break;
       case 'trigger': if (e.source === 'relic') add('relic'); break;

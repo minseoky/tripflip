@@ -2,6 +2,7 @@
 import { nodeMapLayout } from '../layout.js';
 import { josaQ } from '../josa.js';
 import { faceOddsPct } from '../../shared/toss.js';
+import { costKey } from '../gfx/coinfaces.js';
 import { STATUS_INFO } from '../battle/model.js';
 
 // ───────── 노드 맵 ─────────
@@ -96,6 +97,8 @@ export function faceSummary(view, face) {
 
 export const RARITY_ORDER = Object.freeze({ basic: 0, common: 1, uncommon: 2, rare: 3, curse: 4 });
 export const SORT_MODES = Object.freeze([['order', '획득순'], ['rarity', '희귀도'], ['cost', '모조'], ['name', '이름']]);
+/** 정렬 이름: Rules v2 에는 모조가 없어 「열기」(두 면 열기 합)로 부른다. */
+export const sortLabel = (mode, v2 = false) => (v2 && mode === 'cost' ? '열기' : SORT_MODES.find((s) => s[0] === mode)[1]);
 
 /** 카드 목록 → 보기 목록. cards = CoinInst[](또는 id 가 있는 객체). 반환 [{card, view, idx}] */
 export function cardEntries(content, cards) {
@@ -113,7 +116,7 @@ export function sortEntries(entries, mode = 'order') {
   const by = {
     order: (a, b) => a.idx - b.idx,
     rarity: (a, b) => RARITY_ORDER[a.view.rarity] - RARITY_ORDER[b.view.rarity] || a.idx - b.idx,
-    cost: (a, b) => a.view.cost - b.view.cost || a.idx - b.idx,
+    cost: (a, b) => costKey(a.view) - costKey(b.view) || a.idx - b.idx,
     name: (a, b) => (a.view.name < b.view.name ? -1 : a.view.name > b.view.name ? 1 : a.idx - b.idx),
   }[mode] || ((a, b) => a.idx - b.idx);
   return list.sort(by);

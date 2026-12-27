@@ -31,6 +31,8 @@ const widthCache = new Map();
 export function setCanvasFactory(fn) { canvasFactory = fn; scratch = null; }
 /** 테스트용: (text, fontKey) → 폭. null 이면 기본(캔버스 측정 → 휴리스틱) */
 export function setMeasure(fn) { measureOverride = fn; widthCache.clear(); }
+/** 테스트용: 지금 걸린 측정 함수(단일 프로세스 테스트가 자기 측정을 걸었다가 되돌릴 때). */
+export const getMeasure = () => measureOverride;
 
 export async function loadFonts(doc = document) {
   if (!doc.fonts) return;
@@ -48,7 +50,13 @@ function heuristicWidth(ch, f) {
   return isWide(ch) ? f.size : Math.ceil(f.size / 2);
 }
 
+// 🔥(열기 아이콘, Rules v2): 폰트에 이모지가 없어도 같은 모양이 나오도록 7×10 픽셀 불꽃을 직접 그린다(주황 바깥·노랑 속, 글자색과 무관).
+export const FLAME = '🔥';
+const FLAME_W = 8;
+const FLAME_ROWS = ['...1...', '..11...', '..111.1', '.11111.', '.11211.', '1112111', '1122211', '1122211', '.11211.', '..111..'];
+
 function charWidth(ch, key) {
+  if (ch === FLAME) return FLAME_W;
   const k = key + ch;
   let w = widthCache.get(k);
   if (w !== undefined) return w;
@@ -188,6 +196,14 @@ function glyph(text, key, color) {
   x.fillStyle = color;
   let cx = 1;
   for (const ch of text) { // 글자별 정수 위치(측정값 기준)에 찍어 서브픽셀 누적 오차 방지
+    if (ch === FLAME) {
+      const top = 1 + m.asc - FLAME_ROWS.length + 1;
+      const dark = color === PAL[0] || color === PAL[6]; // 외곽선·그림자 패스는 실루엣만
+      FLAME_ROWS.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) { const c = row[rx]; if (c === '.') continue; x.fillStyle = dark ? color : c === '2' ? PAL[27] : PAL[24]; x.fillRect(cx + rx, top + ry, 1, 1); } });
+      x.fillStyle = color;
+      cx += FLAME_W;
+      continue;
+    }
     x.fillText(ch, cx, 1 + m.asc);
     cx += charWidth(ch, key);
   }

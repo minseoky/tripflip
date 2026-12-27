@@ -9,6 +9,7 @@ import { headsChance, edgeChance, faceOddsPct } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
+import { isV2View, typeLabel, coinOddsFor } from '../gfx/coinfaces.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const ROT_FRAMES = 12;
@@ -18,6 +19,7 @@ export function coinOdds(ctx, view, merged, odds) {
   const K = ctx.content.constants;
   const run = ctx.state.run;
   const mod = (run && run.modifiers) || {};
+  if (isV2View(view)) return coinOddsFor(view, merged, { odds, mod, K });
   const pH = odds ? odds.pH : headsChance({ heads: view.heads, merged }, { luck: mod.luckBase || 0 }, K);
   const pE = odds ? odds.pE : edgeChance({ edge: view.edge ?? K.EDGE_BASE, merged }, { edgeBonus: mod.edgeBonus || 0 }, K);
   return { ...faceOddsPct(pH, pE), live: !!odds };
@@ -89,7 +91,7 @@ export function createCoinDetailScene(ctx) {
       if (view.vanish) flags.push('소멸');
       if (view.retain) flags.push('보유');
       drawKeywordText(g, flags.join(' · '), X, 50, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 400 });
-      drawText(g, `  ·  모조 ${view.cost}  ·  트립 +${view.trip ?? 1}`, X + measureText(flags.join(' · '), 'sm'), 50, { font: 'sm', color: C.mauve_2, shadow: true });
+      drawText(g, isV2View(view) ? `  ·  ${typeLabel(view)}` : `  ·  모조 ${view.cost}  ·  트립 +${view.trip ?? 1}`, X + measureText(flags.join(' · '), 'sm'), 50, { font: 'sm', color: C.mauve_2, shadow: true });
       const kwTexts = [flags.join(' · ')];
       // 확률 막대
       const bw = 330;
@@ -112,7 +114,7 @@ export function createCoinDetailScene(ctx) {
       for (const f of ['H', 'T', 'E']) {
         const fv = view.faces[f];
         const isDefault = f === 'E' && !fv;
-        const kl = layoutKeywordText(isDefault ? '기본: 앞면 효과 → 뒷면 효과가 연달아 발동' : fv.text || '효과 없음', 290, 'md');
+        const kl = layoutKeywordText(isDefault ? (isV2View(view) ? '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)' : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : fv.text || '효과 없음', 290, 'md');
         const lines = kl.lines;
         if (!isDefault && fv) kwTexts.push(fv.text);
         drawPanel(g, f === 'H' ? 'ui_frame_warm' : f === 'T' ? 'ui_frame_cool' : 'ui_frame_neon', X, y, 340, Math.max(26, lines.length * 13 + 12));

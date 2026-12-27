@@ -246,7 +246,7 @@ def do_shop(d):
         if not d.deep:
             break
     if d.deep:
-        for label, name in (('코인 제거', '제거'), ('면 강화', '강화'), ('합성', '합성'), ('리포지', '리포지')):
+        for label, name in (('코인 제거', '제거'), ('면 강화', '강화')):  # S1: 서비스 2종(합성·리포지 UI 숨김)
             before = d.st()
             if not d.click_prefix(label, 2):
                 check(f'{d.tag} 상점 서비스 {name} 버튼', False)
@@ -278,9 +278,9 @@ def do_shop(d):
 def do_rest(d, choice):
     time.sleep(1.8)
     d.shot('rest')
-    ws = [w for w in d.widgets() if w['w'] == 188 and w['h'] == 82]
+    ws = [w for w in d.widgets() if w['w'] == 232 and w['h'] == 82]  # S1: 휴식 선택지 2장(회복·강화)
     before = d.st()
-    idx = {'heal': 0, 'upgrade': 1, 'merge': 2}[choice]
+    idx = {'heal': 0, 'upgrade': 1}[choice]
     w = ws[idx]
     d.move(w['x'] + 90, w['y'] + 40)
     d.shot('rest_hover')
@@ -400,7 +400,7 @@ def drive(page, tag, deep=True, ptype='mouse'):
     d.shot('map')
     overlays(d)
     need = {'shop', 'rest', 'event', 'elite'}
-    rests = ['upgrade', 'merge', 'heal']
+    rests = ['upgrade', 'heal']
     did_toss = False
     stuck = 0
     last_key = None

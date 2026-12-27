@@ -1,0 +1,68 @@
+# RULES v2 — 구현 기준 규칙서 (E1, 2026-12-27)
+
+REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 문서다. 코드 계약은 `docs/API_CONTRACT_V2.md`, 테스트는 `test/shared/v2/*`.
+**모든 수치의 유일한 정본은 `src/shared/v2/constants.js`** 이다(여기 적힌 숫자는 그 사본이므로, 바꿀 때는 상수 파일 → 이 문서 → `heat.test.js` 순으로 같은 커밋에서 고친다).
+콘텐츠 `constants` 로 얕게 덮어 튜닝할 수 있다(`createContent`).
+
+## 1. 상수(기본값)
+| 상수 | 값 |
+|---|---|
+| `HAND_SIZE` / `HAND_MAX` / `TABLE_MAX` | 5 / 10 / 10 |
+| `HEAT_MAX` / `HEAT_CARRY_PCT` | 10 / 50 |
+| `BUST_PCT[열기 0..10]` | 0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90 |
+| `MULT_PCT[열기 0..10]` | 100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300 |
+| `BUST_HP_CAP` | 10 |
+| `JACKPOT_BASE` / `JACKPOT_MAX` | 2 / 50 |
+| `P_MIN` / `P_MAX` / `BLESS_PCT` | 5 / 95 / 10 |
+| `MERGED_HEADS` / `MERGED_JACKPOT` | 5 / 3 |
+| `ENEMY_HP_PCT` / `BOSS_HP_PCT` / `ENEMY_DMG_PCT` | 80 / 85 / 100 |
+| `ENEMY_MAX` / `ITEM_SLOTS` / `MAX_TRIGGER_DEPTH` | 3 / 3 / 16 |
+| `SHOP.service` | `{ upgrade: 75 }`(합성·리포지 없음) |
+| `SCORE` | kill 10 · elite 50 · boss 200 · floor 5 · hp×2 · gold÷2 · **jackpot 25 · heat 10** · 시간 보너스 |
+
+## 2. 전투 절차
+**시작**: 적 생성(+적 `combatStart`) → 플레이어 초기화(방어 0, 열기 0, 상태 = `playerStatus`, `jinxShield = ignoreFirstJinx`, `startSpikes`) → 주머니 셔플(`rng.combat`) → 유물 `combatStart` → 종족 `combatStart` → 첫 의도 → 턴 1.
+
+**턴 시작**(순서 고정): ① `turn+1` ② 열기 = `clamp(floor(열기×50/100) + 불씨, 0..10)`(턴 1 은 불씨만, `noHeat` 면 0) ③ 방어 = `floor(방어 × keepBlockPct/100)` ④ 용해 틱 ⑤ `turnStart` 트리거 ⑥ 손 보충 `HAND_SIZE + drawPerTurn (+ firstTurnDraw)`(손 상한 10).
+
+**행동**: `toss{inst,target?}`(손에 있고 판이 가득이 아니면 항상 가능 — 비용·횟수 없음) · `cashout`(항상, 빈 판이면 정산 없이 턴 종료) · `useItem` · `useRelic` · `choose`.
+
+**토스(한 코인, 원자적)**
+1. 손 → 판 끝. 2. 면 결정: `pJ = clamp(jackpot + jackpotBonus + (합성 3), 0..50)`, `pH = clamp(heads + (합성 5) + 10×축복 − 10×징크스 + headsBonus, 5..95)`; `r1 < pJ` → J(난수 1개), 아니면 `r2 < pH` → H, 아니면 T(난수 2개; pJ 0 이어도 r1 소비).
+3. 열기 가산: J·`noHeat` 면 0, 아니면 면의 `heat`(0..3), 상한 10 으로 자름(`heatAdded` = 실제 오른 양).
+4. 연속 기록(J 와일드). 전역 보상 없음. 5. 착지 면 `instant`(J 는 H.instant 다음 T.instant). 6. 트리거 `tossed` → `streak`(≥2) → `jackpot` → 적 `playerJackpot`.
+7. **터짐 판정**: J 가 아니고 5·6 단계 뒤 최종 열기 > 0 이면 `p = BUST_PCT[clamp(열기 − safeHeat, 0..10)]`; `p > 0` 이면 `r = rng.bust` 1개, `r < p` 터짐(p = 0 이면 난수·이벤트 없음). 열기가 오르지 않은 토스(식히기·방어)도 열기가 남아 있으면 판정한다.
+8. **터짐 절차**: `beforeBust`(보험 `cancelBust` → 열기·판 유지, 끝 / `keepTable` → 절반 지급) → `bust` 이벤트 → 판 전부 버림(temp 제거·일회용 소멸) → 자해 `floor(min(판 수,10) × bustDamagePct/100)`(방어 무시, 최소값 없음) → 열기 0·`busts+1` → `afterBust` → 적 `playerBust` → 토스 계속.
+
+**정산**: `cashoutStart` → `beforeCashout` → `mult = MULT_PCT[열기] + multBonus`, `stats.maxHeat` 갱신 → 판을 `order` 순으로 payout(첫 `damage|block|heal` 의 `n` 에 보너스: `payoutBonus` + 앞면 `headsPayoutBonus` / 뒷면 `tailsBonus`) → `afterCashout`·적 `playerCashout` → 판 정리 → `cashoutEnd` → 턴 종료.
+- 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(**배수는 코인 payout 의 피해에만**, 방어 흡수 → `damageTaken` → 가시 반사). 방어: `n+보너스`, 약화면 ×3/4(배수 없음). 회복: `n+보너스`.
+- keepTable(터짐 시): 기본 수치 `floor(/2)` 한 뒤 그 시점 열기 배수.
+
+**턴 종료**: `turnEnd` 트리거 → 손 전부 버림 → 상태 −1(`weak, vulnerable, blessed, jinx, ember`) → reactive 적 의도 재평가 → **열기는 그대로**. **적 턴**: 방어 0 → 용해 → `turnStart` 트리거 → 행동 → 적 상태 −1(`weak, vulnerable`) → 다음 의도.
+
+## 3. 상태 8종
+| 키 | 효과 | 감소 | 범위 |
+|---|---|---|---|
+| strength 힘 | 공격 1타 +n(배수 전) | 없음 | −99..99 |
+| weak 약화 | 주는 피해 ×3/4(배수 뒤), 얻는 방어 ×3/4 | 플레이어 턴 종료 / 적 행동 뒤 −1 | 0..99 |
+| vulnerable 취약 | 받는 공격 ×3/2 | 같음 | 0..99 |
+| melt 용해 | 소유자 턴 시작 체력 −n(방어 무시) 후 n−1 | 틱 | 0..99 |
+| spikes 가시 | 공격 1타를 받을 때 공격자에게 n 비공격 피해 | 없음 | 0..99 |
+| blessed 축복 | 플레이어 전용, pH +10%p/겹 | 턴 종료 −1 | 0..6 |
+| jinx 징크스 | 플레이어 전용, pH −10%p/겹 | 턴 종료 −1 | 0..6 |
+| ember 불씨 | 플레이어 전용, 턴 시작 잔열 +n | 턴 종료 −1 | 0..5 |
+`emberImmune` 이면 불씨 차단(`statusBlocked immune`), `jinxShield > 0` 이면 징크스 첫 부여 차단(충전 −1).
+
+## 4. 잭팟·뒤집기·복제
+- 잭팟(J): 양면 `instant`/`payout` 모두(H → T 순), 열기 +0, 판정 없음, 연속 와일드.
+- `flip`: H↔T(J→H), 새 면 `instant` 발동, **열기·`heatAdded` 재계산 없음**, 판정 없음. `choose` 는 `pending`.
+- `clone`: temp 코인(`heatAdded 0`), 연속 재계산(`streak` 이벤트) → `cloned` 트리거. 판 가득이면 `fizzle tableFull`.
+- 트리거 깊이: 행동이 직접 일으킨 트리거 = 깊이 1, `> 16` 이면 실행하지 않고 `triggerDepth`.
+
+## 5. 미리보기(상태·rng 불변)
+- `tossOdds(content, state, {inst, target?})`: 면마다 사본에서 엔진 드라이런(면 rng 강제, 판정 rng 안전 고정) → `heatAdded / heatFinal / check / pBust / mult / cashout`, `bustTotal = round(Σ odds×pBust/10000)`.
+- `cashoutPreview`: 정산 1~4 단계 드라이런(코인별 피해·방어·회복은 실제 이벤트 합 — 실제 정산과 정확히 일치).
+- `heatView`, `bustOutlook`, `intentView`(아이콘 attack/defend/buff/hinder/summon/unknown).
+
+## 6. 런
+`src/shared/v2/run.js`(v1 `run.js` 의 전투 경계만 v2 로 바꾼 사본) + `src/shared/rules.js`(`rulesVersion` 디스패처). 상점 서비스는 강화(75)만, `restMerge/buyMerge/buyReforge` 는 `unknownAction`. 요약 통계는 v1 별칭(`edges = jackpots`, `maxTrip = maxHeat`, …)을 포함한다.

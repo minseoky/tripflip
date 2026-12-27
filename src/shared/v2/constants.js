@@ -1,0 +1,127 @@
+// Rules v2 상수·열거형 — 수치의 유일한 정본(docs/RULES_V2.md, API_CONTRACT_V2 §2). 브라우저·Node 공용, 부작용 없음.
+// 튜닝은 콘텐츠 `constants` 로 얕은 병합해 덮는다(content.js). 이 파일의 기본값을 바꾸면 REDESIGN 부록 A·계약 §2.1·heat.test.js 를 함께 고친다.
+
+const F = Object.freeze;
+
+export const RULES_VERSION = 2;
+
+export const DEFAULT_CONSTANTS_V2 = F({
+  HAND_SIZE: 5, HAND_MAX: 10, TABLE_MAX: 10,
+  HEAT_MAX: 10, HEAT_CARRY_PCT: 50,
+  BUST_PCT: F([0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90]),
+  MULT_PCT: F([100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300]),
+  BUST_HP_CAP: 10,
+  JACKPOT_BASE: 2, JACKPOT_MAX: 50,
+  P_MIN: 5, P_MAX: 95, BLESS_PCT: 10,
+  MERGED_HEADS: 5, MERGED_JACKPOT: 3,
+  ENEMY_MAX: 3, ITEM_SLOTS: 3, MAX_TRIGGER_DEPTH: 16,
+  ENEMY_HP_PCT: 80, BOSS_HP_PCT: 85, ENEMY_DMG_PCT: 100,
+  START_GOLD: 99, REST_HEAL_PCT: 30, ACT_HEAL_PCT: 25, REMOVE_BASE: 60, REMOVE_STEP: 20, SKIP_GOLD: 5,
+  GOLD: F({ normal: F([10, 18]), elite: F([25, 35]), boss: F([70, 90]) }),
+  ITEM_DROP_PCT: F({ normal: 25, elite: 50 }),
+  RARITY_WEIGHTS: F({
+    normal: F({ common: 62, uncommon: 31, rare: 7 }),
+    elite: F({ common: 50, uncommon: 38, rare: 12 }),
+    boss: F({ common: 0, uncommon: 50, rare: 50 }),
+  }),
+  SHOP: F({
+    coinPrice: F({ common: 45, uncommon: 70, rare: 110 }),
+    relicPrice: F({ common: 140, boss: 200 }),
+    coins: F([3, 1, 1]), items: 3,
+    service: F({ upgrade: 75 }),
+  }),
+  SCORE: F({ kill: 10, elite: 50, boss: 200, floor: 5, hpMul: 2, goldDiv: 2, jackpot: 25, heat: 10, timeBase: 2700, timeDiv: 10 }),
+  RUN_ROWS: F({ act: 10, final: 3 }),
+  MAP_COLS: 3,
+  RELIC_FALLBACK_GOLD: 50,
+});
+export const V2_CONSTANTS = DEFAULT_CONSTANTS_V2;
+
+export const FACES = F(['H', 'T', 'J']);
+export const PATTERN_RE = /^[HTJ]{1,6}$/;
+export const TAGS = F(['strike', 'guard', 'trick', 'combo']);
+export const COIN_TYPES = F(['safe', 'gamble', 'prep']);
+
+export const STATUS_KEYS = F(['strength', 'weak', 'vulnerable', 'melt', 'spikes', 'blessed', 'jinx', 'ember']);
+export const STATUS_RANGE = F({
+  strength: F([-99, 99]), weak: F([0, 99]), vulnerable: F([0, 99]), melt: F([0, 99]), spikes: F([0, 99]),
+  blessed: F([0, 6]), jinx: F([0, 6]), ember: F([0, 5]),
+});
+// 불리한 상태(cleanse "debuffs" 대상)
+export const DEBUFF_STATUSES = F(['weak', 'vulnerable', 'melt', 'jinx', 'ember']);
+export const PLAYER_ONLY_STATUSES = F(['blessed', 'jinx', 'ember']);
+export const PLAYER_DECAY = F(['weak', 'vulnerable', 'blessed', 'jinx', 'ember']);
+export const ENEMY_DECAY = F(['weak', 'vulnerable']);
+// v1 상태 중 v2 에 없는 것 — 검증 REMOVED_STATUS
+export const REMOVED_STATUSES = F(['dexterity', 'frail', 'regen', 'stun', 'marked', 'glitch', 'hex', 'dazed', 'tilt', 'chill', 'hype']);
+
+export const TARGETS = F(['self', 'player', 'enemy', 'allEnemies', 'randomEnemy', 'allAllies', 'owner']);
+
+// op → 허용 단계 문자. I=instant P=payout B=적 행동 R=런 T=전투 트리거 X=beforeBust 트리거 M=manual 유물
+export const OPS = F({
+  damage: 'PBT', block: 'PBT', heal: 'PBRT', loseHp: 'IPBRT', maxHp: 'RPT', apply: 'IPBT', cleanse: 'IPBT',
+  draw: 'IT', heat: 'IT', cool: 'IT', flip: 'IT', clone: 'IT', vanishCoin: 'IT', addCoin: 'IRT',
+  cancelBust: 'X', keepTable: 'X', summon: 'BT', gold: 'RPT', relic: 'R', item: 'RT', coinChoice: 'R',
+  upgradeFace: 'R', removeCoin: 'R', mergeCoin: 'R', transformCoin: 'R', combat: 'R', setFlag: 'R', swapFaces: 'R',
+  modifier: 'R', rewindTurn: 'M', loseRelic: 'R', nextCombat: 'R', shop: 'R',
+  if: 'IPBRTXM', repeat: 'IPBRTXM',
+});
+export const REMOVED_OPS = F(['luck', 'trip', 'calls', 'retoss', 'foresee', 'vision', 'mojo', 'doubleStatus', 'discard']);
+
+// 트리거 on → 소유 가능(r=유물, e=적, s=종족)
+export const TRIGGER_EVENTS = F({
+  combatStart: 'res', turnStart: 'res', turnEnd: 'res', tossed: 'rs', streak: 'rs', jackpot: 'rs', cloned: 'rs',
+  beforeCashout: 'rs', afterCashout: 'rs', beforeBust: 'rs', afterBust: 'rs', shuffle: 'r', enemyKilled: 'r',
+  allyKilled: 'e', death: 'e', damageTaken: 'er', playerBust: 'e', playerJackpot: 'e', playerCashout: 'e',
+  combatEnd: 'r', rest: 'r', pickup: 'r', shop: 'r',
+});
+export const RUN_TRIGGERS = F(['rest', 'pickup', 'shop']);
+
+// scale.by 소스 → consume 가능 여부. targetStatus:<k> 는 consume 가능(별도 처리).
+export const SCALE_SOURCES = F({
+  heat: true, streak: false, streakAt: false, headsOnTable: false, tailsOnTable: false, jackpotsOnTable: false,
+  tableCount: false, block: true, missingHp: false, strength: false, handSize: false,
+});
+export const COND_EXTRA_VARS = F([
+  'hp', 'hpPct', 'turn', 'enemyCount', 'targetHp', 'targetHpPct', 'face', 'gold', 'maxHp', 'pouchSize',
+  'pairs', 'curses', 'relicCount', 'act', 'dose',
+]);
+export const AI_COND_VARS = F([
+  'playerHeat', 'playerBlock', 'playerHpPct', 'playerBlessed', 'lastTurnBusts', 'lastTurnTosses', 'lastTurnHeads',
+  'lastTurnTails', 'lastTurnJackpots', 'hp', 'hpPct', 'enemyCount', 'turn',
+]);
+// 조건 변수 이름(참고용 목록) — `targetStatus:<k>`·`hasFlag:<f>`·`hasRelic:<id>` 는 접두 형식
+export const COND_VARS = F([...Object.keys(SCALE_SOURCES), ...COND_EXTRA_VARS]);
+export const COND_OPS = F(['<', '<=', '==', '>=', '>', '!=']);
+
+// 수정자 키와 기본값·합산 규칙(계약 §4.4). sum=합, mul=100 기준 곱(floor), or=논리합, count=참 개수+정수 합,
+// pct=합 후 [0,100] 자르기, delta=희귀도별 합.
+export const MODIFIER_DEFAULTS = F({
+  maxHp: 0, drawPerTurn: 0, firstTurnDraw: 0, handMax: 0, tableMax: 0, headsBonus: 0, jackpotBonus: 0, safeHeat: 0,
+  multBonus: 0, tailsBonus: 0, headsPayoutBonus: 0, payoutBonus: 0, damageTakenFlat: 0, shopDiscountPct: 0,
+  rewardChoices: 0, restHealBonus: 0, goldBonusPct: 0, skipGoldBonus: 0, itemSlots: 0, startSpikes: 0,
+  bustDamagePct: 100, damageTakenPct: 100, keepBlockPct: 0,
+  rarityDelta: F({ common: 0, uncommon: 0, rare: 0 }),
+  ignoreFirstJinx: 0,
+  emberImmune: false, noHeat: false, swapAllFaces: false, hinderReveal: false,
+});
+export const MODIFIER_COMBINE = F({
+  bustDamagePct: 'mul', damageTakenPct: 'mul', keepBlockPct: 'pct', rarityDelta: 'delta', ignoreFirstJinx: 'count',
+  emberImmune: 'or', noHeat: 'or', swapAllFaces: 'or', hinderReveal: 'or',
+});
+export const MODIFIER_KEYS = F(Object.keys(MODIFIER_DEFAULTS));
+// 데이터 이전(migrate)용 — v1 수정자 키 → v2 (tripMulBonus 는 ×10)
+export const MODIFIER_RENAMES = F({
+  luckBase: 'headsBonus', luckPerTurn: 'headsBonus', tripSafe: 'safeHeat', tripMulBonus: 'multBonus', mojoPerTurn: 'drawPerTurn',
+  firstTurnMojo: 'firstTurnDraw', edgeBonus: 'jackpotBonus', mergedEdgeBonus: 'jackpotBonus', noTrip: 'noHeat',
+  tiltImmune: 'emberImmune', ignoreFirstVibe: 'ignoreFirstJinx', vibeReveal: 'hinderReveal',
+});
+export const REMOVED_MODIFIERS = F(['calls', 'callMulPct', 'streakBonus', 'dazedOnBust', 'startForesight']);
+
+export const RUN_STATS = F([
+  'floors', 'kills', 'elites', 'bosses', 'actsCleared', 'tosses', 'heads', 'tails', 'jackpots', 'busts', 'bustChecks', 'bustOdds',
+  'maxStreak', 'maxHeat', 'allHeads5', 'allTails5', 'merges', 'oneTurnBoss', 'fullHpBoss', 'timeMs',
+]);
+
+export const BATTLE_VERSION_V2 = 2;
+export const RUN_VERSION_V2 = 1;

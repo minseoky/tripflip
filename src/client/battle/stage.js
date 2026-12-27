@@ -3,7 +3,7 @@ import { AlienActor } from '../gfx/aliens.js';
 import { drawAsset, drawIcon, assetInfo } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
 import { enemyLayout, PLAYER, PLAYER_HP } from '../layout.js';
-import { statusList, intentIcons, intentNumber } from './model.js';
+import { statusList, intentIcons, intentNumber, intentWord } from './model.js';
 import { drawBar, outlined, fillEllipse } from './draw.js';
 
 const FLOOR = 236;
@@ -152,18 +152,22 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const move = e.move ? u.def.moves[e.move] : null;
       const ic = intentIcons(view, move);
       const num = intentNumber(view);
+      const word = intentWord(view); // S1: 아이콘 + 한 단어 + 숫자 — 호버 없이 상시
       const bob = Math.round(Math.sin((t + u.actor.x) / 14));
       const pop = u.intentPop < 10 ? [-5, -3, -1, 1, 0, -1, 0, 0, 0, 0][u.intentPop] : 0;
       const iy = by - 22 + bob + pop;
       const nw = num ? measureText(num, 'md') : 0;
-      const tw = 16 + (num ? 3 + nw : 0);
+      const ww = word ? measureText(word, 'sm') : 0;
+      const tw = 16 + (word ? 3 + ww : 0) + (num ? 3 + nw : 0);
       const ix = cx - (tw >> 1);
       if (view) {
         drawIcon(g, ic.main, ix, iy);
         if (ic.badge) drawIcon(g, ic.badge, ix + 9, iy - 5, { scale: 1 });
+        let nx = ix + 19;
+        if (word) { drawText(g, word, nx, iy + 5, { font: 'sm', color: C.white, outline: PAL[0] }); nx += ww + 3; }
         if (num) {
           const heavy = view.icon === 'attack' && view.total >= 15;
-          drawText(g, num, ix + 19, iy + 2, { font: 'md', color: view.hidden ? C.mauve_2 : heavy ? C.orange_3 : C.yellow_4, outline: PAL[0] });
+          drawText(g, num, nx, iy + 2, { font: 'md', color: view.hidden ? C.mauve_2 : heavy ? C.orange_3 : C.yellow_4, outline: PAL[0] });
         }
         hot.push({ x: ix - 3, y: iy - 4, w: tw + 6, h: 24, kind: 'intent', id: e.instId });
       }

@@ -1,0 +1,108 @@
+// 던지기 직전 막대(REDESIGN §8): 코인을 고르면 손 위에 한 줄 —
+//   앞 55% 피해 6 🔥→3 (10%) │ 뒤 45% 피해 3 🔥→2 (5%) │ 잭팟 2%     + 합계 "터질 확률 8%"
+// 모델은 엔진 `tossOdds`(드라이런)의 값만 문구로 옮긴다(순수 → 단위 테스트). 그리기는 맨 아래 drawOddsBar.
+import { drawText, measureText, C } from '../../text.js';
+import { firstClause } from '../../gfx/coinfaces.js';
+import { bustStage } from './model.js';
+
+const FLAME = '🔥';
+export const STAGE_COLOR = Object.freeze(['cyan', 'yellow', 'orange', 'magenta']);
+const TOKEN_COLOR = Object.freeze({
+  cyan: () => C.cyan_3, yellow: () => C.yellow_3, orange: () => C.orange_3, magenta: () => C.magenta_3, lime: () => C.lime_3,
+  white: () => C.white, mauve: () => C.mauve_2, gold: () => C.yellow_4,
+});
+export const tokenColor = (name) => (TOKEN_COLOR[name] || TOKEN_COLOR.white)();
+
+/** 만분율 확률 → 정수 % 셋(합 100): 잭팟 먼저, 앞면 반올림, 뒷면이 나머지. */
+export function facePcts(odds) {
+  const J = Math.round(odds.J / 100);
+  const H = Math.round(odds.H / 100);
+  return { H, T: Math.max(0, 100 - H - J), J };
+}
+
+const clip = (s, n) => { const a = [...s]; return a.length > n ? `${a.slice(0, n - 1).join('')}…` : s; };
+
+/** 면 하나의 막대 조각들. 반환 [{text, color}]. */
+function faceParts(face, label, pct, view, info, { compact }) {
+  const out = [{ text: `${label} ${pct}%`, color: face === 'H' ? 'orange' : 'cyan' }];
+  const fv = view && view.faces && view.faces[face];
+  if (!compact && fv) {
+    const eff = clip(firstClause(fv.text), 9);
+    if (eff) out.push({ text: eff, color: 'white' });
+  }
+  if (info) {
+    const added = info.heatAdded || 0;
+    if (info.check || added > 0 || info.heatFinal > 0) out.push({ text: `${FLAME}→${info.heatFinal}`, color: STAGE_COLOR[bustStage(info.pBust)] });
+    if (info.pBust > 0) out.push({ text: `(${info.pBust}%)`, color: STAGE_COLOR[bustStage(info.pBust)] });
+    else out.push({ text: '(안전)', color: 'cyan' });
+  }
+  return out;
+}
+
+/**
+ * 막대 모델. od = tossOdds(...) 결과(null 이면 null), view = coinView. compact = 효과 문구 생략(좁을 때).
+ * 반환 { segments:[[{text,color}…]…], total:{ text, pct, color, approx }, hasJackpot }.
+ */
+export function oddsBarModel(od, view, { compact = false } = {}) {
+  if (!od) return null;
+  const p = facePcts(od.odds);
+  const segments = [];
+  if (od.faces.H) segments.push(faceParts('H', '앞', p.H, view, od.faces.H, { compact }));
+  if (od.faces.T) segments.push(faceParts('T', '뒤', p.T, view, od.faces.T, { compact }));
+  if (od.faces.J) {
+    const j = [{ text: `잭팟 ${p.J}%`, color: 'gold' }];
+    if (!compact && od.faces.J.heatFinal > 0 && od.faces.J.pBust === 0) j.push({ text: '(열기 그대로)', color: 'mauve' });
+    segments.push(j);
+  }
+  const pct = od.bustTotal;
+  return {
+    segments,
+    total: { text: `터질 확률 ${od.uncertain ? '약 ' : ''}${pct}%`, pct, approx: !!od.uncertain, color: STAGE_COLOR[bustStage(pct)] },
+    hasJackpot: !!od.faces.J,
+  };
+}
+
+/** 조각 목록의 가로 폭(구분자 포함). measure(text) → px. */
+export function barWidth(model, measure = (s) => measureText(s, 'sm')) {
+  let w = 0;
+  model.segments.forEach((seg, i) => {
+    if (i) w += measure(' │ ');
+    seg.forEach((p, k) => { w += measure(p.text) + (k ? measure(' ') : 0); });
+  });
+  return w;
+}
+
+/** 한 줄 문자열(테스트·접근성 라벨): "앞 55% 피해 6 🔥→3 (10%) │ 뒤 45% … │ 잭팟 2%". */
+export const barString = (model) => model.segments.map((seg) => seg.map((p) => p.text).join(' ')).join(' │ ');
+
+/** 그리기: 가운데 정렬 한 줄 + 아래 큰 합계. maxW 를 넘으면 효과 문구를 뺀 compact 모델로 다시 만든다(호출부가 od·view 를 넘긴다). */
+export function drawOddsBar(g, od, view, { cx: cx0, y, maxW = 400, minLeft = 0, maxRight = 640 }) {
+  let model = oddsBarModel(od, view);
+  if (!model) return null;
+  const avail = Math.min(maxW, maxRight - minLeft - 14);
+  if (barWidth(model) > avail) model = oddsBarModel(od, view, { compact: true });
+  const w = barWidth(model);
+  const bw = Math.max(w, measureText(model.total.text, 'md')) + 14; // 툴팁 위에 겹쳐도 읽히게 뒤판
+  const cx = Math.min(maxRight - bw / 2, Math.max(cx0, minLeft + bw / 2)); // 왼쪽 플레이어 상태 아이콘 줄·오른쪽 버튼을 가리지 않게
+  let x = Math.round(cx - w / 2);
+  g.globalAlpha = 0.72;
+  g.fillStyle = C.void;
+  g.fillRect(Math.round(cx - bw / 2), y - 4, bw, 31);
+  g.globalAlpha = 1;
+  g.fillStyle = C.deep_purple;
+  g.fillRect(Math.round(cx - bw / 2), y - 4, bw, 1);
+  g.fillRect(Math.round(cx - bw / 2), y + 26, bw, 1);
+  const sp = measureText(' ', 'sm');
+  const sepW = measureText(' │ ', 'sm');
+  model.segments.forEach((seg, i) => {
+    if (i) { drawText(g, '│', x + (sepW >> 1) - 1, y, { font: 'sm', color: C.mauve_1, outline: C.void }); x += sepW; }
+    seg.forEach((p, k) => {
+      if (k) x += sp;
+      drawText(g, p.text, x, y, { font: 'sm', color: tokenColor(p.color), outline: C.void });
+      x += measureText(p.text, 'sm');
+    });
+  });
+  const t = model.total;
+  drawText(g, t.text, Math.round(cx), y + 12, { font: 'md', align: 'center', color: tokenColor(t.color), outline: C.void });
+  return { model, w, x0: Math.round(cx - w / 2) };
+}

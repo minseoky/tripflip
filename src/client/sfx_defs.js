@@ -44,6 +44,9 @@ export const SFX_DEFS = {
   sfx_bust_roll: { voices: [...Array.from({ length: 10 }, (_, i) => v('square', 600 + (i % 2) * 120, 580 + (i % 2) * 120, i * 0.045 * (1 + i * 0.05), 0.03, 0.12 + i * 0.012)), v('sawtooth', 90, 180, 0, 0.5, 0.12, { flt: { type: 'lowpass', f: [300, 1800], q: 3 } })] },
   sfx_safe: [...arp((f, t) => [v('triangle', f, f, t, 0.14, 0.22), bell(f * 2, t, 0.2, 0.05)], notes(523, 0, 4, 7), 0.065)],
   sfx_bust: { voices: [nz(0, 0.5, 0.5, 'lowpass', 3500, 100, 1), v('sawtooth', 200, 36, 0, 0.55, 0.38, { flt: { type: 'lowpass', f: [2500, 120], q: 3 } }), v('square', 150, 40, 0, 0.4, 0.15, { crush: { bits: 5, hold: 6 } }), v('sine', 60, 30, 0, 0.6, 0.45)], gain: 1.1 },
+  // Rules v2(C1): 서스펜스 심장박동(착지 직전 20틱 슬로우와 같이) · 대박 정산
+  sfx_heartbeat: { voices: [0, 0.17, 0.55, 0.72, 1.1, 1.27].flatMap((t, i) => { const big = i % 2 === 0; return [v('sine', big ? 74 : 62, big ? 40 : 36, t, 0.16, big ? 0.8 : 0.6), nz(t, 0.07, big ? 0.3 : 0.22, 'lowpass', 420, 110, 1)]; }), gain: 1.15 },
+  sfx_cashout_big: { voices: [...arp((f, t) => ring(f, t, 0.45, 0.14), [1318, 1568, 1760, 2093, 2349, 2637, 3136, 3520], 0.045), v('square', 988, 988, 0.05, 0.12, 0.1), v('square', 1319, 1319, 0.16, 0.14, 0.11), v('square', 1760, 1760, 0.28, 0.4, 0.13), bell(2637, 0.3, 0.7, 0.12, 3), nz(0, 0.4, 0.12, 'highpass', 5000, 9000, 0.7, { a: 0.05 }), v('sine', 110, 110, 0, 0.5, 0.25, { fm: { r: 2, i: 1.2 } })], rv: 0.3, fx: { reverb: { size: 0.7, mix: 0.5 } }, gain: 1.05 },
   sfx_cashout: { voices: [...arp((f, t) => ring(f, t, 0.35, 0.12), [1568, 1760, 2093, 2349, 2637, 3136], 0.04), v('square', 988, 988, 0.05, 0.1, 0.1), v('square', 1319, 1319, 0.15, 0.3, 0.12)], rv: 0.2, fx: { reverb: { size: 0.5, mix: 0.4 } } },
   sfx_mult_up: [v('square', 440, 440, 0, 0.06, 0.15), v('square', 660, 660, 0.06, 0.06, 0.15), v('square', 880, 880, 0.12, 0.12, 0.17), v('sine', 1760, 3520, 0.1, 0.2, 0.1, { fm: { r: 2, i: 1.5 } })],
   // ── 전투 ──

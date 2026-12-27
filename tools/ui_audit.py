@@ -73,9 +73,11 @@ def drive_pick(page, sid):
 
 def battle_check(page):
     """전투 씬은 캔버스 직접 그리기 — k2 훅의 조작 좌표(손패·던지기·콜·메뉴·소모품·유물)가 캔버스 안인지 본다."""
-    r = page.evaluate("() => (window.__tf.k2 ? window.__tf.k2.rects() : null)")
+    r = page.evaluate("() => (window.__tf.c1 ? { v2: true, ...window.__tf.c1.rects() } : (window.__tf.k2 ? window.__tf.k2.rects() : null))")
     if not r:
-        return [('필수버튼', 'battle', 'k2 훅 없음')]
+        return [('필수버튼', 'battle', 'k2/c1 훅 없음')]
+    if r.get('v2'):
+        return battle_check_v2(r)
     pts = []
     for k in ('hand', 'table', 'items', 'relics', 'enemies'):
         # 허용: 유물은 한 줄에 다 안 들어가면 '+N' 트레이로 접히므로 줄 밖(x>=640)은 그려지지 않는다
@@ -83,6 +85,41 @@ def battle_check(page):
     for k in ('cashout', 'callH', 'callT', 'menu'):
         pts.append((k, r[k]['cx'], r[k]['cy']))
     return [('범위', n, f'({x},{y}) 캔버스 밖') for n, x, y in pts if not (0 <= x < CW and 0 <= y < CH)]
+
+
+def battle_check_v2(r):
+    """Rules v2 전투: 두 버튼·열기 게이지·던지기 직전 막대·핫 영역이 캔버스 안, 터치 영역 ≥40, 버튼끼리·손과 겹치지 않음."""
+    v = []
+    pts = []
+    for k in ('hand', 'table', 'items', 'relics', 'enemies'):
+        pts += [(f'{k}[{i}]', e['cx'], e['cy']) for i, e in enumerate(r.get(k) or []) if not (k == 'relics' and e['cx'] >= CW)]
+    for k in ('throw', 'cashout', 'menu'):
+        pts.append((k, r[k]['cx'], r[k]['cy']))
+    v += [('범위', n, f'({x},{y}) 캔버스 밖') for n, x, y in pts if not (0 <= x < CW and 0 <= y < CH)]
+    hot = {h['kind']: h for h in r.get('hot', [])}
+    for k in ('throw', 'cashout', 'gauge', 'pile', 'menu'):
+        if k not in hot:
+            v.append(('필수버튼', k, '핫 영역 없음'))
+    for k in ('throw', 'cashout'):
+        h = hot.get(k)
+        if h and (h['h'] < 40 or h['w'] < 40):
+            v.append(('터치', k, f"터치 영역 {h['w']}x{h['h']} < 40"))
+        if h and not (0 <= h['x'] and 0 <= h['y'] and h['x'] + h['w'] <= CW and h['y'] + h['h'] <= CH):
+            v.append(('범위', k, '터치 영역이 캔버스 밖'))
+    if 'throw' in hot and 'cashout' in hot and inter(hot['throw'], hot['cashout']):
+        v.append(('겹침', 'throw/cashout', '터치 영역이 겹친다'))
+    for i, e in enumerate(r.get('hand') or []):
+        c = {'x': e['cx'] - 20, 'y': e['cy'] - 22, 'w': 40, 'h': 44}
+        for k in ('throw', 'cashout'):
+            if k in hot and inter(c, hot[k]):
+                v.append(('겹침', f'hand[{i}]/{k}', '손 코인이 버튼 터치 영역과 겹친다'))
+    ob = r.get('oddsBar')
+    if ob and not (0 <= ob['x'] and ob['x'] + ob['w'] <= CW and ob['y'] + ob['h'] <= CH):
+        v.append(('범위', 'oddsBar', f'막대가 캔버스 밖 {ob}'))
+    for k in ('throw', 'cashout'):
+        if ob and k in hot and inter(ob, hot[k]):
+            v.append(('겹침', f'oddsBar/{k}', '던지기 직전 막대가 버튼과 겹친다'))
+    return v
 
 
 def rect_in(a, b):
@@ -183,7 +220,7 @@ def main():
             # 작은 해상도는 도메인이 같은 논리 좌표라 대표 상태만(전수는 1280×720·844×390·390×844)
             full = (W, H) in ((1280, 720), (844, 390), (390, 844)) or '--all' in FLAGS
             for st in states:
-                if not full and not (st['id'] in ('title', 'hub', 'map1', 'battle', 'shop', 'rest', 'event_EV_forge_of_faces_c0')):
+                if not full and not (st['id'] in ('title', 'hub', 'map1', 'battle', 'battle_v2', 'shop', 'rest', 'event_EV_forge_of_faces_c0')):
                     continue
                 try:
                     page.evaluate(f"async () => {{ {st['js']} }}")
@@ -209,7 +246,7 @@ def main():
                         ws = page.evaluate('() => window.__tf.widgets()')
                         info = page.evaluate('() => ({ ...window.__ua.sceneInfo(), pending: !!(window.__tf.ctx.state.run && window.__tf.ctx.state.run.pending) })')
                         vs = check(ws, info)
-                        if info['scene'] == 'battle':
+                        if info['scene'] == 'battle':  # v1(k2 훅)·v2(c1 훅) 공용
                             vs = [x for x in vs if x[0] != '필수버튼'] + battle_check(page)
                         entry = {'res': f'{W}x{H}', 'state': sid, 'scene': info['scene'], 'n': len(ws), 'violations': vs}
                         report.append(entry)

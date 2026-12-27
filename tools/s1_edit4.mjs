@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+let s;
+const rep = (a, b) => { if (!s.includes(a)) throw new Error('missing: ' + a.slice(0, 50)); s = s.replace(a, () => b); };
+let f = 'src/client/battle/overlay.js';
+s = fs.readFileSync(f, 'utf8');
+rep("import { ease } from '../tween.js';", "import { ease } from '../tween.js';\nimport { rollVerdict } from './bust_text.js';");
+fs.writeFileSync(f, s);
+f = 'src/client/battle/tips.js';
+s = fs.readFileSync(f, 'utf8');
+rep("import { bustTipLines, bustRunLine, liveBustStats } from './bust_text.js';", "import { bustTipLines, bustRunLine, liveBustStats, rollDetailLine } from './bust_text.js';");
+rep("        { text: '배드 트립이 터지면 테이블 코인을 전부 잃어요.', color: C.mauve_2 },", "        ...(v.lastRoll ? [{ text: rollDetailLine(v.lastRoll), color: C.mauve_2 }] : []), // S1: 판정 숫자는 호버 한 줄에만\n        { text: '배드 트립이 터지면 테이블 코인을 전부 잃어요.', color: C.mauve_2 },");
+fs.writeFileSync(f, s);
+f = 'src/client/scenes/battle.js';
+s = fs.readFileSync(f, 'utf8');
+rep("    V.bustPct = V.bust.pct;", "    V.bustPct = V.bust.pct;\n    V.lastRoll = S.overlay.lastRoll;");
+fs.writeFileSync(f, s);

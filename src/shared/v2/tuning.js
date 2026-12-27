@@ -1,0 +1,86 @@
+// Rules v2 튜닝 적용(BAL2) — `data/v2/tuning.json`(RawContentV2 의 `tuning` 키)을 콘텐츠 원본에 얹는다. 순수 함수, 입력 불변.
+// tuning 이 없거나 비어 있으면 입력을 그대로 돌려준다(= 현재 동작).
+// 스키마(모두 선택):
+//   constants      : 상수 얕은 덮어쓰기 { BUST_PCT, MULT_PCT, HEAT_CARRY_PCT, ENEMY_HP_PCT, BOSS_HP_PCT, ENEMY_DMG_PCT, … }
+//   shopPricePct   : 상점 코인·유물·서비스 가격 배율(%, 기본 100)
+//   goldPct        : 전투 골드 보상 배율(%, 기본 100)
+//   faceHeatMap    : 면 열기 재배치 { "3": 2 } — 코인 면·강화 면의 heat 값을 키 → 값으로 바꾼다(면 열기 산정 경계)
+//   faceHeatRule   : { dmg: [1칸 하한, 2칸 하한, 3칸 하한], blockMin } — 면 열기 산정 경계(기본 [1,6,9]). 피해 합으로 정한 기존 열기를 새 경계로 다시 산정하고(즉시 효과·코인 가산분은 보존),
+//                    blockMin 이상의 방어 합을 가진 면은 열기 +1(최대 3). 코인·강화 면 모두 적용
+//   actHpPct       : { "1": 100, "2": 110, "3": 120 } — 막별 적(보스 포함) 체력 배율(%). 전역 배율 ENEMY_HP_PCT 위에 곱해진다
+//   patch          : [{ file, id, set: { "dot.path": value } }] — coins/species/relics/items/enemies/bosses 의 항목을 부분 수정(value null = 삭제)
+import { DEFAULT_CONSTANTS_V2 } from './constants.js';
+import { dmgSum } from './migrate.js';
+
+const ROOT_KEY = { coins: 'coins', species: 'species', relics: 'relics', items: 'items', enemies: 'enemies', bosses: 'bosses' };
+const scale = (n, pct) => Math.max(1, Math.round((n * pct) / 100));
+
+export function applyTuning(raw) {
+  const t = raw?.tuning;
+  if (!t || typeof t !== 'object' || Object.keys(t).length === 0) return raw;
+  const out = structuredClone(raw);
+  const K = { ...DEFAULT_CONSTANTS_V2, ...(out.constants ?? {}), ...(t.constants ?? {}) };
+  const out_K = { ...(out.constants ?? {}), ...(t.constants ?? {}) };
+  if (t.shopPricePct !== undefined && t.shopPricePct !== 100) {
+    const S = structuredClone(K.SHOP);
+    for (const k of Object.keys(S.coinPrice)) S.coinPrice[k] = scale(S.coinPrice[k], t.shopPricePct);
+    for (const k of Object.keys(S.relicPrice)) S.relicPrice[k] = scale(S.relicPrice[k], t.shopPricePct);
+    for (const k of Object.keys(S.service)) S.service[k] = scale(S.service[k], t.shopPricePct);
+    out_K.SHOP = S;
+  }
+  if (t.goldPct !== undefined && t.goldPct !== 100) {
+    const G = {};
+    for (const [k, [a, b]] of Object.entries(K.GOLD)) G[k] = [scale(a, t.goldPct), scale(b, t.goldPct)];
+    out_K.GOLD = G;
+  }
+  out.constants = out_K;
+  if (t.faceHeatMap) {
+    const map = (f) => { if (f && f.heat !== undefined && t.faceHeatMap[String(f.heat)] !== undefined) f.heat = t.faceHeatMap[String(f.heat)]; };
+    for (const c of out.coins.coins) {
+      for (const k of ['H', 'T']) { map(c.faces?.[k]); map(c.up?.[k]); }
+    }
+  }
+  if (t.faceHeatRule) {
+    const [a1, a2, a3] = t.faceHeatRule.dmg ?? [1, 6, 9];
+    const bm = t.faceHeatRule.blockMin ?? null;
+    const tier = (d, x1, x2, x3) => (d >= x3 ? 3 : d >= x2 ? 2 : d >= x1 ? 1 : 0);
+    const blockSum = (list) => {
+      let b = 0;
+      for (const e of list || []) {
+        if (e && e.op === 'block') b += e.n || 0;
+        else if (e && e.op === 'if') b += Math.max(blockSum(e.then), blockSum(e.else));
+      }
+      return b;
+    };
+    const redo = (f, base) => {
+      if (!f || f.heat === undefined) return; // 강화 면이 열기를 따로 안 적으면 원 면 값을 따른다
+      const pay = f.payout ?? base?.payout ?? [];
+      const d = Math.floor(dmgSum(pay));
+      let h = (f.heat ?? 0) - tier(d, 1, 6, 9) + tier(d, a1, a2, a3);
+      if (bm !== null && blockSum(pay) >= bm) h += 1;
+      f.heat = Math.max(0, Math.min(3, h));
+    };
+    for (const c of out.coins.coins) for (const k of ['H', 'T']) { redo(c.faces?.[k]); if (c.up?.[k]) redo(c.up[k], c.faces?.[k]); }
+  }
+  if (t.actHpPct) {
+    for (const file of ['enemies', 'bosses']) {
+      for (const e of out[file][file]) {
+        const pct = t.actHpPct[String(e.act)];
+        if (pct !== undefined) e.hp = Math.max(1, Math.round((e.hp * pct) / 100));
+      }
+    }
+  }
+  for (const p of t.patch ?? []) {
+    const list = out[p.file]?.[ROOT_KEY[p.file]];
+    const item = list?.find((x) => x.id === p.id);
+    if (!item) throw new Error(`tuning.patch: ${p.file}/${p.id} 없음`);
+    for (const [path, value] of Object.entries(p.set)) {
+      const keys = path.split('.');
+      let o = item;
+      for (const k of keys.slice(0, -1)) o = o[k];
+      if (value === null) delete o[keys.at(-1)];
+      else o[keys.at(-1)] = value;
+    }
+  }
+  return out;
+}

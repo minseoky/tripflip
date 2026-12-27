@@ -10,10 +10,10 @@ import { drawNumber } from '../gfx/sprites.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { tagLabel } from '../tags.js';
-import { faceOddsPct } from '../../shared/toss.js';
+import { coinSubline } from '../gfx/coinfaces.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import {
-  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, upgradePreview, mergePreview, mergeSummary,
+  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, sortLabel, upgradePreview, mergePreview, mergeSummary,
 } from '../runscreens/model.js';
 
 const COLS = 10;
@@ -76,7 +76,7 @@ export function createPouchViewScene(ctx) {
     filterBtns.rarity.label = RARITIES.find((r) => r[0] === filt.rarity)[1];
     filterBtns.tag.label = filt.tag === 'all' ? '태그: 전체' : `태그: #${tagLabel(filt.tag)}`;
     filterBtns.up.label = filt.upgraded ? '강화만 ✓' : '강화만';
-    filterBtns.sort.label = `정렬: ${SORT_MODES.find((s) => s[0] === filt.sort)[1]}`;
+    filterBtns.sort.label = `정렬: ${sortLabel(filt.sort, !!(ctx.state.run && ctx.state.run.rulesVersion === 2))}`;
   }
 
   function cellAt(x, y) {
@@ -192,7 +192,7 @@ export function createPouchViewScene(ctx) {
     }
     const v = e.view;
     drawText(g, v.name, 34, 307, { font: 'md', color: rarityColor(v.rarity), shadow: true });
-    drawText(g, `${rarityLabel(v.rarity)} · 모조 ${v.cost} · 앞면 ${faceOddsPct(v.heads, v.edge ?? 2).H}%`, 356, 309, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+    drawText(g, coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 309, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
     let sx = 34;
     for (const f of ['H', 'T']) {
       const fv = v.faces[f];

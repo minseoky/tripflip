@@ -1,5 +1,6 @@
 // 전투 화면(K2): 던지기 연출 · 정산 · 적 턴을 battleEvents 로 재생한다. 입력은 포인터(드래그·클릭)·터치·키보드.
 // 모델·연출은 src/client/battle/*.js(model 순수·테스트됨, director 시퀀서, session 행동·상태, hud/stage/handtable 그리기).
+import { cantTossLine } from '../battle/cant_toss.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
@@ -22,6 +23,7 @@ import { CONCEPT_BY_ID, conceptWithInfo } from '../explain/concepts.js';
 import { battleTargets, resolveDeadSubject } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
+import { createBattleSceneV2 } from './battle_v2.js';
 
 const NEED_ART = (content, run, bosses) => {
   const ids = new Set([content.getSpecies(run.speciesId).sprite]);
@@ -38,7 +40,7 @@ const NEED_ART = (content, run, bosses) => {
   return ids;
 };
 
-export function createBattleScene(baseCtx) {
+function createBattleSceneV1(baseCtx) {
   let ctx = baseCtx; // 튜토리얼 전투(params.tutorial)에서는 메모리 전용 샌드박스 ctx 로 바뀐다
   let S = null;
   let ui = null;
@@ -389,6 +391,7 @@ export function createBattleScene(baseCtx) {
     const si = S.sel || (hh && hh.inst);
     V.bust = S.bustView(si); // [FX9] { pct(최대), min, exact, detail } — 판정 직전 최종 트립 기준
     V.bustPct = V.bust.pct;
+    V.lastRoll = S.overlay.lastRoll;
     const det = si && V.bust.detail ? Object.values(V.bust.detail) : null;
     V.nextTrip = si ? (det && det.length ? Math.max(...det.map((f) => f.trip)) : d.player.trip + (S.handInfo(si).tripGain || 1)) : null;
     return V;
@@ -440,8 +443,8 @@ export function createBattleScene(baseCtx) {
       const view = S.viewOf(c);
       const fo = info.pH != null ? faceOddsPct(info.pH, info.pE) : null;
       const odds = fo ? `앞 ${fo.H}% · 뒤 ${fo.T}% · 가장자리 ${fo.E}%` : '';
-      const mode = info.ok ? (info.mode === 'push' ? '푸시(트립 +2)' : `모조 ${info.cost}`) : ({ tableFull: '던질 수 없음: 테이블 가득', noPush: S.real.modifiers.noTrip ? '던질 수 없음: 모조가 없고 푸시도 막혀 있어요' : `던질 수 없음: 모조 부족(필요 ${info.cost}, 보유 ${S.real.player.mojo})` }[info.reason] || '던질 수 없음');
-      const line = `${view.name}  ·  ${mode}  ·  ${odds}`;
+      const mode = info.ok ? (info.mode === 'push' ? '푸시(트립 +2)' : `모조 ${info.cost}`) : cantTossLine(info.reason, { noTrip: !!S.real.modifiers.noTrip });
+      const line = info.ok ? `${view.name}  ·  ${mode}  ·  ${odds}` : mode; // S1: 던질 수 없을 땐 이유+해결 한 줄만
       drawText(g, line, 320, INFO_Y, { font: 'sm', align: 'center', color: info.ok ? C.white : C.mauve_2, outline: PAL[0] });
       if (S.callSel) drawText(g, `콜: ${S.callSel === 'H' ? '앞면' : '뒷면'} — 맞으면 ×1.5, 틀리면 무효`, 320, INFO_Y + 11, { font: 'sm', align: 'center', color: S.callSel === 'H' ? C.orange_3 : C.cyan_3, outline: PAL[0] });
       else if (S.sel) drawText(g, '위로 끌어 던지거나, 테이블을 눌러 던지세요', 320, INFO_Y + 11, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
@@ -676,5 +679,25 @@ export function createBattleScene(baseCtx) {
   }
 
   void drawAsset; void drawIcon; void measureText; void CASHOUT; void CALL; void MENU;
+  return scene;
+}
+
+/**
+ * 전투 씬 진입점 — 규칙 버전 분기는 여기 한 곳(Rules v2 · C1). run.rulesVersion === 2 이면(튜토리얼 제외) 같은 씬 객체의
+ * 메서드를 v2 씬(battle_v2.js · src/client/battle/v2/*)의 것으로 바꿔 끼운다. 그 밖(v1 런·튜토리얼)은 위의 v1 씬이 그대로 돈다.
+ * 씬 객체의 정체성(scenes.current().scene)이 변하지 않으므로 두 구현 모두 기존 비교 코드를 그대로 쓴다.
+ */
+export function createBattleScene(baseCtx) {
+  const scene = createBattleSceneV1(baseCtx);
+  const enterV1 = scene.enter;
+  scene.enter = (c, params) => {
+    const run = baseCtx.state && baseCtx.state.run;
+    if (!(params && params.tutorial) && run && run.rulesVersion === 2) {
+      const v2 = createBattleSceneV2(baseCtx, scene);
+      for (const k of ['update', 'render', 'onInput', 'onResume', 'exit']) scene[k] = v2[k];
+      return v2.enter(c, params);
+    }
+    return enterV1.call(scene, c, params);
+  };
   return scene;
 }
