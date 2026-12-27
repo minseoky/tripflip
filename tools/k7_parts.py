@@ -136,7 +136,7 @@ def part4_off(p, boot, check):
     time.sleep(7.0)
     check('해설을 끄면 카드가 일절 안 뜬다', q.page.evaluate(CARD_JS) is None)
     n_seen = q.page.evaluate('() => Object.keys(window.__tf.state.settings.tutorialSeen || {}).length')
-    check('본 기록도 늘지 않는다', n_seen == 0, str(n_seen))
+    check('해설 끈 채 겪은 개념은 카드 없이 사전에만 기록된다(HW-03)', n_seen > 0, str(n_seen))
     q.page.evaluate("() => window.__tf.state.patchSettings({ tutorialHints: true })")
     q.page.evaluate("() => window.__tf.explain.force('bust')")
     time.sleep(0.5)

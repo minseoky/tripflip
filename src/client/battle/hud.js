@@ -5,7 +5,7 @@ import { drawBar, fillEllipse, strokeRect } from './draw.js';
 import { luckText } from './model.js';
 import { relicRowLayout, drawMoreButton, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import {
-  HUD_H, RELIC, ITEM, MENU, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, VANISH_PILE, gaugeCellY, itemRect, touchRect,
+  HUD_H, RELIC, ITEM, MENU, SPEED, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, DISCARD_PILE, VANISH_PILE, gaugeCellY, itemRect, touchRect,
 } from './geom.js';
 
 export const HUD_H_PX = HUD_H;
@@ -78,6 +78,12 @@ export function drawTopBar(g, v, hot) {
   g.fillStyle = C.white;
   for (let i = 0; i < 3; i++) g.fillRect(MENU.x + 9, MENU.y + 6 + i * 4 + (mh ? -1 : 0), 14, 2);
   hot.push({ ...touchRect(MENU), kind: 'menu' });
+  // 연출 속도(설정을 열지 않고 바로 바꾼다)
+  const sh = v.hover && v.hover.kind === 'speed';
+  const spd = v.speed || 1;
+  drawPanel(g, 'ui_button', SPEED.x, SPEED.y + (sh ? -1 : 0), SPEED.w, SPEED.h, { frame: sh ? 1 : 0 });
+  drawText(g, `${spd}×`, SPEED.x + (SPEED.w >> 1), SPEED.y + 3 + (sh ? -1 : 0), { font: 'sm', align: 'center', color: spd > 1 ? C.yellow_3 : C.white, shadow: true });
+  hot.push({ ...touchRect({ ...SPEED, y: SPEED.y + 4 }), y: SPEED.y - 3, h: 24, kind: 'speed' });
   return row;
 }
 
@@ -213,6 +219,7 @@ export function drawBottomLeft(g, v, hot) {
     drawPanel(g, 'ui_badge_pill', r.x, r.y, r.w, r.h, { frame: hov ? 1 : 0, slice: 5 });
     drawIcon(g, icon, r.x + 3, r.y + 2);
     drawText(g, `${n}`, r.x + r.w - 5, r.y + 3, { font: 'sm', align: 'right', color: C.white });
+    drawText(g, { draw: '뽑기', discard: '버림', vanish: '소멸' }[key] || '', r.x + (r.w >> 1), r.y - 10, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] }); // HW-03: 더미 이름을 상시 표기
     hot.push({ ...touchRect(r, 36), kind: 'pile', pile: key });
   };
   pile(DRAW_PILE, 'icon_res_pouch', v.disp.drawN, 'draw');

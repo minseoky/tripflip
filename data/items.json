@@ -50,7 +50,7 @@
     },
     {
       "id": "ITM_hype_pepper", "name": "과열 고추", "price": 45, "art": "consum_hype_pepper", "target": "none",
-      "text": "과열 3(이번 턴 트립 배수 분자 +3).",
+      "text": "과열 3(이번 턴 정산 배수가 트립 +3만큼 오름).",
       "effects": [ { "op": "apply", "status": "hype", "n": 3, "target": "player" } ],
       "flavor": "맵다는 건 뇌가 지어낸 거짓말이다. 배수도 그렇다. 하지만 둘 다 효과는 있다."
     },

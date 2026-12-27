@@ -22,6 +22,20 @@ export function createHandTable({ ctx, content, viewOf }) {
   const pos = new Map(); // inst → {x, y} 현재 중심
   const labels = new Map(); // inst → {shown, target, left}
   let ghostSlot = null;
+  // 손패 칸 고정(DY-10): 던져서 코인이 빠져도 남은 코인은 제자리에 두고, 새 코인이 들어올 때(턴 시작·드로우)만 다시 모아 정렬한다.
+  let slotMap = new Map(); // inst → 칸 번호
+  let slotN = 0;
+
+  /** disp.hand 와 같은 순서의 칸 배열. */
+  function layout(v) {
+    const hand = v.disp.hand;
+    if (!hand.length || hand.some((c) => !slotMap.has(c.inst))) {
+      slotMap = new Map(hand.map((c, i) => [c.inst, i]));
+      slotN = hand.length;
+    }
+    const all = handSlots(slotN || 1);
+    return hand.map((c) => all[slotMap.get(c.inst)]);
+  }
 
   /** 손패 코인의 표시 중심(부드러운 이동 반영). */
   function posOf(inst, tx, ty) {
@@ -31,7 +45,7 @@ export function createHandTable({ ctx, content, viewOf }) {
   }
 
   function update(v) {
-    const slots = handSlots(v.disp.hand.length);
+    const slots = layout(v);
     v.disp.hand.forEach((c, i) => {
       const s = slots[i];
       const p = pos.get(c.inst);
@@ -70,7 +84,7 @@ export function createHandTable({ ctx, content, viewOf }) {
 
   // ── 히트 테스트 ──
   function hitHand(v, x, y) {
-    const slots = handSlots(v.disp.hand.length);
+    const slots = layout(v);
     for (let i = v.disp.hand.length - 1; i >= 0; i--) {
       const c = v.disp.hand[i];
       const s = slots[i];
@@ -208,7 +222,7 @@ export function createHandTable({ ctx, content, viewOf }) {
   function drawHand(g, v) {
     const { disp, clock } = v;
     const n = disp.hand.length;
-    const slots = handSlots(n);
+    const slots = layout(v);
     const order = disp.hand.map((c, i) => i).sort((a, b) => {
       const w = (i) => (disp.hand[i].inst === v.dragInst ? 3 : disp.hand[i].inst === v.selInst ? 2 : disp.hand[i].inst === v.hoverInst ? 1 : 0);
       return w(a) - w(b);
@@ -255,7 +269,7 @@ export function createHandTable({ ctx, content, viewOf }) {
     }
     // "한 번 더?" 배지 — 푸시로 던지는 중임을 손패 위에 한 번만(1Hz 깜빡임, 효과 줄이기 시 정지)
     const pushing = disp.hand.length && !v.locked && !v.pendingHand && disp.hand.some((c) => { const i = v.handInfo(c.inst); return i.ok && i.mode === 'push'; });
-    if (pushing && (v.reduceFx || Math.floor(v.t / 30) % 2 === 0)) {
+    if (pushing && slots.length && (v.reduceFx || Math.floor(v.t / 30) % 2 === 0)) {
       const mid = Math.round((slots[0].cx + slots[slots.length - 1].cx) / 2);
       drawPanel(g, 'ui_badge_pill', mid - 36, 254, 72, 16, { frame: 1, slice: 5 });
       drawText(g, '한 번 더? (푸시)', mid, 257, { font: 'sm', align: 'center', color: C.yellow_4 });

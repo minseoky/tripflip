@@ -12,3 +12,9 @@ with open('docs/playtest/AI_changes.md', 'w', encoding='utf-8') as w:
         for i, x in enumerate([y for y in d if y['c'] == c], 1):
             w.write(f"| {i} | {x['f'].split('/')[-1]} {x['where']} | {cl(x['o'])} | {cl(x['n'])} | {cl(x['r'])} |\n")
 print(len(d))
+# FX4 라운드 요약(손으로 쓴 부분)은 별도 파일에 두고 재생성 때 뒤에 붙인다.
+import os
+extra = 'docs/playtest/AI_changes_fx4.md'
+if os.path.exists(extra):
+    with open('docs/playtest/AI_changes.md', 'a', encoding='utf-8') as w:
+        w.write(open(extra, encoding='utf-8').read())

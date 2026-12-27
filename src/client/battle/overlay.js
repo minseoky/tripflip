@@ -1,6 +1,7 @@
 // 전투 화면의 씬 단위 연출 레이어: 큰 글자(EDGE!·배드 트립!·턴 배너), 테이블 띠·플래시, 배드 트립 숫자 롤, 테이블 용해.
 import { drawTextScaled, drawText, measureText, PAL, C } from '../text.js';
-import { drawPanel } from '../gfx/sprites.js';
+import { wrapWords } from '../story.js';
+import { drawPanel, drawAsset } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { TURN_BANNER_TICKS } from '../tosscinema.js';
 import { TABLE_PANEL, tableSlot } from './geom.js';
@@ -18,6 +19,7 @@ export function createOverlay({ reduceFx }) {
   let melt = null;
   let boostUntil = 0;
   let intro = null;
+  let speech = null; // 보스 대사 컷인 { name, portrait, text, t, ticks }
 
   return {
     update() {
@@ -29,6 +31,7 @@ export function createOverlay({ reduceFx }) {
       if (roll && ++roll.t >= roll.ticks + 14) roll = null;
       if (melt && ++melt.t >= melt.ticks + 8) melt = null;
       if (intro && ++intro.t >= intro.ticks) intro = null;
+      if (speech && ++speech.t >= speech.ticks) speech = null;
     },
     get tick() { return tick; },
     /** 큰 글자 팝업: 크기 scale(정수), 색수차(chroma px), 잠깐 튀어 오르며 유지 후 사라짐. */
@@ -37,6 +40,10 @@ export function createOverlay({ reduceFx }) {
     },
     banner(text, color = C.yellow_3, tone = 'neon') { banner = { text, color, tone, t: 0, ticks: TURN_BANNER_TICKS + 20 }; },
     intro(name, sub, ticks = 70) { intro = { name, sub, t: 0, ticks }; },
+    /** 보스 대사 컷인(초상화 + 한 줄). 입력은 막지 않고 짧게 떠 있다 — 탭/Esc 는 endSpeech. 효과 줄이기에서도 슬라이드 없이 같은 문구를 보여 준다. */
+    say({ name, portrait, text }, ticks = 150) { speech = { name, portrait, text, t: 0, ticks }; },
+    get speaking() { return !!speech; },
+    endSpeech() { speech = null; intro = null; },
     tableFlash() { flash = 2; }, // 큐가 update 안에서 불리므로 2 → 화면에는 정확히 1프레임(점멸 한도 §11.1)
     tableBand(until, color = PAL[24]) { bandUntil = until; bandColor = color; },
     bgBoost(until) { boostUntil = Math.max(boostUntil, until); },
@@ -46,7 +53,7 @@ export function createOverlay({ reduceFx }) {
     get melting() { return !!melt && melt.t < melt.ticks; },
     get meltActive() { return !!melt; },
     clearMelt() { melt = null; },
-    clear() { texts.length = 0; banner = null; flash = 0; roll = null; melt = null; intro = null; },
+    clear() { texts.length = 0; banner = null; flash = 0; roll = null; melt = null; intro = null; speech = null; },
     isIdle: () => !texts.length && !banner && !roll && !melt,
 
     /** 테이블 아래 띠·플래시(점멸 없이 1틱 플래시 한 번만). */
@@ -82,7 +89,7 @@ export function createOverlay({ reduceFx }) {
         g.beginPath();
         g.rect(slot.x - 1, slot.y + (32 - h), 34, h + 1);
         g.clip();
-        drawCoin(g, c.view, { x: slot.x, y: slot.y + (32 - h) + Math.round(k * 4), frame: c.frame, clock, disabled: false, alpha: 0.9 });
+        drawCoin(g, c.view, { rarityMark: false, x: slot.x, y: slot.y + (32 - h) + Math.round(k * 4), frame: c.frame, clock, disabled: false, alpha: 0.9 });
         g.restore();
         // 방울
         g.fillStyle = PAL[9];
@@ -143,7 +150,19 @@ export function createOverlay({ reduceFx }) {
         g.globalAlpha = 1;
         const off = Math.round((1 - Math.min(1, intro.t / 8)) * 40);
         drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 124, 2, { font: 'lg', color: C.yellow_3, outline: PAL[6] });
-        if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.mauve_2 });
+        if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.mauve_2, maxWidth: 600 });
+      }
+      // 보스 대사 컷인
+      if (speech) {
+        const k = Math.min(1, speech.t / 8) * Math.min(1, (speech.ticks - speech.t) / 10);
+        const rise = reduceFx() ? 0 : Math.round((1 - Math.min(1, speech.t / 8)) * 8);
+        g.globalAlpha = k;
+        drawPanel(g, 'ui_frame_dark', 110, 178 + rise, 420, 78);
+        if (speech.portrait) drawAsset(g, speech.portrait, 118, 185 + rise, {});
+        drawText(g, speech.name, 192, 186 + rise, { font: 'sm', color: C.yellow_3 });
+        drawText(g, wrapWords(speech.text, 326, 'md').join('\n'), 192, 200 + rise, { font: 'md', color: C.white, lineHeight: 14 });
+        drawText(g, '탭: 넘기기', 522, 244 + rise, { font: 'sm', align: 'right', color: C.violet_4 });
+        g.globalAlpha = 1;
       }
     },
   };

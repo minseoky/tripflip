@@ -11,7 +11,7 @@ import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw
 
 export const HELP_CARDS = Object.freeze([
   { id: 'toss', title: '1. 코인 던지기', text: '손패의 코인을 위로 끌어 던져요. 던질 때 모조 1을 써요. 모조가 없으면 트립 +2 로 한 번 더(푸시) 던질 수 있어요.' },
-  { id: 'faces', title: '2. 앞면과 뒷면', text: '앞면이면 앞면 효과, 뒷면이면 뒷면 효과가 나와요. 아주 가끔 가장자리(에지)로 서서 두 효과가 모두 발동해요.' },
+  { id: 'faces', title: '2. 앞면과 뒷면', text: '앞면이면 앞면 효과, 뒷면이면 뒷면 효과가 나와요. 아주 가끔 가장자리로 서서 두 효과가 모두 발동해요.' },
   { id: 'settle', title: '3. 정산', text: '정산하면 테이블 코인이 차례로 날아가 피해·방어가 돼요. 같은 면이 이어지면 보너스가 붙어요.' },
   { id: 'trip', title: '4. 트립과 배드 트립', text: '던질수록 트립이 올라가요. 안전선(4)을 넘으면 던질 때마다 (초과분×20%) 확률로 배드 트립이 터져요. 터지면 테이블의 코인이 모두 녹고 체력도 잃어요.' },
   { id: 'call', title: '5. 콜과 행운', text: '던지기 전에 앞/뒤를 콜해요. 맞히면 효과 ×1.5, 틀리면 그 코인은 무효! 행운은 앞면 확률을 올려 줘요. 앞면 확률이 67% 이상일 때 콜이 이득이에요.' },
@@ -54,8 +54,12 @@ export function createHelpScene(ctx) {
   const ART = {
     toss(g, cx, cy) {
       const up = reduce() ? 0 : Math.abs(Math.round(Math.sin(t / 16) * 8));
-      coin(g, views.heads, cx - 44, cy + 6 - up, Math.floor(t / 4) % 12);
-      for (let k = 0; k < 3; k++) { g.fillStyle = PAL[29]; g.fillRect(cx - 44, cy + 14 + k * 4, 1, 2); }
+      // 옆면(3·9)·세움(12) 프레임을 건너뛰어, 납작한 막대가 placeholder 처럼 보이지 않게 한다(HW-28)
+      coin(g, views.heads, cx - 56, cy + 2 - up, reduce() ? 0 : [0, 1, 2, 4, 5, 6, 7, 8, 10, 11][Math.floor(t / 3) % 10]);
+      g.fillStyle = PAL[27];
+      g.fillRect(cx - 56, cy + 18, 1, 1); g.fillRect(cx - 57, cy + 19, 3, 1); g.fillRect(cx - 58, cy + 20, 5, 1); // 위로 던지는 점선 화살표
+      g.fillRect(cx - 56, cy + 22, 1, 2); g.fillRect(cx - 56, cy + 26, 1, 2);
+      g.fillStyle = PAL[29]; g.fillRect(cx - 24, cy + 2, 6, 1); g.fillRect(cx - 21, cy, 1, 5); // → 모조를 내고 던진다
       drawIcon(g, 'icon_res_mojo', cx + 20, cy - 6);
       drawText(g, '모조 1', cx + 36, cy - 4, { font: 'sm', color: C.mojo, shadow: true });
       drawText(g, '푸시 트립 +2', cx + 20, cy + 10, { font: 'sm', color: C.orange_3, shadow: true });

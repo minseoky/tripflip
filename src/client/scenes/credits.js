@@ -2,12 +2,12 @@
 import { createBackdrop } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawAsset } from '../gfx/sprites.js';
-import { drawText, wrapText, C } from '../text.js';
+import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 
 export const CREDITS = [
   ['TRIPFLIP', '트립플립'],
   ['제작', ['기획·개발: minseoky', 'AI 협업: Claude (Anthropic)']],
-  ['그래픽', ['코드로 그린 코인·UI·배경·효과와 RD Flow 64 로 만든 외계인·초상화·이벤트 일러스트를', '32색 팔레트(trip32)로 정리했어요.']],
+  ['그래픽', ['코드로 그린 코인·UI·배경·효과와', 'RD Flow 64 로 만든 외계인·초상화·이벤트 일러스트를', '32색 팔레트(trip32)로 정리했어요.']],
   ['음악·효과음', ['배경음악: ACE-Step 1.5 (Apache-2.0)', '효과음: 웹 오디오로 합성']],
   ['폰트', ['Galmuri11 · Galmuri9 — Lee Minseo (SIL Open Font License 1.1)', 'Neo둥근모 — Eunbin Jeong (SIL Open Font License 1.1)']],
   ['라이선스', ['코드는 MIT, 폰트는 각각 OFL 1.1 이에요.', 'AI 생성 이미지는 RD Flow 64(개인용 무료 가중치)의 산출물이에요.', '런타임에 외부 서비스를 부르지 않아요.']],
@@ -46,7 +46,7 @@ export function createCreditsScene(ctx) {
   return {
     enter() {
       t = 0;
-      scroll = ctx.cycle.reduceFx ? 0 : -140; // 효과 줄이기에선 자동 스크롤이 없으므로 처음부터 보이게
+      scroll = ctx.cycle.reduceFx ? 0 : -70; // 효과 줄이기에선 자동 스크롤이 없으므로 처음부터 보이게
       auto = !ctx.cycle.reduceFx;
       lay = layoutCredits();
       ui = createUi(ctx);
@@ -70,8 +70,12 @@ export function createCreditsScene(ctx) {
         if (y < 20 || y > 345) continue;
         if (it.kind === 'title') drawAsset(g, 'logo_main', 160, Math.round(y));
         else if (it.kind === 'sub') drawText(g, it.text, 320, y + 18, { font: 'lg', align: 'center', color: C.white, shadow: true });
-        else if (it.kind === 'head') drawText(g, it.text, 320, y, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
-        else drawText(g, it.text, 320, y, { font: 'md', align: 'center', color: C.white, shadow: true });
+        else if (it.kind === 'head' || it.kind === 'line') {
+          // 글자 줄마다 어두운 띠: 모자이크 배경 위에서도 흰 글씨가 읽히게(DY-28)
+          const w = measureText(it.text, 'md');
+          g.globalAlpha = 0.55; g.fillStyle = PAL[0]; g.fillRect(320 - (w >> 1) - 6, Math.round(y) - 1, w + 12, 15); g.globalAlpha = 1;
+          drawText(g, it.text, 320, y, { font: 'md', align: 'center', color: it.kind === 'head' ? C.yellow_3 : C.white, shadow: true });
+        }
       }
       g.restore();
       if (!auto) drawText(g, '휠·드래그·↑↓ 로 넘겨요', 12, 346, { font: 'sm', color: C.mauve_2, shadow: true });

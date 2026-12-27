@@ -1,8 +1,8 @@
 // 설정(push 오버레이): BGM/SFX · 음소거 · 전체화면 · 빠른 연출·속도 · 효과 줄이기 · 색각 보조 · 확률 표시 · 화면 배율 · 튜토리얼 시작·도움말·상황 해설 켜기/끄기 · 데이터 삭제 · 로그아웃.
-import { createBackdrop } from './common.js';
+import { createBackdrop, dimScreen } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel } from '../gfx/sprites.js';
-import { drawText, C } from '../text.js';
+import { drawText, C, PAL } from '../text.js';
 import { logout, resetProgress } from './account.js';
 import { hintsOn } from '../tutorial/progress.js';
 
@@ -28,6 +28,21 @@ export function createSettingsScene(ctx) {
     else ctx.scenes.go(params.returnTo || 'title');
   }
 
+  /** 효과 줄이기 미리보기(DY-35): 꺼져 있으면 색 띠가 흐르고 글리치 조각이 가끔 어긋나며, 켜면 같은 그림이 멈춘다. 번쩍임 없음(≤1.5Hz 이동만). */
+  function drawRfPreview(g) {
+    const bx = 452;
+    const by = 164;
+    const on = s().reduceFx;
+    drawPanel(g, 'ui_frame_dark', bx, by, 88, 26, { slice: 5 });
+    const cyc = [9, 24, 27, 17, 13, 20];
+    const k = on ? 0 : Math.floor(t / 8);
+    for (let i = 0; i < 10; i++) { g.fillStyle = PAL[cyc[(i + k) % 6]]; g.fillRect(bx + 4 + i * 6, by + 5, 6, 4); }
+    const jit = !on && t % 60 < 3 ? 3 : 0;
+    g.fillStyle = PAL[13]; g.fillRect(bx + 4 + jit, by + 12, 18, 4);
+    g.fillStyle = PAL[9]; g.fillRect(bx + 4 - jit, by + 16, 18, 3);
+    drawText(g, on ? '정지' : '미리보기', bx + 84, by + 12, { font: 'sm', align: 'right', color: on ? C.lime_3 : C.mauve_2, shadow: true });
+  }
+
   return {
     enter(_c, p) {
       params = p || {};
@@ -43,10 +58,11 @@ export function createSettingsScene(ctx) {
       } });
       ui.toggle({ x: X, y: 104, label: '소리 끄기', value: ctx.audio.isMuted(), onChange: (v) => ctx.audio.mute(v) });
       ui.toggle({ x: 330, y: 104, label: '전체 화면', value: ctx.renderer.isFullscreen(), onChange: () => { ctx.renderer.toggleFullscreen(); } });
-      ui.toggle({ x: X, y: 136, label: '빠른 연출', value: s().fastAnim, onChange: (v) => set({ fastAnim: v }) });
-      ui.tabs({ x: 380, y: 138, items: SPEEDS.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SPEEDS.findIndex(([v]) => v === s().animSpeed)), onChange: (id) => set({ animSpeed: id }) });
+      // 연출 속도 하나로 통합: 1× = 끔, 1.5×·2× = 빠른 연출(fastAnim) — 전투 HUD 의 속도 버튼과 같은 설정
+      const curSpeed = s().fastAnim ? (s().animSpeed || 1) : 1;
+      ui.tabs({ x: 170, y: 134, items: SPEEDS.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SPEEDS.findIndex(([v]) => v === curSpeed)), onChange: (id) => set({ animSpeed: id, fastAnim: id > 1 }) });
       const rf = ui.toggle({ x: X, y: 168, label: '효과 줄이기', value: s().reduceFx, onChange: (v) => set({ reduceFx: v }) });
-      ui.tipRegion({ x: rf.x, y: rf.y, w: 160, h: 24 }, '번쩍임·글리치·화면 흔들림·팔레트 순환을 끄거나 줄여요.', 'rf');
+      ui.tipRegion({ x: rf.x, y: rf.y, w: 160, h: 24 }, '켜면 이렇게 줄어요\n· 흔들림·글리치·색수차 없음\n· 피격 번쩍임 → 테두리 링\n· 배경 색 순환·별 깜빡임 정지\n연출 속도와는 별개예요', 'rf');
       const ca = ui.toggle({ x: X, y: 200, label: '색각 보조', value: s().colorAssist, onChange: (v) => set({ colorAssist: v }) });
       ui.tipRegion({ x: ca.x, y: ca.y, w: 160, h: 24 }, '앞면/뒷면을 색뿐 아니라 모양 아이콘으로도 강조해요.', 'ca');
       ui.toggle({ x: X, y: 232, label: '확률 표시', value: s().showProb, onChange: (v) => set({ showProb: v }) });
@@ -61,7 +77,7 @@ export function createSettingsScene(ctx) {
       ui.button({ x: X, y: 258, w: 118, h: 28, label: '튜토리얼 시작', font: 'sm', onClick: () => ctx.scenes.go('battle', { tutorial: true }) });
       ui.button({ x: X + 126, y: 258, w: 90, h: 28, label: '도움말', font: 'sm', onClick: () => ctx.scenes.push('help') });
       ui.button({
-        x: 98, y: 318, w: 104, h: 28, label: '데이터 삭제', variant: 'danger', font: 'sm',
+        x: 300, y: 318, w: 104, h: 28, label: '데이터 삭제', variant: 'danger', font: 'sm',
         onClick: () => ui.modal({
           title: '진행 초기화', body: '도감·기록·해금·저장된 런이 모두 지워져요. 설정은 남아요. 계속할까요?',
           buttons: [{
@@ -73,22 +89,24 @@ export function createSettingsScene(ctx) {
           }, { label: '취소' }],
         }),
       });
-      if (st().user) ui.button({ x: 212, y: 318, w: 104, h: 28, label: '로그아웃', font: 'sm', onClick: () => logout(ctx) });
-      else ui.button({ x: 212, y: 318, w: 104, h: 28, label: '로그인', font: 'sm', onClick: () => ctx.scenes.go('login', { back: 'title', next: 'hub' }) });
+      if (st().user) ui.button({ x: 98, y: 318, w: 104, h: 28, label: '로그아웃', font: 'sm', onClick: () => logout(ctx) });
+      else ui.button({ x: 98, y: 318, w: 104, h: 28, label: '로그인', font: 'sm', onClick: () => ctx.scenes.go('login', { back: 'title', next: 'hub' }) });
       ui.button({ x: 450, y: 318, w: 100, h: 28, label: '닫기', variant: 'primary', hotkey: 'Escape', onClick: leave });
     },
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
-      if (ctx.scenes.depth() <= 1) backdrop.render(g);
+      if (ctx.scenes.depth() <= 1) backdrop.render(g); else dimScreen(g);
       drawPanel(g, 'ui_frame_popup', P.x, P.y, P.w, P.h);
       drawText(g, '설정', 320, 20, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
       drawText(g, '배경음악', 98, 50, { font: 'md', color: C.white, shadow: true });
       drawText(g, '효과음', 98, 78, { font: 'md', color: C.white, shadow: true });
       drawText(g, `${Math.round(s().bgm * 100)}%`, 542, 50, { font: 'md', align: 'right', color: C.cyan_3, shadow: true });
       drawText(g, `${Math.round(s().sfx * 100)}%`, 542, 78, { font: 'md', align: 'right', color: C.cyan_3, shadow: true });
-      drawText(g, '연출 속도', 318, 142, { font: 'sm', color: C.mauve_2, shadow: true });
+      drawText(g, '연출 속도', 98, 141, { font: 'md', color: C.white, shadow: true });
+      drawText(g, '전투 중 오른쪽 위 버튼·V 키로도 바꿔요', 336, 142, { font: 'sm', color: C.mauve_2, shadow: true });
       const cap = (txt, y) => drawText(g, txt, 250, y + 9, { font: 'sm', color: C.mauve_2, shadow: true });
       cap('번쩍임·글리치·흔들림·색 순환을 줄여요', 168);
+      drawRfPreview(g);
       cap('앞/뒷면을 모양 아이콘으로도 구분해요', 200);
       cap('코인 툴팁에 확률을 보여 줘요', 232);
       drawText(g, '문제 원인을 찾는 데만 쓰이고 개인정보는 보내지 않아요', 290, 297, { font: 'sm', color: C.mauve_2, shadow: true });

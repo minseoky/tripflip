@@ -45,8 +45,27 @@ export function drawKeywordLines(g, lines, fullText, x, y, { font = 'md', color 
 }
 
 /** 한 번에: 줄바꿈 + 그리기. */
-export function drawKeywordText(g, text, x, y, { maxWidth = 160, font = 'sm', ...o } = {}) {
-  return drawKeywordLayout(g, layoutKeywordText(text, maxWidth, font), x, y, { font, ...o });
+export function drawKeywordText(g, text, x, y, { maxWidth = 160, font = 'sm', maxLines = 0, ...o } = {}) {
+  const kl = layoutKeywordText(text, maxWidth, font);
+  return drawKeywordLayout(g, maxLines ? clampKeywordLayout(kl, maxLines, maxWidth, font) : kl, x, y, { font, ...o });
+}
+
+/** 줄 수 제한(말줄임 …): maxLines 를 넘으면 뒤를 자르고 마지막 줄 끝에 …(폭 안에 들어오게 글자를 덜어 낸다). */
+export function clampKeywordLayout(kl, maxLines, maxWidth, font = 'sm') {
+  if (kl.segs.length <= maxLines) return kl;
+  const segs = kl.segs.slice(0, maxLines).map((l) => l.map((x) => [...x]));
+  const lines = kl.lines.slice(0, maxLines);
+  const last = segs[maxLines - 1];
+  const width = () => measureText(last.map((x) => x[0]).join(''), font) + measureText('…', font);
+  while (last.length && width() > maxWidth) {
+    const seg = last[last.length - 1];
+    seg[0] = [...seg[0]].slice(0, -1).join('');
+    if (!seg[0]) last.pop();
+  }
+  if (last.length) last[last.length - 1][0] += '…';
+  else last.push(['…', false]);
+  lines[maxLines - 1] = last.map((x) => x[0]).join('');
+  return { ...kl, segs, lines };
 }
 
 // ───────── 패널 ─────────

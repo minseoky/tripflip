@@ -153,6 +153,17 @@ describe('대기열', () => {
     assert.equal(q.next(), null, '이번 전투 3장 끝');
     assert.deepEqual(q.pending, [], '넘친 건 버린다');
   });
+  test('JA-05: 최근 5분 안에 5장을 띄웠으면 보류(본 기록 없음), 5분이 지나면 다시 뜬다', () => {
+    let clock = 0;
+    const st = {};
+    const q = createExplainQueue({ getSettings: () => st, max: 99, now: () => clock });
+    q.offer(['bust', 'push', 'edge', 'luck', 'flip', 'retoss']);
+    for (let i = 0; i < 5; i++) { assert.ok(q.next(), `${i}번째`); clock += 1000; }
+    assert.equal(q.next(), null, '여섯 번째는 보류');
+    assert.deepEqual(q.pending, ['retoss'], '보류된 건 큐에 남는다');
+    clock += 5 * 60 * 1000;
+    assert.equal(q.next().id, 'retoss');
+  });
   test('이월 금지: startBattle 후 큐가 비어 있고, 버린 개념은 seen 이 아니라 다시 제안 가능', () => {
     const { q } = mk();
     q.offer(['bust', 'push']);

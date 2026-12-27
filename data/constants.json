@@ -65,7 +65,7 @@
   "DOSES": [
     { "n": 1, "text": "적 체력 +10%", "enemyHpPct": 110 },
     { "n": 2, "text": "정예 1 추가(5층에 정예 보장)", "extraElite": true },
-    { "n": 3, "text": "시작 골드 60", "startGold": 60 },
+    { "n": 3, "text": "시작 별빛 조각 60", "startGold": 60 },
     { "n": 4, "text": "안전선 −1(안전선 3)", "modifiers": { "tripSafe": -1 } },
     { "n": 5, "text": "보스 체력 +20%, 보스 행동 피해 +10%", "bossHpPct": 120, "bossDmgPct": 110 },
     { "n": 6, "text": "휴식 회복 20%", "restHealPct": 20 },

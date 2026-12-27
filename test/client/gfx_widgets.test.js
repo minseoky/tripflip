@@ -1,7 +1,7 @@
 // gfx/widgets.js 순수 부분 + UI 호스트 입력 로직(가짜 ctx, 캔버스 없이): 40px 입력 영역·슬라이더·리스트·탭·클릭/키보드/모달.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hitRect, inRect, sliderValue, listClamp, tabLayout, createUi, MIN_TOUCH } from '../../src/client/gfx/widgets.js';
+import { hitRect, inRect, sliderValue, listClamp, tabLayout, createUi, MIN_TOUCH, touchMin } from '../../src/client/gfx/widgets.js';
 
 const ctxFake = () => { const played = []; return { audio: { playSfx: (n) => played.push(n) }, played, cycle: { reduceFx: false, clock: { rainbow: 0 } } }; };
 const down = (x, y) => ({ type: 'pointerdown', x, y, button: 0, pointerType: 'mouse' });
@@ -119,4 +119,28 @@ test('리스트: 휠 스크롤·행 선택', () => {
   assert.equal(l.scroll, 0);
   click(ui, 50, 10 + 45);
   assert.equal(sel, 2);
+});
+
+test('touchMin: 배율에 맞춰 화면 44css px 확보(40~56 제한)', () => {
+  assert.equal(touchMin(1), 44);
+  assert.equal(touchMin(2), MIN_TOUCH);
+  assert.equal(touchMin(0.61), 56);
+});
+
+test('터치: 보이는 버튼 바깥 가장자리도 눌린다', () => {
+  const c = { ...ctxFake(), touch: true, renderer: { viewport: { scale: 1 } } };
+  const ui = createUi(c);
+  let a = 0;
+  let b = 0;
+  ui.button({ x: 100, y: 100, w: 52, h: 26, label: 'A', onClick: () => { a++; } });
+  ui.button({ x: 160, y: 100, w: 52, h: 26, label: 'B', onClick: () => { b++; } });
+  const tap = (x, y) => { ui.onInput({ type: 'pointerdown', x, y, button: 0, pointerType: 'touch' }); ui.onInput({ type: 'pointerup', x, y, button: 0, pointerType: 'touch' }); };
+  tap(126, 134); // A 아래 8px(보이는 영역 밖, 44px 영역 안)
+  assert.equal(a, 1);
+  tap(150, 134); // A 오른쪽 아래 모서리 바깥
+  assert.equal(a, 2);
+  tap(170, 95); // B 위 5px
+  assert.equal(b, 1);
+  tap(126, 150); // 영역 밖
+  assert.equal(a + b, 3);
 });

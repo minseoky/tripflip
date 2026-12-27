@@ -489,13 +489,13 @@ describe('RULES §8 트립·배드 트립(E17~E27, E72, E73)', () => {
     assert.equal(res.state.player.trip, 0);
   });
 
-  test('E73: noTrip 유물(수도승의 고요), 토스 5회 → trip 0 유지, 버스트 없음, 배수 10/10', () => {
+  test('E73: noTrip 유물(수도승의 고요), 모조 토스 3회 → trip 0 유지, 버스트 없음, 배수 10/10, 푸시 불가(HW-05)', () => {
     let s = start({ relics: ['REL_monks_calm'] });
     const bust0 = s.rng.bust;
     const insts = handIds(s);
     const faces = ['H', 'T', 'H', 'T', 'H'];
     let all = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       s = structuredClone(s);
       s.rng.toss = faceState(faces[i]);
       const res = act(s, { type: 'toss', inst: insts[i] });
@@ -504,6 +504,9 @@ describe('RULES §8 트립·배드 트립(E17~E27, E72, E73)', () => {
       all = all.concat(res.events);
       s = res.state;
     }
+    // 모조가 바닥난 뒤 4번째 토스(푸시)는 noTrip 유물 때문에 거부된다
+    const pushTry = act(structuredClone(s), { type: 'toss', inst: insts[3] });
+    assert.equal(pushTry.events[0].t, 'rejected');
     assert.equal(eventsOf(all, 'bustCheck').length, 0);
     assert.equal(s.rng.bust, bust0);
     const res = act(s, { type: 'cashout' });

@@ -2,6 +2,7 @@
 // entries: { kind:'coin', id, card? } | { kind:'relic', id } | { kind:'item', id, tag? }. layout 'cols'(코인 카드 열) | 'rows'(목록 행).
 // 마우스: 호버=강조·툴팁, 클릭=선택. 터치: 첫 탭=강조·툴팁, 같은 카드 다시 탭=선택. 키보드: 방향키·Enter·숫자.
 // 선택 연출: 고른 코인/아이콘이 목표 지점(주머니 버튼·유물 칸)으로 곡선을 그리며 빨려 들어가고 나머지는 사라진다.
+import { idleSpinFrame } from '../coinrender.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
@@ -177,7 +178,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const e = entries[i];
     const v = views[i].view;
     const hot = i === hover || i === sel;
-    const frame = hot && !ctx.cycle.reduceFx ? Math.floor(tick / 4) % 12 : 0;
+    const frame = i === hover && !ctx.cycle.reduceFx ? idleSpinFrame(tick) : 0; // 터치로 고른 카드는 회전 중 옆면(납작한 원판)이 보이지 않게 정면 고정
     const appear = Math.min(1, Math.max(0, (enterT - i * 4) / 10));
     const dy = Math.round((1 - appear) * 14);
     const alpha = a * appear;
@@ -190,7 +191,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       drawText(g, v.name, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: rarityColor(v.rarity), shadow: true });
       ty += 12;
     }
-    drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost}`, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+    drawText(g, `${rarityLabel(v.rarity)} · 모조 ${v.cost}`, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
     // 면 효과 줄: 열 폭 안에서 줄바꿈하고 영역 아래(rect 바닥)를 넘으면 줄 수를 줄인다(전체 문구는 툴팁).
     const L = coinDescLayout(v, c, { bottom: rect.y + rect.h });
     for (const r of L.rows) {
@@ -246,7 +247,8 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     }
     if (opts.title) {
       drawText(g, opts.title, rect.x + (rect.w >> 1), rect.y - 32, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
-      if (opts.sub) drawText(g, opts.sub, rect.x + (rect.w >> 1), rect.y - 13, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      const again = touchMode && sel >= 0 && !anim; // 터치 첫 탭 뒤: 두 번째 탭으로 받는다는 안내
+      if (again || opts.sub) drawText(g, again ? '한 번 더 누르면 받아요' : opts.sub, rect.x + (rect.w >> 1), rect.y - 13, { font: 'sm', align: 'center', color: again ? C.lime_3 : C.mauve_2, shadow: true });
     }
     cells.forEach((c, i) => {
       if (anim && anim.i === i) return;

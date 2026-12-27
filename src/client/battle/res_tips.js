@@ -94,10 +94,10 @@ export function resonanceTiers(content, real) {
 export function resonanceLines(content, real, n, colors) {
   const lines = [
     { text: `공명 ×${n}`, color: colors.head, font: 'md' },
-    { text: `같은 면이 ${n}번 이어졌어요(체인). 던질 때마다 이어진 수만큼의 보상을 받아요.`, color: colors.text },
+    { text: `같은 면이 ${n}번 이어졌어요(공명). 던질 때마다 이어진 수만큼의 보상을 받아요.`, color: colors.text },
   ];
   for (const t of resonanceTiers(content, real)) lines.push({ text: `×${t.n}  ${t.text}`, color: n >= t.n ? colors.on : colors.off, kw: false });
-  lines.push({ text: '가장자리(에지)는 어느 면과도 이어져요.', color: colors.dim, gap: 2 });
+  lines.push({ text: '가장자리는 어느 면과도 이어져요.', color: colors.dim, gap: 2 });
   return lines;
 }
 

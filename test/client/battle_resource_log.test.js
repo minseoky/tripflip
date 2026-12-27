@@ -130,7 +130,7 @@ describe('res_tips — 툴팁 문구(실제 콘텐츠)', { skip: !real }, () => 
     const tiers = lines.filter((l) => /^×\d/.test(l.text));
     assert.equal(tiers.length, 4);
     assert.deepEqual(tiers.map((l) => l.color), ['on', 'on', 'off', 'off']);
-    assert.match(lines[1].text, /체인/);
+    assert.match(lines[1].text, /공명/);
   });
 
   test('모조 툴팁: 제목 "모조 n/기본 m", 충전 요인(턴 시작·공명·종족·유물·코인), 최근 변화 3줄, 푸시 설명', async () => {
@@ -173,10 +173,10 @@ describe('해설 카드 — 원인 포함 문구', { skip: !real }, () => {
     assert.match(sentencesOf(conceptWithInfo(c, { kind: 'turn', label: '턴 시작 충전', delta: 3 }))[1], /턴이 시작/);
   });
 
-  test('streak 해설은 이번 보상 내역을 넣는다(체인 병기)', () => {
+  test('streak 해설은 이번 보상 내역을 넣는다(공명 용어)', () => {
     const c = conceptWithInfo(CONCEPT_BY_ID.streak, { n: 4, text: '이 코인 판돈 +2 · 모조 +1' });
     const ss = sentencesOf(c);
-    assert.match(ss[1], /4번 이어져서\(체인\)/);
+    assert.match(ss[1], /4번 이어져서 공명/);
     assert.match(ss[2], /「이 코인 판돈 \+2 · 모조 \+1」/);
     for (const s of ss) assert.match(s, /야\.$/);
   });

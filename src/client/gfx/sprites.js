@@ -292,10 +292,12 @@ export function rimCanvas(id, rim = PAL[20], glow = PAL[19]) {
   return c;
 }
 /** 이 스프라이트가 어두워서 림라이트가 필요한가(로드 전이면 false). */
+// 회색조·저대비라 어두운 배경에서 윤곽이 묻히는 적(플레이테스트 DY-22): 밝기와 무관하게 림라이트를 켠다(에셋 재채색은 FIXES.md '교체 후보').
+const LOW_CONTRAST = new Set(['alien_pixel_monk', 'alien_sand_dealer_jr', 'alien_mush_knight', 'alien_bishop_shadow', 'alien_moon_rabbit']);
 export function needsRim(id) {
   if (G.assets.status(id) !== 'loaded') return false;
   const e = indexed(id, G.assets.get(id));
-  if (e.dark === undefined) e.dark = lumaOf(e.idx) < DARK_LUMA;
+  if (e.dark === undefined) e.dark = lumaOf(e.idx) < DARK_LUMA || LOW_CONTRAST.has(id);
   return e.dark;
 }
 
@@ -417,6 +419,7 @@ export function drawNumber(g, value, x, y, o = {}) {
   const dx = Math.round(o.align === 'center' ? x - (width >> 1) : o.align === 'right' ? x - width : x);
   const prev = g.globalAlpha;
   if (o.alpha !== undefined) g.globalAlpha = prev * o.alpha;
+  if (o.outline) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const r of runs) drawAsset(g, sheet, dx + r.x + ox, y + oy, { frame: r.frame, scale: sc, tint: o.outline }); // 어두운 배경·밝은 몸통 모두에서 읽히게 1px 외곽선
   for (const r of runs) drawAsset(g, sheet, dx + r.x, y, { frame: r.frame, scale: sc });
   g.globalAlpha = prev;
   return { w: width, h: 8 * sc };

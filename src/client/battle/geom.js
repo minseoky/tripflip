@@ -7,6 +7,7 @@ export const HUD_H = 28;
 export const RELIC = Object.freeze({ x: 88, y: 1, pitch: 26 });
 export const ITEM = Object.freeze({ x: 492, y: 0, pitch: 30, size: 28 });
 export const MENU = Object.freeze({ x: 604, y: 3, w: 32, h: 22 });
+export const SPEED = Object.freeze({ x: 604, y: 47, w: 32, h: 16 }); // 연출 속도 1×/1.5×/2× 순환(HW-16)
 export const GOLD = Object.freeze({ x: 8, y: 4 });
 export const FLOORINFO = Object.freeze({ x: 8, y: 17 });
 export const GAUGE = Object.freeze({ x: 2, y: 52, w: 24, h: 116, cellX: 9, cellTop: 5, pitch: 9, cellW: 10, cellH: 8 });

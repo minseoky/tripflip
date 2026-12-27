@@ -1,4 +1,6 @@
 // 전투 보상(SCR_reward): 골드 팝(카운트업) · 코인 3택1(카드·앞/뒷/에지 효과·호버·툴팁·주머니로 빨려 들어가는 선택 연출) · 소모품 · 유물(정예 자동, 보스 3택1+대가) · 계속.
+import { idleSpinFrame } from '../coinrender.js';
+import { josa, josaQ } from '../josa.js';
 import { drawBackground, drawPanel, drawIcon, drawNumber } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { createUi } from '../gfx/widgets.js';
@@ -45,7 +47,11 @@ export function createRewardScene(ctx) {
     const r = rw();
     if (!r) { routeRun(ctx); return; }
     // 정예 자동 유물 패널: 가리키면 키워드 패널(보스 3택1·소모품은 picker 가 처리)
-    hud.refresh((u) => { if (r.relics.length && r.relicAuto && hasKeywords([ctx.content.getRelic(r.relics[0]).text])) u.tipRegion(rl().relic, keywordPanelTip([ctx.content.getRelic(r.relics[0]).text]), 'auto_relic'); });
+    hud.refresh((u) => {
+      if (r.relics.length && r.relicAuto && hasKeywords([ctx.content.getRelic(r.relics[0]).text])) u.tipRegion(rl().relic, keywordPanelTip([ctx.content.getRelic(r.relics[0]).text]), 'auto_relic');
+      // HW-29: 숨은 규칙(같은 코인 3장이면 보상에서 빠짐)은 플레이버가 아니라 제목 줄 툴팁으로 알린다
+      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.'], 'rw_dup');
+    });
     hud.syncLabels();
     // 코인
     if (!r.taken.coins && r.coins.length) {
@@ -65,7 +71,7 @@ export function createRewardScene(ctx) {
     if (r.item && !r.taken.item) {
       itemPicker.setRect(rl().item);
       itemPicker.open({
-        title: '', entries: [{ kind: 'item', id: r.item, tag: '소모품' }], target: () => hud.itemTarget(),
+        title: '', entries: [{ kind: 'item', id: r.item, tag: ctx.state.run.items.every(Boolean) ? '소모품 · 칸 가득' : '소모품' }], target: () => hud.itemTarget(),
         onPick: () => { const res = runAct(ctx, { type: 'takeItem' }); itemPicker.close(); if (res && !pending.check()) refresh(); },
       });
     } else itemPicker.close();
@@ -88,7 +94,7 @@ export function createRewardScene(ctx) {
       routeRun(ctx, res.run);
     };
     if (leftovers.length) {
-      ui.modal({ title: '정말 계속할까요?', body: `${leftovers.join('·')}을(를) 아직 받지 않았어요. 계속하면 사라져요.`, buttons: [{ label: '계속', onClick: go }, { label: '돌아가기' }] });
+      ui.modal({ title: '정말 계속할까요?', body: `${josa(leftovers.join('·'), '을/를')} 아직 받지 않았어요. 계속하면 사라져요.`, buttons: [{ label: '계속', onClick: go }, { label: '돌아가기' }] });
     } else go();
   }
 
@@ -122,8 +128,11 @@ export function createRewardScene(ctx) {
       itemPicker = createPicker(ctx, ui, L.item || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH });
       pending = createPendingFlow(ctx, { ui, refresh, onSettled: () => refresh() });
       skipBtn = ui.button({ ...L.skip, label: '건너뛰기', font: 'sm', onClick: () => {
-        const res = runAct(ctx, { type: 'skipCoins' });
-        if (res) { ctx.audio.playSfx('sfx_gold'); hud.snap(); refresh(); }
+        const bonus = ctx.content.constants.SKIP_GOLD + run().modifiers.skipGoldBonus;
+        ui.modal({ title: '코인을 건너뛸까요?', body: `고르지 않고 별빛 조각 ${bonus}만 받아요. 되돌릴 수 없어요.`, buttons: [{ label: '건너뛰기', onClick: () => {
+          const res = runAct(ctx, { type: 'skipCoins' });
+          if (res) { ctx.audio.playSfx('sfx_gold'); hud.snap(); refresh(); }
+        } }, { label: '돌아가기' }] });
       } });
       goBtn = ui.button({ ...L.go, label: '계속', variant: 'normal', hotkey: 'c', onClick: proceed });
       goldPop = r.gold > 0 ? { n: r.gold, shown: 0, hold: 0 } : null;
@@ -174,8 +183,8 @@ export function createRewardScene(ctx) {
       if (coinPicker.active) coinPicker.render(g);
       else if (chosen) {
         const by = Math.round(Math.sin(chosen.t / 18) * 3);
-        drawCoinCard(g, chosen.view, 172, 108 + by, { scale: 2, frame: ctx.cycle.reduceFx ? 0 : Math.floor(chosen.t / 4) % 12, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-        drawText(g, `「${chosen.view.name}」을(를) 주머니에 넣었어요`, 220, 252, { font: 'md', align: 'center', color: C.white, shadow: true });
+        drawCoinCard(g, chosen.view, 172, 108 + by, { scale: 2, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(chosen.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+        drawText(g, `${josaQ(chosen.view.name, '을/를')} 주머니에 넣었어요`, 220, 252, { font: 'md', align: 'center', color: C.white, shadow: true });
         drawText(g, `주머니 ${run().pouch.cards.length}장`, 220, 270, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else if (r.taken.coins && r.coins.length) {
         drawText(g, '코인을 건너뛰고 별빛 조각을 받았어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
@@ -190,7 +199,7 @@ export function createRewardScene(ctx) {
       hud.render(g);
       ui.render(g);
       hud.renderTray(g);
-      coinPicker.renderTip(g); // 코인 툴팁은 오른쪽 패널·버튼 위(최상단)
+      if (!ui.hasModal()) coinPicker.renderTip(g); // 코인 툴팁은 오른쪽 패널·버튼 위(최상단) — 확인 창 위로는 올라오지 않는다
       pending.render(g);
       if (coach) coach.render(g);
       void PAL;
@@ -198,6 +207,7 @@ export function createRewardScene(ctx) {
     },
     onInput(ev) {
       if (!ui || leaving) return;
+      if (ui.hasModal()) { ui.onInput(ev); return; } // 확인 창이 떠 있으면 뒤 카드·HUD 는 입력을 받지 않는다
       if (coach && coach.onInput(ev)) return;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;

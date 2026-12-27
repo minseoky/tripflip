@@ -4,6 +4,7 @@
       "id": "SP_glim",
       "name": "글림",
       "subtitle": "별눈 외계인 · 확률 조작형",
+      "pitch": "미리 보고 예측해요: 행운과 콜의 달인",
       "maxHp": 80,
       "relic": "REL_lucky_antenna",
       "pouch": [
@@ -55,6 +56,7 @@
       "id": "SP_moog",
       "name": "무그",
       "subtitle": "버섯 외계인 · 탐욕 배수형",
+      "pitch": "조심스러운 버섯: 위험에 강해요",
       "maxHp": 65,
       "relic": "REL_spore_cap",
       "pouch": [
@@ -108,6 +110,7 @@
       "id": "SP_carapace",
       "name": "카라파스",
       "subtitle": "갑각 외계인 · 방어·반격형",
+      "pitch": "단단한 껍질: 막고 되받아쳐요",
       "maxHp": 70,
       "relic": "REL_chitin_plate",
       "pouch": [
@@ -170,7 +173,8 @@
     {
       "id": "SP_zizi",
       "name": "지지",
-      "subtitle": "전기 뱀장어 외계인 · 연쇄 콤보형",
+      "subtitle": "전기 뱀장어 외계인 · 공명 콤보형",
+      "pitch": "손이 많은 번개: 같은 면을 이어요",
       "maxHp": 70,
       "relic": "REL_eel_coil",
       "pouch": [
@@ -224,7 +228,7 @@
       "unlock": {},
       "sprite": "species_zizi",
       "portrait": "portrait_zizi",
-      "desc": "턴당 드로우 6. 스트릭 3 이상이면 모조 +1(턴당 1회). 같은 면을 이어 붙여 연쇄를 만든다.",
+      "desc": "턴당 드로우 6. 공명 3 이상이면 모조 +1(턴당 1회). 같은 면을 이어 붙여 공명을 쌓는다.",
       "flavor": "꼬리를 물면 전류가 돈다. 자기 꼬리라도.",
       "lines": [
         "같은 거 또! 같은 거 또!",
@@ -236,6 +240,7 @@
       "id": "SP_null",
       "name": "눌",
       "subtitle": "그림자 외계인 · 뒷면 특화",
+      "pitch": "뒷면 전문: 어두울수록 강해요",
       "maxHp": 70,
       "relic": "REL_void_pupil",
       "pouch": [
@@ -304,6 +309,7 @@
       "id": "SP_echo",
       "name": "에코",
       "subtitle": "쌍둥이 젤리 외계인 · 복제형",
+      "pitch": "둘이 되는 젤리: 복제로 판을 채워요",
       "maxHp": 70,
       "relic": "REL_twin_bell",
       "pouch": [

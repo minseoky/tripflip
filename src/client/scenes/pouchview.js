@@ -1,15 +1,19 @@
 // 코인 주머니(SCR_pouch_view, push 오버레이): 10열 격자(스크롤·드래그·휠) · 필터(희귀도·태그·강화)·정렬 · 전투 중 더미 탭(뽑기/버림/소멸)
 // · pick 모드(상점 서비스·휴식·이벤트 pending 의 코인 대상 선택: 단일/면/합성). 결과는 pop(result) 로 아래 씬의 onResume 에 전달.
+import { idleSpinFrame } from '../coinrender.js';
 import { createUi } from '../gfx/widgets.js';
+import { josaQ } from '../josa.js';
+import { dimScreen } from './common.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { drawNumber } from '../gfx/sprites.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { tagLabel } from '../tags.js';
+import { faceOddsPct } from '../../shared/toss.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import {
-  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, upgradePreview, mergePreview,
+  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, upgradePreview, mergePreview, mergeSummary,
 } from '../runscreens/model.js';
 
 const COLS = 10;
@@ -161,7 +165,7 @@ export function createPouchViewScene(ctx) {
       g.globalAlpha = 1;
     }
     const v = { ...e.view, up: e.card.up };
-    const frame = hov && !ctx.cycle.reduceFx ? Math.floor(t / 4) % 12 : 0;
+    const frame = hov && !ctx.cycle.reduceFx ? idleSpinFrame(t) : 0;
     drawCoin(g, v, { x: x + 12, y: y + (hov ? 1 : 3), frame, scale: 1, disabled: dim, clock: ctx.cycle.clock, alpha: dim ? 0.55 : 1 });
     for (const [face, nx] of [['H', 6], ['T', 32]]) {
       const sm = faceSummary(e.view, face);
@@ -182,7 +186,7 @@ export function createPouchViewScene(ctx) {
     }
     const v = e.view;
     drawText(g, v.name, 34, 307, { font: 'md', color: rarityColor(v.rarity), shadow: true });
-    drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost} · 앞면 ${v.heads}%`, 356, 309, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+    drawText(g, `${rarityLabel(v.rarity)} · 모조 ${v.cost} · 앞면 ${faceOddsPct(v.heads, v.edge ?? 2).H}%`, 356, 309, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
     let sx = 34;
     for (const f of ['H', 'T']) {
       const fv = v.faces[f];
@@ -199,19 +203,20 @@ export function createPouchViewScene(ctx) {
     if (!spec || !selA) return;
     const e = entryOf(selA);
     if (!e) return;
-    drawPanel(g, 'ui_frame_popup', 368, 232, 248, 66, { alpha: 0.96 });
+    const tall = spec.mode === 'merge' && selB; // 합성 미리보기는 5줄이라 위로 키운다(HW-09)
+    const py = tall ? 216 : 232;
+    drawPanel(g, 'ui_frame_popup', 368, py, 248, tall ? 82 : 66, { alpha: 0.96 });
     let line = '';
     if (spec.mode === 'face') {
       const faces = spec.entries.find((x) => x.inst === selA).faces;
       line = faces.map((f) => { const p = upgradePreview(ctx.content, e.card, f); return `${f === 'H' ? '앞' : '뒤'}: ${p.from} ▸ ${p.to}`; }).join('\n');
       if (spec.kind === 'reforge') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
     } else if (spec.mode === 'merge') {
-      const v = mergePreview(ctx.content, e.card);
-      line = selB ? `「${v.name}」 합성: 양면 강화 + 능력치 보너스` : '같은 코인을 하나 더 고르세요';
-    } else if (spec.kind === 'remove') line = `「${e.view.name}」을(를) 주머니에서 영구히 제거해요.`;
+      if (selB) { const m = mergeSummary(ctx.content, e.card); line = `「${m.name}」 합성 · ${m.count}\n${m.odds}\n${m.faces.join('\n')}${m.warn ? `\n※ ${m.warn}` : ''}`; } else line = '같은 코인을 하나 더 고르세요';
+    } else if (spec.kind === 'remove') line = `${josaQ(e.view.name, '을/를')} 주머니에서 영구히 제거해요.`;
     else if (spec.kind === 'transform') line = '같은 희귀도의 다른 코인으로 바뀌어요.';
     else if (spec.kind === 'swap') line = `「${e.view.name}」의 앞면과 뒷면이 서로 바뀌어요.`;
-    drawText(g, line, 376, 240, { font: 'sm', color: C.white, shadow: true, maxWidth: 232 });
+    drawText(g, line, 380, py + 10, { font: 'sm', color: C.white, shadow: true, maxWidth: 228, lineHeight: 11 });
   }
 
   return {
@@ -267,7 +272,8 @@ export function createPouchViewScene(ctx) {
     },
     render(g) {
       if (!ui) return;
-      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.9 });
+      dimScreen(g);
+      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346);
       const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑기 더미', discard: '버림 더미', exhaust: '소멸 더미' }[tab];
       drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
       if (spec && spec.price) drawText(g, `비용 ${spec.price}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });

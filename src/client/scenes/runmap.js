@@ -1,8 +1,9 @@
 // 노드 맵(SCR_run_map): 막 배경(사이클링) · 층 노드 그래프(흐르는 점선·펄스·호버) · 말 이동 연출 · 선택지 목록 · 막 도입 배너.
 import { drawBackground, drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
-import { drawText, drawTextScaled, wrapText, C, PAL } from '../text.js';
+import { drawText, drawTextScaled, wrapText, clampText, C, PAL } from '../text.js';
 import { reachable } from '../../shared/runmap.js';
+import { actNote, wrapWords } from '../story.js';
 import { createRunHud, HUD_H } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { dimRect } from '../runscreens/cards.js';
@@ -12,9 +13,11 @@ import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.
 import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
-const INTRO_TICKS = 150;
+const INTRO_TICKS = 300; // 막 전환 문구 2줄 + 하우스 쪽지(탭으로 건너뜀)
 const BG_BY_ACT = { 1: 'bg_map_act1', 2: 'bg_map_act2', 3: 'bg_map_act3', 4: 'bg_map_final' };
 const LEGEND = ['combat', 'elite', 'event', 'shop', 'rest', 'boss'];
+
+const TOKEN_DX = -30; // 말은 현재 노드 옆에 선다(위에 서면 다음 노드를 가려 어느 쪽이 다음 길인지 안 보였다 — DY-03)
 
 export function createRunMapScene(ctx) {
   let ui = null;
@@ -58,6 +61,18 @@ export function createRunMapScene(ctx) {
         const p = place.pos[id];
         u.tipRegion({ x: p.x - 20, y: p.y - 20, w: 40, h: 40 }, nodeLines(ctx.content, nodeById(id)), `node_${id}`);
       });
+    });
+  }
+
+  function giveUp() {
+    if (move || introT >= 0 || ui.hasModal()) return;
+    ui.modal({
+      title: '런을 포기할까요?',
+      body: '이번 런이 여기서 끝나고 결과 화면으로 가요. 점수는 보이지만 최고 기록에는 들어가지 않아요.',
+      buttons: [
+        { label: '포기', variant: 'danger', onClick: () => { const res = runAct(ctx, { type: 'abandon' }); if (res) routeRun(ctx, res.run); } },
+        { label: '취소' },
+      ],
     });
   }
 
@@ -145,7 +160,9 @@ export function createRunMapScene(ctx) {
       } else if (st === 'current') {
         drawAsset(g, nodeIconId(n.type, 'current'), p.x, p.y, { anchor: 'center', scale: 2 });
       } else if (st === 'locked') {
-        drawAsset(g, nodeIconId(n.type, 'available'), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, recolor: 'mauve', alpha: 0.8 });
+        // HW-06: 앞으로 3층까지는 종류를 알아볼 수 있게 제 색으로, 더 먼 층은 흐리게(회색 실루엣 X)
+        const near = n.row - (r.nodeId ? nodeById(r.nodeId).row : 0) <= 3;
+        drawAsset(g, nodeIconId(n.type, 'available'), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: near ? 0.95 : 0.5 });
       } else {
         drawAsset(g, nodeIconId(n.type, st), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1 });
       }
@@ -158,19 +175,19 @@ export function createRunMapScene(ctx) {
     let hopY = 0;
     if (move) {
       const u = Math.min(1, move.t / MOVE_TICKS);
-      p = hopPoint(move.from, move.to, u, 14);
+      p = hopPoint(r.nodeId ? { x: move.from.x + TOKEN_DX, y: move.from.y } : move.from, move.to, u, 14);
     } else {
       const base = r.nodeId ? place.pos[r.nodeId] : place.start;
-      p = { x: base.x, y: base.y };
+      p = { x: base.x + (r.nodeId ? TOKEN_DX : 0), y: base.y };
       hopY = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 20) * 1.5);
     }
     const sp = species();
     const x = p.x;
-    const tokenY = move || !r.nodeId ? p.y : p.y - 18;
+    const tokenY = p.y;
     // 그림자
     g.fillStyle = PAL[0];
     g.globalAlpha = 0.5;
-    g.fillRect(x - 8, (move || !r.nodeId ? p.y : p.y - 17) + 12, 16, 2);
+    g.fillRect(x - 8, p.y + 12, 16, 2);
     g.globalAlpha = 1;
     drawAsset(g, sp.sprite, x, tokenY + 12 + hopY, { anchor: 'bottom', w: 32, h: 32, rim: true, flipH: move ? move.to.x < move.from.x : false });
   }
@@ -181,7 +198,7 @@ export function createRunMapScene(ctx) {
     drawPanel(g, 'ui_frame_dark', 8, 38, 184, 66, { alpha: 0.92 });
     drawText(g, r.act === 4 ? '최종막' : `${r.act}막`, 18, 46, { font: 'lg', color: C.yellow_3, shadow: true });
     drawText(g, a.title, 18, 66, { font: 'md', color: C.white, shadow: true });
-    drawText(g, a.subtitle, 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 168 });
+    drawText(g, clampText(a.subtitle, 168, 'sm', 2), 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 });
     // 보스
     drawPanel(g, 'ui_frame_dark', 8, 110, 184, 104, { alpha: 0.92 });
     drawText(g, '이 막의 보스', 18, 117, { font: 'sm', color: C.orange_3, shadow: true });
@@ -191,8 +208,8 @@ export function createRunMapScene(ctx) {
     drawPanel(g, 'ui_frame_neon', 14, 130, 72, 72);
     drawAsset(g, pid, 18, 134 + bob, {});
     drawText(g, boss.name, 92, 134, { font: 'md', color: C.white, shadow: true, maxWidth: 96 });
-    drawText(g, `HP ${boss.hp}`, 92, 166, { font: 'sm', color: C.orange_3, shadow: true });
-    drawKeywordText(g, boss.vibe ? boss.vibe.text : '', 92, 177, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96 });
+    drawText(g, `HP ${boss.hp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
+    drawKeywordText(g, boss.vibe ? boss.vibe.text : '', 92, 162, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96, maxLines: 5 });
     // 범례
     drawPanel(g, 'ui_frame_dark', 8, 220, 184, 112, { alpha: 0.92 });
     drawText(g, '길 표시', 18, 227, { font: 'sm', color: C.mauve_2, shadow: true });
@@ -237,8 +254,21 @@ export function createRunMapScene(ctx) {
     const k = ctx.cycle.reduceFx ? 0 : Math.floor(t / 6);
     for (let i = 0; i < 160; i += 4) { g.fillStyle = PAL[cyc[((i >> 2) + k) % 6]]; g.fillRect(240 + i, 174, 4, 2); }
     const intro = ctx.raw.flavor && ctx.raw.flavor.actIntro && ctx.raw.flavor.actIntro[a.id];
-    if (intro && intro.lines) drawText(g, intro.lines[0], 320, 192, { font: 'md', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 460 });
-    drawText(g, '탭하면 시작해요', 320, 300, { font: 'sm', align: 'center', color: C.violet_4 });
+    let y = 192;
+    if (intro && intro.lines) {
+      for (const ln of intro.lines.slice(0, 2)) {
+        const wrapped = wrapWords(ln, 540, 'md');
+        drawText(g, wrapped.join('\n'), 320, y, { font: 'md', align: 'center', color: C.mauve_2, shadow: true, lineHeight: 14 });
+        y += wrapped.length * 14 + 6;
+      }
+    }
+    const note = actNote(ctx.raw && ctx.raw.flavor, a.id); // 직전 막 보스를 쓰러뜨린 뒤 도착한 하우스의 쪽지(DY-06)
+    if (note) {
+      const nl = wrapWords(note, 440, 'sm');
+      const ny = Math.max(y + 10, 244);
+      drawText(g, nl.join('\n'), 320, ny, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true, lineHeight: 11 });
+    }
+    drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 시작해요`, 320, 300, { font: 'sm', align: 'center', color: C.violet_4 });
     g.globalAlpha = 1;
   }
 
@@ -254,6 +284,8 @@ export function createRunMapScene(ctx) {
       hud = createRunHud(ctx, ui);
       if (ctx.debug) installDebugHooks(ctx);
       rebuild();
+      // HW-14: 지도에서도 런을 포기할 수 있다(결과 화면은 '포기'로 표시, 최고 기록 제외)
+      ui.button({ x: 448, y: 336, w: 184, h: 20, label: '런 포기', font: 'sm', variant: 'danger', onClick: giveUp });
       hud.snap();
       const r = run();
       const key = `${r.seed}:${r.act}`;
@@ -267,7 +299,7 @@ export function createRunMapScene(ctx) {
         legend: { x: 8, y: 220, w: 184, h: 112 },
         boss: { x: 8, y: 110, w: 184, h: 104 },
         hud: { x: 0, y: 0, w: 640, h: HUD_H },
-        token: () => { const b = r.nodeId ? pos(r.nodeId) : place.start; const ty = r.nodeId ? b.y - 18 : b.y; return { x: b.x - 16, y: ty - 20, w: 32, h: 32 }; },
+        token: () => { const b = r.nodeId ? pos(r.nodeId) : place.start; return { x: b.x + (r.nodeId ? TOKEN_DX : 0) - 16, y: b.y - 20, w: 32, h: 32 }; },
         next: () => [...reach.map((id) => ({ x: pos(id).x - 18, y: pos(id).y - 18, w: 36, h: 36 })), { x: 446, y: 62, w: 188, h: Math.max(1, reach.length) * 40 }],
       }, { gate: () => introT < 0 && !move });
     },
@@ -292,8 +324,9 @@ export function createRunMapScene(ctx) {
       drawLeftPanel(g);
       drawRightPanel(g);
       drawEdges(g);
+      if (!move) drawToken(g); // 서 있는 말은 노드 아래(다음 노드가 항상 위), 이동 중에는 노드 위
       drawNodes(g);
-      drawToken(g);
+      if (move) drawToken(g);
       hud.render(g);
       ui.render(g);
       hud.renderTray(g);

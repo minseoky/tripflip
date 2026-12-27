@@ -98,7 +98,7 @@ export function createStatsScene(ctx) {
         g.fillStyle = PAL[31]; g.globalAlpha = 0.25; g.fillRect(gx + 1, 123, gw - 2, 2); g.globalAlpha = 1;
         g.fillStyle = PAL[31]; g.fillRect(gx + 1 + Math.round((gw - 2) * 0.5), 119, 1, 21); // 50% 기준선
       }
-      [['h', '앞면', sum.headRate, 24], ['t', '뒷면', sum.tailRate, 13], ['e', '에지', sum.edgeRate, 27]].forEach(([f, label, v, c], i) => {
+      [['h', '앞면', sum.headRate, 24], ['t', '뒷면', sum.tailRate, 13], ['e', '가장자리', sum.edgeRate, 27]].forEach(([f, label, v, c], i) => {
         const x = 340 + i * 92;
         drawIcon(g, `icon_face_${f}`, x, 150);
         drawText(g, `${label} ${v}%`, x + 16, 152, { font: 'sm', color: PAL[c], shadow: true });
@@ -106,7 +106,7 @@ export function createStatsScene(ctx) {
       // 수치 목록
       drawPanel(g, 'ui_frame_dark', 328, 186, 300, 88);
       const lines = [
-        ['가장자리', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 공명(스트릭)', String(sum.maxStreak)],
+        ['가장자리', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 공명', String(sum.maxStreak)],
         ['배드 트립(누적)', `${sum.busts}회`], ['최고 트립', String(sum.maxTrip)],
         ['콜 적중률', sum.calls ? `${sum.callRate}% (${sum.calls}회)` : '-'], ['처치한 적', fmtNum(sum.kills)],
       ];

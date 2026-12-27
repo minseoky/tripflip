@@ -2,6 +2,8 @@
 import { CONCEPT_BY_ID, MAX_PER_BATTLE } from './concepts.js';
 
 export const QUEUE_CAP = 8;
+export const RATE_WINDOW_MS = 5 * 60 * 1000; // 최근 5분 안에
+export const RATE_MAX = 5; // 5장을 넘겨 띄우지 않는다(JA-05: 초반에 몰리는 해설 카드 보류)
 
 /** 이 설정에서 해설이 켜져 있나(설정 「상황 해설」, 기본 켜짐). */
 export const explainOn = (settings) => !settings || settings.tutorialHints !== false;
@@ -15,8 +17,9 @@ export const seenCount = (settings) => Object.keys((settings && settings.tutoria
  * 우선순위 prio(작을수록 먼저) → 들어온 순. 큐는 전투 단위다: startBattle·clear 로 비우고(이월 금지), 한 전투 최대 3장이며 상한을 넘는 건 버린다.
  * 버려진 개념은 seen 으로 기록되지 않으므로 다음에 같은 사건이 일어났을 때 다시 뜬다.
  */
-export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 'battle' } = {}) {
+export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 'battle', now = null, rateMax = RATE_MAX, rateWindow = RATE_WINDOW_MS } = {}) {
   let queue = [];
+  let recent = []; // 최근에 띄운 시각(전투를 넘어 유지)
   let shown = 0;
   let order = 0;
   const settings = () => (getSettings ? getSettings() : null);
@@ -40,10 +43,16 @@ export function createExplainQueue({ getSettings, max = MAX_PER_BATTLE, group = 
     next() {
       if (!explainOn(settings())) return null;
       if (shown >= max) { queue = []; return null; }
+      const t = now ? now() : null;
+      if (t != null) {
+        recent = recent.filter((x) => t - x < rateWindow);
+        if (recent.length >= rateMax) return null; // 보류: 큐는 그대로 두고(전투 끝에 비워짐) 본 기록은 남기지 않아 다음에 다시 뜬다
+      }
       while (queue.length) {
         const it = queue.shift();
         if (isSeen(settings(), it.id)) continue;
         shown++;
+        if (t != null) recent.push(t);
         return { id: it.id, at: it.at, ts: it.ts, ...(it.info ? { info: it.info } : {}) };
       }
       return null;

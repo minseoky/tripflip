@@ -50,6 +50,7 @@ export const SCENE_MODULES = {
   daily: ['./scenes/daily.js', 'createDailyScene', '일일 도전'],
   account: ['./scenes/account.js', 'createAccountScene', '계정'],
   help: ['./scenes/help.js', 'createHelpScene', '도움말'],
+  cutscene: ['./scenes/cutscene.js', 'createCutsceneScene', '서사 컷'],
 };
 
 async function fetchJson(url) {
@@ -83,6 +84,8 @@ async function registerScenes(scenes, ctx) {
 export async function start() {
   const doc = document;
   const win = window;
+  const rotSkip = document.getElementById('rotate-skip'); // 세로 폰 회전 안내 닫기(이번 방문 동안)
+  if (rotSkip) rotSkip.addEventListener('click', () => document.getElementById('rotate').classList.add('off'));
   const q = new URLSearchParams(win.location.search);
   const debug = q.get('debug') === '1';
   const canvas = doc.getElementById('game');
@@ -169,6 +172,7 @@ export async function start() {
     boot: { progress: 0, label: '', error: null },
     diag,
     now: () => Date.now(),
+    touch: !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches), // 마지막 입력 장치(scenemanager 가 갱신) — 문구의 탭/클릭 분기
   };
 
   const state = createState({

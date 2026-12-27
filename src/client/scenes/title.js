@@ -2,7 +2,6 @@
 import { createBackdrop } from './common.js';
 import { createLogo } from './logo.js';
 import { createUi } from '../gfx/widgets.js';
-import { drawAsset } from '../gfx/sprites.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, C } from '../text.js';
 import { hasSavedRun, resumeRun } from '../resume.js';
@@ -78,9 +77,8 @@ export function createTitleScene(ctx) {
     render(g) {
       backdrop.render(g);
       for (const a of actors) a.draw(g);
-      // 로고(한 번만): 화면 중앙 상단
-      logo.render(g, 160, 26);
-      drawAsset(g, 'logo_sub', 209, 128, { alpha: Math.min(1, t / 40) });
+      // 로고(한 번만): 부제 없이 화면 상단에서 살짝 내려 앉힌다
+      logo.render(g, 160, 44);
       ui.render(g);
       drawText(g, '실제 돈이 오가지 않는 가상 코인 게임이에요', 8, 346, { font: 'sm', color: C.mauve_2, shadow: true });
       drawText(g, VERSION, 632, 346, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });

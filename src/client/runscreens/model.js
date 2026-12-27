@@ -1,5 +1,7 @@
 // 런 화면 순수 계산(K3): 노드 맵 상태·연결선 점·코인 면 요약·필터/정렬·이벤트 조건 문구·유물 대가 분리. DOM 의존 없음.
 import { nodeMapLayout } from '../layout.js';
+import { josaQ } from '../josa.js';
+import { faceOddsPct } from '../../shared/toss.js';
 
 // ───────── 노드 맵 ─────────
 export const NODE_INFO = Object.freeze({
@@ -92,7 +94,7 @@ export function faceSummary(view, face) {
 }
 
 export const RARITY_ORDER = Object.freeze({ basic: 0, common: 1, uncommon: 2, rare: 3, curse: 4 });
-export const SORT_MODES = Object.freeze([['order', '획득순'], ['rarity', '희귀도'], ['cost', '코스트'], ['name', '이름']]);
+export const SORT_MODES = Object.freeze([['order', '획득순'], ['rarity', '희귀도'], ['cost', '모조'], ['name', '이름']]);
 
 /** 카드 목록 → 보기 목록. cards = CoinInst[](또는 id 가 있는 객체). 반환 [{card, view, idx}] */
 export function cardEntries(content, cards) {
@@ -138,6 +140,33 @@ export function upgradePreview(content, card, face) {
 /** 합성 미리보기: 두 코인 합성 결과 CoinView(능력치 보너스는 toss.js 가 더하므로 표시 문구만). */
 export function mergePreview(content, card) {
   return content.coinView({ ...card, up: { H: 1, T: 1 }, merged: true });
+}
+
+const firstInt = (s) => { const m = /\d+/.exec(String(s || '')); return m ? Number(m[0]) : null; };
+
+/**
+ * 합성 미리보기 요약(HW-09): 결과 코인 이름·확률·면별 전/후 수치·장수 변화, 수치 합이 줄면 경고.
+ * 반환 { name, odds:'앞 55% · 뒤 43% · 가장자리 5%', faces:['앞: 피해 6 ▸ 9', ...], count:'코인 2장 → 1장', warn:string|null }
+ */
+export function mergeSummary(content, card) {
+  const K = content.constants;
+  const before = content.coinView({ ...card, up: { H: 0, T: 0 }, merged: false });
+  const after = mergePreview(content, card);
+  const pH = Math.min(100, (before.heads ?? 50) + (K.MERGED_HEADS ?? 5));
+  const pE = Math.min(K.EDGE_MAX ?? 50, (before.edge ?? K.EDGE_BASE ?? 2) + (K.MERGED_EDGE ?? 3));
+  const o = faceOddsPct(pH, pE);
+  const faces = [];
+  let sumBefore = 0;
+  let sumAfter = 0;
+  for (const f of ['H', 'T']) {
+    const a = before.faces[f] ? before.faces[f].text : '';
+    const b = after.faces[f] ? after.faces[f].text : '';
+    faces.push(`${f === 'H' ? '앞' : '뒤'}: ${a} ▸ ${b}`);
+    sumBefore += (firstInt(a) || 0) * 2;
+    sumAfter += firstInt(b) || 0;
+  }
+  const warn = sumAfter < sumBefore ? `수치 합 ${sumBefore} → ${sumAfter}: 대신 주머니가 얇아져요` : null;
+  return { name: after.name, odds: `앞 ${o.H}% · 뒤 ${o.T}% · 가장자리 ${o.E}%`, faces, count: '코인 2장 → 1장', warn };
 }
 
 // ───────── 유물 ─────────
@@ -191,7 +220,7 @@ export function requireText(req, content, getVar = () => null) {
   if (typeof v === 'string' && v.startsWith('hasRelic:')) {
     let name = v.slice(9);
     try { name = content.getRelic(name).name; } catch { /* 모르는 유물 */ }
-    return req.value ? `유물 「${name}」 필요` : `이미 「${name}」을(를) 가지고 있어요`;
+    return req.value ? `유물 「${name}」 필요` : `이미 ${josaQ(name, '을/를')} 가지고 있어요`;
   }
   if (typeof v === 'string' && v.startsWith('hasFlag:')) return req.value ? '특별한 조건 필요' : '이미 겪은 일이에요';
   const label = VAR_LABEL[v] || v;

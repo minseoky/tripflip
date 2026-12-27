@@ -13,6 +13,10 @@ import { settleRun } from '../meta/settle.js';
 import { scoreRows, resultStatCells, countUp, fmtNum } from '../meta/model.js';
 import { drawAchBadge, rainbowAt } from '../meta/draw.js';
 import { buildUnlockCards, cardIcon } from '../meta/unlockcards.js';
+import { drawCausePanel } from './result_cause.js';
+import { endingBeats, deathCard, cutsMuted, CUT_END, wrapWords } from '../story.js';
+
+const abandonedRun = (s) => !!(s && s.abandoned);
 
 const ROW_START = 56;
 const ROW_STEP = 12;
@@ -20,6 +24,7 @@ const ROW_FRAMES = 18;
 const ROWS_DONE = ROW_START + 9 * ROW_STEP + 30;
 const TOTAL_FRAMES = 40;
 const CARD = { x: 104, y: 283, w: 128, h: 34, gap: 4, per: 4 };
+const DEATH_CARD_TICKS = 190; // 사망 카드(종족·보스 한마디)를 점수표 앞에 보여 주는 시간(탭하면 건너뜀)
 
 export function createResultScene(ctx) {
   const backdrop = createBackdrop(ctx, { bg: 'bg_title', dim: 0.3, seed: 41, motes: 22 });
@@ -42,6 +47,12 @@ export function createResultScene(ctx) {
   let rainViews = [];
   let left = false;
   let btnAgain = null;
+  let death = null; // 사망 카드 { who, lines } (패배일 때)
+  let cardT = 0; // 사망 카드 표시 틱(점수 타임라인 t 는 그동안 멈춘다)
+  let revealed = false; // 해금 카드 순차 등장은 점수 타임라인(t)이 끝난 뒤 한 번
+  let pendingShow = false; // 엔딩 컷이 끝나면 승리 연출을 시작한다
+  let defeatInfo = null; // JA-07: 패배 원인·마지막 3턴 { cause:{headline,detail}, tip, turns:[] }
+  let causeView = false; // '패인 보기' 토글
 
   const victory = () => summary.victory;
 
@@ -92,11 +103,56 @@ export function createResultScene(ctx) {
     });
   }
 
+  /** 승리/패배 연출(음악·버스트) 시작. 승리는 엔딩 컷이 끝난 뒤 불린다. */
+  function startShow() {
+    if (victory()) {
+      ctx.audio.playBgm('bgm_victory', { loop: false });
+      ctx.tweens.wait(60 * 14, () => ctx.audio.playBgm('bgm_result'));
+      ctx.fx.play('fx_burst_kaleido', 320, 44, { scale: 3 });
+      ctx.fx.play('fx_shockwave', 320, 44, { scale: 2, delay: 3 });
+      ctx.fx.play('fx_burst_kaleido', 120, 70, { scale: 2, delay: 10, recolor: 'cyan' });
+      ctx.fx.play('fx_burst_kaleido', 520, 70, { scale: 2, delay: 16, recolor: 'lime' });
+      ctx.audio.playSfx('sfx_resonance');
+    } else {
+      ctx.audio.playBgm('bgm_defeat', { loop: false });
+      ctx.tweens.wait(60 * 10, () => ctx.audio.playBgm('bgm_result'));
+      ctx.audio.playSfx('sfx_bust');
+      actor.emote('sweat');
+    }
+  }
+
   function skip() {
     if (skipped) return;
     skipped = true;
     t = Math.max(t, ROWS_DONE + TOTAL_FRAMES + 10);
     shown = cards.length;
+  }
+
+  /** 사망 카드: 쓰러뜨린 쪽의 한마디 + 종족의 "다음 생에" 한 줄. 내용 높이에 맞춰 가운데에 놓고 페이드만 한다(흔들림·점멸 없음). */
+  function drawDeathCard(g) {
+    const a = Math.min(1, cardT / 14) * Math.min(1, (DEATH_CARD_TICKS - cardT) / 14);
+    const l1 = wrapWords(death.lines[0] || '', 440, 'md');
+    const l2 = death.lines[1] ? wrapWords(death.lines[1], 440, 'md') : [];
+    const h = 30 + (death.who ? 16 : 0) + l1.length * 15 + (l2.length ? 22 + l2.length * 15 : 0) + 16;
+    const top = 64 + (((196 - h) >> 1));
+    g.globalAlpha = 0.78 * a;
+    g.fillStyle = PAL[0];
+    g.fillRect(0, 56, 640, 190);
+    g.globalAlpha = a;
+    drawPanel(g, 'ui_frame_dark', 70, top, 500, h);
+    let y = top + 12;
+    if (death.who) { drawText(g, death.who, 320, y, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true }); y += 16; }
+    drawText(g, l1.join('\n'), 320, y + Math.round((1 - a) * 3), { font: 'md', align: 'center', color: C.white, shadow: true, lineHeight: 15 });
+    y += l1.length * 15 + 8;
+    if (l2.length) {
+      g.fillStyle = PAL[3];
+      g.fillRect(290, y, 60, 1);
+      y += 8;
+      drawText(g, l2.join('\n'), 320, y, { font: 'md', align: 'center', color: C.mauve_2, shadow: true, lineHeight: 15 });
+      y += l2.length * 15;
+    }
+    drawText(g, '탭하면 점수표', 320, top + h - 14, { font: 'sm', align: 'center', color: C.violet_4 });
+    g.globalAlpha = 1;
   }
 
   return {
@@ -122,28 +178,35 @@ export function createResultScene(ctx) {
       rain = [];
       const pool = ctx.content.listCoins({ rarity: 'common' }).slice(0, 12);
       rainViews = pool.map((c) => ctx.content.coinView({ id: c.id }));
-      if (victory()) {
-        ctx.audio.playBgm('bgm_victory', { loop: false });
-        ctx.tweens.wait(60 * 14, () => ctx.audio.playBgm('bgm_result'));
-        ctx.fx.play('fx_burst_kaleido', 320, 44, { scale: 3 });
-        ctx.fx.play('fx_shockwave', 320, 44, { scale: 2, delay: 3 });
-        ctx.fx.play('fx_burst_kaleido', 120, 70, { scale: 2, delay: 10, recolor: 'cyan' });
-        ctx.fx.play('fx_burst_kaleido', 520, 70, { scale: 2, delay: 16, recolor: 'lime' });
-        ctx.audio.playSfx('sfx_resonance');
-      } else {
-        ctx.audio.playBgm('bgm_defeat', { loop: false });
-        ctx.tweens.wait(60 * 10, () => ctx.audio.playBgm('bgm_result'));
-        ctx.audio.playSfx('sfx_bust');
-        actor.emote('sweat');
-      }
+      death = null;
+      cardT = 0;
+      pendingShow = false;
+      revealed = false;
+      const memo = ctx.storyMemo || null;
+      ctx.storyMemo = null;
+      defeatInfo = !victory() && !abandonedRun(summary) ? ctx.state.defeatLog || null : null;
+      ctx.state.defeatLog = null;
+      causeView = false;
+      if (!victory() && !abandonedRun(summary)) death = deathCard(ctx.raw && ctx.raw.flavor, ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses, { speciesId: summary.speciesId, act: summary.act, seed: summary.score.total + summary.floors }, memo);
+      const beats = victory() && !p.summary && !cutsMuted(ctx) ? endingBeats(ctx.raw && ctx.raw.flavor, { speciesId: summary.speciesId, dose: summary.dose }) : [];
+      if (beats.length) {
+        pendingShow = true;
+        ctx.scenes.push('cutscene', {
+          kind: 'ending', seenKey: CUT_END, species: { name: species.name, portrait: species.portrait },
+          scenes: beats.map((b) => ({ kind: b.kind, title: b.title, lines: [b.text] })),
+          onDone: () => ctx.scenes.pop(),
+        });
+      } else startShow();
       ui.button({ x: 12, y: 328, w: 112, h: 28, label: '로비로', hotkey: 'Escape', onClick: () => leave(() => ctx.scenes.go('hub')) });
       btnAgain = ui.button({ x: 132, y: 328, w: 140, h: 28, label: '한 판 더', variant: 'primary', hotkey: 'Enter', onClick: again });
       ui.button({ x: 516, y: 328, w: 112, h: 28, label: '도감 보기', onClick: () => ctx.scenes.push('codex') });
-      ctx.tweens.wait(ROWS_DONE + TOTAL_FRAMES + 8, reveal);
+      if (defeatInfo) ui.button({ x: 280, y: 328, w: 112, h: 28, label: '패인 보기', onClick: () => { causeView = !causeView; ctx.audio.playSfx('sfx_ui_click'); } });
     },
     update() {
       if (!summary) return;
-      t++;
+      if (pendingShow) return; // 엔딩 컷이 위에서 도는 동안
+      if (death && t >= 6 && cardT < DEATH_CARD_TICKS) cardT++; else t++;
+      if (!revealed && t >= ROWS_DONE + TOTAL_FRAMES + 8) { revealed = true; reveal(); }
       const rf = ctx.cycle.reduceFx;
       // 배경: 승리 = 계속 흐름 / 패배 = 테이프 정지(갱신 간격이 점점 늘어 멈춘다)
       if (victory() || rf) backdrop.update();
@@ -179,7 +242,7 @@ export function createResultScene(ctx) {
         g.fillRect(0, 0, 640, 360);
         g.globalAlpha = 1;
       }
-      const bannerText = victory() ? '승리!' : '패배';
+      const bannerText = victory() ? '승리!' : abandonedRun(summary) ? '포기' : '패배';
       // 배너
       const pop = [0, 2, 4, 3];
       const sc = t < 9 ? pop[Math.min(3, Math.floor(t / 3))] || 1 : 3;
@@ -188,7 +251,7 @@ export function createResultScene(ctx) {
         const jx = !victory() && !rf && t < 36 && t % 4 < 2 ? 2 : 0;
         drawTextScaled(g, bannerText, 320 + jx, 2 + (3 - sc) * 4, sc, { font: 'lg', align: 'center', color: hue, shadow: true });
       }
-      const sub = `${species.name} · 도즈 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${summary.act}막 ${summary.floors}층${victory() ? '' : '에서 쓰러짐'}`;
+      const sub = `${species.name} · 도즈 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${summary.act}막 ${summary.floors}층${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
       drawText(g, sub, 320, 49, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 왼쪽: 외계인
       drawPanel(g, victory() ? 'ui_frame_neon' : 'ui_frame_dark', 12, 62, 200, 172);
@@ -244,8 +307,9 @@ export function createResultScene(ctx) {
         if (best.floor && !best.score) extras.push('최고 층');
         if (extras.length) drawText(g, extras.join(' · '), tx, 176, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
         drawText(g, `도즈 ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-        drawText(g, '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, abandonedRun(summary) ? '포기한 판은 기록 제외' : '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
+      if (causeView && defeatInfo) drawCausePanel(g, defeatInfo);
       // 스탯 띠
       drawPanel(g, 'ui_frame_dark', 12, 240, 616, 32);
       cells.forEach((c, i) => {
@@ -282,18 +346,25 @@ export function createResultScene(ctx) {
         g.fillStyle = PAL[0]; g.globalAlpha = 0.16;
         for (let y = 0; y < 360; y += 3) g.fillRect(0, y, 640, 1);
         g.globalAlpha = 1;
-        if (t > 60 && (rf || ((t >> 5) & 1) === 0)) { g.fillStyle = PAL[23]; g.fillRect(14, 12, 7, 7); drawText(g, '정지', 26, 10, { font: 'sm', color: C.mauve_2, shadow: true }); }
+        if (t > 60 && (rf || ((t >> 5) & 1) === 0)) { g.fillStyle = PAL[23]; g.fillRect(14, 12, 7, 7); drawText(g, '테이프 멈춤', 26, 10, { font: 'sm', color: C.mauve_2, shadow: true }); }
       }
       // 코인 비(앞)
       for (const c of rain) {
         if (c.y > 222) continue; // 스탯 띠·해금 카드 글자를 가리지 않게 위쪽에서만 보인다
-        drawCoin(g, rainViews[c.v], { x: Math.round(c.x), y: Math.round(c.y), frame: (Math.floor(c.life / 3) + c.ph) % 12, scale: 1, clock: ctx.cycle.clock });
+        if (c.x > 206 && c.y > 52) continue; // 점수표·총점 칸 위로는 지나가지 않는다(DY-29)
+        drawCoin(g, rainViews[c.v], { rarityMark: false, x: Math.round(c.x), y: Math.round(c.y), frame: (Math.floor(c.life / 3) + c.ph) % 12, scale: 1, clock: ctx.cycle.clock });
       }
+      if (death && t >= 6 && cardT < DEATH_CARD_TICKS) drawDeathCard(g);
       ui.render(g);
-      if (t < ROWS_DONE + TOTAL_FRAMES) drawText(g, '눌러서 건너뛰기', 394, 338, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      if (t < ROWS_DONE + TOTAL_FRAMES && !(death && t >= 6 && cardT < DEATH_CARD_TICKS)) drawText(g, '눌러서 건너뛰기', 454, 338, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
     },
     onInput(ev) {
       if (!summary) return;
+      if (pendingShow) return;
+      if (death && t >= 6 && cardT < DEATH_CARD_TICKS) {
+        if (ev.type === 'pointerdown' || (ev.type === 'keydown' && (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape'))) cardT = DEATH_CARD_TICKS;
+        return;
+      }
       if (ev.type === 'pointerdown' || (ev.type === 'keydown' && (ev.key === ' ' || ev.key === 'Enter') && t < ROWS_DONE + TOTAL_FRAMES)) {
         if (t < ROWS_DONE + TOTAL_FRAMES) { skip(); if (ev.type === 'keydown') return; }
       }
@@ -301,7 +372,7 @@ export function createResultScene(ctx) {
       ui.onInput(ev);
     },
     exit() { if (ctx.scenes.depth() <= 1) ctx.tweens.clear(); },
-    onResume() {},
-    get debug() { return { t, summary, res, cards: cards.length, btnAgain }; },
+    onResume() { if (pendingShow) { pendingShow = false; startShow(); } },
+    get debug() { return { t, summary, res, cards: cards.length, btnAgain, causeView, defeatInfo, toggleCause: () => { causeView = !causeView; } }; },
   };
 }

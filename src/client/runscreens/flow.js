@@ -46,12 +46,14 @@ export function recordCodex(ctx, events) {
   const coins = [];
   const relics = [];
   const items = [];
+  const enemies = [];
   for (const e of events) {
-    if (e.t === 'coinAdded') coins.push(e.id);
+    if (e.t === 'battleStarted') for (const id of e.encounter || []) { if (!ctx.content || !ctx.content.hasEnemy || ctx.content.hasEnemy(id)) enemies.push(id); } // DY-02: 싸운 적은 전투 시작 때 도감에 기록
+    else if (e.t === 'coinAdded') coins.push(e.id);
     else if (e.t === 'relicGained') relics.push(e.id);
     else if (e.t === 'itemGained') items.push(e.id);
   }
-  if (coins.length || relics.length || items.length) ctx.state.codex({ coins, relics, items });
+  if (coins.length || relics.length || items.length || enemies.length) ctx.state.codex({ coins, relics, items, enemies });
 }
 
 /** 런 화면 상태에 맞는 씬으로 이동. */

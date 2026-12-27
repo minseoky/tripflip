@@ -14,24 +14,24 @@ export const KNOWN_EVENTS = new Set([
 
 // ───────── 상태·의도 설명(한국어; RULES §5) ─────────
 export const STATUS_INFO = Object.freeze({
-  strength: { name: '힘', kind: 'buff', desc: '공격 피해 1타마다 +n.' },
-  dexterity: { name: '민첩', kind: 'buff', desc: '방어도를 얻을 때 +n.' },
+  strength: { name: '힘', kind: 'buff', desc: '공격 피해 1타마다 +수치.' },
+  dexterity: { name: '민첩', kind: 'buff', desc: '방어도를 얻을 때 +수치.' },
   weak: { name: '약화', kind: 'debuff', desc: '공격 피해가 3/4 로 줄어요. 턴 종료마다 −1.' },
   vulnerable: { name: '취약', kind: 'debuff', desc: '받는 공격 피해가 1.5배. 턴 종료마다 −1.' },
   frail: { name: '허약', kind: 'debuff', desc: '얻는 방어도가 3/4 로 줄어요. 턴 종료마다 −1.' },
-  melt: { name: '용해', kind: 'debuff', desc: '턴 시작에 체력 −n(방어 무시) 후 n−1.' },
-  spikes: { name: '가시', kind: 'buff', desc: '공격 피해를 받을 때 공격자에게 n 피해.' },
-  regen: { name: '재생', kind: 'buff', desc: '턴 종료에 체력 +n 후 n−1.' },
+  melt: { name: '용해', kind: 'debuff', desc: '턴 시작에 체력 −수치(방어 무시), 그 뒤 수치 −1.' },
+  spikes: { name: '가시', kind: 'buff', desc: '공격 피해를 받을 때 공격자에게 수치만큼 피해.' },
+  regen: { name: '재생', kind: 'buff', desc: '턴 종료에 체력 +수치, 그 뒤 수치 −1.' },
   stun: { name: '기절', kind: 'debuff', desc: '다음 행동을 건너뛰어요.' },
-  marked: { name: '표적', kind: 'debuff', desc: '받는 공격 1타마다 피해 +n. 턴 종료마다 −1.' },
-  blessed: { name: '축복', kind: 'buff', desc: '앞면 확률 +5n%. 턴 종료마다 −1.' },
-  jinx: { name: '징크스', kind: 'debuff', desc: '앞면 확률 −5n%. 턴 종료마다 −1.' },
+  marked: { name: '표적', kind: 'debuff', desc: '받는 공격 1타마다 피해 +수치. 턴 종료마다 −1.' },
+  blessed: { name: '축복', kind: 'buff', desc: '겹마다 앞면 확률 +5%p. 턴 종료마다 −1.' },
+  jinx: { name: '징크스', kind: 'debuff', desc: '겹마다 앞면 확률 −5%p. 턴 종료마다 −1.' },
   glitch: { name: '글리치', kind: 'debuff', desc: '행운·축복·징크스를 무시하고 코인 기본 확률로만 던져요.' },
-  hex: { name: '저주', kind: 'debuff', desc: '다음 n 번의 토스는 굴리지 않고 뒷면이 나와요.' },
-  dazed: { name: '혼미', kind: 'debuff', desc: '다음 턴 드로우 −n.' },
-  tilt: { name: '틸트', kind: 'debuff', desc: '트립 안전선 −n. 턴 종료마다 −1.' },
+  hex: { name: '저주', kind: 'debuff', desc: '수치만큼의 토스는 굴리지 않고 뒷면이 나와요.' },
+  dazed: { name: '혼미', kind: 'debuff', desc: '다음 턴 드로우 −수치.' },
+  tilt: { name: '틸트', kind: 'debuff', desc: '트립 안전선 −수치. 턴 종료마다 −1.' },
   chill: { name: '냉정', kind: 'buff', desc: '토스마다 트립 증가 −1(최소 0). 턴 종료마다 −1.' },
-  hype: { name: '과열', kind: 'buff', desc: '정산 배수 분자 +n. 턴 종료마다 −1.' },
+  hype: { name: '과열', kind: 'buff', desc: '정산 피해 +10% × 겹 수. 턴 종료마다 −1.' },
 });
 export const VIBE_KEYS = Object.freeze(['jinx', 'hex', 'glitch', 'tilt']);
 const BUFF_ORDER = ['strength', 'dexterity', 'spikes', 'regen', 'blessed', 'chill', 'hype'];
@@ -158,7 +158,7 @@ export function makeDispAtStart(content, st, startEvent, { gold = 0 } = {}) {
         name: def.name, art: def.art, size: def.size, kind: def.kind, phase: 0 };
     }),
     hand: [], table: [], drawN: total, discardN: 0, vanishN: 0,
-    items: st.items.map(() => null), relics: [...st.relics], sealed: [], pending: null, gold, goldDelta: 0, outcome: null,
+    items: [...st.items], relics: [...st.relics], sealed: [], pending: null, gold, goldDelta: 0, outcome: null, // 소모품은 처음부터 보인다(HW-01: 첫 정산 전까지 빈 칸으로 보였다)
   };
 }
 

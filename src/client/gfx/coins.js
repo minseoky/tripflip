@@ -3,7 +3,7 @@
 import { coinDrawList, COIN_FRAMES, shadowSize } from '../coinrender.js';
 import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites.js';
 import { drawText, measureText, wrapText, C, col } from '../text.js';
-import { faceOdds } from '../../shared/toss.js';
+import { faceOddsPct } from '../../shared/toss.js';
 import { tagText } from '../tags.js';
 import { kwIndex } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
@@ -14,7 +14,7 @@ const kwSpans = (t) => kwIndex().spans(t);
 const RARITY_COLOR = { basic: 30, common: 31, uncommon: 13, rare: 27, curse: 9 };
 const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
 const FACE_COLOR = { H: 24, T: 13, E: 27 };
-const FACE_LABEL = { H: '앞면', T: '뒷면', E: '에지' };
+const FACE_LABEL = { H: '앞면', T: '뒷면', E: '가장자리' };
 
 /** 픽셀 타원 외곽선(채움 없음). */
 export function pxEllipse(g, cx, cy, rx, ry, color) {
@@ -71,6 +71,28 @@ export function runDrawOps(g, ops, base, { alpha = 1 } = {}) {
   g.globalAlpha = prev;
 }
 
+/** 희귀도 표식(DY-23): 색 링 + 모서리 점 개수(고급 1·희귀 2·저주 ×)로 색에 기대지 않고도 구분된다. basic/common 은 표식 없음. */
+const MARK = { uncommon: { color: 13, pips: 1 }, rare: { color: 27, pips: 2 }, curse: { color: 9, pips: 0 } };
+export function drawRarityMark(g, view, x, y, frame, scale, alpha = 1) {
+  const m = MARK[view && view.rarity];
+  if (!m) return;
+  const f = COIN_FRAMES[frame || 0];
+  if (f.side === 'edge' || f.side === 'stand') return;
+  const prev = g.globalAlpha;
+  g.globalAlpha = prev * alpha * 0.9;
+  const ry = Math.min(15 * scale, Math.max(1, Math.round((f.faceRy || 14) * scale)) + 2 * scale);
+  pxEllipse(g, x + 16 * scale, y + 16 * scale, 16 * scale - 1, ry, col(m.color));
+  if (frame === 0 || frame === 6) {
+    g.fillStyle = col(m.color);
+    const q = Math.max(1, scale);
+    for (let i = 0; i < m.pips; i++) g.fillRect(x + (2 + i * 4) * scale, y + 2 * scale, 2 * q, 2 * q);
+    if (!m.pips) { // 저주: 작은 ×
+      for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) g.fillRect(x + (2 + dx) * scale, y + (2 + dy) * scale, q, q);
+    }
+  }
+  g.globalAlpha = prev;
+}
+
 /**
  * 코인 한 개를 그린다. view = content.coinView(inst)(+ view.up = inst.up 가 있으면 강화 배지).
  * opts = { x, y(좌상단), frame=0, scale=1, selected, disabled, spinning, clock, alpha, shadow(h) }.
@@ -83,6 +105,7 @@ export function drawCoin(g, view, opts = {}) {
   const ops = coinDrawList(view, { x, y, frame, scale, selected, disabled, spinning, rainbowPhase: phase });
   const side = COIN_FRAMES[frame].side;
   runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha: opts.alpha === undefined ? 1 : opts.alpha });
+  if (!spinning && opts.rarityMark !== false) drawRarityMark(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
   return ops;
 }
 
@@ -97,8 +120,7 @@ const INNER = TIP_W - 16;
 export function coinTipModel(view, { odds = null, compact = false } = {}) {
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
-  const fo = faceOdds(pH, pE);
-  const pct = { H: Math.round(fo.H / 100), T: Math.round(fo.T / 100), E: Math.round(fo.E / 100) };
+  const pct = faceOddsPct(pH, pE);
   const rows = [];
   let y = 8;
   rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: view.cost });
@@ -152,7 +174,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
     if (r.kind === 'title') {
       drawText(g, r.name, x + 8, ry, { font: 'md', color: col(RARITY_COLOR[r.rarity] ?? 31), shadow: true });
       const cw = 8 + 8 * 3;
-      drawText(g, `코스트 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
+      drawText(g, `모조 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
       void cw;
     } else if (r.kind === 'sub') {
       drawKeywordText(g, r.flags, x + 8, ry, { font: 'sm', color: C.mauve_2, maxWidth: 400 });

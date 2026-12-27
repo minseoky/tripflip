@@ -1,4 +1,5 @@
 // 메타 화면 공용 그리기: 항목 아이콘(실루엣 포함)·업적 배지·픽셀 막대·무지개 색.
+import { idleSpinFrame } from '../coinrender.js';
 import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { coinDrawList } from '../coinrender.js';
@@ -76,7 +77,7 @@ export function drawEntryIcon(g, ctx, e, x, y, size, { discovered = e.discovered
     const view = ctx.content.coinView({ id: e.id });
     const ox = x + ((size - 32) >> 1);
     const oy = y + ((size - 32) >> 1) + (hover ? -2 : 0);
-    if (discovered) drawCoin(g, view, { x: ox, y: oy, frame: hover ? Math.floor(t / 4) % 12 : 0, clock: ctx.cycle.clock });
+    if (discovered) drawCoin(g, view, { x: ox, y: oy, frame: hover ? idleSpinFrame(t) : 0, clock: ctx.cycle.clock });
     else drawAsset(g, body(ctx, view), ox, oy, sil);
   } else if (e.tab === 'relics' || e.tab === 'items') {
     const ox = x + ((size - 24) >> 1);

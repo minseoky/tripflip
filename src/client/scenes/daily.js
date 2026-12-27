@@ -6,7 +6,7 @@ import { AlienActor } from '../gfx/aliens.js';
 import { drawText, drawTextScaled, PAL, C } from '../text.js';
 import { createRun } from '../../shared/run.js';
 import { dailySetup, canStartDaily, dailyStatus, dailyHistory } from '../../shared/daily.js';
-import { sceneForRunScreen } from '../nav.js';
+import { goRunStart } from './runstart.js';
 import { fmtNum, todayKey } from '../meta/model.js';
 import { rainbowAt } from '../meta/draw.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
@@ -46,7 +46,7 @@ export function createDailyScene(ctx) {
     ctx.state.commitRun(run);
     ctx.state.codex({ species: [setup.speciesId] });
     ctx.audio.playSfx('sfx_node_select');
-    ctx.scenes.go(sceneForRunScreen(run.screen));
+    goRunStart(ctx, run);
   }
 
   return {

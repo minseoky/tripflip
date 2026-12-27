@@ -1,6 +1,7 @@
 // 전투 세션: 런 행동 디스패치(dispatchRun 만 사용) + 표시 상태·감독·비행 객체를 묶는다. 입력 제스처는 scenes/battle.js 가 맡고, 여기서는 "행동 → 이벤트 → 연출 큐"를 만든다.
 import { dispatchRun } from '../../shared/run.js';
 import { canToss, tossOdds, cashoutPreview, legalActions } from '../../shared/battle.js';
+import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../story.js';
 import { bustOddsAfter, effectiveSafe, tripMult } from '../../shared/toss.js';
 import { makeDisp, makeDispAtStart, coinIndex, countStep, flickAmount, introEvents } from './model.js';
 import { createStage } from './stage.js';
@@ -8,6 +9,7 @@ import { createOverlay } from './overlay.js';
 import { createHandTable } from './handtable.js';
 import { Director } from './director.js';
 import { attributeCauses } from './cause.js';
+import { createTurnLog, summarizeEvents, settleLines, defeatCause, defeatTip, turnLine } from './turnlog.js';
 import { createResState, tickResState } from './resource_log.js';
 import { Flight } from './flight.js';
 import { tableSlot, handSlots, actStyle } from './geom.js';
@@ -25,7 +27,10 @@ export function createSession(ctx, params = {}) {
     lastTossStart: -999, lastLand: 47, nextTossAt: 0, infoCache: new Map(), infoTick: -1,
     gaugeShown: 0, hpShown: 0, hpGhost: 1, luckShown: 0, itemTarget: null,
     tossFlick: 0, res: createResState(), mojoShown: 0, mojoFx: [],
+    note: null, // 정산 직후 요약(HW-04): { lines:[{text,tone}], t }
   };
+  const nameOfEnemy = (instId) => { const e = (S.real && S.real.enemies || []).find((x) => x.instId === instId); return e ? content.getEnemy(e.id).name : instId; };
+  S.turnLog = createTurnLog(nameOfEnemy);
   S.species = content.getSpecies(run0.speciesId);
   S.style = actStyle(run0, run0.battle.kind);
   S.reduce = () => !!ctx.cycle.reduceFx;
@@ -66,6 +71,8 @@ export function createSession(ctx, params = {}) {
     get disp() { return S.disp; },
     get previewMap() { return S.previewMap; },
     viewOf: S.viewOf, reduce: S.reduce, tick: () => S.tick,
+    /** 히트스톱: 타격 순간 연출 시계를 n(≤3)틱 멈춘다(효과 줄이기에서는 무시). */
+    hitStop: (n) => { if (!S.reduce()) S.freeze = Math.min(3, Math.max(S.freeze || 0, n)); },
     onPlayerTurn: () => { S.refreshInfo(); },
     onPending: () => {},
     reconcile: (job) => { S.reconcile(job); },
@@ -83,7 +90,15 @@ export function createSession(ctx, params = {}) {
     S.dir.enqueue({ events, coinIdx: coinIdx0, final: run0.battle, intro: true, causes: attributeCauses(events, content, { coinIdx: coinIdx0 }) });
     S.resolving = true;
     const boss = S.disp.enemies.find((e) => e.size === 'boss' && e.kind === 'boss');
-    if (boss) S.overlay.intro(boss.name, S.run.act >= 4 ? '최종 보스' : `${S.run.act}막 보스`, 80);
+    if (boss) {
+      const bi = params.tutorial ? null : bossIntro(ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses, boss.id);
+      const first = bi && !cutsMuted(ctx) && !seenCut(S.settings(), bossKey(bi.id));
+      S.overlay.intro(boss.name, (bi && bi.scene) || (S.run.act >= 4 ? '최종 보스' : `${S.run.act}막 보스`), first ? 150 : 80);
+      if (first) {
+        S.overlay.say({ name: bi.name, portrait: bi.portrait, text: bi.quote }, 150);
+        try { ctx.state.patchSettings(seenCutPatch(S.settings(), bossKey(bi.id))); } catch { /* 저장 실패는 연출을 막지 않는다 */ }
+      }
+    }
     for (const u of S.stage.units.values()) { u.actor.summon({}); }
   }
 
@@ -145,10 +160,11 @@ export function createSession(ctx, params = {}) {
   S.locked = () => S.resolving || !!S.ending;
   S.flightsIdle = () => { for (const f of S.flights.values()) if (f.visible) return false; return true; };
   /** 행동(정산·소모품·유물·선택)을 낼 수 있는가 — 연출이 따라잡은 뒤. */
-  S.canAct = () => !S.dir.busy && S.flightsIdle() && !S.overlay.melting && !S.ending && !S.resolving;
+  S.canAct = () => !S.dir.busy && S.flightsIdle() && !S.overlay.melting && !S.ending && !S.resolving && !S.overlay.speaking;
   S.canThrow = () => {
     if (S.resolving || S.ending || S.disp.pending || (S.real && S.real.pending)) return false;
     if (S.real.phase !== 'toss') return false;
+    if (S.overlay.speaking) return false; // 보스 대사 컷인 동안(탭으로 넘길 수 있다)
     if (S.tick < S.nextTossAt) return false; // 파이프라인: 앞 코인의 비행이 끝나는 틱(nextTossStart)부터
     return !S.overlay.melting;
   };
@@ -165,6 +181,10 @@ export function createSession(ctx, params = {}) {
   };
 
   S.afterJob = (job) => {
+    if (job && job.events && job.events.some((e) => e.t === 'cashoutEnd')) {
+      const lines = settleLines(summarizeEvents(job.events, nameOfEnemy), { multi: S.disp.enemies.length >= 2 });
+      S.note = lines.length ? { lines, t: 0 } : null;
+    }
     if (S.dir.jobs.length === 0) {
       if (S.run.screen !== 'battle') {
         S.ending = { t: 0, screen: S.run.screen };
@@ -247,6 +267,11 @@ export function createSession(ctx, params = {}) {
     if (r.run.battle && r.run.battle.pending) ctx.state.run = r.run;
     else ctx.state.commitRun(r.run);
     S.real = r.run.battle || before;
+    S.turnLog.feed(r.battleEvents, before.turn);
+    if (r.run.outcome === 'defeat' && !(r.run.x && r.run.x.abandoned)) { // JA-07: 패배 화면용 원인·마지막 3턴
+      const cause = defeatCause(S.turnLog);
+      ctx.state.defeatLog = { cause, tip: defeatTip(cause, S.turnLog), turns: S.turnLog.last(3).map(turnLine) };
+    }
     if (S.onEvents) S.onEvents(r.battleEvents); // 상황 해설 후보 수집(연출이 끝난 뒤 scenes/battle.js 가 띄운다)
     S.infoCache.clear();
     const idx = coinIndex(before, r.run.battle);
@@ -356,6 +381,7 @@ export function createSession(ctx, params = {}) {
 /** 틱마다: 표시 보조값(게이지·체력·행운·미리보기) 갱신 + 비행 진행. */
 export function tickSession(S) {
   S.tick++;
+  if (S.note && ++S.note.t > 130) S.note = null;
   const d = S.disp;
   const p = d.player;
   // 게이지: 올라갈 땐 2틱에 1칸, 내려갈 땐 빠르게

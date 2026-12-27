@@ -1,0 +1,99 @@
+# 플레이테스트 수정 기록 (ID | 상태 | 변경 파일 | 검증)
+
+## FX1 (터치·모바일·조작 UX)
+ID | 상태 | 변경 파일 | 검증
+- JA-01 | 고침 — 원인: 터치 pointerup 이 hover 를 비우는데 상점이 pointerdown 에서 `ui.hovered()` 로 선택을 지웠다(2번째 탭이 항상 "첫 탭"). 좌표로 조회(`ui.widgetAt`)하도록 변경 + 터치 안내문("한 번 더 누르면 사요 · 가격") | gfx/widgets.js, scenes/shop.js | tools/smoke_fx1.py (실제 touchscreen.tap 2회 → 골드 300→256)
+- JA-02 | 고침 — 터치 선택 카드는 회전(옆면 납작 원판) 대신 정면 고정, 제목 아래에 "한 번 더 누르면 받아요" 안내 | runscreens/picker.js | 터치 캡처 확인
+- JA-03 | 고침 — 확인 창이 떠 있으면 picker·HUD·코치가 입력을 받지 않음, 코인 툴팁도 창 위로 안 올라옴 | scenes/reward.js | smoke_fx1 (창 뒤 카드 2회 탭 → 주머니 불변, 돌아가기로 닫힘)
+- JA-04 | 고침 — 세로 폰(폭≤700)은 전체 화면 "가로로 돌려 주세요" 오버레이(회전 폰 아이콘) + 「세로로 계속하기」 | index.html, style.css, main.js | smoke_fx1, 390x844 캡처. (smoke_k3 portrait 는 오버레이를 먼저 닫도록 수정)
+- JA-05 | 고침 — 전투당 3장(기존) + 최근 5분 5장 초과 시 보류(본 기록 안 남김) | explain/logic.js, explain/index.js | test/client/explain.test.js
+- JA-08 | 부분 — 터치 히트 영역을 화면 기준 44css px 로 환산(`touchMin`), 보이는 영역을 정확히 누르면 그 위젯·아니면 가장 가까운 확장 영역; 툴팁 본문은 터치에서 md 폰트. 결과 화면·코인 툴팁(gfx/coins.js)의 7~9px 글씨는 미변경(보류) | gfx/widgets.js | test/client/gfx_widgets.test.js
+- JA-09 | 고침 — 가입 폼이 짧은 화면에서 위가 잘리던 오버레이 정렬 수정(margin:auto + 스크롤). 탭 전환 포커스는 기존 | style.css | 844x390 캡처
+- JA-10 | 이미 해결 — 휴식·상점 서비스는 주머니에서 선택 후 별도 버튼(앞면 강화/제거…)으로 확정. 보상 건너뛰기는 확인 창 추가 | scenes/reward.js | smoke_fx1
+- JA-11 | 고침(터치 한정) — 던질 수 있는 코인이 남은 채 테이블이 비어 턴 종료를 누르면 확인 | scenes/battle.js | 터치 캡처
+- JA-21 | 이미 해결 — 결과 화면 "테이프 멈춤" 라벨로 바뀜 | (다른 에이전트) | 코드 확인
+- JA-12/13/14/15/16/17/18/19/20/22 | 보류 — 서사·구조·그래픽 성격(FX2~FX4 범위) 또는 별도 설계 필요
+- HW-01 | 고침 — 전투 첫 화면 disp.items 가 null 로 시작해 첫 정산 전까지 빈 칸으로 보였다 → 시작 소모품을 처음부터 표시 | battle/model.js | test/client/battle_model.test.js, smoke_fx1
+- HW-08 | 부분 — 상점 서비스는 선택+확정 2단계(이미), 보상 건너뛰기 확인 추가. 보상 코인의 마우스 1클릭 획득은 StS 관례라 유지(결정 필요: 되돌리기 원하면 별도 설계) | scenes/reward.js
+- HW-12 | 고침 — "던질 수 없음: 모조 부족(필요 N, 보유 M)" / 푸시 금지 유물이면 그 이유 | scenes/battle.js
+- HW-13 | 고침 — 일시정지 창에 키보드 안내(마우스일 때), 정산 직후 0.9초 안의 Space 는 턴 종료로 처리하지 않음, V = 연출 속도 | scenes/battle.js
+- HW-16 | 고침 — 전투 HUD 우상단 속도 버튼(1×→1.5×→2×, V 키) + 설정은 "연출 속도" 하나로 통합(옛 '빠른 연출' 토글 제거, 이벤트 화면과 동일 규칙) | battle/geom.js, battle/hud.js, battle/tips.js, scenes/battle.js, scenes/settings.js, scenes/event.js | smoke_fx1
+- HW-24 | 고침 — 연출 속도 중복 제거, 데이터 삭제를 로그인/닫기에서 분리(오른쪽 중앙) | scenes/settings.js | 1280x720 캡처
+- HW-27 | 고침 — 마우스면 "클릭하면…", 터치면 "탭하면…"(ctx.touch = 마지막 입력 장치) | main.js, scenemanager.js, scenes/{runmap,rest,battle,event}.js
+- DY-03 | 고침 — 말이 현재 노드 위에 서서 다음 노드를 가리던 것(캡처로 확인: 가려진 노드가 안 보였음) → 노드 옆(좌측)에 서고 노드 아래 레이어 | scenes/runmap.js | 캡처 + 탭 이동 확인
+- DY-09 | 부분 — 전투 카드는 K12 의 조용한 순간 + 새 속도 제한, 이벤트 해설 카드가 본문을 덮지 않게(avoid 영역) | explain/card.js, tutorial/run_coach.js, scenes/event.js | 1280x720 캡처
+- DY-10 | 고침 — 던져서 빈 칸이 생겨도 남은 코인은 제자리, 새 코인이 들어올 때만 재정렬 | battle/handtable.js | smoke_fx1
+
+## FX2 (구조·밸런스·정보 정확성·용어)
+- HW-02 | 고침 — 용어집 확정(공명·가장자리·모조·배드 트립·정산·복제·별빛 조각, 예지는 코인 효과 전용; docs/VOICE.md §7). 화면 문자열·데이터의 스트릭/체인/연쇄/에지/코스트/버스트/캐시아웃/클론/골드를 일괄 치환, 코인·유물 이름(`핫 스트릭`→`뜨거운 공명`, `스파크 체인`→`스파크 사슬`, `연쇄 번개`→`갈래 번개`, `버스트 배터리`→`배드 트립 배터리`), 태그 `에지`→`가장자리`. 폐기어는 키워드 별칭으로만 남음 | data/{keywords,coins,relics,species,achievements,flavor,items,constants}.json, src/client/{gfx/coins,tags,scenes/*,battle/res_tips,explain/concepts}.js | `test/client/glossary.test.js`(data·src/client 문자열 금지어 + n 노출 검사)
+- HW-10 | 고침 — `shared/toss.faceOddsPct`(앞·가장자리 반올림, 뒤=남은 값, 합 100) 하나로 코인 툴팁·상세·전투 상태줄·상점·주머니의 확률 표기를 통일(65%/64% 어긋남 제거) | shared/toss.js, gfx/coins.js, scenes/{battle,coindetail,shop,pouchview}.js | `test/client/josa.test.js`(합 100, 65/2→64·34·2)
+- HW-05 | 고침(최소 조정) — noTrip 유물(수도승의 고요)은 푸시 불가, 정산 첫 수치 +3→+1, 최대 체력 −10. 봇 기준 승률 변화는 docs/BALANCE_NOTES.md. 정예·보스 압박 강화(분노·턴 제한)는 설계 변경이라 보류(결정 필요) | shared/battle.js, data/relics.json, docs/RULES.md §3.4 | battle_edge E73 갱신, 봇 시뮬 표
+- HW-12 | 고침 — 상태줄 "던질 수 없음: 모조 부족(필요 N)"/"테이블 가득" | scenes/battle.js | 코드·캡처
+- HW-06 | 일부 고침 — 앞 3층까지 노드 종류를 제 색 아이콘으로(그 너머는 흐리게). 맵 생성(경로 합류로 층당 노드 1개가 되는 경우)은 계약 §10 의 난수 소비 순서가 테스트로 고정돼 보류(결정 필요) | scenes/runmap.js | 캡처(1280×720·844×390)
+- HW-09 | 고침 — 합성 미리보기에 결과 코인 이름·앞/뒤/가장자리 확률·면별 전→후 수치·장수 변화, 수치 합이 줄면 경고 | runscreens/model.js(`mergeSummary`), scenes/pouchview.js | `test/client/merge_preview.test.js`, 캡처
+- HW-14 | 고침 — 지도에 「런 포기」(확인창), 포기는 summary.abandoned → 결과 "포기"·"…에서 멈춤"·최고 기록(점수·층)·신기록 제외 | shared/run.js, shared/unlocks.js, meta/model.js, scenes/{runmap,result,battle}.js | run.test(abandoned)·unlocks.test(기록 제외), 캡처
+- HW-04·JA-07 | 고침 — 정산 직후 1.5초 요약 "피해 21 → 방어 15 흡수 → 6"·"받은 피해 7 → 방어 4 흡수 → 3", 배드 트립 배너 아래 "테이블 코인 N장 소멸 · 체력 −N", 패배 시 상단에 쓰러뜨린 적·행동, 「패인 보기」(마지막 3턴·팁). 적 방어는 기존 HP 바 방패 숫자(보스 포함) | battle/{turnlog,session,director}.js, scenes/{battle,result,result_cause}.js | `test/client/turnlog.test.js`, 캡처
+- JA-06 | 고침 — 튜토리얼 "한 번 더 던지기" 문구에 푸시(모조 바닥 → 모조 없이 한 번 더, 트립 +2) 추가 + 모조가 바닥나는 첫 순간에 해설 카드 `pushReady` | tutorial/battle_copy.js, explain/{concepts,detect}.js | explain·tutorial 테스트
+- HW-03 | 고침 — 용어 사전 기록을 툴팁 호버(`explain.noteTip`)와 해설 끈 상태의 실제 등장에도 남김, 전투 HUD 더미에 뽑기/버림/소멸 라벨 상시 표기 | explain/index.js, scenes/battle.js, battle/hud.js | `test/client/explain_record.test.js`, smoke_k7 기대 갱신
+- DY-02 | 고침 — 전투 시작 이벤트(`battleStarted`)의 적을 즉시 도감에 기록(일반 적 포함) | runscreens/flow.js | `test/client/codex_enemies.test.js`
+- DY-12 | 고침 — `client/josa.js`(받침 판별) 로 `을(를)` 5곳 치환, glossary 테스트가 재발 방지 | josa.js, scenes/{reward,relicview,pouchview}.js, runscreens/model.js | `test/client/josa.test.js`
+- DY-13·HW-25 | 고침 — 키워드·상태 설명의 "5n%p"·"다음 n 번"·"+n"을 "겹마다 +5%p"·"수치만큼"으로, "트립 배수 분자"를 "정산 배수가 트립 +N만큼"/"정산 피해 +N%"로 | data/keywords.json, battle/model.js, data/{relics,items}.json | glossary 테스트
+- HW-11 | 고침 — 관광객 본문 "25만"→"25개만", 선택지 "25개를"(DY-25 단위 포함) | data/events.json | -
+- HW-21 | 고침(부분) — 소모품 칸이 가득이면 보상 카드 태그에 "소모품 · 칸 가득" | scenes/reward.js | 코드
+- HW-30 | 고침 — 결과 "시간"→"플레이 시간"(연출 대기 제외 누적임을 라벨로) | meta/model.js | 캡처
+- JA-21 | 이미 해결(FX3) — '테이프 멈춤'
+- DY-08 | 보류(결정 필요) — 후보: 파산 "배드 트립"→"트립아웃", 또는 적 "배드 바이브"→"이상 신호". 정하면 VOICE §7 표·keywords.json·해설/튜토리얼 문구를 일괄 치환
+- HW-15·HW-20·HW-31 | 보류 — 건너뛰기 보상·유물 가격(막1 현실성)은 경제 재설계, 휴식 합성 1회는 의도된 제한(GDD). 결정 필요
+- HW-01·HW-13·HW-16·HW-22 등 | 담당 밖(FX1·FX3) — 확인하지 않음
+
+## FX3 (그래픽·레이아웃·연출)
+ID | 상태 | 변경 파일 | 검증
+- DY-01 | 이미 해결 — 현재 작업 트리에서 글림·카라파스·지지 종족 로어 2번째 문단·시안 인용구가 겹치지 않음(캡처 `out/pt/fx3/shots/0006,0011,0015`) | (K13·윤문 단계) | 캡처 확인
+- DY-11 | 이미 가드됨 — `window.__tf`·autoWin·giveGold·act 는 `main.js` 의 `if (debug)`(= `?debug=1`) 안에서만 대입, 그 외 `__tf` 참조는 전부 `if (window.__tf)` 가드. 배포 URL(쿼리 없음)에서 `__tf` 미정의·`__tf*` 전역은 `__tfReady` 뿐임을 브라우저로 확인. 회귀: 소스 가드 단위 테스트 + 스모크 | test/client/fx3.test.js, tools/smoke_fx3.py | 3해상도 스모크 PASS
+- DY-14 | 고침 — 종족/적 정보 탭 키워드 박스의 하단 한계를 「로어 ▶」 버튼 위(−38px)로 | scenes/codex.js | 1280x720 지지 캡처(박스가 버튼 위에서 끝남)
+- DY-15 | 고침 — 결과 해금 카드 '도감 신규 발견' 라벨을 `코인7 유물1` 로 붙여 써 카드(86px)에 맞춤 | meta/unlockcards.js | 결과 화면 캡처
+- DY-16 | 고침 — 막 부제는 2줄 + 말줄임(`clampText`), 보스 키워드 줄은 5줄 말줄임(`drawKeywordText maxLines`)+HP 줄을 위로(경계: 최종막 「저주 2·행운 −15 / 글리치 2 / 틸트 2」) | text.js, keywords/draw.js, scenes/runmap.js | 최종막 지도 캡처
+- HW-17·DY-17 | 고침 — 오버레이(주머니·유물/소모품·코인 상세·설정·계정)를 뒤 화면 72% 디밍 + 패널 alpha 1.0, 모달 디밍 60→72% | scenes/{common,pouchview,relicview,coindetail,settings,account}.js, gfx/widgets.js | 상점 코인 제거 오버레이 전/후 캡처 3해상도
+- HW-19·DY-18 | 고침 — 원인: 보스 위성(64×64 에셋)을 ×2(128px)로 그려 본체·화면 오른쪽 끝과 겹침 → 위성을 `layout.enemyLayout` 슬롯 크기대로 ×1(64px)로, 보스 HP 바는 보스만 4px 더 위로 | battle/stage.js | 보스 7종 중 달나방·성가대·쌍둥이·하우스·크루피에 캡처 3해상도
+- HW-18 | 고침 — 호버/선택/미리보기 코인이 옆면(3·9)·세움(12) 프레임을 지나던 회전을 `idleSpinFrame`(좌우 ±60° 흔들림)으로 교체 | coinrender.js(+9개 호출부) | test/client/fx3.test.js, 주머니·도감 캡처
+- HW-26 | 부분 — 결과 카드 칩·막/보스 카드·전투 적 기술명(의도 아이콘과 겹침, 한 칸 위로) 수정. 맵 우측 패널·보상 "회복 4" 줄바꿈은 현재 트리에서 재현 안 됨 | meta/unlockcards.js, battle/director.js | 캡처
+- HW-28 | 고침 — 도움말 1쪽 도식을 옆면 프레임 없는 코인 + 던지기 화살표 + 모조 1 로 | scenes/help.js | hd_help1 캡처
+- HW-22 | 고침 — 상점 딜러 호버 대사를 칸 종류(코인/유물/소모품/서비스)에 맞게 거르고 stale 이면 즉시 교체, 유물 이름은 공백 기준으로 줄바꿈(`저주 파쇄/기` 방지) | scenes/shop.js | 상점 캡처
+- DY-19 | 부분(재생성 금지) — 인물이 없는 `event_lost_tourist`·`event_coin_collector` 에 초상화 인셋(우하단 68px)을 덧붙임. 나머지는 아래 '일러스트 교체 후보' | scenes/event.js | 관광객 이벤트 캡처
+- DY-20 | 부분 — `event_zen_garden`·`event_glass_desert` 를 보라 틴트(42%)로 톤 다운. 팔레트 재채색 자체는 에셋 교체 후보 | scenes/event.js | 선 정원 캡처
+- DY-22 | 부분 — 회색조·저대비 적 5종(pixel_monk·sand_dealer_jr·mush_knight·bishop_shadow·moon_rabbit)에 림라이트 강제 | gfx/sprites.js | 코드 확인(전투에서 해당 적 직접 캡처는 못 함)
+- DY-23 | 고침(코드 가능 범위) — 고급(청록)·희귀(노랑)·저주(적) 코인에 색 링 + 모서리 점(1/2개/×) 표식. 색만 보지 않아도 구분됨(색약 배려). 던지는 비행·콘페티는 제외 | gfx/coins.js | 상점 캡처
+- DY-24 | 고침 — 히트스톱 2~3틱(효과 줄이기에서는 없음), 적 피격 중간 타격(8+) 흔들림 추가(기존 1초 1회 제한·reduceFx 비활성 유지), 데미지 숫자 위계(5 미만 시트 1배 / 5+ 주황 큰 글자 / 15+ 노랑 2배 확대·오래 머묾), 적 숫자는 몸통 위쪽에서 떠 체력바·의도 아이콘과 겹치지 않음, 시트 숫자 외곽선. 사망 분해·흰 플래시는 기존 구현 유지. 이벤트 토스 달 밝히기는 보류(번쩍임 한도) | battle/{session,director}.js, scenes/battle.js, gfx/{fxplayer,sprites}.js | 전투 캡처, 플래시 규칙 위반 없음(흔들림 ≤ 1회/초 그대로)
+- DY-27 | 고침 — 로그인 카드·탭·입력·버튼을 시안 평면에서 게임 UI 의 보라 베벨 톤으로(CSS 변수 재사용) | style.css | 로그인 캡처
+- DY-28 | 고침 — 크레딧 줄마다 55% 어두운 띠 + 시작 위치를 당겨 첫 3초가 비지 않게 + 긴 문장을 어절 단위로 나눠 단어 중간 줄바꿈 제거 | scenes/credits.js | 크레딧 캡처
+- DY-29 | 고침 — 승리 코인 비가 점수표·총점 칸 위로 지나지 않게 | scenes/result.js | 코드 확인
+- DY-32 | 이미 해결 — 보상 플레이버·카드 간격(K7 reward_layout) 확인. 튜토리얼 하이라이트가 글자를 자르는 건 FX1/튜토리얼 범위로 보류 | - | 보상 화면 캡처
+- DY-35 | 고침 — 「효과 줄이기」 툴팁에 끄는 것 3줄 요약 + 설정 화면 옆 실시간 미리보기(색 띠 흐름·글리치 이동이 켜면 멈춤) | scenes/settings.js | 설정 캡처
+- JA-12 | 보류 — 툴팁·설정 보조글 'sm' 폰트가 844x390 에서 7~8px. 전체 폰트 크기 체계 변경이 필요(결정 필요)
+- JA-19 | 고침 — 허브 한 줄 팁을 'md'·밝은 색으로(종족 부제와 겹치지 않게 y 343) | scenes/hub.js | 844x390 캡처
+- JA-21 | 고침 — 결과 좌상단 '정지' → '테이프 멈춤' | scenes/result.js | 결과 캡처
+- DY-21·DY-25(휴식 '곳')·DY-26·DY-30·DY-31·DY-33·DY-34·DY-36 | 보류 — 에셋 재생성·서사·구조 항목(아래 목록)
+
+### 일러스트·에셋 교체 후보(이미지 재생성은 하지 않음)
+- 이벤트: `event_lost_tourist`(관광객 없음 → 초상화 인셋으로 임시 보완), `event_bad_trip_memory`(추상 얼룩), `event_broken_stained_glass`(구성 불명), `event_zen_garden`·`event_glass_desert`(베이지 팔레트 이탈, 틴트로 임시 보완), `event_coin_collector`·`event_pit_boss_office`(소품만, 인물 인셋 있음/없음)
+- 보스 위성: `boss_the_house_sat1`(손목시계 덩어리), `boss_moon_moth_sat1`(구름 덩어리) — 이제 64px 로 작게 보이지만 형태 개선 필요
+- 적: `alien_kaleido_queen`(디스코볼+치마, 얼굴 없음), `alien_glass_beetle`(작고 단순), 회색조 5종은 보라/청록 재채색 필요(림라이트로 임시 보완)
+- 종족: `species_null`(흰 천 유령) ↔ `portrait_null`(후드+초승달) 불일치, `species_echo`(마젠타 단색조·낮은 디테일)
+- 코인 글리프: 10~14px 문양의 구분력은 에셋 재설계 필요(희귀도 링·점은 코드로 보강함)
+
+### 결정 필요
+- 폰트 최소 크기(JA-12): 'sm' 폰트를 더 키우면 많은 화면의 줄 수가 바뀜. 모바일 가로 최소 가독 기준을 정해 주세요.
+
+## FX4 (스토리·서사·톤)
+- DY-04 | 고침 — 하우스 격파 직후 엔딩 컷(검은 벨벳 + 천천히 내려오는 코인 + 대사 5줄 + 종족 한 줄 + 도즈≥1 이면 후일담 첫 줄), 탭/Space/Enter 다음·Esc/「건너뛰기」 전체 넘김, `settings.tutorialSeen.cutEnd` 기록 → 점수표. 종족 6종 엔딩 한 줄은 로어와 연결해 다시 씀 | scenes/cutscene.js, scenes/result.js, story.js, flavor.json | out/fx4/{pc,mobile}_end_*.png, test/client/story.test.js
+- DY-05 | 고침 — 보스 7종 `lines.scene/intro/phaseN/ally/death/win` 필드 정리(스키마 DATA_SCHEMA §7)·전투 시작(첫 만남만 초상화+대사 컷인, 이후엔 서술 띠만)·페이즈 진입·다개체 보스 아군 쓰러짐·격파 때 컷인. 튜토리얼 전투 제외, 탭/Esc 로 넘김(`S.canThrow/canAct` 는 컷인 동안 막힘), 효과 줄이기에서는 슬라이드 없이 같은 문구를 정적으로 보여 줌(흔들림·점멸 없음) | battle/overlay.js, battle/director.js, battle/session.js, scenes/battle.js, bosses.json | out/fx4/*boss*·*a4_end* 캡처(PC·모바일), test/client/boss_cutin.test.js
+- DY-06 | 고침 — 첫 런 시작 인트로 컷 4장면(하우스·문어 딜러 등장, 3~4줄, 스킵 가능, `cutIntro` 한 번만; 종족 선택·일일 도전 공통 `goRunStart`), 막 전환 화면에 하우스의 쪽지(2~4막)와 2줄 소개, 허브 팁에 세계관 조각(규칙 2 : 세계관 1), 부트 로딩 한 줄 | scenes/runstart.js, scenes/runmap.js, scenes/hub.js, scenes/boot.js | out/fx4/*intro*·*act2*·*hub*
+- DY-07 | 고침 — 결과 화면(패배) 점수표 앞에 3초 사망 카드(쓰러뜨린 쪽 한마디: 보스 7종 개별/정예 3/막 12 + 종족의 "다음 생에" 한 줄 12). 탭·Enter·Esc 로 넘김, 점수 타임라인은 그동안 정지(점멸 없음). 전투 화면이 `ctx.storyMemo` 로 보스·정예 구분 전달 | scenes/result.js, scenes/battle.js, story.js | out/fx4/*death*, test/client/story.test.js
+- DY-25 | 고침 — 설정 설명 `굴리치` 오타는 이미 해결, 이벤트 선택지 `25를 빌려준다` → `별빛 조각 25를 …`, 휴식 `(30곳)` → `· 후보 30면` | data/events.json, scenes/rest.js
+- DY-30 | 고침 — 도감 적 로어 쪽이 `로어 → 대사 → flavor(정보 쪽에 이미 있음)` 로 첫 문단과 겹치던 것을 로어·대사만으로, 보스 로어가 `lore.bosses` 가 아니라 `lore.enemies` 를 읽어 "기록이 없어요" 가 뜨던 버그도 수정, 보스는 "쓰러질 때" 대사 추가 | scenes/codex.js
+- HW-11 | 고침 — 관광객 본문·선택지 모두 "별빛 조각 25" 로 일치 | data/events.json
+- HW-29 | 고침 — 숨은 규칙(같은 코인 3장이면 보상에서 빠짐)을 플레이버에서 빼고 코인 보상 제목 줄 툴팁 `rw_dup` 으로 안내(플레이버는 농담만) | scenes/reward.js, data/flavor.json
+- JA-14 | 고침 — 종족 선택 설명 위에 한 줄 요약 `pitch`(예: 무그 `조심스러운 버섯: 위험에 강해요`)를 먼저, 수치 설명은 아래 작게 | data/species.json, scenes/speciesselect.js | out/fx4/pc_species.png
+- 서린 "못 고침" 구조 지표 | 부분 — 코인 39·유물 12·적 9(대표 60건)·문어 독백·휴식·사망·팁 27건 재작성. 시적 한 줄 62.8→42.5%, 반전 끝문장 57.5→47.7%, `아니라` 산문 6→3, 문장 길이 평균 14.1→15.7. `-다` 종결 58.4→59.5%·템플릿 상위5 12.9→13.9% 는 못 고침 | docs/playtest/AI_changes.md(+AI_changes_fx4.md), tools/fx4_edits*.py
+- 참고(타 영역) | smoke_k6 가 튜토리얼 `throw2`(운세 다트)에서 멈춘다 — FX1 의 손패 칸 고정(DY-10, `battle/handtable.js layout`) 이후 튜토리얼 구멍(hole)과 `k2.rects().hand` 좌표가 어긋나 드래그가 차단되는 것으로 보임(`S.canThrow`·컷인 `speaking` 은 false 확인). 이 에이전트의 변경 경로(보스 컷인·결과·컷씬)는 튜토리얼 전투에서 실행되지 않는다
+

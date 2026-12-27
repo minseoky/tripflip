@@ -1,10 +1,11 @@
 // 코인 상세(SCR_coin_detail, push): 확대 코인(드래그로 회전·앞/뒤/세움 프리뷰) · 면별 효과 · 확률(행운 반영) · 강화 미리보기 · 플레이버.
 // params: { card: CoinInst } 또는 { coinId }, 선택 { odds:{pH,pE}(전투 중 현재값), title }
 import { createUi } from '../gfx/widgets.js';
+import { dimScreen } from './common.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
-import { headsChance, edgeChance, faceOdds } from '../../shared/toss.js';
+import { headsChance, edgeChance, faceOddsPct } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
@@ -19,8 +20,7 @@ export function coinOdds(ctx, view, merged, odds) {
   const mod = (run && run.modifiers) || {};
   const pH = odds ? odds.pH : headsChance({ heads: view.heads, merged }, { luck: mod.luckBase || 0 }, K);
   const pE = odds ? odds.pE : edgeChance({ edge: view.edge ?? K.EDGE_BASE, merged }, { edgeBonus: mod.edgeBonus || 0 }, K);
-  const fo = faceOdds(pH, pE);
-  return { H: Math.round(fo.H / 100), T: Math.round(fo.T / 100), E: Math.round(fo.E / 100), live: !!odds };
+  return { ...faceOddsPct(pH, pE), live: !!odds };
 }
 
 export function createCoinDetailScene(ctx) {
@@ -73,7 +73,8 @@ export function createCoinDetailScene(ctx) {
     },
     render(g) {
       if (!ui) return;
-      drawPanel(g, 'ui_frame_popup', 40, 14, 560, 332, { alpha: 0.98 });
+      dimScreen(g);
+      drawPanel(g, 'ui_frame_popup', 40, 14, 560, 332);
       // 확대 코인
       drawPanel(g, 'ui_frame_dark', 56, 30, 176, 232);
       const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 24) * 3);
@@ -88,7 +89,7 @@ export function createCoinDetailScene(ctx) {
       if (view.vanish) flags.push('소멸');
       if (view.retain) flags.push('보유');
       drawKeywordText(g, flags.join(' · '), X, 50, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 400 });
-      drawText(g, `  ·  코스트 ${view.cost}  ·  트립 +${view.trip ?? 1}`, X + measureText(flags.join(' · '), 'sm'), 50, { font: 'sm', color: C.mauve_2, shadow: true });
+      drawText(g, `  ·  모조 ${view.cost}  ·  트립 +${view.trip ?? 1}`, X + measureText(flags.join(' · '), 'sm'), 50, { font: 'sm', color: C.mauve_2, shadow: true });
       const kwTexts = [flags.join(' · ')];
       // 확률 막대
       const bw = 330;

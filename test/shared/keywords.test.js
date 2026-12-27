@@ -117,8 +117,8 @@ test('상태 수치 문구가 RULES·constants 와 일치', () => {
   assert.match(L('frail'), /3\/4/);
   assert.match(L('vulnerable'), /1\.5배/);
   assert.match(L('melt'), /방어도 무시/);
-  assert.match(L('blessed'), new RegExp(`5×n %p.*최대 ${constants.STATUS_RANGE.blessed[1]} 겹`));
-  assert.match(L('jinx'), new RegExp(`5×n %p.*최대 ${constants.STATUS_RANGE.jinx[1]} 겹`));
+  assert.match(L('blessed'), new RegExp(`겹 수 × 5%p.*최대 ${constants.STATUS_RANGE.blessed[1]} 겹`));
+  assert.match(L('jinx'), new RegExp(`겹 수 × 5%p.*최대 ${constants.STATUS_RANGE.jinx[1]} 겹`));
   assert.match(kw.get('safeline').long, new RegExp(`기본 ${constants.TRIP_SAFE}\\)`));
   assert.match(kw.get('safeline').long, new RegExp(`×${constants.BUST_STEP}%`));
   assert.match(kw.get('safeline').long, new RegExp(`최대 ${constants.BUST_CAP}%`));

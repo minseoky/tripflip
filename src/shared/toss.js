@@ -26,6 +26,17 @@ export function faceOdds(pH, pE) {
   return { H: (100 - pE) * pH, T: (100 - pE) * (100 - pH), E: pE * 100 };
 }
 
+/**
+ * 화면 표기용 정수 퍼센트 {H,T,E}(합 100). 모든 확률 표기는 이 함수 하나만 쓴다(HW-10).
+ * 앞면 H·가장자리 E 는 반올림, 뒷면 T 는 남은 값 — 같은 코인이 곳곳에서 65%/64% 로 달라지지 않게.
+ */
+export function faceOddsPct(pH, pE) {
+  const fo = faceOdds(pH, pE);
+  const E = Math.round(fo.E / 100);
+  const H = Math.round(fo.H / 100);
+  return { H, T: 100 - H - E, E };
+}
+
 const pctOf = (rng) => (typeof rng.pct === 'function' ? rng.pct() : Math.floor(rng.next() * 100));
 
 // §6.3 면 결정. hex 감소는 호출자 몫.

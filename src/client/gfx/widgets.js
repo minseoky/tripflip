@@ -17,6 +17,12 @@ export function hitRect(r, min = MIN_TOUCH) {
 }
 export const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
+/** 터치 최소 히트 영역(논리 px): 화면에서 ≥44 css px 이 되도록 배율로 환산(40~56 으로 제한). */
+export function touchMin(scale) {
+  const s = scale > 0 ? scale : 1;
+  return Math.max(MIN_TOUCH, Math.min(56, Math.ceil(44 / s)));
+}
+
 /** 슬라이더: 포인터 x → 0..1(step 단위 반올림). track = { x, w } 의 손잡이 이동 범위. */
 export function sliderValue(track, px, step = 0.05) {
   const v = Math.max(0, Math.min(1, (px - track.x) / Math.max(1, track.w)));
@@ -101,9 +107,26 @@ export function createUi(ctx) {
     for (let i = list.length - 1; i >= 0; i--) {
       const w = list[i];
       if (w.hidden || w.noPointer) continue;
-      if (inRect(w.hit || w, x, y)) return w;
+      if (inRect(w.hit || w, x, y)) {
+        if (!ctx.touch) return w;
+        break;
+      }
     }
-    return null;
+    if (!ctx.touch) return null;
+    // 터치: 보이는 위젯을 정확히 누르면 그것, 아니면 44css px 로 넓힌 영역 중 중심이 가장 가까운 위젯
+    const min = touchMin(ctx.renderer && ctx.renderer.viewport && ctx.renderer.viewport.scale);
+    let best = null;
+    let bd = Infinity;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const w = list[i];
+      if (w.hidden || w.noPointer) continue;
+      if (inRect(w, x, y)) return w;
+      const r = hitRect(w.hit || w, min);
+      if (!inRect(r, x, y)) continue;
+      const d = (r.x + r.w / 2 - x) ** 2 + (r.y + r.h / 2 - y) ** 2;
+      if (d < bd) { bd = d; best = w; }
+    }
+    return best;
   }
 
   // ── 위젯 팩토리 ──
@@ -351,7 +374,7 @@ export function createUi(ctx) {
       pressed = null;
       hold.up();
       if (ev.pointerType && ev.pointerType !== 'mouse') hover = null;
-      if (w && !w.disabled && inRect(w.hit || w, ev.x, ev.y) && !ev.afterLongPress && !(ev.dragged && !w.drag)) {
+      if (w && !w.disabled && (inRect(w.hit || w, ev.x, ev.y) || widgetAt(ev.x, ev.y) === w) && !ev.afterLongPress && !(ev.dragged && !w.drag)) {
         if (w.type === 'slider') return true;
         if (!w.silent) sfx('sfx_ui_click');
         if (w.activate) w.activate(ev.x, ev.y);
@@ -421,14 +444,15 @@ export function createUi(ctx) {
     if (!t) return;
     const anchor = t.rect;
     if (typeof t.content === 'function') { t.content(g, anchor, hold.state().touch ? 'above' : 'right'); return; }
-    const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, 150, 'sm'));
+    const tf = ctx.touch ? 'md' : 'sm'; // 터치 화면은 작은 글씨가 읽히지 않아 툴팁 본문을 한 단계 키운다
+    const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, ctx.touch ? 180 : 150, tf));
     const lines = kls.flatMap((k) => k.lines);
-    const w = Math.max(...lines.map((l) => measureText(l, 'sm'))) + 16;
-    const h = lines.length * 10 + 12;
+    const w = Math.max(...lines.map((l) => measureText(l, tf))) + 16;
+    const h = lines.length * (ctx.touch ? 12 : 10) + 12;
     const p = placePanel({ w, h }, anchor, { prefer: hold.state().touch ? 'above' : 'right' });
     drawPanel(g, 'ui_frame_tooltip', p.x, p.y, w, h);
     let ly = p.y + 6;
-    for (const k of kls) ly += drawKeywordLayout(g, k, p.x + 8, ly, { font: 'sm', color: C.white });
+    for (const k of kls) ly += drawKeywordLayout(g, k, p.x + 8, ly, { font: tf, color: C.white });
     drawKeywordPanel(g, keywordsFor(Array.isArray(t.content) ? t.content : [t.content]), { x: p.x, y: p.y, w, h }, anchor);
   }
 
@@ -436,7 +460,7 @@ export function createUi(ctx) {
     renderWidgets(g, widgets);
     renderTip(g);
     for (const m of modals) {
-      g.globalAlpha = 0.6;
+      g.globalAlpha = 0.72;
       g.fillStyle = PAL[0];
       g.fillRect(0, 0, 640, 360);
       g.globalAlpha = 1;
@@ -454,6 +478,7 @@ export function createUi(ctx) {
     focusOn(w) { focus = w; focusVisible = true; },
     focused: () => focus,
     hovered: () => hover,
+    widgetAt, // 터치는 pointerup 에서 hover 가 비므로 좌표로 직접 조회한다
     hasModal: () => modals.length > 0,
     widgets: () => live(),
     tipRects: () => tips.map((t) => ({ key: t.key, ...t.rect })), // ?debug=1 스모크가 툴팁 영역 좌표를 찾는 용

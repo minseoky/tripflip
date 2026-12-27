@@ -225,3 +225,20 @@ state.savedRun() / state.loadSave()
 - **전투**: 플레이어 체력바(폭 `layout.PLAYER_HP.w`=112, `체력 n/max`)·방어도 배지는 캐릭터 머리 위(`stage.drawPlayerOverhead`, 적과 같은 규칙; 핫스팟 `hp`·`block`, 팝업은 머리 −12~16px). 상단 바 왼쪽은 `별빛 n` + `N막 M층 · n턴`(핫스팟 `gold`·`floor`). 튜토리얼/해설 하이라이트는 `tutorial/battle_rects.hpRect(headY)`.
 - **런 HUD**(`runscreens/hud.js`): 체력바 72px(숫자는 막대 안), `별빛` + `N막 M층`, 유물 줄 x=84, 소모품 x=480, 주머니(아이콘+개수, 버튼 `shortLabel`)·설정은 오른쪽 끝. 씬 `render` 끝에서 `hud.renderTray(g)` 호출 필수(트레이는 컨텐츠 위 오버레이).
 - **유물 줄**: `relicRowLayout({count,x0,itemsX})` → 다 들어가면 전부, 넘치면 `+N` 버튼(14개 이상 표시). `+N` 호버(마우스)·탭(터치)·클릭(고정) → `createRelicTray` 가 12열 격자(5줄까지 스크롤 없음, 그 이상 휠)를 HUD 아래에 연다. 열려 있는 동안 `onInput` 이 true 로 아래 화면 입력을 막고 Esc/바깥 클릭으로 닫힌다. 칸 호버 = 이름·효과·키워드 패널(터치: 첫 탭 선택, 다시 탭 = 클릭 동작: 전투는 수동 유물 사용, 런은 유물 보기). `hud.relicTarget(i)` 는 줄 밖이면 `+N` 버튼 위치.
+
+## 13. FX4 서사 컷 (`story.js` · `scenes/cutscene.js` · `scenes/runstart.js`)
+- **`scenes/cutscene.js`** (씬 ID `cutscene`): params `{ kind:'intro'|'ending', scenes:[{bg?,portrait?,who?,kind?,title?,lines[]}], seenKey, species?, onDone() }`. 탭/Space/Enter = 줄 전부 → 다음 장면, Esc·「건너뛰기」 = 전체 넘김. 끝나거나 건너뛰면 `settings.tutorialSeen[seenKey]=true` 를 남기고 `onDone`. 효과 줄이기: 코인 회전·배경 흔들림 정지(페이드만).
+- **인트로**: `goRunStart(ctx, run)`(`runstart.js`)가 종족 선택·일일 도전의 런 시작에서 `cutIntro` 를 안 봤으면 컷 → 첫 화면, 봤으면 바로 이동.
+- **엔딩**: `result.js` 가 승리 정산 직후 컷을 `push` 하고(`cutEnd`), 컷이 `pop` 되면 `onResume` 에서 승리 연출·점수표를 시작한다. 요약을 직접 넘긴 결과(`params.summary`)에서는 컷을 건너뛴다.
+- **사망 카드**: `result.js` 패배 시 점수 타임라인을 멈추고(`t` 정지) 카드(쓰러뜨린 쪽 한마디 + 종족 한 줄)를 3초(탭으로 넘김) 보여 준 뒤 점수표. 전투 화면이 `ctx.storyMemo = { bossId, kind, act }` 를 남겨 보스·정예를 구분한다(새로 고침 뒤엔 막 문구).
+- **보스 컷인**: `overlay.say({name,portrait,text}, ticks)` / `speaking` / `endSpeech()`. 전투 시작(첫 만남만 `cutBoss<슬러그>`), 페이즈 진입(`phaseN`)·다개체 보스 아군 쓰러짐(`ally`)·격파(`death`)에서 `Director.bossSay`. 튜토리얼 전투 제외, 연출 중 탭/Esc 로 넘김, 컷인 동안 던지기·정산은 막힘(`S.canThrow/canAct`).
+- **막 쪽지·팁**: 런 맵 막 소개(탭 건너뜀)가 `flavor.actBridge` 를 노란 줄로 덧붙임, 허브 팁은 `hubTip`, 부트 로딩 화면은 세계관 한 줄.
+
+## 14. FX3 그래픽·연출 보강
+- `coinrender.idleSpinFrame(t, unit=4)`: 호버·선택·미리보기용 코인 흔들림 프레임(옆면 3·9·세움 12 미경유). 던지기·비행 연출은 기존 12프레임 회전 그대로.
+- `gfx/coins.drawCoin` 은 `opts.rarityMark`(기본 true)로 고급·희귀·저주 코인에 색 링+점 표식(`drawRarityMark`)을 그린다. `spinning`·`rarityMark:false` 면 생략.
+- `text.clampText(text, maxWidth, font, maxLines)` · `keywords/draw.drawKeywordText(..., {maxLines})`: 줄 수 제한 + 말줄임(…).
+- `scenes/common.dimScreen(g, a=0.72)`: push 오버레이가 뒤 화면을 눌러 두는 공용 함수(패널은 alpha 1).
+- 전투: `battle/session` env 의 `hitStop(n≤3)` → `S.freeze` 틱 동안 `scenes/battle.update` 가 연출 시계를 멈춘다(`reduceFx` 면 무시). 데미지 팝업 위계는 `director.doDamage`(5 미만 시트 1배 / 5+ 큰 글자 / 15+ 2배 확대), `fxplayer.popup` 의 `scale` 로 전달.
+- 보스 위성은 `layout.enemyLayout().sats` 크기(64px)대로 ×1 로 그린다(`stage.js`).
+- **FX2(구조·정보 정확성)**: `shared/toss.faceOddsPct(pH,pE)` = 화면 확률 표기의 유일한 함수(합 100). `client/josa.js` = `josa(word,'을/를'|'이/가'|'은/는'|'과/와'|'으로/로')`·`josaQ(name,pair)`(「이름」 뒤 조사). `battle/turnlog.js`(순수) = 정산 요약(`summarizeEvents`·`settleLines`)·배드 트립 한 줄(`bustLine`)·패배 원인(`createTurnLog`·`defeatCause`·`defeatTip`·`turnLine`); 세션 `S.turnLog`·`S.note`(정산 직후 1.5초 요약, `scenes/battle.drawSettleNote`), 패배 시 `ctx.state.defeatLog = {cause,tip,turns}` 를 결과 씬(`result.js`, 「패인 보기」 = `result_cause.drawCausePanel`)이 읽고 비운다. 포기: `dispatchRun({type:'abandon'})` 가 `run.x.abandoned=true` → `summarizeRun().abandoned` → 결과 "포기"·기록 제외(`applyRunEnd`·`newRecords`). 합성 미리보기 `runscreens/model.mergeSummary(content, card)`. 용어 사전 기록: `ctx.explain.noteTip(tip)`(툴팁 키워드)·해설을 끈 상태의 `offerEvents` 도 개념을 기록. `runscreens/flow.recordCodex` 가 `battleStarted` 의 적을 도감에 기록. 용어집 정적 검사 `test/client/glossary.test.js`(금지어는 VOICE §7).

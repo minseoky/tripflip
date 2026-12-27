@@ -201,7 +201,7 @@ export function resultStatCells(summary) {
   const st = summary.stats;
   const flips = st.heads + st.tails + st.edges;
   return [
-    { label: '시간', value: fmtTime(summary.timeSec) },
+    { label: '플레이 시간', value: fmtTime(summary.timeSec) },
     { label: '토스', value: String(st.tosses) },
     { label: '앞면률', value: flips ? `${Math.round((st.heads * 100) / flips)}%` : '-' },
     { label: '최고 공명', value: String(st.maxStreak) },
@@ -214,6 +214,7 @@ export function resultStatCells(summary) {
 export function newRecords(saveBefore, summary) {
   const rec = ((saveBefore.records || {})[summary.speciesId] || {})[String(summary.dose)];
   const total = summary.score.total;
+  if (summary.abandoned) return { first: false, score: false, time: false, floor: false }; // 포기는 신기록 제외
   return {
     first: !rec,
     score: !rec ? total > 0 : total > rec.bestScore,

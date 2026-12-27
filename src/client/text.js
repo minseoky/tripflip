@@ -137,6 +137,17 @@ export function wrapText(text, maxWidth, font = 'md') {
   return out;
 }
 
+/** wrapText 결과를 maxLines 줄로 자르고 넘치면 마지막 줄 끝을 …로 말줄임한다(카드·부제 클리핑 방지). */
+export function clampText(text, maxWidth, font = 'md', maxLines = 2) {
+  const lines = wrapText(text, maxWidth, font);
+  if (lines.length <= maxLines) return lines.join('\n');
+  const out = lines.slice(0, maxLines);
+  let last = [...out[maxLines - 1]];
+  while (last.length && measureText(`${last.join('')}…`, font) > maxWidth) last.pop();
+  out[maxLines - 1] = `${last.join('').trimEnd()}…`;
+  return out.join('\n');
+}
+
 const glyphCache = new Map();
 const GLYPH_LIMIT = 3000;
 

@@ -24,6 +24,10 @@ const EMBLEM_RECT = {
   dot: { x: 15, y: 15, w: 2, h: 2 },
 };
 
+/** 호버·선택·미리보기에서 코인이 살짝 좌우로 흔들리는 프레임(옆면 3·9 와 세움 12 는 절대 지나지 않아 납작한 막대/타원이 보이지 않는다). */
+const ROCK = Object.freeze([0, 0, 0, 0, 1, 2, 2, 1, 0, 0, 0, 0, 11, 10, 10, 11]);
+export const idleSpinFrame = (t, unit = 4) => ROCK[Math.floor(Math.max(0, t) / unit) % ROCK.length];
+
 export const frameSide = (k) => COIN_FRAMES[k].side;
 
 export function emblemRect(k) {

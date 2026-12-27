@@ -1053,6 +1053,14 @@ test('계약 §11.3 abandon: outcome defeat, screen over(체력은 그대로)', 
   assert.deepEqual(runInvariants(ab), []);
 });
 
+test('HW-14: 포기는 summary.abandoned, 패배(전투 사망)는 abandoned 가 아니다', () => {
+  const ab = step(easy, newRun(easy), { type: 'abandon' }).run;
+  assert.equal(summarizeRun(easy, ab).abandoned, true);
+  assert.equal(summarizeRun(easy, ab).outcome, 'defeat');
+  const dead = finishBattle(hard, enter(hard, newRun(hard), { type: 'combat', encounter: ['EN_slime_slot'] }).run).run;
+  assert.equal(summarizeRun(hard, dead).abandoned, false);
+});
+
 test('계약 §11.3 time: stats.timeMs 누적, 이벤트 없음, 음수·비정수 → badArg', () => {
   const run = newRun(easy);
   const a = step(easy, run, { type: 'time', ms: 1500 });

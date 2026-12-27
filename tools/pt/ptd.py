@@ -78,6 +78,8 @@ def run():
                     page.set_viewport_size({'width': int(args[0]), 'height': int(args[1])})
                 elif a == 'eval':
                     out['value'] = page.evaluate(args[0])
+                elif a == 'evalfile':
+                    out['value'] = page.evaluate(open(args[0]).read())
                 elif a == 'info': pass
                 else: out = {'ok': False, 'err': f'unknown {a}'}
                 settle = float(cmd.get('settle', 0.35)); time.sleep(settle)

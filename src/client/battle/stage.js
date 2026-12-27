@@ -26,7 +26,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
     const actor = new AlienActor({ id: def.art, x: 500, y: FLOOR, scale: 2, seed: e.slot * 3 + 2 + (e.instId.length), reduceFx: reduceFx() });
     const sats = [];
     if (def.size === 'boss' && def.satellites && !(def.party && def.party.length)) {
-      def.satellites.forEach((s, i) => sats.push(new AlienActor({ id: s.art, x: i ? 596 : 404, y: 184, scale: 2, seed: 40 + i, floating: true, shadow: false, reduceFx: reduceFx(), sway: true })));
+      def.satellites.forEach((s, i) => sats.push(new AlienActor({ id: s.art, x: i ? 596 : 404, y: 152, scale: 1, seed: 40 + i, floating: true, shadow: false, reduceFx: reduceFx(), sway: true })));
     }
     const u = { instId: e.instId, id: e.id, slot: e.slot, def, actor, sats, tx: 500, dying: false, gone: false, intentPop: 99, hpGhost: e.hp / e.maxHp, hpShown: e.hp, phaseFlash: 0, hot: [] };
     units.set(e.instId, u);
@@ -49,7 +49,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
       u.n = live.length;
       u.layout = lay[i];
       if (snap) { u.actor.setPos(u.tx, FLOOR); }
-      if (u.sats.length && lay[i].sats.length) u.sats.forEach((s, k) => s.setPos(lay[i].sats[k].cx - (k ? 4 : -8), lay[i].sats[k].cy + 64));
+      if (u.sats.length && lay[i].sats.length) u.sats.forEach((s, k) => s.setPos(lay[i].sats[k].cx, lay[i].sats[k].cy + 32));
     });
   }
 
@@ -137,7 +137,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const ty = Math.max(54, top(u));
       // 체력바 + 숫자
       const bw = 60;
-      const by = ty - 10;
+      const by = ty - (u.def.size === 'boss' ? 14 : 10); // 보스는 모자·뿔 끝과 닿지 않게 4px 더 띄운다
       drawBar(g, 'hp', cx - (bw >> 1), by, bw, 9, e.hp / Math.max(1, e.maxHp), { ghost: u.hpGhost });
       drawText(g, `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`, cx, by, { font: 'sm', align: 'center', color: C.white, outline: PAL[6] });
       if (e.block > 0) {

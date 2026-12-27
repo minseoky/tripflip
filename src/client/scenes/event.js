@@ -1,5 +1,6 @@
 // 이벤트(SCR_event): 640×200 포스터 프레임(64×64 일러스트 ×3, 정수 배율) · 타이핑 텍스트 · 선택지 2~3(조건 불충족 회색+이유)
 // · 확률 선택지는 코인 토스 연출(tosscinema 재사용) 뒤에 결과·효과 요약 · 이벤트 전투/특수 상점으로 이어짐.
+import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawCoin, drawCoinShadow } from '../gfx/coins.js';
@@ -16,6 +17,8 @@ import { mulberry32 } from '../gfx/dissolve.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const BAND_Y = 34;
+const TONE_DOWN = new Set(['event_zen_garden', 'event_glass_desert']);
+const PORTRAIT_INSET = { event_lost_tourist: 'portrait_lost_tourist', event_coin_collector: 'portrait_coin_collector' };
 const ART = { x: 224, y: BAND_Y + 4 };
 const LEFT = { x: 6, y: BAND_Y + 2, w: 210, h: 196 };
 const RIGHT = { x: 424, y: BAND_Y + 2, w: 210, h: 196 };
@@ -46,7 +49,7 @@ export function createEventScene(ctx) {
   let hoverChoice = -1;
 
   const run = () => ctx.state.run;
-  const speed = () => { const s = ctx.state.settings; return s && s.fastAnim ? 2 : s && s.animSpeed === 2 ? 2 : s && s.animSpeed === 1.5 ? 1.5 : 1; };
+  const speed = () => { const s = ctx.state.settings; return s && s.fastAnim ? (s.animSpeed || 1) : 1; };
 
   /** 본문·결과 문구·효과 요약의 키워드 패널(가리키거나 길게 누르면). HUD 툴팁을 다시 등록할 때마다 같이 건다. */
   const panelOf = (texts) => (g, anchor) => drawKeywordPanel(g, keywordsFor(texts()), anchor, null);
@@ -171,7 +174,8 @@ export function createEventScene(ctx) {
     g.globalAlpha = 1;
     // 포스터: 64×64 ×3 정수 배율
     drawPanel(g, 'ui_frame_dark', ART.x - 8, ART.y - 8, 208, 208);
-    drawAsset(g, evDef.art, ART.x, ART.y, { scale: 3 });
+    // 팔레트 이탈(베이지/노랑) 일러스트는 보라 틴트로 UI 톤에 맞춘다(DY-20)
+    drawAsset(g, evDef.art, ART.x, ART.y, TONE_DOWN.has(evDef.art) ? { scale: 3, tint: C.violet_3, tintAlpha: 0.42 } : { scale: 3 });
     if (!ctx.cycle.reduceFx) {
       // 천천히 지나가는 광택(저대비)
       const gx = ((t * 2) % 520) - 160;
@@ -180,6 +184,9 @@ export function createEventScene(ctx) {
       for (let y = 0; y < 192; y += 2) { const x = ART.x + gx + 192 - y; if (x >= ART.x && x < ART.x + 190) g.fillRect(x, ART.y + y, 3, 2); }
       g.globalAlpha = 1;
     }
+    // 본문 인물이 그림에 없는 이벤트는 초상화를 작은 인셋으로 곁들인다(DY-19)
+    const inset = PORTRAIT_INSET[evDef.art];
+    if (inset) { drawPanel(g, 'ui_frame_neon', ART.x + 120, ART.y + 120, 68, 68); drawAsset(g, inset, ART.x + 122, ART.y + 122, {}); }
     drawPanel(g, 'ui_poster_frame', ART.x - 4, ART.y - 4, 200, 200, { slice: 8 });
     g.restore();
   }
@@ -208,7 +215,7 @@ export function createEventScene(ctx) {
       if (hov && hov.chance) {
         drawText(g, '운명의 코인 토스', cx, RIGHT.y + 12, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
         const p = hov.chance.p;
-        drawCoin(g, ctx.content.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false }), { x: cx - 32, y: RIGHT.y + 40, frame: ctx.cycle.reduceFx ? 0 : Math.floor(t / 5) % 12, scale: 2, clock: ctx.cycle.clock });
+        drawCoin(g, ctx.content.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false }), { x: cx - 32, y: RIGHT.y + 40, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), scale: 2, clock: ctx.cycle.clock });
         if (ctx.state.settings.showProb) {
           drawIcon(g, 'icon_face_h', cx - 56, RIGHT.y + 130);
           drawText(g, `앞면 ${p}%`, cx - 40, RIGHT.y + 131, { font: 'md', color: C.orange_3, shadow: true });
@@ -298,6 +305,7 @@ export function createEventScene(ctx) {
         story: { x: LEFT.x, y: LEFT.y, w: RIGHT.x - LEFT.x, h: LEFT.h },
         choices: () => (chBtns.length ? { x: Math.min(...chBtns.map((b) => b.x)) - 2, y: Math.min(...chBtns.map((b) => b.y)) - 2, w: Math.max(...chBtns.map((b) => b.x + b.w)) - Math.min(...chBtns.map((b) => b.x)) + 4, h: Math.max(...chBtns.map((b) => b.y + b.h)) - Math.min(...chBtns.map((b) => b.y)) + 4 } : null),
         result: { x: RIGHT.x, y: RIGHT.y, w: RIGHT.w, h: RIGHT.h },
+        avoid: { x: LEFT.x, y: LEFT.y, w: LEFT.w, h: LEFT.h }, // 해설 카드가 이벤트 본문을 덮지 않게(DY-09)
       }, { gate: () => phase === 'choose' && !pending.active && typed >= totalChars - 1 && !ui.hasModal() });
     },
     onResume(res) { if (pending) { hud.snap(); pending.onResume(res); } },
@@ -332,7 +340,7 @@ export function createEventScene(ctx) {
       hud.render(g);
       ui.render(g);
       hud.renderTray(g);
-      if (phase === 'choose' && typed < totalChars) drawText(g, '탭하면 빨리 읽어요', 320, CH_Y - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      if (phase === 'choose' && typed < totalChars) drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 빨리 읽어요`, 320, CH_Y - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       pending.render(g);
       if (coach) coach.render(g);
     },

@@ -2,7 +2,7 @@
 // ctx.fx 로 노출된다. update() = 고정 스텝(1틱), render(g) = 씬 렌더 뒤에 호출(글리치는 이미 그려진 화면을 변형).
 // ART_BIBLE §11.1 한도(흔들림 ≤ 4px·12틱·1초 1회, 글리치 ≤ 8틱·간격 ≥ 1초·전투당 3회)는 여기서 강제한다.
 import { drawAsset, drawNumber, assetInfo } from './sprites.js';
-import { drawText, C, PAL } from '../text.js';
+import { drawText, drawTextScaled, C, PAL } from '../text.js';
 import { ease } from '../tween.js';
 import { mulberry32 } from './dissolve.js';
 
@@ -161,8 +161,16 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
       const a = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1;
       if (q.kind === 'text' || q.text) {
         drawText(g, q.value, q.x, q.y - dy, { font: q.font, color: q.color, align: 'center', shadow: q.shadow ?? C.void, alpha: a, outline: C.ink_purple });
+      } else if (q.kind === 'dmg' && q.scale >= 2 && /^\d+$/.test(q.value)) {
+        // 숫자 위계(DY-24): 보통 타격 = 주황 큰 글자, 큰 타격 = 노랑 2배 확대 — 시트 숫자는 작고 어두워 몸통 위에서 묻힌다
+        const big = q.scale >= 3;
+        const o = { font: 'lg', color: big ? C.yellow_4 : C.orange_3, shadow: C.void, outline: PAL[0], align: 'center' };
+        const prev = g.globalAlpha;
+        g.globalAlpha = prev * a;
+        if (big) drawTextScaled(g, q.value, q.x, q.y - dy - 12, 2, o); else drawText(g, q.value, q.x, q.y - dy - 4, o);
+        g.globalAlpha = prev;
       } else if (/^[0-9+\-×x%]+$/.test(q.value)) {
-        drawNumber(g, q.value, q.x, q.y - dy, { sheet: POPUP_SHEET[q.kind] || 'fx_num_dmg', align: 'center', scale: Math.max(1, Math.round(q.scale)), alpha: a });
+        drawNumber(g, q.value, q.x, q.y - dy, { sheet: POPUP_SHEET[q.kind] || 'fx_num_dmg', align: 'center', scale: Math.max(1, Math.round(q.scale)), alpha: a, outline: PAL[0] });
       } else drawText(g, q.value, q.x, q.y - dy, { font: q.font, color: q.color || C.white, align: 'center', shadow: C.void, alpha: a });
     }
   }

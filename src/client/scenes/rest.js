@@ -1,4 +1,5 @@
 // 휴식(SCR_rest): 녹아내리는 네온 촛불(3프레임) · 회복 / 면 강화 / 합성 택1 · 결과 연출 후 맵으로.
+import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { createUi } from '../gfx/widgets.js';
@@ -56,8 +57,8 @@ export function createRestScene(ctx) {
     const heal = Math.min(healAmount(), r.maxHp - r.hp);
     return [
       { id: 'heal', title: '회복', icon: 'icon_status_regen', line: heal > 0 ? `체력 +${heal}  (${r.hp} → ${r.hp + heal})` : '체력이 이미 가득해요', ok: true, color: C.lime_3 },
-      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? `코인 한 면을 강화해요 (${ups.length}곳)` : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
-      { id: 'merge', title: '합성', icon: 'icon_res_pouch', line: pairs.length ? `같은 코인 두 장을 한 장으로 (${pairs.length}종)` : '같은 코인 두 장이 없어요', ok: pairs.length > 0, color: C.cyan_3 },
+      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? `코인 한 면을 강화해요 · 후보 ${ups.length}면` : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
+      { id: 'merge', title: '합성', icon: 'icon_res_pouch', line: pairs.length ? `같은 코인 두 장을 한 장으로 · 후보 ${pairs.length}종` : '같은 코인 두 장이 없어요', ok: pairs.length > 0, color: C.cyan_3 },
     ];
   }
 
@@ -135,12 +136,12 @@ export function createRestScene(ctx) {
       drawText(g, `${rs.run.hp} / ${rs.run.maxHp}`, 320, 278, { font: 'md', align: 'center', color: C.white, shadow: true });
       drawText(g, pickLine('heal'), 320, 298, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 296 });
     } else {
-      drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : Math.floor(rs.t / 4) % 12, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+      drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(rs.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
       drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성!` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화!`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
       drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       drawText(g, pickLine(rs.kind), 236, 300, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 236 });
     }
-    drawText(g, '탭하면 계속해요', 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
+    drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 계속해요`, 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
     g.globalAlpha = 1;
   }
 
@@ -217,7 +218,7 @@ export function createRestScene(ctx) {
           const keepInst = mergedKeepInst(out.events, out.run.pouch.cards, res.a, res.b);
           const merged = out.run.pouch.cards.find((c) => c.inst === keepInst);
           const view = merged ? ctx.content.coinView(merged) : (card ? ctx.content.coinView(card) : null);
-          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면/에지 확률 보너스' });
+          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면/가장자리 확률 보너스' });
         }
       }
     },

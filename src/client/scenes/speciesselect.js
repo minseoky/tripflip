@@ -8,7 +8,7 @@ import { drawText, wrapText, PAL, C } from '../text.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { createRun } from '../../shared/run.js';
 import { createStartingPouch } from '../../shared/pouch.js';
-import { sceneForRunScreen } from '../nav.js';
+import { goRunStart } from './runstart.js';
 import { hasSavedRun } from '../resume.js';
 
 /** 종족 잠금 설명(순수): unlock.ach 가 있으면 업적 이름·조건. */
@@ -94,7 +94,7 @@ export function createSpeciesSelectScene(ctx) {
       ctx.state.commitRun(run);
       ctx.state.codex({ species: [s.id] });
       ctx.audio.playSfx('sfx_node_select');
-      ctx.scenes.go(sceneForRunScreen(run.screen));
+      goRunStart(ctx, run);
     };
     if (hasSavedRun(ctx)) {
       ui.modal({ title: '진행 중인 런', body: '저장된 런이 있어요. 새로 시작하면 그 런은 사라져요. 새로 시작할까요?', buttons: [{ label: '새로 시작', variant: 'danger', onClick: begin }, { label: '취소' }] });
@@ -160,7 +160,11 @@ export function createSpeciesSelectScene(ctx) {
       if (lock) {
         drawKeywordText(g, unlockHint(ctx.content, s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
       } else {
-        drawKeywordText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
+        // JA-14: 용어 벽 앞에 한 줄 요약(pitch)을 먼저 — 수치 설명은 그 아래 작게
+        if (s.pitch) {
+          drawText(g, s.pitch, 192, 126, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: 424 });
+          drawKeywordText(g, s.desc, 192, 141, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 424 });
+        } else drawKeywordText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
       }
       const relic = ctx.content.getRelic(s.relic);
       drawKeywordText(g, '시작 유물', 184, 172, { font: 'sm', color: C.violet_3, shadow: true });

@@ -106,7 +106,7 @@ export function summarizeRun(content, run) {
     edges: run.stats.edges, maxStreak: run.stats.maxStreak, victory, timeSec, dose: run.dose,
   }, content.constants);
   return {
-    outcome: run.outcome, victory, speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: run.stats.floors,
+    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: run.stats.floors,
     hp: run.hp, maxHp: run.maxHp, gold: run.gold, timeSec, pouchSize: run.pouch.cards.length, relics: [...run.relics], stats, score,
   };
 }
@@ -343,6 +343,7 @@ export function dispatchRun(content, run, action) {
   if (type === 'abandon') {
     const st = createDraft(run);
     st.run.battle = null;
+    st.run.x = { ...st.run.x, abandoned: true }; // HW-14: 포기는 패배·신기록으로 세지 않는다
     endRun(content, st, 'defeat');
     emitRunEnded(content, st);
     return { run: st.run, events: st.events, battleEvents: [] };

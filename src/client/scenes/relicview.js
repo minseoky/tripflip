@@ -1,6 +1,8 @@
 // 유물·소모품 목록(SCR_relic_view, push): 왼쪽 목록(스크롤) · 오른쪽 상세(확대 아이콘·설명·대가·플레이버) · 소모품 버리기.
 // params: { tab: 'relic' | 'item', select?: index }
 import { createUi } from '../gfx/widgets.js';
+import { josaQ } from '../josa.js';
+import { dimScreen } from './common.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawText, wrapText, C } from '../text.js';
 import { splitRelicText } from '../runscreens/model.js';
@@ -93,7 +95,7 @@ export function createRelicViewScene(ctx) {
       dropBtn = ui.button({ x: 248, y: 304, w: 110, h: 28, label: '버리기', variant: 'danger', font: 'sm', hidden: true, onClick: () => {
         const cur = rows[sel];
         if (!cur || !cur.id) return;
-        ui.modal({ title: '소모품 버리기', body: `「${cur.def.name}」을(를) 버릴까요?`, buttons: [{ label: '버리기', variant: 'danger', onClick: () => { if (runAct(ctx, { type: 'discardItem', slot: cur.slot })) { ctx.audio.playSfx('sfx_remove'); build(); tabs.items[1].label = `소모품 ${run().items.filter(Boolean).length}/${run().items.length}`; } } }, { label: '취소' }] });
+        ui.modal({ title: '소모품 버리기', body: `${josaQ(cur.def.name, '을/를')} 버릴까요?`, buttons: [{ label: '버리기', variant: 'danger', onClick: () => { if (runAct(ctx, { type: 'discardItem', slot: cur.slot })) { ctx.audio.playSfx('sfx_remove'); build(); tabs.items[1].label = `소모품 ${run().items.filter(Boolean).length}/${run().items.length}`; } } }, { label: '취소' }] });
       } });
       ui.button({ x: 524, y: 304, w: 76, h: 28, label: '닫기', font: 'sm', onClick: () => ctx.scenes.pop(null) });
       build();
@@ -101,7 +103,8 @@ export function createRelicViewScene(ctx) {
     update() { if (ui) { t++; ui.update(); } },
     render(g) {
       if (!ui) return;
-      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346, { alpha: 0.9 });
+      dimScreen(g);
+      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346);
       drawPanel(g, 'ui_frame_dark', 20, 60, 212, 240, { alpha: 0.62 });
       drawDetail(g);
       ui.render(g);

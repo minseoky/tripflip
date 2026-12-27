@@ -106,6 +106,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
     },
 
     dispatchInput(ev) {
+      if (ev.pointerType) ctx.touch = ev.pointerType !== 'mouse';
       const top = stack[stack.length - 1];
       if (top) call(top, 'onInput', ev);
     },

@@ -5,7 +5,8 @@ import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.j
 import { drawText, measureText, PAL, C } from '../text.js';
 import { createHoldMachine } from '../tooltip.js';
 import { sceneForRunScreen } from '../nav.js';
-import { faceOdds } from '../../shared/toss.js';
+import { bossRep } from '../story.js';
+import { faceOddsPct } from '../../shared/toss.js';
 import { createSession, tickSession } from '../battle/session.js';
 import { drawTopBar, drawRelicCell, drawGauge, drawLuck, drawBottomLeft, drawCashout } from '../battle/hud.js';
 import { tipFor, drawTip } from '../battle/tips.js';
@@ -22,11 +23,13 @@ import { battleTargets } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
 
-const NEED_ART = (content, run) => {
+const NEED_ART = (content, run, bosses) => {
   const ids = new Set([content.getSpecies(run.speciesId).sprite]);
   const addEnemy = (id) => {
     const d = content.getEnemy(id);
     ids.add(d.art);
+    const rep = d.kind === 'boss' ? bossRep(bosses, id) : null; // 보스 대사 컷인 초상화
+    if (rep && rep.portrait) ids.add(rep.portrait);
     for (const s of d.satellites || []) ids.add(s.art);
     for (const p of d.party || []) addEnemy(p);
     for (const m of Object.values(d.moves || {})) for (const e of m.effects || []) if (e.op === 'summon' && e.enemy) { try { addEnemy(e.enemy); } catch { /* 모르는 적 */ } }
@@ -118,14 +121,23 @@ export function createBattleScene(baseCtx) {
     S.callSel = S.callSel === face ? null : face;
     ctx.audio.playSfx('sfx_ui_click');
   }
+  let lastSettleKey = 0;
+  let tipKey = ''; // 마지막으로 "본 개념"에 기록한 툴팁 대상
+  function cycleSpeed() {
+    const next = { 1: 1.5, 1.5: 2, 2: 1 }[S.speed()] || 1;
+    ctx.state.patchSettings({ fastAnim: next > 1, animSpeed: next });
+    ctx.audio.playSfx('sfx_ui_click');
+    ctx.ui.toast(`연출 속도 ${next}×`, { frames: 50 });
+  }
   function openMenu() {
     if (ui.hasModal()) return;
     ui.modal({
       title: '일시 정지',
-      body: '전투는 자동 저장돼요.',
+      width: ctx.touch ? 300 : 400,
+      body: ctx.touch ? '전투는 자동 저장돼요.' : '전투는 자동 저장돼요. 키보드: 1~5 코인 선택 · Enter 던지기 · Space 정산(테이블이 비면 턴 종료) · H/T 콜 · A/S/D 소모품 · P 더미 · V 연출 속도',
       buttons: [
         { label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'battle' }) },
-        { label: '런 포기', variant: 'danger', onClick: () => ui.modal({ title: '런을 포기할까요?', body: '이번 런이 여기서 끝나고 결과 화면으로 가요.', buttons: [{ label: '포기', variant: 'danger', onClick: abandon }, { label: '취소' }] }) },
+        { label: '런 포기', variant: 'danger', onClick: () => ui.modal({ title: '런을 포기할까요?', body: '이번 런이 여기서 끝나고 결과 화면으로 가요. 점수는 보이지만 최고 기록에는 들어가지 않아요.', buttons: [{ label: '포기', variant: 'danger', onClick: abandon }, { label: '취소' }] }) },
         { label: '계속하기' },
       ],
     });
@@ -139,7 +151,18 @@ export function createBattleScene(baseCtx) {
   function clickHot(p, ev) {
     switch (p.kind) {
       case 'menu': openMenu(); break;
-      case 'cashout': if (S.disp.pending) break; S.cashout(); break;
+      case 'speed': cycleSpeed(); break;
+      case 'cashout': {
+        if (S.disp.pending) break;
+        // 터치는 오터치가 쉬워서, 던질 수 있는 코인이 손에 남은 채 턴을 끝내려 하면 한 번 묻는다(JA-11)
+        const left = S.disp.hand.filter((c) => S.handInfo(c.inst).ok).length;
+        if (ctx.touch && !isTutorial && S.disp.table.length === 0 && left > 0 && S.canAct() && !ui.hasModal()) {
+          ui.modal({ title: '턴을 끝낼까요?', body: `아직 던질 수 있는 코인이 ${left}장 남았어요.`, buttons: [{ label: '턴 종료', onClick: () => S.cashout() }, { label: '돌아가기' }] });
+          break;
+        }
+        S.cashout();
+        break;
+      }
       case 'call': toggleCall(p.face); break;
       case 'pile': openPile(p.pile); break;
       case 'relic':
@@ -220,6 +243,7 @@ export function createBattleScene(baseCtx) {
     }
     // 연출 중 빈 곳을 탭하면 건너뛰기
     const up = pick(ev.x, ev.y);
+    if (S.overlay.speaking && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.overlay.endSpeech(); return; } // 보스 대사 컷인 넘기기
     if (S.resolving && S.dir.busy && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.dir.skip(); return; }
     // 선택 대기: 테이블/손패 코인 고르기
     const pend = S.disp.pending;
@@ -249,6 +273,7 @@ export function createBattleScene(baseCtx) {
     if (ui.hasModal()) { ui.onInput(ev); return; }
     if (S.ending) return;
     if (k === 'Escape') {
+      if (S.overlay.speaking) { S.overlay.endSpeech(); return; }
       if (S.itemTarget) { S.itemTarget = null; return; }
       if (S.sel) { S.sel = null; return; }
       if (S.resolving && S.dir.busy) { S.dir.skip(); return; }
@@ -266,7 +291,16 @@ export function createBattleScene(baseCtx) {
     }
     switch (k) {
       case 'Enter': throwSelected(); break;
-      case ' ': case 'e': if (!S.disp.pending) S.cashout(); else S.choose(0, true); break;
+      case ' ': case 'e': {
+        if (S.disp.pending) { S.choose(0, true); break; }
+        // Space 한 번 = 정산, 테이블이 빈 뒤의 Space = 턴 종료 — 정산 직후 연타로 턴이 날아가지 않게 잠깐 막는다
+        const emptyTable = S.disp.table.length === 0;
+        if (emptyTable && ctx.now() - lastSettleKey < 900) break;
+        if (!emptyTable) lastSettleKey = ctx.now();
+        S.cashout();
+        break;
+      }
+      case 'v': cycleSpeed(); break;
       case 'h': toggleCall('H'); break;
       case 't': toggleCall('T'); break;
       case 'Tab': { const live = S.alive(); if (live.length >= 2) { const i = live.findIndex((e) => e.instId === S.targetOrFirst()); S.targetId = live[(i + (ev.shift ? live.length - 1 : 1)) % live.length].instId; } break; }
@@ -318,6 +352,14 @@ export function createBattleScene(baseCtx) {
     leaving = true;
     if (!isTutorial) ctx.explain.clearQueue(); // 이월 금지
     if (isTutorial) { endTutorial(S.run.screen !== 'battle' && S.run.screen !== 'over' ? 'finished' : 'skipped'); return; }
+    if (S.run.screen === 'over') { // 사망 카드(결과 화면)가 누가 쓰러뜨렸는지 알 수 있게 직전 전투 메모를 남긴다
+      try {
+        const list = S.disp.enemies.filter((e) => e.alive);
+        const e0 = (list[0] || S.disp.enemies[0]) || null;
+        const kind = e0 ? ctx.content.getEnemy(e0.id).kind : null;
+        ctx.storyMemo = { bossId: kind === 'boss' ? e0.id : null, kind, act: S.run.act };
+      } catch { ctx.storyMemo = null; }
+    }
     ctx.scenes.go(sceneForRunScreen(S.run.screen));
   }
   /** 튜토리얼 전투 종료: 완료·건너뛰기 모두 tutorialDone 을 기록하고 허브로(세이브의 런은 건드리지 않는다). */
@@ -335,7 +377,7 @@ export function createBattleScene(baseCtx) {
     const opts = pend ? new Set(pend.options) : null;
     V = V || {};
     Object.assign(V, {
-      disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, res: S.res, mojoShown: S.mojoShown, mojoFx: S.mojoFx, clock: ctx.cycle.clock, reduceFx: S.reduce(), hover,
+      disp: d, content: ctx.content, run: S.run, real: S.real, t, pulse: S.pulse, res: S.res, mojoShown: S.mojoShown, mojoFx: S.mojoFx, clock: ctx.cycle.clock, reduceFx: S.reduce(), speed: S.speed(), hover,
       hpShown: S.hpShown, hpGhost: S.hpGhost, luckShown: S.luckShown, luckPulse: S.pulse.luck, mojoPulse: S.pulse.mojo,
       gaugeShown: S.gaugeShown, effSafe: S.effSafe(), locked: S.locked(), callSel: S.callSel, previewShown: S.previewShown, previewMap: S.previewMap,
       mult: S.mult(), pendingUi: !!pend, itemTargetSlot: S.itemTarget ? S.itemTarget.slot : -1, flights: S.flights, selInst: S.sel, hoverInst: hh ? hh.inst : null,
@@ -348,6 +390,26 @@ export function createBattleScene(baseCtx) {
     V.bustPct = S.bustPct(si);
     V.nextTrip = si ? d.player.trip + (S.handInfo(si).tripGain || 1) : null;
     return V;
+  }
+
+  /** 정산 직후 1.5초 요약: "피해 21 → 방어 15 흡수 → 6"(HW-04). */
+  function drawSettleNote(g) {
+    const n = S.note;
+    if (!n) return;
+    const fade = n.t > 110 ? (130 - n.t) / 20 : Math.min(1, (n.t + 1) / 6);
+    const w = 232;
+    const h = 8 + n.lines.length * 12;
+    const x = 320 - (w >> 1);
+    const y = 112;
+    g.globalAlpha = 0.86 * fade;
+    g.fillStyle = PAL[0];
+    g.fillRect(x, y, w, h);
+    g.globalAlpha = fade;
+    g.fillStyle = PAL[3];
+    g.fillRect(x, y, w, 1);
+    g.fillRect(x, y + h - 1, w, 1);
+    n.lines.forEach((l, i) => drawText(g, l.text, 320, y + 5 + i * 12, { font: 'sm', align: 'center', color: l.tone === 'bad' ? C.orange_3 : l.tone === 'warn' ? C.yellow_3 : C.cyan_3 }));
+    g.globalAlpha = 1;
   }
 
   function drawInfoLine(g) {
@@ -374,15 +436,15 @@ export function createBattleScene(baseCtx) {
     if (c && !S.locked()) {
       const info = S.handInfo(c.inst);
       const view = S.viewOf(c);
-      const fo = info.pH != null ? faceOdds(info.pH, info.pE) : null;
-      const odds = fo ? `앞 ${Math.round(fo.H / 100)}% · 뒤 ${Math.round(fo.T / 100)}% · 에지 ${Math.round(fo.E / 100)}%` : '';
-      const mode = info.ok ? (info.mode === 'push' ? '푸시(트립 +2)' : `모조 ${info.cost}`) : '던질 수 없음';
+      const fo = info.pH != null ? faceOddsPct(info.pH, info.pE) : null;
+      const odds = fo ? `앞 ${fo.H}% · 뒤 ${fo.T}% · 가장자리 ${fo.E}%` : '';
+      const mode = info.ok ? (info.mode === 'push' ? '푸시(트립 +2)' : `모조 ${info.cost}`) : ({ tableFull: '던질 수 없음: 테이블 가득', noPush: S.real.modifiers.noTrip ? '던질 수 없음: 모조가 없고 푸시도 막혀 있어요' : `던질 수 없음: 모조 부족(필요 ${info.cost}, 보유 ${S.real.player.mojo})` }[info.reason] || '던질 수 없음');
       const line = `${view.name}  ·  ${mode}  ·  ${odds}`;
       drawText(g, line, 320, INFO_Y, { font: 'sm', align: 'center', color: info.ok ? C.white : C.mauve_2, outline: PAL[0] });
       if (S.callSel) drawText(g, `콜: ${S.callSel === 'H' ? '앞면' : '뒷면'} — 맞으면 ×1.5, 틀리면 무효`, 320, INFO_Y + 11, { font: 'sm', align: 'center', color: S.callSel === 'H' ? C.orange_3 : C.cyan_3, outline: PAL[0] });
       else if (S.sel) drawText(g, '위로 끌어 던지거나, 테이블을 눌러 던지세요', 320, INFO_Y + 11, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (S.resolving && S.dir.busy && !S.ending) {
-      drawText(g, '탭하면 연출을 건너뛰어요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+      drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (d.hand.length && !S.locked() && d.table.length === 0) {
       drawText(g, '코인을 위로 끌어 던지세요', 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     }
@@ -435,7 +497,7 @@ export function createBattleScene(baseCtx) {
       ctx = isTutorial ? makeTutorialCtx(baseCtx) : baseCtx;
       const run = ctx.state.run;
       if (!run || run.screen !== 'battle' || !run.battle) { ctx.scenes.go(run ? sceneForRunScreen(run.screen) : 'hub'); return; }
-      const ids = NEED_ART(ctx.content, run);
+      const ids = NEED_ART(ctx.content, run, ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses);
       const need = ctx.manifest.assets.filter((a) => (ids.has(a.id) && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'coin' && ctx.assets.status(a.id) !== 'loaded') || (a.id.startsWith('bg_act') && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'relic' && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'consum' && ctx.assets.status(a.id) !== 'loaded'));
       const go = () => {
         if (ctx.scenes.current() && ctx.scenes.current().scene !== scene) return;
@@ -469,6 +531,7 @@ export function createBattleScene(baseCtx) {
       t++;
       if (loading) return;
       if (exCard && exCard.active) { exCard.update(); return; } // 해설 카드가 떠 있는 동안 게임 시계(자동 진행·타이머)를 멈춘다
+      if (S.freeze > 0) { S.freeze--; return; } // 히트스톱(DY-24)
       tickSession(S);
       buildView();
       S.dir.update();
@@ -514,6 +577,7 @@ export function createBattleScene(baseCtx) {
       drawMojoFx(g, V);
       drawCashout(g, V, hot);
       drawInfoLine(g);
+      drawSettleNote(g);
       S.ht.drawHand(g, V);
       V.relicTrayOpen = tray.isOpen();
       tray.sync(drawTopBar(g, V, hot), RELIC.x - 4);
@@ -533,7 +597,11 @@ export function createBattleScene(baseCtx) {
       const hs = hold.state();
       if (!ui.hasModal() && !tray.isOpen()) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
-        if (target) drawTip(g, tipFor(V, target), target.rect || target, hs.touch ? 'above' : 'right');
+        if (target) {
+          const tip = tipFor(V, target);
+          if (tipKey !== (target.key || target.kind + target.id)) { tipKey = target.key || target.kind + target.id; if (ctx.explain) ctx.explain.noteTip(tip); }
+          drawTip(g, tip, target.rect || target, hs.touch ? 'above' : 'right');
+        } else tipKey = '';
       }
       if (exCard && exCard.active) exCard.render(g);
       ui.render(g);

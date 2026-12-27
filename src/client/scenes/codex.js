@@ -1,4 +1,5 @@
 // 도감(push): 코인/유물/소모품/배드 바이브/종족/업적 탭, 미발견 = 실루엣 + ???, 클릭 → 상세 카드, 검색·필터, 완성률.
+import { idleSpinFrame } from '../coinrender.js';
 import { createBackdrop, drawHeader } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
@@ -137,7 +138,7 @@ export function createCodexScene(ctx) {
   }
   /** 본문 바로 아래(y)부터 상세 칸 바닥까지에 키워드 패널을 붙박이로 그린다. */
   function kwBelow(g, texts, y, extraIds = [], w = DET.w - 20) {
-    drawKeywordPanel(g, keywordsFor(texts, { extraIds }), null, null, { at: { x: DET.x + 10, y: y + 4, w, maxH: DET.y + DET.h - 8 - (y + 4) } });
+    drawKeywordPanel(g, keywordsFor(texts, { extraIds }), null, null, { at: { x: DET.x + 10, y: y + 4, w, maxH: DET.y + DET.h - (tab === 'enemies' || tab === 'species' ? 38 : 8) - (y + 4) } });
   }
 
   function drawDetail(g) {
@@ -156,7 +157,7 @@ export function createCodexScene(ctx) {
     const r = e.ref;
     if (tab === 'coins') {
       const view = ctx.content.coinView({ id: e.id });
-      const f = ctx.cycle.reduceFx ? 0 : Math.floor(t / 6) % 12;
+      const f = ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 6);
       drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: f, scale: 2, clock: ctx.cycle.clock });
       const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false });
       drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: 66 } });
@@ -196,12 +197,14 @@ export function createCodexScene(ctx) {
           kwBelow(g, [r.desc], y);
         }
       } else {
-        const lore = ((ctx.raw.lore || {})[tab === 'species' ? 'species' : 'enemies'] || {})[e.id];
+        const L = ctx.raw.lore || {};
+        const lore = tab === 'species' ? (L.species || {})[e.id] : (L.enemies || {})[e.id] || (L.bosses || {})[e.id]; // 보스 로어는 lore.bosses 에 있다
         y = lines(g, lore || '기록이 없어요.', x, y, w, C.white, 'sm', 10, true);
-        if (r.quote) y = lines(g, `"${r.quote}"`, x, y + 8, w, C.cyan_3, 'sm', 10, true);
-        if (r.flavor) y = lines(g, r.flavor, x, y + 8, w, C.violet_4, 'sm', 10, true);
-        if (r.lines && r.lines[0]) y = lines(g, `"${r.lines[0]}"`, x, y + 8, w, C.cyan_3);
-        kwBelow(g, [lore, r.quote, r.flavor].filter(Boolean), y + 8);
+        if (r.quote) y = lines(g, /^["“(]/.test(r.quote) ? r.quote : `"${r.quote}"`, x, y + 8, w, C.cyan_3, 'sm', 10, true); // 이미 따옴표·괄호로 시작하면 감싸지 않는다
+        // DY-30: 적의 flavor 는 정보 쪽에 이미 있어 로어 쪽에서 첫 문단과 겹쳤다 → 적은 로어·대사만, 종족은 기존대로
+        if (r.flavor && tab !== 'enemies') y = lines(g, r.flavor, x, y + 8, w, C.violet_4, 'sm', 10, true);
+        if (r.lines && r.lines.death) y = lines(g, `쓰러질 때: "${r.lines.death}"`, x, y + 8, w, C.cyan_3, 'sm', 10, true);
+        kwBelow(g, [lore, r.quote, tab !== 'enemies' ? r.flavor : ''].filter(Boolean), y + 8);
       }
     }
   }

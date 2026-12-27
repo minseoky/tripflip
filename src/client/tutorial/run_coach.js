@@ -27,7 +27,7 @@ export function startCoach(ctx, key, R, { gate = null } = {}) {
     const c = CONCEPT_BY_ID[id];
     if (!c) return false;
     card.show({
-      concept: c, rects: () => resolveRects(R, c.rects),
+      concept: c, rects: () => resolveRects(R, c.rects), avoid: () => resolveRects(R, ['avoid']),
       onDone: ({ off }) => { if (off) { try { ctx.state.patchSettings({ tutorialHints: false }); } catch { /* 무시 */ } } },
     });
     return true;

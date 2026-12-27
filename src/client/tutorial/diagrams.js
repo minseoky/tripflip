@@ -15,7 +15,7 @@ export function drawNodeRow(g, r) {
 
 /** 앞면·뒷면·가장자리 색·아이콘 범례. */
 export function drawFaceKey(g, r) {
-  const items = [['icon_face_h', '앞면 주황', C.orange_3], ['icon_face_t', '뒷면 청록', C.cyan_3], ['icon_face_e', '에지 노랑', C.yellow_3]];
+  const items = [['icon_face_h', '앞면 주황', C.orange_3], ['icon_face_t', '뒷면 청록', C.cyan_3], ['icon_face_e', '가장자리 노랑', C.yellow_3]];
   const cell = Math.floor(r.w / items.length);
   items.forEach(([icon, label, col], k) => {
     const x = r.x + k * cell;

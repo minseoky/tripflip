@@ -154,6 +154,17 @@ describe('도입 연출 합성 이벤트', { skip: !real }, () => {
     }
     assert.ok(checked >= 10, `검사 ${checked}`);
   });
+
+  test('HW-01: 가진 소모품은 전투 첫 화면부터 칸에 보인다(첫 정산 전에도 빈 칸 아님)', async () => {
+    const content = await loadRealContent();
+    let { run } = createRun(content, { seed: 5, speciesId: content.listSpecies()[0].id, dose: 0 });
+    run.items = ['ITM_trip_candy', 'ITM_luck_drop', null];
+    const n = run.map.nodes.find((x) => x.type === 'combat');
+    run.map.start.push(n.id);
+    const r = dispatchRun(content, run, { type: 'selectNode', node: n.id });
+    const d = makeDispAtStart(content, r.run.battle, null);
+    assert.deepEqual(d.items, ['ITM_trip_candy', 'ITM_luck_drop', null]);
+  });
 });
 
 describe('순수 보조 함수', () => {

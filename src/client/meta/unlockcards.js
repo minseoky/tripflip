@@ -1,4 +1,5 @@
 // 결과 화면 해금 카드: settleRun 결과 → 카드 목록(순수) + 카드 아이콘 그리기.
+import { idleSpinFrame } from '../coinrender.js';
 import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { drawText, C } from '../text.js';
@@ -42,14 +43,14 @@ export function buildUnlockCards(content, res) {
   sorted.filter((u) => !order.includes(u.type)).forEach(push);
   const g = res.gains;
   const parts = [['코인', g.coins.length], ['유물', g.relics.length], ['소모품', g.items.length], ['적', g.enemies.length]].filter(([, n]) => n > 0);
-  if (parts.length) cards.push({ type: 'codex', id: 'codex', title: '도감 신규 발견', label: parts.map(([k, n]) => `${k} ${n}`).join(' · '), toast: null, fresh: true });
+  if (parts.length) cards.push({ type: 'codex', id: 'codex', title: '도감 신규 발견', label: parts.map(([k, n]) => `${k}${n}`).join(' '), toast: null, fresh: true }); // 칸이 좁아 '코인4 유물3 적3' 로 붙여 쓴다(DY-15)
   return cards;
 }
 
 /** 카드 아이콘(32×32 칸). (x,y) = 칸 좌상단. */
 export function cardIcon(g, ctx, c, x, y, t) {
   if (c.type === 'coin') {
-    drawCoin(g, ctx.content.coinView({ id: c.id }), { x, y, frame: ctx.cycle.reduceFx ? 0 : Math.floor(t / 5) % 12, clock: ctx.cycle.clock });
+    drawCoin(g, ctx.content.coinView({ id: c.id }), { x, y, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), clock: ctx.cycle.clock });
   } else if (c.type === 'relic') {
     drawAsset(g, 'ui_slot_relic', x + 3, y + 3, { frame: 0 });
     drawIcon(g, ctx.content.getRelic(c.id).art, x + 4, y + 4);

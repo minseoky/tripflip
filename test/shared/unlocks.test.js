@@ -160,6 +160,14 @@ test('계약 §13.2 applyRunEnd ① records: 승리 → runs·wins +1, bestScore
   assert.deepEqual(save.records.SP_glim['2'], { runs: 1, wins: 1, bestScore: 2521, bestTimeSec: 1800, bestFloor: 33 });
 });
 
+test('HW-14 applyRunEnd: 포기한 런은 runs 만 올리고 bestScore·bestFloor 에 들어가지 않는다', REAL, async () => {
+  const content = await loadRealContent();
+  const { save } = applyRunEnd(content, makeSave(), victorySummary({ victory: false, outcome: 'defeat', abandoned: true }), { now: NOW });
+  assert.equal(save.records.SP_glim['2'].runs, 1);
+  assert.equal(save.records.SP_glim['2'].bestScore, 0);
+  assert.equal(save.records.SP_glim['2'].bestFloor, 0);
+});
+
 test('계약 §13.2 applyRunEnd ①: 기존 기록과 max/min 결합(bestTimeSec 더 짧은 쪽)', REAL, async () => {
   const content = await loadRealContent();
   const prev = makeSave({ records: { SP_glim: { 2: { runs: 4, wins: 2, bestScore: 3000, bestTimeSec: 1500, bestFloor: 34 } } } });

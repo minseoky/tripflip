@@ -1114,6 +1114,8 @@ function tossCheck(content, s, inst) {
   const costs = s.hand.map((c) => coinViewOf(content, s, c).cost);
   const mode = tossMode(v.cost, s.player.mojo, costs);
   if (mode === null) return { ok: false, reason: 'noPush', mode: null, cost: v.cost };
+  // 트립이 오르지 않는 유물(수도승의 고요)은 푸시 불가 — 안 그러면 모조 없이도 무한 토스(HW-05)
+  if (mode === 'push' && s.modifiers.noTrip) return { ok: false, reason: 'noPush', mode: null, cost: v.cost };
   return { ok: true, reason: null, mode, cost: v.cost };
 }
 

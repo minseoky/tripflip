@@ -1,7 +1,9 @@
 // 상점(SCR_shop): 문어 딜러(초상·idle·타이핑 대사) · 코인 5·유물 2·소모품 3 진열(가격·구매 불가 회색·품절) · 서비스 4(제거/강화/합성/리포지 — 대상은 주머니 격자 pick 모드).
+import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
+import { faceOddsPct } from '../../shared/toss.js';
 import { upgradableFaces, mergeCandidates, transformCandidates } from '../../shared/pouch.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
@@ -15,7 +17,7 @@ import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할수록 다음엔 더 비싸져요. (이번 상점에서는 한 번만)'] },
   { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면을 강화하려면 두 번, 또는 합성하세요.'] },
-  { id: 'merge', label: '합성', text: ['같은 코인 두 장을 한 장으로 합쳐요.', '양면이 강화되고 앞면·에지 확률 보너스를 받아요.'] },
+  { id: 'merge', label: '합성', text: ['같은 코인 두 장을 한 장으로 합쳐요.', '양면이 강화되고 앞면·가장자리 확률 보너스를 받아요.'] },
   { id: 'reforge', label: '리포지', text: ['코인 한 면을 무작위 다른 코인의 같은 면으로 갈아요.', '어느 코인이 될지는 문어도 몰라요.'] },
 ];
 
@@ -43,12 +45,25 @@ export function createShopScene(ctx) {
   const shop = () => { const s = run().shop; if (s) lastShop = s; return lastShop; };
   const gold = () => run().gold;
 
-  function speak(kind) {
-    const arr = (lines && lines[kind]) || [];
+  /** 호버 중인 칸 종류(coin/relic/item/svc-remove…). 딜러가 엉뚱한 칸 얘기를 하지 않게 browse 대사를 거른다(HW-22). */
+  function hoverKind(key) {
+    if (!key) return null;
+    const [k, i] = key.split(':');
+    return k === 'svc' ? `svc-${SERVICES[Number(i)] ? SERVICES[Number(i)].id : ''}` : k;
+  }
+  const BROWSE_TOPIC = { coin: /앞면|뒷면|희귀/, relic: /유물/, item: /캔디/, 'svc-remove': /제거/, 'svc-reforge': /리포지/ };
+  const ANY_TOPIC = Object.values(BROWSE_TOPIC);
+
+  function speak(kind, about = null) {
+    let arr = (lines && lines[kind]) || [];
+    if (kind === 'browse' && about) {
+      const mine = BROWSE_TOPIC[about];
+      arr = arr.filter((l) => (mine && mine.test(l)) || !ANY_TOPIC.some((re) => re.test(l)));
+    }
     if (!arr.length) return;
     talkCount++;
     const txt = arr[(run().stats.floors * 3 + talkCount * 5 + (run().seed.length % 7)) % arr.length];
-    say = { text: txt, shown: 0, born: t };
+    say = { text: txt, shown: 0, born: t, kind, about };
   }
 
   function slotKey(kind, i) { return `${kind}:${i}`; }
@@ -143,7 +158,7 @@ export function createShopScene(ctx) {
     const view = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false });
     const poor = !c.sold && c.price > gold();
     const hot = (st.hover || sel === slotKey('coin', i)) && !c.sold;
-    drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, frame: hot && !ctx.cycle.reduceFx ? Math.floor(t / 4) % 12 : 0, hover: hot, disabled: c.sold || poor, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+    drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, frame: hot && !ctx.cycle.reduceFx ? idleSpinFrame(t) : 0, hover: hot, disabled: c.sold || poor, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
     const name = view.name;
     drawText(g, name, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), shadow: true });
     if (c.sold) drawText(g, '품절', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });
@@ -157,7 +172,8 @@ export function createShopScene(ctx) {
     const hot = (st.hover || sel === slotKey('relic', i)) && !c.sold;
     drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
     drawSlotIcon(g, 'relic', rel.art, rect.x + 4, rect.y + 4, { hover: hot, alpha: c.sold || poor ? 0.45 : 1 });
-    const lines2 = wrapText(rel.name, 52, 'sm');
+    const words = rel.name.split(' ');
+    const lines2 = words.length > 1 && wrapText(rel.name, 52, 'sm').length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : wrapText(rel.name, 52, 'sm'); // 단어 중간 줄바꿈 금지(HW-22)
     drawText(g, lines2.slice(0, 2).join('\n'), rect.x + 33, rect.y + 5, { font: 'sm', color: c.sold || poor ? C.mauve_1 : C.yellow_3, shadow: true });
     if (c.sold) drawText(g, '품절', rect.x + 33, rect.y + 28, { font: 'sm', color: C.orange_3, shadow: true });
     else drawGold(g, c.price, rect.x + 33, rect.y + 30, { font: 'sm', color: poor ? C.orange_3 : C.yellow_3 });
@@ -196,11 +212,12 @@ export function createShopScene(ctx) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
     const d = detailFor(hoverKey || sel);
     drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
-    if (!d) { drawText(g, '진열대의 물건에 올려 보세요. 눌러서 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
+    if (!d) { drawText(g, ctx.touch ? '진열대의 물건을 눌러 보세요. 한 번 더 누르면 사요.' : '진열대의 물건에 올려 보세요. 눌러서 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
+    if (sel && !hoverKey && d.kind !== 'service' && !d.sold) drawText(g, `한 번 더 누르면 사요 · ${d.price}`, 520, 338, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
     if (d.kind === 'coin') {
       const v = d.view;
       drawText(g, v.name, 176, 268, { font: 'md', color: rarityColor(v.rarity), shadow: true });
-      drawText(g, `${rarityLabel(v.rarity)} · 코스트 ${v.cost} · 앞면 ${v.heads}%${v.tags.length ? ` · ${tagText(v.tags)}` : ''}`, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+      drawText(g, `${rarityLabel(v.rarity)} · 모조 ${v.cost} · 앞면 ${faceOddsPct(v.heads, v.edge ?? 2).H}%${v.tags.length ? ` · ${tagText(v.tags)}` : ''}`, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       drawFaceLines(g, v, 176, 286, 344, { faces: ['H', 'T', 'E'], gap: 2 });
     } else if (d.kind === 'relic') {
       const { gain, cost } = splitRelicText(d.def.text);
@@ -308,7 +325,9 @@ export function createShopScene(ctx) {
       pending.update();
       const hw = ui.hovered();
       hoverKey = hw && (hw.skey || hw.key2) ? (hw.skey || hw.key2) : null;
-      if (hoverKey && hoverKey !== lastHoverKey && t - lastBrowse > 150 && t - say.born > 120) { lastBrowse = t; speak('browse'); }
+      const hk = hoverKind(hoverKey);
+      const stale = say.kind === 'browse' && say.about && hk && hk !== say.about; // 이전 호버 대사가 남아 있으면 즉시 교체
+      if (hoverKey && hoverKey !== lastHoverKey && (stale || (t - lastBrowse > 150 && t - say.born > 120))) { lastBrowse = t; speak('browse', hk); }
       lastHoverKey = hoverKey;
       if (say.shown < say.text.length) { say.shown += 1.2; if (Math.floor(say.shown) % 3 === 0 && t % 2 === 0) ctx.audio.playSfx('sfx_text_tick'); }
       for (const f of flyers) f.t++;
@@ -354,7 +373,7 @@ export function createShopScene(ctx) {
       if (ev.pointerType) lastPtype = ev.pointerType;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
-      if (ev.type === 'pointerdown' && !ui.hovered()) sel = null;
+      if (ev.type === 'pointerdown' && !ui.widgetAt(ev.x, ev.y)) sel = null;
       ui.onInput(ev);
     },
     exit() { ui = null; coach = null; },

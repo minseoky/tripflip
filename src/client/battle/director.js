@@ -3,9 +3,11 @@
 import { applyEvent, landEntry, tossTailLength, splitCashout, segmentTarget, KNOWN_EVENTS, STATUS_INFO, VIBE_KEYS } from './model.js';
 import { cashoutTimeline, BLUR_TICKS, REST_FRAME } from '../tosscinema.js';
 import { tableSlot } from './geom.js';
+import { bossLine } from '../story.js';
 import { C, PAL } from '../text.js';
 import { drawCoin } from '../gfx/coins.js';
 import { ease } from '../tween.js';
+import { bustLine } from './turnlog.js';
 import { RES_KEYS, recordChange, pushBubble, highlightCause, streakNote } from './resource_log.js';
 
 const DRAW_POS = { x: 22, y: 348 };
@@ -322,7 +324,7 @@ export class Director {
       const x = Math.round(f.from.x + (f.to.x - f.from.x) * e);
       const y = Math.round(f.from.y + (f.to.y - f.from.y) * e - Math.sin(k * Math.PI) * (f.arc || 0));
       const spin = f.spin ? Math.floor(f.t / 2) % 12 : f.frame;
-      drawCoin(g, f.view, { x: x - 16, y: y - 16, frame: spin, clock, alpha: k > 0.85 ? (1 - k) / 0.15 : 1 });
+      drawCoin(g, f.view, { x: x - 16, y: y - 16, frame: spin, rarityMark: false, clock, alpha: k > 0.85 ? (1 - k) / 0.15 : 1 });
     }
   }
 
@@ -384,6 +386,7 @@ export class Director {
           E.overlay.startMelt(coins, 18);
           fx.play('fx_badtrip', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
           E.overlay.bigText('배드 트립!', TABLE_CENTER.x, 96, { scale: 2, color: C.magenta_3, chroma: 2 });
+          fx.text(bustLine({ lost: ev.lost, selfDamage: ev.selfDamage }), TABLE_CENTER.x, 122, { font: 'md', color: C.yellow_4, ticks: 70 }); // HW-04: 무슨 일이 일어났는지 한 줄
           E.pulse.gauge = 20;
           fx.shake(3, 8);
           yield 22;
@@ -596,15 +599,18 @@ export class Director {
     const fx = E.ctx.fx;
     const isPlayer = ev.target === 'player';
     const c = E.stage.center(ev.target);
-    const hy = E.stage.head(ev.target).y - (isPlayer ? 12 : 0); // 플레이어 체력바가 머리 위라 팝업은 그 위에서
+    // 플레이어는 체력바가 머리 위라 그 위에서, 적은 체력바·의도 아이콘을 피해 몸통 위쪽에서 숫자가 뜬다
+    const hy = isPlayer ? E.stage.head(ev.target).y - 12 : c.y - 8;
     if (ev.hpLoss > 0) {
-      fx.popup(`${ev.hpLoss}`, c.x, hy - 6, { kind: 'dmg', scale: ev.hpLoss >= 20 ? 2 : 1 });
+      // 숫자 위계: 잔타격(<5, 1배) < 보통(5+, 2배) < 큰 타격(15+, 3배·오래 머묾)
+      fx.popup(`${ev.hpLoss}`, c.x, hy - 6, { kind: 'dmg', scale: ev.hpLoss >= 15 ? 3 : ev.hpLoss >= 5 ? 2 : 1, ticks: ev.hpLoss >= 15 ? 46 : 31, rise: ev.hpLoss >= 15 ? 22 : 14 });
       if (ev.blocked > 0) fx.popup(`-${ev.blocked}`, c.x + 18, hy + 8, { kind: 'block', delay: 3 });
     } else if (ev.blocked > 0) {
       fx.popup(`-${ev.blocked}`, c.x, hy - 6, { kind: 'block' });
       fx.text('막음', c.x, hy - 22, { font: 'sm', color: C.cyan_4, ticks: 28 });
     } else fx.text('0', c.x, hy - 6, { font: 'md', color: C.mauve_2, ticks: 24 });
     const heavy = ev.hpLoss >= 15 || ev.amount >= 20;
+    if (ev.hpLoss > 0 && E.hitStop) E.hitStop(heavy ? 3 : 2);
     if (isPlayer) {
       if (ev.hpLoss > 0 || ev.blocked > 0) E.stage.player.hit({ dir: -1 });
       fx.play('fx_impact', c.x, c.y, {});
@@ -617,6 +623,7 @@ export class Director {
       fx.play('fx_impact', c.x + (u ? -6 : 0), c.y, { scale: heavy ? 1 : 1 });
       this.sfx(ev.hpLoss > 0 ? (heavy ? 'sfx_hit_heavy' : 'sfx_hit_light') : 'sfx_block');
       if (heavy) fx.shake(3, 8);
+      else if (ev.hpLoss >= 8) fx.shake(2, 6);
       fx.burst('dot', c.x, c.y, { count: heavy ? 8 : 4 });
     }
     yield ev.hits > 1 ? 4 : 7;
@@ -684,7 +691,7 @@ export class Director {
     const defend = eff.some((x) => x.op === 'block' || x.op === 'heal');
     const fx = E.ctx.fx;
     const c = E.stage.center(ev.instId);
-    fx.text(ev.name, c.x, E.stage.head(ev.instId).y - 38, { font: 'md', color: vibe ? C.magenta_3 : C.white, ticks: 44, rise: 6 });
+    fx.text(ev.name, c.x, Math.max(58, E.stage.head(ev.instId).y - 56), { font: 'md', color: vibe ? C.magenta_3 : C.white, ticks: 44, rise: 6 });
     if (u && dmg) {
       u.actor.attack({ dir: -1 });
       this.sfx('sfx_coin_whoosh', { semitones: -6 });
@@ -715,7 +722,18 @@ export class Director {
     E.overlay.bigText(`${ev.phase + 1}단계!`, c.x, 108, { scale: 2, color: C.magenta_3, chroma: 2, ticks: 60 });
     E.overlay.bgBoost(E.tick() + 90);
     if (ev.phase >= 1) E.ctx.audio.setBgmStage(Math.min(3, ev.phase + 1));
-    yield 36;
+    const bl = u && this.bossSay(u.def.id, `phase${ev.phase + 1}`, 110);
+    yield bl ? 96 : 36;
+  }
+
+  /** 보스 대사 컷인(DY-05): data/bosses.json lines[kind] 를 초상화와 함께 보여 준다. 대사가 없으면 false. */
+  bossSay(enemyId, kind, ticks = 110) {
+    const E = this.E;
+    const bosses = E.ctx.raw && E.ctx.raw.bosses && E.ctx.raw.bosses.bosses;
+    const bl = bossLine(bosses, enemyId, kind);
+    if (!bl) return false;
+    E.overlay.say({ name: bl.name, portrait: bl.portrait, text: bl.text }, ticks);
+    return true;
   }
 
   *doDeath(ev) {
@@ -735,6 +753,8 @@ export class Director {
     });
     E.stage.relayout(E.disp);
     if (boss) { E.ctx.fx.shake(4, 12); E.ctx.fx.glitch(6); }
-    yield boss ? 40 : 26;
+    const last = !E.disp.enemies.some((e) => e.alive);
+    const said = boss && this.bossSay(u.def.id, last ? 'death' : 'ally', 110);
+    yield said ? 100 : boss ? 40 : 26;
   }
 }

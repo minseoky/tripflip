@@ -29,7 +29,7 @@ export function stubFactory(id, label) {
         drawText(g, '준비 중', 320, 120 + bob, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
         drawText(g, `${label} 화면 (${id})`, 320, 150, { font: 'md', align: 'center', color: C.white, shadow: true });
         const run = ctx.state.run;
-        if (run) drawText(g, `런 상태: ${run.screen} · ${run.speciesId} · HP ${run.hp}/${run.maxHp} · 골드 ${run.gold}`, 320, 178, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        if (run) drawText(g, `런 상태: ${run.screen} · ${run.speciesId} · HP ${run.hp}/${run.maxHp} · 별빛 조각 ${run.gold}`, 320, 178, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
         ui.render(g);
       },
       onInput(ev) { ui.onInput(ev); },

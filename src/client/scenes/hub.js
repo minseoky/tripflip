@@ -1,4 +1,5 @@
 // 로비: 무대 위의 외계인(가장 많이 플레이한 종족) + 새 런·이어하기·일일 도전·도감·통계·설정·로그아웃.
+import { hubTip } from '../story.js';
 import { createBackdrop, drawAccountTag } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawAsset, drawPanel } from '../gfx/sprites.js';
@@ -79,8 +80,7 @@ export function createHubScene(ctx) {
       totals = recordTotals(save().records);
       summary = hasSavedRun(ctx) ? runSummaryLine(ctx.state.savedRun()) : null;
       coinView = c.coinView({ id: 'BAS_jab' });
-      const tips = (ctx.raw.flavor && ctx.raw.flavor.tips) || [];
-      tip = tips.length ? tips[(Date.now() / 60000 | 0) % tips.length] : '';
+      tip = hubTip(ctx.raw.flavor, (Date.now() / 60000) | 0); // 규칙 팁 2 : 세계관 조각 1
       if (tip && hasKeywords([tip])) ui.tipRegion({ x: 0, y: 334, w: 640, h: 26 }, keywordPanelTip([tip]), 'tip');
 
       const L = 20;
@@ -149,7 +149,7 @@ export function createHubScene(ctx) {
       // 회전하는 코인(데코): 12프레임 회전 + 둥실
       const f = Math.floor(t / 5) % 12;
       const hh = Math.round(Math.sin(t / 30) * 4);
-      drawCoin(g, coinView, { x: 392, y: 138 + hh, frame: f, scale: 1, clock: ctx.cycle.clock });
+      drawCoin(g, coinView, { rarityMark: false, x: 392, y: 138 + hh, frame: f, scale: 1, clock: ctx.cycle.clock });
       // 기록 패널(왼쪽 아래)
       const ph = Math.min(112, 326 - panelY);
       if (ph > 50) {
@@ -177,7 +177,7 @@ export function createHubScene(ctx) {
       g.fillStyle = PAL[0];
       g.fillRect(0, 334, 640, 26);
       g.globalAlpha = 1;
-      if (tip) drawKeywordText(g, tip, 0, 340, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 600, align: 'center', cx: 320 });
+      if (tip) drawKeywordText(g, tip, 0, 343, { font: 'md', color: C.mauve_2, shadow: true, maxWidth: 604, align: 'center', cx: 320, maxLines: 1 }); // 한 줄 팁이 작고 흐려 읽기 어려웠다(JA-19)
       if (tour && tour.active) tour.render(g);
     },
     onInput(ev) { if (tour && tour.active && tour.onInput(ev)) return; ui.onInput(ev); },

@@ -7,12 +7,21 @@ import { mulberry32 } from '../gfx/dissolve.js';
 
 const BAR = { x: 170, y: 214, w: 300, h: 12 };
 const PINGPONG = [0, 1, 2, 3, 4, 3, 2, 1];
+// 로딩 중 세계관 한 줄(데이터가 아직 안 올라온 시점이라 여기에 둔다)
+const LOADING_LINES = [
+  '하우스는 확률을 팔고, 못 팔면 자기가 가진다.',
+  '문어 딜러의 월급은 석 달째 하우스 서랍에 있다.',
+  '트립 캔디는 한 알만 먹기로 했다. 늘 그랬다.',
+  '가장자리에 서는 코인은 하우스 계산기를 멈춘다.',
+  '주머니 속 코인은 아직 아무 면도 아니다.',
+];
 
 export function createBootScene(ctx) {
   let t = 0;
   let shown = 0;
   let ui = null;
   const rnd = mulberry32(99);
+  const loadingLine = LOADING_LINES[Math.floor(Math.random() * LOADING_LINES.length)];
   const stars = Array.from({ length: 70 }, () => ({ x: Math.floor(rnd() * 640), y: Math.floor(rnd() * 360), c: [30, 13, 20, 9, 27][Math.floor(rnd() * 5)], ph: Math.floor(rnd() * 90) }));
 
   return {
@@ -63,6 +72,7 @@ export function createBootScene(ctx) {
       drawNumber(g, `${Math.round(Math.min(1, shown) * 100)}%`, 320, BAR.y + 20, { align: 'center', sheet: 'fx_num_luck', scale: 1 });
       const dots = '.'.repeat((t >> 4) % 4);
       drawText(g, `${ctx.boot.label || '준비'} 불러오는 중${dots}`, 320, BAR.y + 34, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      drawText(g, loadingLine, 320, BAR.y + 62, { font: 'sm', align: 'center', color: C.violet_4, shadow: true, maxWidth: 520 });
     },
     onInput(ev) { if (ui) ui.onInput(ev); },
   };

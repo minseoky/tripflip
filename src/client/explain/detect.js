@@ -29,7 +29,7 @@ export function conceptsFromEvents(events, opts = {}) {
         break;
       case 'streak': if (e.streakAt >= 2) { const n = streakNote(e); add('streak', null, { n: e.streakAt, text: n ? n.text : '' }); } break;
       case 'luck': if (e.delta && !tossWithCall) { const c = causes.get(e); add('luck', null, c && c.kind !== 'unknown' && c.kind !== 'turn' ? { label: c.label, delta: e.delta } : null); } break;
-      case 'mojo': if (e.delta > 0) { const c = causes.get(e); if (c && c.kind !== 'unknown') add('mojoRefill', null, { kind: c.kind, label: c.label, delta: e.delta }); } break;
+      case 'mojo': if (e.delta > 0) { const c = causes.get(e); if (c && c.kind !== 'unknown') add('mojoRefill', null, { kind: c.kind, label: c.label, delta: e.delta }); } else if (e.delta < 0 && e.value === 0) add('pushReady'); break; // JA-06: 첫 푸시 가능 순간에 푸시 안내
       case 'flip': add('flip'); break;
       case 'retoss': add('retoss'); break;
       case 'clone': add('clone'); break;

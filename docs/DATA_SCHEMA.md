@@ -286,6 +286,16 @@ interface Enemy {
   ai: AI;
   triggers?: Trigger[];     // combatStart, turnStart, turnEnd, allyKilled, damageTaken, death, playerBust, playerEdge, playerCashout
   art: string; portrait?: string; flavor?: string;
+  lines?: BossLines;        // 보스 대사(FX4/DY-05): 대표 보스(kind "boss", party 의 개체가 아닌 것)는 scene·intro·death·win 필수
+}
+interface BossLines {       // 전부 한 줄 문자열(≤ 80자). 컷인은 전투 시작·페이즈 진입·보스 격파 때 초상화와 함께 뜬다(스킵 가능)
+  scene: string;            // 등장 서술(전투 시작 띠의 부제)
+  intro: string;            // 등장 대사(첫 만남에만 컷인)
+  phase2?: string; phase3?: string;   // phased AI 의 2·3단계 진입 대사(phase 수만큼 필수)
+  ally?: string;            // 다개체 보스(party)에서 한 개체가 쓰러졌을 때
+  edge?: string;            // 가장자리를 봤을 때(하우스, 현재 미사용)
+  death: string;            // 격파 한 줄
+  win: string;              // 플레이어를 쓰러뜨렸을 때(결과 화면 사망 카드)
 }
 interface Move { name: string; effects: Effect[]; hidden?: boolean; }           // effects 단계 B
 type AI =
@@ -305,6 +315,9 @@ interface EncounterTable {
        "boss": ["BOSS_slime_croupier","BOSS_moon_moth"] }
 ```
 최종(4): `weak:[]`, `strong:[]`, `elite:[["EL_pit_boss"]]`, `boss:["BOSS_the_house"]`. 쌍둥이·성가대 같은 다개체 보스는 `boss` 항목이 배열의 배열이 아니라 **대표 ID** 이고, 대표 적의 `party: string[]` 필드로 동반 개체를 정의한다(`BOSS_mirage_twins` → `party:["BOSS_mirage_twins_l","BOSS_mirage_twins_r"]`; 대표 ID 자체는 전투에 등장하지 않는 메타 항목, `kind:"boss"`, `hp` 는 합계 표시용).
+
+### 7.1 서사 컷 데이터(`flavor.json`, FX4)
+`intro.scenes[]`(첫 런 시작 컷: `{bg?|portrait?, who?, lines[]}` 3~4장면) · `ending.victory.lines`(하우스 격파 3~5줄) · `ending.epilogues`(도즈별 후일담, 첫 줄만 컷 끝에 덧붙임) · `speciesVictory[SP_*]`(종족별 엔딩 한 줄) · `deathLines.{byBoss,byElite,byAct,bySpecies}`(사망 카드: 쓰러뜨린 쪽 한마디 + 종족의 "다음 생에" 한 줄) · `actBridge[ACT_2..4]`(막 전환 때 하우스의 쪽지) · `loreTips[]`(허브 팁에 규칙 팁 2 : 세계관 1 로 섞임). 선택·순수 로직은 `src/client/story.js`, 테스트 `test/client/story.test.js`. '봤음' 기록은 `settings.tutorialSeen` 의 `cutIntro`·`cutEnd`·`cutBoss<보스슬러그>` 키(세이브 스키마 변경 없음, 64키 한도 테스트 포함).
 
 ## 8. 이벤트(`events.json`)
 ```ts

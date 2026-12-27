@@ -1,7 +1,7 @@
 // 계정: 보조 함수(로그아웃·진행 초기화; 허브·설정 공용) + 계정 씬(push, 허브에서 호출).
 import { createSave } from '../../shared/save.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './title.js';
-import { createBackdrop } from './common.js';
+import { createBackdrop, dimScreen } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset } from '../gfx/sprites.js';
 import { drawText, C } from '../text.js';
@@ -90,7 +90,7 @@ export function createAccountScene(ctx) {
     },
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
-      if (ctx.scenes.depth() <= 1) backdrop.render(g);
+      if (ctx.scenes.depth() <= 1) backdrop.render(g); else dimScreen(g); // 아래 화면(허브 팁 등)이 비치지 않게 눌러 둔다(HW-17)
       const user = ctx.state.user;
       drawPanel(g, 'ui_frame_popup', 150, 24, 340, 306);
       drawText(g, '계정', 320, 36, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });

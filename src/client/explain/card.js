@@ -36,6 +36,7 @@ export function createExplainCard(ctx) {
   let press = null;
   let onDone = () => {};
   let rectsFn = () => [];
+  let avoidFn = () => []; // 가리지 말아야 할 글 영역(구멍은 아님) — 예: 이벤트 본문
   let layoutKey = '';
   let prefer = null;
 
@@ -44,7 +45,8 @@ export function createExplainCard(ctx) {
 
   function layout() {
     const hs = mergeRects((rectsFn() || []).map((r) => clipRect(padRect(r, 1))).filter(Boolean));
-    const k = JSON.stringify(hs);
+    const av = (avoidFn() || []).map((r) => clipRect(r)).filter(Boolean);
+    const k = JSON.stringify([hs, av]);
     if (k === layoutKey) return;
     layoutKey = k;
     holes = hs;
@@ -52,7 +54,7 @@ export function createExplainCard(ctx) {
     for (const w of PANEL_WIDTHS) {
       const ln = bodyLines(concept, w);
       const sz = cardSize(ln.length, w);
-      const pos = placePanel(hs, sz, { prefer, margin: 4 });
+      const pos = placePanel(hs, sz, { prefer, margin: 4, avoid: av });
       const cover = hs.reduce((n, h) => n + overlapArea({ x: pos.x, y: pos.y, w: sz.w, h: sz.h }, h), 0);
       if (!best || cover < best.cover) best = { ln, sz, pos, cover };
       if (cover === 0) break;
@@ -109,6 +111,7 @@ export function createExplainCard(ctx) {
     show(o) {
       concept = o.concept;
       rectsFn = o.rects || (() => []);
+      avoidFn = o.avoid || (() => []);
       onDone = o.onDone || (() => {});
       prefer = o.prefer || concept.prefer || null;
       title = titleOf(concept);

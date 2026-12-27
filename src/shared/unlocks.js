@@ -68,8 +68,10 @@ export function applyRunEnd(content, save, summary, { now }) {
     rec.wins += 1;
     rec.bestTimeSec = rec.bestTimeSec === null ? summary.timeSec : Math.min(rec.bestTimeSec, summary.timeSec);
   }
-  rec.bestScore = Math.max(rec.bestScore, summary.score.total);
-  rec.bestFloor = Math.max(rec.bestFloor, summary.floors);
+  if (!summary.abandoned) { // 포기한 런은 최고 기록(점수·층)에 넣지 않는다(HW-14)
+    rec.bestScore = Math.max(rec.bestScore, summary.score.total);
+    rec.bestFloor = Math.max(rec.bestFloor, summary.floors);
+  }
 
   // ② stats
   const ss = s.stats;
