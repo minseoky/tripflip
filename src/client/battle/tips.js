@@ -31,6 +31,7 @@ export function measureLines(lines) {
 /** 줄 목록 툴팁 + 키워드 패널. opts: { kwIds(추가 키워드 id), exclude(패널에서 뺄 id), panel:false, avoid }. 반환 툴팁 사각형. */
 export function drawLinesTip(g, lines, anchor, prefer = 'right', opts = {}) {
   const m = measureLines(lines);
+  if (globalThis.__tf) globalThis.__tf.tipLast = { text: lines.map((l) => l.text).join('\n'), at: Date.now() }; // 디버그 훅(?debug=1): 스모크용
   const p = placePanel({ w: m.w, h: m.h }, anchor, { prefer });
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
   for (const r of m.rows) {

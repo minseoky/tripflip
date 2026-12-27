@@ -216,8 +216,14 @@ def kw_all(tag, vp, touch):
         for e in [e for e in src if e['category'] == 'status']:
             page.evaluate(STATUS_JS, {e['id']: 1})
             time.sleep(0.25)
+            page.evaluate("() => { window.__tf.tipLast = null; }")
             ids = hover_panel(k, page, ex, 262, wait=0.5)  # 상태 1개 = 적 중앙 발 아래
-            check(f'{tag} 상태 {e["id"]} 아이콘 호버 → 패널', ok(e['id'], '상태 아이콘', ids), str(ids))
+            tip = page.evaluate("() => window.__tf.tipLast")
+            # 상태 아이콘 툴팁 자체가 그 키워드의 설명(이름 + long) — 패널에는 그 안에 든 다른 키워드가 뜬다
+            hit = bool(tip) and e['name'] in tip['text']
+            if hit:
+                got.setdefault(e['id'], '상태 아이콘 툴팁')
+            check(f'{tag} 상태 {e["id"]}({e["name"]}) 아이콘 호버 → 설명 툴팁', hit, f'{tip} {ids}')
         # 의도 아이콘
         ids = hover_panel(k, page, rc['enemies'][0]['cx'] - 6, 92, wait=0.5, shot=f'{tag}_kw_intent')
         for i in ids['ids'] if ids else []:
