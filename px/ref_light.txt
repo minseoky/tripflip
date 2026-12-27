@@ -1,0 +1,166 @@
+=== from references/light.md: a bare §N below is this file's (ref.mjs light N) ===
+
+## 3. Lighting a scene from scratch
+
+1. **One sentence of light story** before painting: where light enters, the one warm and the one cool thing, what
+   stays dark. Choose OPEN (sky or background visible) or CLOSED (back wall everywhere: `gi.sky [0,0,0]`, no
+   `shafts`).
+2. **Palette with the light's in-betweens** (§14): a ramp dark → light per material; each material a light covers in
+   big areas mixed with that light (`mixRamps`: in a lamp's radius up to the lamp's full strength, and under key
+   plus lamp where both land); the tones of the sky (a sky that shows is PAINTED on its own layer, `scenes.md` §8.9:
+   `sky.top / bottom` only fills slivers); the colours the AIR makes over sky and far planes (`airRamps`). 48–96
+   colours, counted before the page runs (`paletteBudget`).
+3. **Bake unlit mid-tone bodies** (albedo luma ≈ .22–.30, pale materials mid-ramp too, no top-lit ramp), correct z
+   per layer, `occ 255` on solids only (a parallax-1 layer paints it by default: back walls, fixtures and thin parts
+   in front of them need `occ 0`, §15; a thin part lying over a solid takes that solid's occ, §22), emissive bytes
+   on glowing px (a lamp body 90–130; walk-through emitters `occ 0`). Every big mass gets relief normals and
+   material at three scales (§12), tone patches that FOLLOW THE STRUCTURE (§13), built forms shape normals (§16).
+4. **Fill low, key strong.** Start `ambient.near` .10–.20, key 1.1–1.6; target **lit : shadow ≥ 1.7 : 1** on mid
+   albedo (tops : undersides 3 : 1 outdoors); check the `light` and `sun` views. A stronger key does not part two
+   faces of similar pitch (they take the same light, and at `litClamp` their pattern goes too): relief, a second
+   surface or a body step does (`surfaces.md` §10).
+5. **Bounce**: `gi.sky` .10–.25 outdoors (0 closed); `gi.emissiveGain` so a small emitter's pool reaches its radius
+   (a 2 px cap needs ~2.5–3).
+6. **Background**: `fog` 20–25 / 45–50 / 70–75 % on BG1 / BG2 / BG3 (bright daylight: less, §4). The key lights
+   every far layer: shade parts of them with a baked key shade (§12), never with normals turned away; a light well
+   and `shafts` only where a gap lets light in. Nothing time-driven there but cloud shadow in each layer's own px
+   (`sun.cookie { kind: 'cloud', far }`, §4).
+7. **Practical lights**: `'point'` lights per frame, ≤ 8 pool-sized per screen, colour that lifts each material
+   along its own ramp (pale warm `[1, .72, .4]`, not deep orange).
+8. **Darks, glow**: `toe` (no pure black), `actorLight`; `bloom` threshold .9–1; `litClamp` .42–.7
+   under lamps so lit surfaces stay under the flame colours (white under a warm LAMP .6–.8), 1–1.1 where SUNLIGHT
+   falls on white (§14).
+9. **Verify**: `shot --view final,light,sun,gi,haze,fog,bloom`; `rigid.mjs` for scrolling scenes; `record
+   --motion` for boil.
+
+**Reading the `light` view.** It shows the light × .5: light 1 is mid-light grey, 2 is white, px above 2 carry a
+diagonal hatch, denser by the stop. A surface hatched everywhere is flooded: switch lights off with `--vary` to find
+the light. `lightstops` never clips (light 1 ≈ 67 % grey, 2 ≈ 78 %, 4 ≈ 89 %, 8 white). Neither is the frame, which
+multiplies by albedo and stops lit px at `litClamp`: a pale material reaches it at light 1.
+
+Tune without editing code: every app made with `createApp` merges `?env=<URL-encoded JSON>` into the env, and
+`shot.mjs --vary` shoots variants into one labelled sheet. The patch reaches the renderer, not a palette built at
+load: build the palette from `withUrlEnv(ENV)` values (`framework.md` §9), or the patched light is snapped through
+the unpatched palette (`shot` prints `shot: note: …`). Keep `--vary base=` in every sweep.
+
+```sh
+node $S/scripts/shot.mjs index.html --out shots/sweep.png --vary base= --vary 'key16={"sun":{"intensity":1.6}}'
+```
+
+## 14. Mix ramps: the colours light makes
+
+The palette must hold the colours the LIGHT makes, not only the albedo you paint: a pale wall under a warm lamp, a
+cool stone in sun, a far plane after its fog. Missing, they snap to the nearest unrelated ramp. `litRamp(ramp,
+light, o)` returns `steps` colours dark → light, one material under `fill + light × u`, capped at `litClamp`,
+optionally fogged, graded (`gradeColor`); `mixRamps(ramps, lights, o)` is `litRamp` for every pair.
+
+`light` is linear colour × the strongest value it reaches: sun colour × intensity × (1 + wrap × .75) for a key; lamp
+colour × intensity × `lights.k` (3) where a pool's core lands on the surface (the `light` view is hatched), about
+half of it at half the radius: its FULL strength there (a ramp that stops short leaves the pool's core to another
+family). `fill` = everything else that reaches the surface: `env.ambient.near` (play plane)
+or the ambient at the plane's z, plus the key where it lands too. A far plane: `fog` = the fog colour at its depth,
+`fogAmount` = its fog share (24 / 48 / 70 % at BG1 / BG2 / BG3 with the default fog). Pass `from: 0, to: 1` with a
+SLICE of the ramp (the steps the plane REALLY paints, body ± 2): fewer, closer entries and no cross-family snaps.
+
+```js
+// run: noon — material ramps, each under the key and under a lamp (alone and over the key), a fogged far ramp
+const sunMax = env.sun.color.map((c) => c * env.sun.intensity * 1.75), near = env.ambient.near;
+const lampCore = hexToLinear(0xffb36b).map((c) => c * 1.4 * 3), lampMax = lampCore.map((c) => c * 0.5);  // × lights.k: a pool's core; half: its body
+const slice = (r, b, n = 2) => r.slice(Math.max(0, b - n), b + n + 1), o = { steps: 6, from: 0, to: 1, litClamp: env.litClamp };
+const overKey = (ramp, share) => litRamp(ramp, lampCore, { ...o, steps: 9, fill: near.map((f, i) => f + env.sun.color[i] * env.sun.intensity * share) });
+registerPalette('scene', buildPalette({ ramps: [
+  STONE, CAP,
+  ...mixRamps([slice(STONE, 4), slice(CAP, 4)], [sunMax, lampMax], { ...o, fill: near }),
+  overKey(slice(STONE, 4, 1), 0.5), overKey(slice(STONE, 4, 1), 1.4),  // the lamp's pool where the key lands too
+  litRamp(slice(STONE, 6), sunMax, { ...o, steps: 4, fill: env.ambient.far, fog: env.fog.far, fogAmount: 0.7 }),
+] }));
+```
+
+**A lamp over a key** (`overKey`). Where a pool lands on a surface the key also reaches, its px run from fill + key
+to fill + key + lamp: colours on neither light's ramp, so a warm pool on a pale surface under a cool key snaps back
+to the surface's own ramp (`--view prelut` shows it warm). Fold the key into `fill`, once
+per share of the key the surface shows ((its light with the lamp off − fill) / (key colour × intensity): about .5
+on a face turned to the camera, 1–1.75 on one turned to the key), beside the lamp-over-ambient ramp for what stands
+in cast shadow. A pool on a pale body has little chroma, so its ramp sits close: the lamp at the core's strength, 9
+steps, body ± 1, the share within .15 of the surface's own (§10: the test). `mixRamps` covers albedo × light, not the bloom
+ADDED over a surface: a lamp body stays at emissive 90–130 with `bloom.halo` 0 (§7), or the snap ends its glow in a
+disc (`lamp-ramps`: `a glow ends in a hard edge the snap made`). Steps left in a pool are cured by these ramps and
+`lights.wobble`, never by `lights.dither` over .02. `round.mjs` measures all three as `lamp-ramps`, with a pale
+pool's hue and the rings of a plain point light on a plain wall: make that one `soft: true` (§7).
+
+Budget: materials × lights × steps (2 × 3 × 6 = 36), only for materials a light covers in big areas; 8–9 steps for
+a wall that fills the frame under a lamp. Count before the page runs:
+`paletteBudget(spec)` makes what `buildPalette(spec)` makes without the throw (`count`, `left`, what each ramp ADDS,
+a `message` naming what to cut past 224; `buildPalette` throws it past 256). A palette fits one light: retune the
+env, rebuild the ramps. A scene's first page starts with
+each plan material under the key and, in a lamp's radius, under the lamp OVER the key, at the default `litClamp`
+(`blockoutScene().colors`); a ramp you add brings its own.
+
+**One clamp rule.** Where albedo × light reaches `litClamp` the px is scaled down whole: every tone step of a ramp
+lands on ONE colour. No material may sit there over its whole lit side (`round.mjs`: `headroom`); px at light 2 or
+more are read the same way, so a higher `litClamp` clears no flooded surface. Count it per
+material before the page runs: `rampUnderLight(slice, light, { fill, litClamp }).clipped`, the steps that land
+there under the middle of a lit side (key colour × intensity × (`sun.face` + `sun.wrap` / 2)), stays under half of
+them. Paint pale bodies MID-ramp (white at luma ≈ .3–.4, the top steps for caps and edges), then set the clamp by
+the light that lands on white:
+
+- **a warm LAMP**: .6–.8. A pool is driven far past the clamp, so at 1–1.1 it sits near white and the snap takes the
+  ramp's own top steps (a cream pool, a white ring); build `litRamp(white, lamp, { litClamp })` at the same clamp.
+- **a warm SUN** (the key on plaster, sails, paper, pale stone): 1–1.1 (at .7 sunlit white is a light grey whose
+  faint tint snaps to a pale sky or haze entry), a NEUTRAL white ramp (a blue-tinted one lands between two
+  families), and white × key in the palette at that clamp. Both lights in one frame: .7–.8.
+
+```js
+// run: golden — sunlit white keeps the key's warmth
+env.litClamp = 1;
+const WHITE = rampFrom([0x6c7076, 0xaeb0b2, 0xdcdcda, 0xf6f6f2], 6);  // neutral, not blue
+const keyMax = SUN.map((c) => c * 1.35 * 1.75);
+const WHITE_LIT = litRamp(WHITE, keyMax, { fill: env.ambient.far, steps: 7, from: 0, to: 1, litClamp: env.litClamp });
+```
+
+**The colours the AIR makes.** Haze (`env.shafts`) is ADDED over the sky and the far planes, fog MIXES toward its
+colour; over a deep or saturated sky a beam or a fogged plane then snaps to grey, lilac or mauve. Add `...airRamps(SKY,
+env, { fogAt: [Z.BG2, Z.BG3] })` to the ramps (`SKY`: the colours the sky layer paints): those in-betweens as the
+composite makes them, the fog at each depth of `fogAt`, extra additive light in `add`. Fx veils have
+`veilTones` (`scenes.md` §8.18).
+
+## 21. The key in one call; spills from emitters
+
+```js
+keyLight({ azimuth, elevation, behind, color, intensity, length, face, actor, caster, throw })  // → { sun, rim? }: a PATCH of existing env fields
+keyFace(elevation, behind)  // → the sun.face keyLight writes
+areasFromEmitters(layer, { max, minPx, gain, shape, join, spread, minEmis, parallax, view, falloff, onMaterial })  // → env.areas entries
+```
+
+```js
+// light: the key in one call, and spills from what glows
+const patch = keyLight({ azimuth: 135, elevation: 35 });  // from the upper left, raking
+const patchBehind = keyLight({ azimuth: 90, elevation: 20, behind: true });  // behind the scene: a lit rim
+const env = mergeEnv({ ambient: { near: [0.2, 0.2, 0.25], far: [0.3, 0.3, 0.36] }, sun: { color: [1, 0.9, 0.8], intensity: 1.2 } }, patch);
+const areas = areasFromEmitters(wall, { max: 4 });  // env.areas = areas
+```
+
+**`keyLight`** sets, together, the fields that must agree: `sun.dir`, `sun.face`, `sun.wrap`, `sun.shadowLength`,
+`sun.cast.dist`, `sun.cast.casterDist`, `sun.cast.casterThrow`, `sun.cast.actorDist`, and the rim when the light
+stands behind. `azimuth` and `elevation` are the two angles of a plan's `light.key` (`translate.md` §7); shadows
+fall away from the azimuth, and an elevation of 90 leaves no cast shadow. `behind: true`: fronts sit in half light,
+silhouettes take a lit rim plane, depth shadows run toward the viewer, translucent materials glow. Merge the patch
+with `mergeEnv(env, patch)` (nested blocks merge); colour and intensity stay the env's unless given.
+
+- `sun.face` (from `keyFace`: 1 straight on, falling to 0.35 as the key rakes; `face` overrides it) is the share of
+  the key every camera-facing px takes: a figure drawn flat sits in the half light of the walls round it.
+- `sun.cast.actorDist` (`actor`, 24 px as at a 360 px short side, less under a high key) caps the shadow of what
+  the frame drew that is not the play layer's own px (a figure, a carried prop, a batch-drawn platform).
+- `sun.cast.casterDist` (`caster`) is the MOST px a FORM CASTER (`occ: OCC_CAST`) throws its shadow: 48 as at a 360 px
+  short side up to 45° of elevation, 28 at 60°, 13 at 75°, never under 12 (with `length`: length × 48 / 90, at most
+  48): ONE cap for every form caster; under it each throws its own body's run along the light ×
+  `sun.cast.casterThrow` (`throw`: cot(elevation), .25–3; §22). `mergeEnv(env, keyLight(…))`
+  replaces a `casterDist` already in env: set it with `caster`.
+
+Choose the key by what it must model, not by time of day: a low elevation for relief and texture, a high one for
+calm; an azimuth across the main forms, never along them (an upright form wants a sideways part in `sun.dir`);
+behind for silhouettes and translucency.
+
+**`areasFromEmitters`** turns the clusters of emissive px of a baked layer into `env.areas` entries (at most 8, the
+largest kept): one spill per cluster at its centre, in its mean colour, placed through the layer's own parallax; a
+constant of the bake, so rigid. Without it an emitter behind the play plane is a disc that lights nothing.

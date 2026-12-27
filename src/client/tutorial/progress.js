@@ -12,3 +12,9 @@ export const shouldCoach = (settings, key) => COACH_KEYS.includes(key) && hintsO
 export const seenPatch = (settings, key) => ({ tutorialSeen: { ...((settings && settings.tutorialSeen) || {}), [key]: true } });
 /** 안내 다시 보기: 본 기록을 비우고 켠다(튜토리얼 전투 기록은 건드리지 않는다). */
 export const resetCoachPatch = () => ({ tutorialSeen: {}, tutorialHints: true });
+
+/**
+ * QA 전용: ?debug=1 로 연 페이지는 첫 접속 모달·런 화면 코치마크를 띄우지 않는다(기존 스모크 봇이 막히지 않게).
+ * 튜토리얼 검수(tools/smoke_k6.py)는 페이지 시작 전에 window.__tfTutorial = true 를 심어 실제 흐름을 본다.
+ */
+export const tutorialSuppressed = (ctx) => !!(ctx && ctx.debug && typeof window !== 'undefined' && window.__tfTutorial !== true);

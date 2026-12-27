@@ -1,9 +1,10 @@
-// 설정(push 오버레이): BGM/SFX · 음소거 · 전체화면 · 빠른 연출·속도 · 효과 줄이기 · 색각 보조 · 확률 표시 · 화면 배율 · 튜토리얼 다시 보기·도움말 · 데이터 삭제 · 로그아웃.
+// 설정(push 오버레이): BGM/SFX · 음소거 · 전체화면 · 빠른 연출·속도 · 효과 줄이기 · 색각 보조 · 확률 표시 · 화면 배율 · 튜토리얼 시작·도움말·안내 말풍선 켜기/끄기 · 데이터 삭제 · 로그아웃.
 import { createBackdrop } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawText, C } from '../text.js';
 import { logout, resetProgress } from './account.js';
+import { hintsOn, resetCoachPatch } from '../tutorial/progress.js';
 
 export { resetProgress };
 
@@ -50,10 +51,12 @@ export function createSettingsScene(ctx) {
       ui.tipRegion({ x: ca.x, y: ca.y, w: 160, h: 24 }, '앞면/뒷면을 색뿐 아니라 모양 아이콘으로도 강조해요.', 'ca');
       ui.toggle({ x: X, y: 232, label: '확률 표시', value: s().showProb, onChange: (v) => set({ showProb: v }) });
       ui.tabs({ x: 358, y: 264, items: SCALES.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SCALES.findIndex(([v]) => v === s().scale)), onChange: (id) => set({ scale: id }) });
-      ui.button({ x: X, y: 258, w: 118, h: 28, label: '튜토리얼 다시', font: 'sm', onClick: () => {
-        set({ tutorialDone: false });
-        ctx.ui.toast('다음 전투에서 튜토리얼이 다시 나와요', { tone: 'good' });
+      ui.toggle({ x: 410, y: 232, label: '안내 말풍선', value: hintsOn(s()), onChange: (v) => {
+        // 켜면 화면별 안내를 처음부터 다시 보여 주고, 끄면 모든 코치마크를 숨긴다
+        set(v ? resetCoachPatch() : { tutorialHints: false });
+        ctx.ui.toast(v ? '화면 안내를 처음부터 다시 보여 줘요' : '화면 안내를 껐어요', { tone: 'good', frames: 90 });
       } });
+      ui.button({ x: X, y: 258, w: 118, h: 28, label: '튜토리얼 시작', font: 'sm', onClick: () => ctx.scenes.go('battle', { tutorial: true }) });
       ui.button({ x: X + 126, y: 258, w: 90, h: 28, label: '도움말', font: 'sm', onClick: () => ctx.scenes.push('help') });
       ui.button({
         x: 98, y: 306, w: 104, h: 28, label: '데이터 삭제', variant: 'danger', font: 'sm',

@@ -7,6 +7,8 @@ import { AlienActor } from '../gfx/aliens.js';
 import { drawText, PAL, C } from '../text.js';
 import { hasSavedRun, resumeRun } from '../resume.js';
 import { runSummaryLine } from '../nav.js';
+import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
+import { startHubTour } from '../tutorial/hub_tour.js';
 
 /** 기록 합계(순수): records → { runs, wins, best }. */
 export function recordTotals(records) {
@@ -49,12 +51,26 @@ export function createHubScene(ctx) {
   let summary = null;
   let coinView = null;
   let panelY = 148;
+  let tour = null;
 
   const save = () => ctx.state.save;
+  const startTutorial = () => ctx.scenes.go('battle', { tutorial: true });
+  /** 첫 접속(세이브에 tutorialDone 없음): 튜토리얼부터 할지 묻는다. 건너뛰기도 완료로 기록해 다시 묻지 않는다. */
+  function firstVisitModal() {
+    ui.modal({
+      title: '튜토리얼부터 시작할까요?', width: 340,
+      body: '연습 전투로 게임이 어떻게 진행되는지 하나씩 짚어 드려요. 약 3분이 걸리고, 진행 기록에는 영향이 없어요.',
+      buttons: [
+        { label: '네', variant: 'primary', onClick: startTutorial },
+        { label: '건너뛰기', onClick: () => { try { ctx.state.patchSettings({ tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ } } },
+      ],
+    });
+  }
 
   return {
-    enter() {
+    enter(_c, params) {
       t = 0;
+      tour = null;
       ui = createUi(ctx);
       const c = ctx.content;
       species = pickFavoriteSpecies(save(), c.listSpecies());
@@ -72,7 +88,7 @@ export function createHubScene(ctx) {
         ui.button({ x: L, y: 108, w: 168, h: 28, label: '이어하기', variant: 'primary', hotkey: 'Enter', onClick: () => { resumeRun(ctx); } });
         y = 146;
       } else y = 58;
-      ui.button({ x: L, y, w: 168, h: 36, label: '새 런', font: 'lg', variant: summary ? 'normal' : 'primary', hotkey: summary ? undefined : 'Enter', onClick: () => ctx.scenes.go('speciesSelect') });
+      const newRun = ui.button({ x: L, y, w: 168, h: 36, label: '새 런', font: 'lg', variant: summary ? 'normal' : 'primary', hotkey: summary ? undefined : 'Enter', onClick: () => ctx.scenes.go('speciesSelect') });
       y += 46;
       const dailyOpen = save().unlocks.daily;
       panelY = y + 28 + 14;
@@ -87,14 +103,23 @@ export function createHubScene(ctx) {
       ry += 40;
       ui.button({ x: R, y: ry, w: 168, h: 30, label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'hub' }) });
       ry += 40;
-      ui.button({ x: R, y: ry, w: 168, h: 30, label: '도움말', onClick: () => ctx.scenes.push('help') });
+      const helpBtn = ui.button({ x: R, y: ry, w: 168, h: 30, label: '도움말', onClick: () => ctx.scenes.push('help') });
+      ry += 40;
+      const tutBtn = ui.button({ x: R, y: ry, w: 168, h: 30, label: '튜토리얼', onClick: startTutorial });
       ry += 40;
       ui.button({ x: R, y: ry, w: 168, h: 30, label: ctx.state.user ? '계정' : '계정 · 로그인', onClick: () => ctx.scenes.push('account') });
       ctx.audio.playBgm('bgm_hub');
+      const p = params || {};
+      const box = (w) => ({ x: w.x - 3, y: w.y - 3, w: w.w + 6, h: w.h + 6 });
+      if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.hubTour = () => (tour && tour.active ? tour.debug() : null);
+      if (p.tutorial === 'finished') tour = startHubTour(ctx, { newRun: box(newRun), tutorial: box(tutBtn), help: box(helpBtn) });
+      else if (p.tutorial === 'skipped') ctx.ui.toast('튜토리얼은 허브의 「튜토리얼」 버튼으로 언제든 다시 볼 수 있어요', { tone: 'info', frames: 150 });
+      else if (needsTutorial(ctx.state.settings) && !tutorialSuppressed(ctx)) firstVisitModal();
     },
     update() {
       t++;
       backdrop.update();
+      if (tour && tour.active) tour.update();
       actor.setReduceFx(ctx.cycle.reduceFx);
       actor.update();
       ui.update();
@@ -151,8 +176,9 @@ export function createHubScene(ctx) {
       g.fillRect(0, 334, 640, 26);
       g.globalAlpha = 1;
       if (tip) drawText(g, tip, 320, 340, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 600, align: 'center' });
+      if (tour && tour.active) tour.render(g);
     },
-    onInput(ev) { ui.onInput(ev); },
+    onInput(ev) { if (tour && tour.active && tour.onInput(ev)) return; ui.onInput(ev); },
     exit() { ctx.tweens.clear(); },
   };
 }

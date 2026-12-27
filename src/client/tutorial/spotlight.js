@@ -137,6 +137,25 @@ export function fingerAt(from, to, t, period = 64) {
   return { x: Math.round(from.x + (to.x - from.x) * e), y: Math.round(from.y + (to.y - from.y) * e), press: k < 0.7 };
 }
 
+// 힌트 손가락(포인팅 손) 픽셀 스프라이트: X 외곽, O 면. 손끝 = FINGER_TIP.
+const FINGER = Object.freeze([
+  '....XX......',
+  '...XOOX.....',
+  '...XOOX.....',
+  '...XOOX.....',
+  '...XOOXXX...',
+  '...XOOXOOXX.',
+  'XXXXOOXOOXOX',
+  'XOOXOOOOOOOX',
+  'XOOOOOOOOOOX',
+  '.XOOOOOOOOOX',
+  '..XOOOOOOOX.',
+  '..XOOOOOOOX.',
+  '...XOOOOOX..',
+  '...XXXXXXX..',
+]);
+const FINGER_TIP = Object.freeze({ x: 4, y: 1 });
+
 const asList = (v) => (typeof v === 'function' ? v() : v) || [];
 
 // ───────────────────────── 엔진 ─────────────────────────
@@ -146,7 +165,7 @@ const asList = (v) => (typeof v === 'function' ? v() : v) || [];
  *  - targets/allow/hint/avoid 는 배열·객체 또는 매 틱 계산하는 함수. targets 가 비면 구멍 없이 가운데 패널(환영·요약).
  *  - when: 참이 될 때까지 패널을 숨기고 대기(연출이 끝난 뒤 설명). done: action/watch 완료 조건.
  */
-export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, offLabel = null, onOff = () => {} } = {}) {
+export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, offLabel = null, onOff = () => {}, panelW = PANEL_W } = {}) {
   let i = index;
   let active = steps.length > 0;
   let t = 0;
@@ -190,21 +209,21 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     const s = cur();
     const hs = mergeRects(asList(s.targets).map((r) => clipRect(r)).filter(Boolean));
     const body = typeof s.body === 'function' ? s.body() : s.body;
-    const ln = wrapText(body, PANEL_W - PAD * 2, 'md');
+    const ln = wrapText(body, panelW - PAD * 2, 'md');
     const k = `${JSON.stringify(hs)}|${ln.length}|${s.extraH || 0}`;
     if (k === key) return;
     key = k;
     holes = hs;
     lines = ln;
-    size = panelSize(ln.length, s.extraH || 0);
+    size = panelSize(ln.length, s.extraH || 0, panelW);
     panel = s.panelPos ? { x: s.panelPos.x, y: s.panelPos.y < 0 ? SCREEN.h - size.h + s.panelPos.y : s.panelPos.y } : placePanel(hs, size, { avoid: asList(s.avoid), prefer: s.prefer || null });
     const by = panel.y + size.h - PAD - BTN_H;
     layoutBtn = {
       skip: { x: panel.x + PAD, y: by, w: 62, h: BTN_H },
       next: { x: panel.x + size.w - PAD - 74, y: by, w: 74, h: BTN_H },
-      prev: { x: panel.x + size.w - PAD - 74 - 6 - 54, y: by, w: 54, h: BTN_H },
+      prev: { x: panel.x + size.w - PAD - 74 - 4 - 50, y: by, w: 50, h: BTN_H },
     };
-    if (offLabel) layoutBtn.off = { x: panel.x + PAD + 66, y: by, w: 82, h: BTN_H };
+    if (offLabel) layoutBtn.off = { x: panel.x + PAD + 66, y: by, w: 76, h: BTN_H };
   }
   const hitOf = (r) => { // 터치 영역 ≥ 40 논리 px: 가로·세로 확장(패널 아래 여백까지)
     const w = Math.max(r.w, 40); const h = Math.max(r.h, 40);
@@ -215,9 +234,9 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     if (!s || phase !== 'show') return null;
     if (s.kind === 'info') {
       if (inRect(hitOf(layoutBtn.next), x, y)) return 'next';
-      if (canGoBack(steps, i) && inRect(layoutBtn.prev, x, y)) return 'prev';
+      if (canGoBack(steps, i) && inRect(hitOf(layoutBtn.prev), x, y)) return 'prev';
     }
-    if (layoutBtn.off && inRect(layoutBtn.off, x, y)) return 'off';
+    if (layoutBtn.off && inRect(hitOf(layoutBtn.off), x, y)) return 'off';
     if (inRect(layoutBtn.skip, x, y) || inRect({ x: layoutBtn.skip.x - 4, y: layoutBtn.skip.y - 8, w: 70, h: 40 }, x, y)) return 'skip';
     return null;
   };
@@ -273,13 +292,19 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     // 이동 궤적(점선)
     g.fillStyle = PAL[29];
     for (let k = 0; k < 10; k++) { const px = Math.round(hint.from.x + ((hint.to.x - hint.from.x) * k) / 10); const py = Math.round(hint.from.y + ((hint.to.y - hint.from.y) * k) / 10); g.fillRect(px, py, 2, 2); }
-    const r = f.press ? 7 : 9;
-    g.fillStyle = PAL[0];
-    g.fillRect(f.x - r - 1, f.y - 3, r * 2 + 2, 7); g.fillRect(f.x - 3, f.y - r - 1, 7, r * 2 + 2);
-    g.fillStyle = f.press ? PAL[27] : PAL[31];
-    g.fillRect(f.x - r, f.y - 2, r * 2, 5); g.fillRect(f.x - 2, f.y - r, 5, r * 2);
-    g.fillStyle = PAL[0];
-    g.fillRect(f.x - 1, f.y - 1, 3, 3);
+    // 누르는 동안(press)은 눌린 색·1px 아래, 이동 중에는 흰 손
+    const dy = f.press ? 0 : 1;
+    const x0 = f.x - FINGER_TIP.x;
+    const y0 = f.y - FINGER_TIP.y + dy;
+    for (let r = 0; r < FINGER.length; r++) {
+      const row = FINGER[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.') continue;
+        g.fillStyle = ch === 'X' ? PAL[0] : f.press ? PAL[27] : PAL[31];
+        g.fillRect(x0 + c, y0 + r, 1, 1);
+      }
+    }
     void reduce;
   }
 
@@ -319,12 +344,12 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     const cd = chapterDots(steps, i);
     const dw = cd.dots.length * 7;
     cd.dots.forEach((d, k) => {
-      const dx = panel.x + size.w - PAD - dw + k * 7; const dy = panel.y + PAD + 4;
+      const dx = panel.x + size.w - PAD - dw + k * 7; const dy = panel.y + PAD + 1;
       g.fillStyle = d === 'cur' ? PAL[27] : d === 'done' ? PAL[17] : PAL[3];
       g.fillRect(dx, dy, 5, 5);
       if (d === 'todo') { g.fillStyle = PAL[1]; g.fillRect(dx + 1, dy + 1, 3, 3); }
     });
-    drawText(g, cd.label, panel.x + size.w - PAD, panel.y + PAD + 12, { font: 'sm', align: 'right', color: C.mauve_2 });
+    drawText(g, cd.label, panel.x + size.w - PAD, panel.y + PAD + 9, { font: 'sm', align: 'right', color: C.mauve_2 });
     const ty = panel.y + PAD + 24;
     lines.forEach((ln, k) => drawText(g, ln, panel.x + PAD + 2, ty + k * LINE_H, { font: 'md', color: C.white, shadow: true }));
     if (s.draw) s.draw(g, { x: panel.x + PAD, y: ty + lines.length * LINE_H + 2, w: size.w - PAD * 2, h: s.extraH || 0 }, t);

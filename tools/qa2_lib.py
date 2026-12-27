@@ -75,7 +75,7 @@ class Q:
         return True
 
     def quiet(self, tutorial_done=True):
-        self.page.evaluate("(td) => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: td })", tutorial_done)
+        self.page.evaluate("(td) => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: td, tutorialHints: false })", tutorial_done)
 
     def scene(self):
         return self.page.evaluate('() => window.__tf && window.__tf.scene()')

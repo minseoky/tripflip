@@ -65,7 +65,7 @@ export function createCoinDetailScene(ctx) {
         ui.button({ x: 80 + i * 56, y: 276, w: 52, h: 24, label, font: 'sm', onClick: () => { frozen = k; if (k === 'H') angle = 0; if (k === 'T') angle = 6; } });
       }
       ctx.audio.playSfx('sfx_ui_click');
-      coach = startCoach(ctx, 'coinDetail', { faces: { x: 244, y: 30, w: 348, h: 240 }, coin: { x: 56, y: 30, w: 176, h: 232 } });
+      coach = startCoach(ctx, 'coinDetail', { faces: { x: 244, y: 22, w: 348, h: 250 }, coin: { x: 56, y: 30, w: 176, h: 232 } });
     },
     update() {
       if (!ui) return;

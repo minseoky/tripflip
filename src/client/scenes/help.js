@@ -1,4 +1,4 @@
-// 도움말(push 오버레이): 핵심 규칙 6장 카드. 예시 그림은 게임 에셋(코인·아이콘·노드·바)으로 그린다.
+// 도움말(push 오버레이): 핵심 규칙 6장 카드 슬라이드(이전/다음/닫기·진행 점·←→ 키). 예시 그림은 게임 에셋(코인·아이콘·노드·바)을 2배로 그린다.
 import { createBackdrop } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon, drawBackground, drawNumber } from '../gfx/sprites.js';
@@ -9,13 +9,15 @@ export const HELP_CARDS = Object.freeze([
   { id: 'toss', title: '1. 코인 던지기', text: '손패의 코인을 위로 끌어 던져요. 던질 때 모조 1을 써요. 모조가 없으면 트립 +2 로 한 번 더(푸시)!' },
   { id: 'faces', title: '2. 앞면과 뒷면', text: '앞면이면 앞면 효과, 뒷면이면 뒷면 효과! 아주 가끔 가장자리(에지)로 서서 두 효과가 모두 발동해요.' },
   { id: 'settle', title: '3. 정산', text: '정산하면 테이블 코인이 차례로 날아가 피해·방어가 돼요. 같은 면이 이어지면 보너스가 붙어요.' },
-  { id: 'trip', title: '4. 트립과 배드 트립', text: '던질수록 트립이 올라가요. 안전선을 넘으면 배드 트립 위험! 터지면 테이블이 녹고 체력을 잃어요.' },
-  { id: 'call', title: '5. 콜', text: '던지기 전에 앞/뒤를 콜해요. 맞히면 피해 ×1.5, 틀리면 그 코인은 무효예요. 턴마다 횟수가 정해져 있어요.' },
-  { id: 'run', title: '6. 런 진행', text: '전투·상점·휴식·이벤트를 골라 올라가고 보스를 쓰러뜨리면 다음 막! 체력이 0이 되면 런이 끝나요.' },
+  { id: 'trip', title: '4. 트립과 배드 트립', text: '던질수록 트립이 올라가요. 안전선(4)을 넘으면 던질 때마다 (초과분×20%) 확률로 배드 트립! 터지면 테이블의 코인이 모두 녹고 체력도 잃어요.' },
+  { id: 'call', title: '5. 콜과 행운', text: '던지기 전에 앞/뒤를 콜해요. 맞히면 효과 ×1.5, 틀리면 그 코인은 무효! 행운은 앞면 확률을 올려 줘요. 앞면 확률이 67% 이상일 때 콜이 이득이에요.' },
+  { id: 'run', title: '6. 런 진행', text: '맵에서 전투·상점·휴식·이벤트를 골라 올라가고, 보스를 쓰러뜨리면 다음 막! 3막을 넘어 최종 보스를 이기면 클리어, 체력이 바닥나면 런이 끝나요.' },
 ]);
 
-const CARD = { w: 204, h: 134, gap: 8, x0: 12, y0: 44 };
-export const cardRect = (i) => ({ x: CARD.x0 + (i % 3) * (CARD.w + CARD.gap), y: CARD.y0 + Math.floor(i / 3) * (CARD.h + CARD.gap), w: CARD.w, h: CARD.h });
+/** 슬라이드 한 장의 사각형(640×360 논리). */
+export const SLIDE = Object.freeze({ x: 56, y: 40, w: 528, h: 262 });
+/** 슬라이드 이동(순수): 끝에서 멈춘다. */
+export const slideTo = (page, delta, n = HELP_CARDS.length) => Math.max(0, Math.min(n - 1, page + delta));
 
 export function createHelpScene(ctx) {
   const backdrop = createBackdrop(ctx, { dim: 0.5, seed: 41, motes: 10 });
@@ -23,6 +25,10 @@ export function createHelpScene(ctx) {
   let t = 0;
   let views = null;
   let wrapped = [];
+  let page = 0;
+  let swipeX = null;
+  let prevBtn = null;
+  let nextBtn = null;
 
   const reduce = () => ctx.cycle.reduceFx;
   const coin = (g, view, cx, cy, frame, o = {}) => drawCoin(g, view, { x: cx - 16, y: cy - 16, frame, scale: 1, clock: ctx.cycle.clock, ...o });
@@ -86,6 +92,9 @@ export function createHelpScene(ctx) {
     },
   };
 
+  function go(d) { const n = slideTo(page, d); if (n !== page) { page = n; ctx.audio.playSfx('sfx_ui_click'); } sync(); }
+  function sync() { prevBtn.disabled = page === 0; nextBtn.disabled = page === HELP_CARDS.length - 1; nextBtn.variant = page === HELP_CARDS.length - 1 ? 'normal' : 'primary'; }
+
   return {
     enter() {
       t = 0;
@@ -93,25 +102,46 @@ export function createHelpScene(ctx) {
       const c = ctx.content;
       const heads = c.coinView({ id: 'BAS_jab' });
       views = { heads, tails: heads, edge: heads };
-      wrapped = HELP_CARDS.map((card) => wrapText(card.text, CARD.w - 20, 'sm'));
-      ui.button({ x: 268, y: 324, w: 104, h: 28, label: '닫기', variant: 'primary', hotkey: 'Escape', onClick: () => { ctx.audio.playSfx('sfx_ui_cancel'); if (ctx.scenes.depth() > 1) ctx.scenes.pop(); else ctx.scenes.go('hub'); } });
+      wrapped = HELP_CARDS.map((card) => wrapText(card.text, SLIDE.w - 48, 'md'));
+      page = 0;
+      prevBtn = ui.button({ x: 150, y: 314, w: 100, h: 32, label: '◀ 이전', hotkey: 'ArrowLeft', onClick: () => go(-1) });
+      ui.button({ x: 270, y: 314, w: 100, h: 32, label: '닫기', variant: 'primary', hotkey: 'Escape', onClick: () => { ctx.audio.playSfx('sfx_ui_cancel'); if (ctx.scenes.depth() > 1) ctx.scenes.pop(); else ctx.scenes.go('hub'); } });
+      nextBtn = ui.button({ x: 390, y: 314, w: 100, h: 32, label: '다음 ▶', hotkey: 'ArrowRight', onClick: () => go(1) });
+      sync();
     },
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
       if (ctx.scenes.depth() <= 1) backdrop.render(g);
       else { g.fillStyle = PAL[1]; g.fillRect(0, 0, 640, 360); drawBackground(g, 'bg_title', ctx.cycle.clock, { reduceFx: reduce(), dim: 0.55 }); }
       drawText(g, '도움말', 20, 12, { font: 'lg', color: C.yellow_3, shadow: true });
-      drawText(g, '한 판의 핵심 규칙 여섯 가지', 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
-      HELP_CARDS.forEach((card, i) => {
-        const r = cardRect(i);
-        drawPanel(g, 'ui_frame_panel', r.x, r.y, r.w, r.h);
-        ART[card.id](g, r.x + (r.w >> 1), r.y + 32);
-        drawText(g, card.title, r.x + 10, r.y + 62, { font: 'md', color: C.yellow_3, shadow: true });
-        wrapped[i].slice(0, 5).forEach((ln, j) => drawText(g, ln, r.x + 10, r.y + 80 + j * 11, { font: 'sm', color: C.white, shadow: true }));
-      });
+      drawText(g, `한 판의 핵심 규칙 여섯 가지 · ${page + 1}/${HELP_CARDS.length}`, 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
+      const card = HELP_CARDS[page];
+      drawPanel(g, 'ui_frame_panel', SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h);
+      // 예시 그림: 1× 로 그리는 ART 를 2배 확대(정수 배율 — 도트가 그대로 커진다)
+      g.save();
+      g.translate(SLIDE.x + (SLIDE.w >> 1), SLIDE.y + 70);
+      g.scale(2, 2);
+      ART[card.id](g, 0, 0);
+      g.restore();
+      drawText(g, card.title, SLIDE.x + 24, SLIDE.y + 138, { font: 'lg', color: C.yellow_3, shadow: true });
+      wrapped[page].slice(0, 5).forEach((ln, j) => drawText(g, ln, SLIDE.x + 24, SLIDE.y + 166 + j * 15, { font: 'md', color: C.white, shadow: true }));
+      // 진행 점
+      for (let i = 0; i < HELP_CARDS.length; i++) {
+        g.fillStyle = i === page ? PAL[27] : PAL[3];
+        g.fillRect(320 - HELP_CARDS.length * 7 + i * 14 + 2, SLIDE.y + SLIDE.h - 14, 8, 6);
+      }
       ui.render(g);
     },
-    onInput(ev) { ui.onInput(ev); },
+    onInput(ev) {
+      // 좌우로 60px 이상 끌었다 놓으면 슬라이드 넘김(터치·마우스)
+      if (ev.type === 'pointerdown') swipeX = ev.x;
+      else if (ev.type === 'pointerup' && swipeX !== null) {
+        const dx = ev.x - swipeX;
+        swipeX = null;
+        if (Math.abs(dx) >= 60 && ev.dragged) { go(dx < 0 ? 1 : -1); return; }
+      }
+      ui.onInput(ev);
+    },
     exit() { /* push 오버레이 */ },
   };
 }

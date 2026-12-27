@@ -1025,6 +1025,7 @@ E67: `{kills:10, hp:50, gold:100, victory:true, timeSec:1800, dose:2}` → parts
   "run":null,
   "settings":{"bgm":0.6,"sfx":0.8,"fastAnim":false,"animSpeed":1,"reduceFx":false,"fullscreen":false,"scale":"auto","colorAssist":false,"showProb":true} }
 ```
+> [메모 K6] `settings` 선택 키(없어도 유효): `tutorialDone`(불리언)·`tutorialHints`(불리언, 없으면 켜짐)·`tutorialSeen`(`{화면키:true}` ≤ 24개). `validateSave`·`setSettings`·`repairSave` 지원, `DEFAULT_SETTINGS` 는 불변(옛 세이브·서버 호환). 정본 DATA_SCHEMA §11 K6 메모.
 | 함수 | 정의 |
 |---|---|
 | `DEFAULT_UNLOCKS` | `{species:["SP_glim","SP_moog","SP_carapace","SP_zizi"], coins:[], relics:[], avatars:["AV_default"], titles:[], doseMax:0, daily:false}` (동결) |

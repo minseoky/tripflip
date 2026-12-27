@@ -1,0 +1,145 @@
+{
+ "id": "bg_act1",
+ "kind": "bg",
+ "size": [
+  640,
+  360
+ ],
+ "frames": 1,
+ "title": "1막 용해하는 버섯 달",
+ "layers": [
+  {
+   "name": "far",
+   "file": "bg_act1_far.png",
+   "parallax": 0.0,
+   "opaque": true
+  },
+  {
+   "name": "mid",
+   "file": "bg_act1_mid.png",
+   "parallax": 0.25,
+   "opaque": false
+  },
+  {
+   "name": "near",
+   "file": "bg_act1_near.png",
+   "parallax": 0.5,
+   "opaque": false
+  }
+ ],
+ "cycles": [
+  {
+   "name": "deep",
+   "layer": "far",
+   "indices": [
+    1,
+    2,
+    3,
+    6
+   ],
+   "fps": 2,
+   "dir": 1,
+   "thin": false,
+   "note": "하늘 호흡 밴드(정숙 영역 포함)",
+   "area_frac": 0.8206,
+   "max_adjacent_dl": 7.8,
+   "max_speed_mult": 2.0,
+   "area_limit": 1.0,
+   "max_fps_at_2x": 4
+  },
+  {
+   "name": "halo",
+   "layer": "far",
+   "indices": [
+    9,
+    20,
+    12,
+    16
+   ],
+   "fps": 2,
+   "dir": 1,
+   "thin": false,
+   "note": "달 후광 동심 밴드(바깥으로 흐름)",
+   "area_frac": 0.0466,
+   "max_adjacent_dl": 8.1,
+   "max_speed_mult": 2.0,
+   "area_limit": 1.0,
+   "max_fps_at_2x": 4
+  },
+  {
+   "name": "lines",
+   "layer": "far",
+   "indices": [
+    13,
+    17,
+    14
+   ],
+   "fps": 6,
+   "dir": 1,
+   "thin": true,
+   "note": "가는 네온 링·지평선",
+   "area_frac": 0.006,
+   "max_adjacent_dl": 4.6,
+   "max_speed_mult": 2.0,
+   "area_limit": 0.08,
+   "max_fps_at_2x": 12
+  },
+  {
+   "name": "twinkle",
+   "layer": "far",
+   "indices": [
+    28,
+    10
+   ],
+   "fps": 1,
+   "dir": 1,
+   "thin": true,
+   "note": "별 반짝임 ≤1Hz",
+   "area_frac": 0.0,
+   "max_adjacent_dl": 17.6,
+   "max_speed_mult": 2.0,
+   "area_limit": 0.08,
+   "max_fps_at_2x": 2
+  }
+ ],
+ "cycle_semantics": "step s: pixel with indices[k] shows PAL[indices[(k - dir*s) mod n]]; step=floor(t*fps*speedMult)",
+ "trip_speed_mult": [
+  1,
+  1.25,
+  1.5,
+  2
+ ],
+ "reduce_fx": "cycle step 0 fixed, wobble off",
+ "colors": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  16,
+  17,
+  19,
+  20,
+  21,
+  28,
+  31
+ ],
+ "color_count": 21,
+ "wobble": {
+  "layer": "far",
+  "y0": 0,
+  "y1": 236,
+  "amp": 2,
+  "period_s": 4.0,
+  "ydiv": 15.0
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "id": "bg_act3",
+ "kind": "bg",
+ "size": [
+  640,
+  360
+ ],
+ "frames": 1,
+ "title": "3막 글리치 성당",
+ "layers": [
+  {
+   "name": "far",
+   "file": "bg_act3_far.png",
+   "parallax": 0.0,
+   "opaque": true
+  },
+  {
+   "name": "mid",
+   "file": "bg_act3_mid.png",
+   "parallax": 0.25,
+   "opaque": false
+  },
+  {
+   "name": "near",
+   "file": "bg_act3_near.png",
+   "parallax": 0.5,
+   "opaque": false
+  }
+ ],
+ "cycles": [
+  {
+   "name": "deep",
+   "layer": "far",
+   "indices": [
+    1,
+    2,
+    3,
+    6
+   ],
+   "fps": 2,
+   "dir": 1,
+   "thin": false,
+   "note": "스캔라인 롤(가로 6px 띠가 아래로)",
+   "area_frac": 0.9146,
+   "max_adjacent_dl": 7.8,
+   "max_speed_mult": 2.0,
+   "area_limit": 1.0,
+   "max_fps_at_2x": 4
+  },
+  {
+   "name": "glass",
+   "layer": "far",
+   "indices": [
+    9,
+    12,
+    16
+   ],
+   "fps": 1,
+   "dir": 1,
+   "thin": false,
+   "note": "스테인드글라스 조각 색 순환(등명도)",
+   "area_frac": 0.0442,
+   "max_adjacent_dl": 8.1,
+   "max_speed_mult": 2.0,
+   "area_limit": 1.0,
+   "max_fps_at_2x": 2
+  },
+  {
+   "name": "lines",
+   "layer": "far",
+   "indices": [
+    13,
+    17,
+    27
+   ],
+   "fps": 6,
+   "dir": 1,
+   "thin": true,
+   "note": "가는 네온 링·바닥선",
+   "area_frac": 0.0079,
+   "max_adjacent_dl": 2.2,
+   "max_speed_mult": 2.0,
+   "area_limit": 0.08,
+   "max_fps_at_2x": 12
+  }
+ ],
+ "cycle_semantics": "step s: pixel with indices[k] shows PAL[indices[(k - dir*s) mod n]]; step=floor(t*fps*speedMult)",
+ "trip_speed_mult": [
+  1,
+  1.25,
+  1.5,
+  2
+ ],
+ "reduce_fx": "cycle step 0 fixed, wobble off",
+ "colors": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  6,
+  7,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  19,
+  27,
+  31
+ ],
+ "color_count": 19
+}

@@ -2,7 +2,7 @@
 // 씬은 이름 붙은 대상 사각형 R({ 이름: 사각형 | 사각형[] | () => 사각형(들) })만 넘기고, 문구·순서는 여기 RUN_COACH 가 가진다.
 // 본 기록은 settings.tutorialSeen[key], "모든 안내 끄기" 는 settings.tutorialHints=false (shared/save.js).
 import { createSpotlight } from './spotlight.js';
-import { shouldCoach, seenPatch } from './progress.js';
+import { shouldCoach, seenPatch, tutorialSuppressed } from './progress.js';
 
 /** 화면별 단계. rects = R 의 이름들(없는 이름·빈 대상은 그 단계를 건너뜀). */
 export const RUN_COACH = Object.freeze({
@@ -68,17 +68,18 @@ export function buildCoachSteps(key, R) {
  */
 export function startCoach(ctx, key, R, { gate = null } = {}) {
   const settings = ctx.state.settings;
-  if (!shouldCoach(settings, key)) return null;
+  if (tutorialSuppressed(ctx) || !shouldCoach(settings, key)) return null;
   const steps = buildCoachSteps(key, R);
   if (!steps.length) return null;
   const mark = (extra = {}) => { try { ctx.state.patchSettings({ ...seenPatch(ctx.state.settings, key), ...extra }); } catch { /* 저장 실패해도 진행 */ } };
   let off = false;
   const sp = createSpotlight(ctx, {
-    steps, offLabel: '안내 끄기',
+    steps, offLabel: '안내 끄기', panelW: 330,
     onOff: () => { off = true; },
     onFinish: () => mark(off ? { tutorialHints: false } : {}),
   });
   const open = () => !gate || gate();
+  if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.coach = () => (sp.active ? { key, ...sp.debug(), gated: !open() } : null);
   return {
     get active() { return sp.active; },
     update() { if (sp.active && open()) sp.update(); },

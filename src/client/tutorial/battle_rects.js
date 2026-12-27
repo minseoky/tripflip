@@ -28,7 +28,8 @@ export const enemyNameRect = (cx) => ({ x: cx - 44, y: FLOOR + 2, w: 88, h: 32 }
 /** 손패 n 장 전체. */
 export function handRect(n) {
   const L = handLayout(Math.max(1, n));
-  return padRect(unionRect(L.map((l) => ({ x: l.x, y: l.y, w: l.w, h: l.h }))), 4);
+  const u = padRect(unionRect(L.map((l) => ({ x: l.x, y: l.y, w: l.w, h: l.h }))), 4);
+  return { ...u, h: u.h + 12 }; // 코인 아래 확률(%) 글자까지
 }
 export const handCoinRect = (i, n) => { const l = handLayout(Math.max(1, n))[i]; return l ? { x: l.x - 2, y: l.y - 2, w: l.w + 4, h: l.h + 4 } : null; };
 export const tableCoinRect = (i) => { const s = tableSlot(i); return { x: s.x - 2, y: s.y - 2, w: s.w + 4, h: s.h + 4 }; };
@@ -36,11 +37,11 @@ export const tableRect = () => ({ ...TABLE_PANEL });
 export const tableHitRect = () => ({ ...TABLE_HIT });
 export const mojoRect = () => ({ x: 2, y: 278, w: 42, h: 60 });
 export const luckRect = () => ({ x: LUCK.x - 4, y: LUCK.y - 5, w: 56, h: 25 });
-export const gaugeRect = () => ({ x: 0, y: GAUGE.y - 2, w: 40, h: 154 });
+export const gaugeRect = () => ({ x: 0, y: GAUGE.y - 2, w: 52, h: 154 });
 export const callRect = () => ({ x: 44, y: 277, w: 42, h: 62 });
 export const callButtonRect = (face) => { const r = CALL[face]; return { x: r.x - 3, y: r.y - 2, w: r.w + 6, h: r.h + 4 }; };
-/** 정산 버튼 + 그 위 예상 피해·방어·배수 글자. */
-export const cashoutRect = () => ({ x: 532, y: 238, w: 104, h: CASHOUT.y + CASHOUT.h - 238 + 6 });
+/** 정산 버튼 + (테이블에 코인이 있으면) 그 위 예상 피해·방어·배수 글자. */
+export const cashoutRect = (withPreview = true) => (withPreview ? { x: 532, y: 238, w: 104, h: CASHOUT.y + CASHOUT.h - 238 + 6 } : padRect(CASHOUT, 3));
 export const cashoutButtonRect = () => padRect(CASHOUT, 3);
 export const drawPileRect = () => padRect(DRAW_PILE, 3);
 export const discardPileRect = () => padRect(DISCARD_PILE, 3);

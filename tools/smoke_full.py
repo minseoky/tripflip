@@ -73,11 +73,11 @@ def run_species(q, f, sid, name, real, first):
         check(f'{tag} 새로고침 → 이어하기(맵 중)', f.reload_resume('runMap'))
         sig2 = q.page.evaluate('() => JSON.stringify(window.__tf.state.run.map.nodes.map(n => [n.id, n.type]))')
         check(f'{tag} 이어한 맵이 동일(시드 {seed})', sig == sig2)
-        q.quiet(tutorial_done=False)
+        q.quiet()
     else:
         q.page.evaluate('() => window.__tf.state.patchSettings({ tutorialDone: true })')
     t0 = time.time()
-    state, stats = f.play_act(real, tutorial_first=first, stop_act=2, real_limit=3 if QUICK else None)
+    state, stats = f.play_act(real, tutorial_first=False, stop_act=2, real_limit=3 if QUICK else None)
     secs = int(time.time() - t0)
     if state is None or state.get('screen') == 'over':
         check(f'{tag} 런이 도중에 끝나지 않음(봇 패배 아님)', False, f'scene={f.scene()}')
@@ -95,10 +95,7 @@ def run_species(q, f, sid, name, real, first):
         check(f'{tag} 상점: 진열 5칸·구매·제거', sr.get('slots') == 5 and sr.get('bought') and sr.get('removed'), str(sr))
         if sr.get('remove_label_before') and sr.get('remove_label_after'):
             check(f'{tag} 상점 제거 가격 상승({sr["remove_label_before"]} → {sr["remove_label_after"]})', sr['remove_label_before'] != sr['remove_label_after'])
-    if first:
-        seen = getattr(f, 'tutorial_seen', [])
-        check(f'{tag} 튜토리얼 6단계 통과', seen == ['toss', 'faces', 'settle', 'trip', 'call', 'end'], str(seen))
-        check(f'{tag} 튜토리얼 완료 후 tutorialDone=true', q.page.evaluate(SAVE_JS)['tut'] is True)
+    # 튜토리얼은 별도 전투(허브 → 튜토리얼 버튼)로 분리됐다 — 검증은 tools/smoke_k6.py
     f.shot(f'full_{sid}_act2')
     # 최종 보스 → 결과
     ok = finish_victory(f, tag)
