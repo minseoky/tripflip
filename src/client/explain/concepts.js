@@ -36,9 +36,9 @@ const BATTLE = [
   { id: 'block', name: '방어도', what: '내 방어도', rule: '내가 쌓은, 상대의 공격을 먼저 막아 주는 파란 방패 수치야.', tip: '내 턴이 시작되면 사라지니까 상대의 공격 직전에 쌓는 게 정석이야.', target: ['myBlock'], prefer: 'bottom', prio: 9 },
   { id: 'blockHit', name: '방어 차단', what: '내 방어 차단', rule: '내 방어도가 상대의 공격 피해를 대신 맞아 준 일이야.', tip: '막고 남은 피해만 내 체력이 깎이니까 의도 숫자를 보고 방어를 쌓는 게 핵심이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
   { id: 'enemyBlock', name: '상대 방어도', what: '상대의 방어도 획득', rule: '상대가 자기 몸 앞에 파란 방패 수치를 쌓은 일이야.', tip: '내 정산 피해가 이 수치만큼 먼저 깎이고, 상대 방어도는 상대 차례가 시작되면 사라지는 게 규칙이야.', target: ['enemyBlock'], prefer: 'bottom', prio: 9 },
-  { id: 'enemyBlockHit', name: '상대 방어 차단', what: '상대의 방어 차단', rule: '내 공격 피해를 상대 방어도가 대신 맞아 준 일이야.', tip: '막고 남은 피해만 상대 체력이 깎이니까 방어가 두꺼운 상대에겐 한 방을 크게 모으는 게 이득이야.', target: ['enemyBlock'], prefer: 'bottom', prio: 9 },
-  { id: 'enemyHeal', name: '상대 회복', what: '상대의 회복', rule: '상대가 잃은 체력을 채운 일이야.', tip: '회복은 최대 체력까지만 차니까 상대 체력바가 꽉 찼다면 헛수고야.', target: ['enemyHp'], prefer: 'bottom', prio: 9 },
-  { id: 'heal', name: '회복', what: '내 회복', rule: '내가 잃은 체력을 채우는 효과야.', tip: '최대 체력보다 많이 채울 수는 없는 게 규칙이야.', target: ['hp'], prefer: 'bottom', prio: 9 },
+  // 회복은 주체별로 본문·대상이 갈린다(info.side): 개념 수 한도(tutorialSeen 64키) 때문에 한 개념으로 둔다.
+  { id: 'heal', name: '회복', what: '내 회복', rule: '내가 잃은 체력을 채우는 효과야.', tip: '최대 체력보다 많이 채울 수는 없는 게 규칙이야.', target: ['healed'], prefer: 'bottom', prio: 9,
+    dyn: (i) => (i.side === 'enemy' ? { what: '상대의 회복', rule: '상대가 잃은 체력을 채운 일이야.', tip: '회복은 최대 체력까지만 차니까 상대 체력바가 꽉 찼다면 헛수고야.' } : {}) },
   { id: 'bigMult', name: '정산 배수', what: '정산 배수', rule: '트립이 높을수록 정산 피해에 붙는 배수가 ×1.5 이상으로 커진 일이야.', tip: '방어에는 배수가 안 붙고, 트립은 피해를 키우는 대신 위험도 키우는 거래야.', target: ['gauge', 'cashout'], prefer: 'left', prio: 6 },
   { id: 'item', name: '소모품 사용', what: '소모품 사용', rule: '한 번 쓰면 사라지는 일회용 아이템의 효과야.', tip: '전투 중 언제든 쓸 수 있으니까 위기 때를 위해 아껴 두는 것도 작전이야.', target: ['items'], prefer: 'bottom', prio: 8 },
   { id: 'relic', name: '유물 발동', what: '유물 발동', rule: '가지고 있는 유물이 조건이 맞아서 스스로 작동한 일이야.', tip: '유물은 항상 켜져 있는 효과라서 따로 누를 필요가 없는 게 특징이야.', target: ['relics'], prefer: 'bottom', prio: 8 },

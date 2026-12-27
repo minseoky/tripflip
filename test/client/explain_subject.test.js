@@ -33,10 +33,12 @@ describe('주체 인식 감지(합성 이벤트)', () => {
   test('방어 차단·회복도 쪽별로 구분한다', () => {
     const ids = (evs) => conceptsFromEvents(evs).map((x) => `${x.id}:${x.at}${x.instId ? `:${x.instId}` : ''}`);
     assert.deepEqual(ids([{ t: 'damage', target: 'player', blocked: 3, kind: 'attack' }]), ['blockHit:player']);
-    assert.deepEqual(ids([{ t: 'damage', target: 'e2', blocked: 3, kind: 'attack' }]), ['enemyBlockHit:enemy:e2']);
-    assert.deepEqual(ids([{ t: 'damage', target: 'e2', blocked: 0, kind: 'attack' }]), []);
+    assert.deepEqual(ids([{ t: 'damage', target: 'e2', blocked: 3, kind: 'attack' }]), [], '적이 막은 일은 별도 카드 없음(상대 방어도 카드가 설명)');
     assert.deepEqual(ids([{ t: 'heal', target: 'player', amount: 2 }]), ['heal:player']);
-    assert.deepEqual(ids([{ t: 'heal', target: 'e0', amount: 2 }]), ['enemyHeal:enemy:e0']);
+    assert.deepEqual(ids([{ t: 'heal', target: 'e0', amount: 2 }]), ['heal:enemy:e0']);
+    const [h] = conceptsFromEvents([{ t: 'heal', target: 'e0', amount: 2 }]);
+    assert.match(bodyOfItem(h), /상대의 회복.*상대가 잃은 체력/);
+    assert.match(bodyOfItem(conceptsFromEvents([{ t: 'heal', target: 'player', amount: 2 }])[0]), /내 회복.*내가 잃은 체력/);
     assert.deepEqual(ids([{ t: 'heal', target: 'e0', amount: 0 }]), []);
   });
   test('(c) 상태이상 4방향: 문구 주어가 방향에 맞는다', () => {
@@ -90,8 +92,9 @@ describe('(d) 대상 사각형이 주체와 일치', () => {
   test('대상 적이 이미 사라졌으면 살아 있는 다른 적 영역으로 대체한다', () => {
     const S = mockSession(fakeState(2));
     S.disp.enemies[0].alive = false;
-    const rects = battleTargets(S, CONCEPT_BY_ID.enemyHeal.target, { at: 'enemy', instId: 'zzz' });
+    const rects = battleTargets(S, CONCEPT_BY_ID.heal.target, { at: 'enemy', instId: 'zzz' });
     assert.ok(within(rects, regionOf(S, 'enemy', 'e1')));
+    assert.ok(within(battleTargets(S, CONCEPT_BY_ID.heal.target, { at: 'player' }), regionOf(S, 'player')), '내 회복은 내 체력 막대');
   });
   test('개념별 대상 이름은 모두 targets.js 가 사각형으로 바꾼다(빈 목록 없음)', () => {
     const S = mockSession(fakeState(1));

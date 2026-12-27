@@ -46,7 +46,7 @@ export function drawCoinCard(g, view, x, y, o = {}) {
   const tier = o.aura === false || o.disabled ? 0 : auraTier(view.rarity);
   const seed = tier ? seedOf(view.id || view.name || '') : 0;
   const auraOpts = { rarity: view.rarity, hover: o.hover, selected: o.selected, scale: s, seed, alpha };
-  if (tier) drawAura(g, { k: 'r', w: CARD_W * s, h: CARD_H * s, rad: 2 * s }, x + 24 * s, yy + 32 * s, { ...auraOpts, particles: true });
+  if (tier) drawAura(g, { k: 'r', w: CARD_W * s, h: CARD_H * s, rad: 2 * s }, x + 24 * s, yy + 32 * s, { ...auraOpts, particles: true, clip: { x: -24 * s - 40, y: -32 * s - 5, w: 48 * s + 80, h: 64 * s + 5 + 1 } }); // 위·아래 글귀(안내·등급 줄)를 가리지 않게 잘라낸다
   drawAsset(g, `ui_coin_card_${rar}`, x, yy, { scale: s, recolor: o.disabled ? 'mauve' : undefined, alpha });
   if (tier) drawAura(g, { k: 'c', r: 16 * s }, x + 24 * s, yy + 20 * s, { ...auraOpts, particles: false, clip: { x: -24 * s, y: -20 * s, w: 48 * s, h: 38 * s } });
   drawCoin(g, view, { x: x + 8 * s, y: yy + 4 * s, frame: o.frame || 0, scale: s, disabled: o.disabled, clock: o.clock, alpha: tier ? alpha * coinFlicker(view.rarity) : alpha, aura: false });

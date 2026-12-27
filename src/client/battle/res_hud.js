@@ -2,7 +2,7 @@
 // 값·위치 계산은 resource_log.js(순수·단위 테스트)에서 하고, 여기서는 그리기만 한다.
 import { drawIcon } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
-import { layoutBubbles, BUBBLE_TICKS } from './resource_log.js';
+import { layoutBubbles, noticeAlpha } from './resource_log.js';
 import { MOJO } from './geom.js';
 
 const KIND_COLOR = Object.freeze({
@@ -58,17 +58,24 @@ export function drawMojoFx(g, v) {
 const NOTE_ICON = Object.freeze({ mojo: 'icon_res_mojo', draw: 'icon_res_pouch' });
 const NOTE_COLOR = Object.freeze({ bonus: () => C.orange_3, draw: () => C.cyan_4, mojo: () => C.violet_4, calls: () => C.yellow_3 });
 
-/** 공명이 준 것 한 줄(테이블 위): "공명 ×4 ▸ 이 코인 판돈 +2 · 코인 1장 뽑기 · 모조 +1" + 아이콘. */
-export function drawStreakNote(g, v, cx = 256, y = 236) {
-  const n = v.res && v.res.note;
-  if (!n) return;
+/** 공명이 준 것(테이블 아래): "공명 ×4 ▸ 이 코인 판돈 +2 · 코인 1장 뽑기 · 모조 +1" + 아이콘. 최대 3줄이 쌓이고(새것이 위, 오래된 것이 아래로 밀려 먼저 사라짐), 올려 두면 유지된다. */
+export const NOTE_ROW_H = 15;
+export function drawStreakNote(g, v, cx = 256, y = 234, hot = null) {
+  const list = v.res && v.res.notes;
+  if (!list || !list.length || (v.disp && v.disp.pending)) return;
+  const rows = list.slice().reverse(); // 새것 먼저
+  rows.forEach((n, i) => drawNoteRow(g, n, cx, y + i * NOTE_ROW_H, hot));
+}
+
+function drawNoteRow(g, n, cx, y, hot) {
   const head = `공명 ×${n.n}`;
   const gap = 6;
   const widths = n.parts.map((p) => sm(p.text) + (NOTE_ICON[p.kind] ? 14 : 0));
   const total = sm(head) + 10 + widths.reduce((a, b) => a + b, 0) + gap * (n.parts.length - 1);
   const w = Math.min(380, total + 12);
   const x0 = Math.max(4, Math.min(636 - w, cx - (w >> 1)));
-  const a = n.t > BUBBLE_TICKS - 12 ? Math.max(0, (BUBBLE_TICKS - n.t) / 12) : 1;
+  const a = noticeAlpha(n.t, n.life);
+  if (hot) hot.push({ x: x0 - 2, y: y - 2, w: w + 4, h: 17, kind: 'notice' });
   g.globalAlpha = 0.9 * a;
   g.fillStyle = PAL[0];
   g.fillRect(x0 - 1, y - 1, w + 2, 15);

@@ -97,3 +97,8 @@ ID | 상태 | 변경 파일 | 검증
 - 서린 "못 고침" 구조 지표 | 부분 — 코인 39·유물 12·적 9(대표 60건)·문어 독백·휴식·사망·팁 27건 재작성. 시적 한 줄 62.8→42.5%, 반전 끝문장 57.5→47.7%, `아니라` 산문 6→3, 문장 길이 평균 14.1→15.7. `-다` 종결 58.4→59.5%·템플릿 상위5 12.9→13.9% 는 못 고침 | docs/playtest/AI_changes.md(+AI_changes_fx4.md), tools/fx4_edits*.py
 - 참고(타 영역) | smoke_k6 가 튜토리얼 `throw2`(운세 다트)에서 멈춘다 — FX1 의 손패 칸 고정(DY-10, `battle/handtable.js layout`) 이후 튜토리얼 구멍(hole)과 `k2.rects().hand` 좌표가 어긋나 드래그가 차단되는 것으로 보임(`S.canThrow`·컷인 `speaking` 은 false 확인). 이 에이전트의 변경 경로(보스 컷인·결과·컷씬)는 튜토리얼 전투에서 실행되지 않는다
 
+
+## FX5 (해설 카드 주체·하이라이트)
+- FX5-1 상대 방어도를 내 체력바로 가리킴 | 고침 | explain/{detect,concepts,targets,logic}.js, tutorial/battle_rects.js(playerBlockRect) | explain_subject.test.js, 화면 out/fx5/
+- FX5-2 주체 구분 전반(적 회복·상태이상 적 선택·vibe/phase instId·문구 내/상대) | 고침 | 위 + docs/EXPLAIN_SUBJECTS.md(감사표 8건) | tools/explain_subject_fuzz.py 위반 0
+- FX5-3 적이 내 공격을 막은 별도 카드(enemyBlockHit) | 보류(tutorialSeen 64키 한도) | — | enemyBlock 카드 팁이 설명

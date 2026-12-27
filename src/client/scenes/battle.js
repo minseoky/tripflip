@@ -541,6 +541,7 @@ export function createBattleScene(baseCtx) {
       ui.update();
       hold.update(1000 / 60);
       S.hoverKey = hold.state();
+      S.res.hold = !!((hover && hover.kind === 'notice') || (S.hoverKey && S.hoverKey.active && S.hoverKey.key === 'notice')); // FX7: 하단 문구에 올려 두거나 길게 누르면 사라지지 않는다
       ctx.cycle.stage = S.reduce() ? 0 : Math.max(S.gaugeStageNow(), S.overlay.boosting() ? 3 : 0);
       if (S.style.bgm === 'bgm_house') ctx.audio.setBgmStage(ctx.cycle.stage);
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
@@ -583,7 +584,7 @@ export function createBattleScene(baseCtx) {
       tray.sync(drawTopBar(g, V, hot), RELIC.x - 4);
       tray.render(g);
       drawResBubbles(g, V);
-      drawStreakNote(g, V);
+      drawStreakNote(g, V, 256, 234, hot);
       S.overlay.draw(g);
       if (tut && tut.active && !ui.hasModal()) tut.render(g);
       // 드래그 안내(던질 수 있는 거리)

@@ -8,7 +8,9 @@ import { C, PAL } from '../text.js';
 import { drawCoin } from '../gfx/coins.js';
 import { ease } from '../tween.js';
 import { bustLine } from './turnlog.js';
-import { RES_KEYS, recordChange, pushBubble, highlightCause, streakNote } from './resource_log.js';
+import { RES_KEYS, recordChange, pushBubble, pushNote, highlightCause, streakNote } from './resource_log.js';
+import { ENEMY, scaleTicks } from './timing.js';
+import { classifyMove, EnemyFx } from './enemyfx.js';
 
 const DRAW_POS = { x: 22, y: 348 };
 const DISCARD_POS = { x: 618, y: 348 };
@@ -35,7 +37,13 @@ export class Director {
     this.enemyBanner = false;
     this.marks = new Map();
     this.warned = new Set();
+    this.efx = new EnemyFx(E); // 적 행동 연출(enemyfx.js)
+    this.act = null; // 지금 연출 중인 적 행동 { instId, kind }
   }
+
+  /** 연출 속도 배율(1·1.5·2). 환경이 주지 않으면 1. */
+  speed() { return (this.E.speed && this.E.speed()) || 1; }
+  wt(n) { return scaleTicks(n, this.speed()); }
 
   get busy() { return !!this.gen || this.jobs.length > 0; }
 
@@ -50,6 +58,7 @@ export class Director {
     const due = this.timers.filter((tm) => tm.left <= 0);
     this.timers = this.timers.filter((tm) => tm.left > 0);
     for (const tm of due) tm.fn();
+    this.efx.update();
     try { this.step(); } catch (e) { this.fail(e); }
   }
 
@@ -57,6 +66,7 @@ export class Director {
   fail(e) {
     console.error('[battle] 연출 오류 — 상태로 복구', e);
     this.gen = null; this.job = null; this.jobs = []; this.timers = []; this.flies = []; this.waitFn = null; this.wait = 0; this.fast = false;
+    this.efx.finish(); this.act = null;
     this.E.recover();
   }
 
@@ -103,6 +113,7 @@ export class Director {
     }
     this.fast = false;
     this.flies = [];
+    this.efx.finish(); this.act = null;
     this.E.afterSkip();
   }
 
@@ -224,7 +235,7 @@ export class Director {
     highlightCause(R, cause);
     if (cause && cause.kind === 'relic' && cause.ref) E.pulse.relic[cause.ref] = 40;
     if (t.t === 'trip' && cause && cause.kind === 'toss') return; // 던질 때마다 오르는 트립은 말풍선 없이 게이지로만
-    const b = pushBubble(R, t.t, cause, t.delta);
+    const b = pushBubble(R, t.t, cause, t.delta, this.speed());
     if (b && (t.t === 'mojo' || t.t === 'calls')) {
       const at = t.t === 'mojo' ? { x: 40, y: 312 } : { x: 92, y: 306 };
       E.ctx.fx.text(`+${t.delta}`, at.x, at.y, { font: 'md', color: t.t === 'mojo' ? C.violet_4 : C.yellow_3, ticks: 36, rise: E.reduce() ? 0 : 8 });
@@ -268,7 +279,7 @@ export class Director {
     fx.text(`공명 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: col, ticks: 44, rise: 8 });
     this.sfx('sfx_resonance', { semitones: 2 * (t.streakAt - 2) });
     const note = streakNote(t, E.disp.player);
-    if (note && E.res) E.res.note = { ...note, t: 0 };
+    if (note && E.res) pushNote(E.res, note, this.speed());
   }
 
   // ── 정산 ──
@@ -339,6 +350,7 @@ export class Director {
     }
     switch (ev.t) {
       case 'turnStart':
+        yield* this.endAct();
         this.apply(ev);
         if (ev.side === 'player') {
           this.enemyBanner = false;
@@ -350,6 +362,7 @@ export class Director {
         }
         break;
       case 'turnEnd':
+        yield* this.endAct();
         this.apply(ev);
         if (f && ev.side === 'player') { this.sfx('sfx_turn_end'); E.pulse.gauge = 8; }
         break;
@@ -500,6 +513,7 @@ export class Director {
         if (f) { fx.text('되감기!', 320, 110, { font: 'lg', color: C.violet_4 }); this.sfx('sfx_flip'); yield 14; }
         break;
       case 'intent': {
+        if (ev.reason === 'next') yield* this.endAct(); // 행동 한 건의 마지막: 복귀 + 여운
         this.apply(ev);
         const u = E.stage.unit(ev.instId);
         if (u) u.intentPop = 0;
@@ -514,7 +528,7 @@ export class Director {
           if (u) u.actor.emote('sleep');
           fx.text('기절!', E.stage.center(ev.instId).x, E.stage.head(ev.instId).y - 10, { font: 'md', color: C.violet_4 });
           this.sfx('sfx_status_debuff');
-          yield 16;
+          yield this.wt(40); // FX7: 기절한 적의 턴은 건너뛰는 게 아니라 한 박자 보여 준다
         }
         break;
       }
@@ -533,6 +547,7 @@ export class Director {
         if (f && ev.delta) { fx.popup(`${ev.delta > 0 ? '+' : ''}${ev.delta}`, 30, 40, { kind: 'dmg', rise: 10 }); this.sfx('sfx_gold'); }
         break;
       case 'victory':
+        yield* this.endAct();
         this.apply(ev);
         if (f) {
           E.overlay.bigText('승리!', 320, 104, { scale: 3, color: C.yellow_3, chroma: 0, ticks: 80 });
@@ -541,6 +556,7 @@ export class Director {
         }
         break;
       case 'defeat':
+        yield* this.endAct();
         this.apply(ev);
         if (f) {
           E.stage.player.die({});
@@ -598,22 +614,25 @@ export class Director {
     if (this.fast) return;
     const fx = E.ctx.fx;
     const isPlayer = ev.target === 'player';
+    const byEnemy = isPlayer && !!this.act && ev.source === this.act.instId; // 적 행동의 명중: 숫자를 더 오래 보여 준다
+    const hold = byEnemy ? ENEMY.popupMin : 0;
     const c = E.stage.center(ev.target);
     // 플레이어는 체력바가 머리 위라 그 위에서, 적은 체력바·의도 아이콘을 피해 몸통 위쪽에서 숫자가 뜬다
     const hy = isPlayer ? E.stage.head(ev.target).y - 12 : c.y - 8;
     if (ev.hpLoss > 0) {
       // 숫자 위계: 잔타격(<5, 1배) < 보통(5+, 2배) < 큰 타격(15+, 3배·오래 머묾)
-      fx.popup(`${ev.hpLoss}`, c.x, hy - 6, { kind: 'dmg', scale: ev.hpLoss >= 15 ? 3 : ev.hpLoss >= 5 ? 2 : 1, ticks: ev.hpLoss >= 15 ? 46 : 31, rise: ev.hpLoss >= 15 ? 22 : 14 });
-      if (ev.blocked > 0) fx.popup(`-${ev.blocked}`, c.x + 18, hy + 8, { kind: 'block', delay: 3 });
+      fx.popup(`${ev.hpLoss}`, c.x, hy - 6, { kind: 'dmg', scale: ev.hpLoss >= 15 ? 3 : ev.hpLoss >= 5 ? 2 : 1, ticks: Math.max(ev.hpLoss >= 15 ? 46 : 31, hold), rise: ev.hpLoss >= 15 ? 22 : 14 });
+      if (ev.blocked > 0) fx.popup(`-${ev.blocked}`, c.x + 18, hy + 8, { kind: 'block', delay: 3, ticks: Math.max(31, hold) });
     } else if (ev.blocked > 0) {
-      fx.popup(`-${ev.blocked}`, c.x, hy - 6, { kind: 'block' });
-      fx.text('막음', c.x, hy - 22, { font: 'sm', color: C.cyan_4, ticks: 28 });
-    } else fx.text('0', c.x, hy - 6, { font: 'md', color: C.mauve_2, ticks: 24 });
+      fx.popup(`-${ev.blocked}`, c.x, hy - 6, { kind: 'block', ticks: Math.max(31, hold) });
+      fx.text('막음', c.x, hy - 22, { font: 'sm', color: C.cyan_4, ticks: Math.max(28, hold) });
+    } else fx.text('0', c.x, hy - 6, { font: 'md', color: C.mauve_2, ticks: Math.max(24, hold) });
     const heavy = ev.hpLoss >= 15 || ev.amount >= 20;
     if (ev.hpLoss > 0 && E.hitStop) E.hitStop(heavy ? 3 : 2);
     if (isPlayer) {
       if (ev.hpLoss > 0 || ev.blocked > 0) E.stage.player.hit({ dir: -1 });
       fx.play('fx_impact', c.x, c.y, {});
+      if (byEnemy) this.efx.impactRing(c.x, c.y, heavy);
       this.sfx(ev.hpLoss > 0 ? 'sfx_player_hurt' : 'sfx_block');
       if (ev.hpLoss > 0) { fx.shake(heavy ? 4 : 2, heavy ? 10 : 6); E.pulse.hp = 14; }
       if (ev.kind === 'bust' || heavy) fx.vignette(C.magenta_1, 10);
@@ -626,7 +645,8 @@ export class Director {
       else if (ev.hpLoss >= 8) fx.shake(2, 6);
       fx.burst('dot', c.x, c.y, { count: heavy ? 8 : 4 });
     }
-    yield ev.hits > 1 ? 4 : 7;
+    if (byEnemy) yield this.wt(ev.hits > 1 && ev.hit < ev.hits ? ENEMY.hitMulti : ENEMY.hit); // 명중 0.3s(다단 히트는 타마다 짧게, 마지막 타만 길게)
+    else yield ev.hits > 1 ? 4 : 7;
   }
 
   *doStatus(ev) {
@@ -676,34 +696,46 @@ export class Director {
     E.pulse.pile = 12;
   }
 
+  /** 적 행동 한 건의 앞부분: 예고(하이라이트·이름 라벨) → 모션(돌진·투사체·웅크림·도약). 모션이 끝나면 이어지는 효과 이벤트가 명중을 만든다. 끝맺음은 endAct. */
   *doEnemyMove(ev) {
     const E = this.E;
     this.apply(ev);
     if (this.fast) return;
     const u = E.stage.unit(ev.instId);
-    const def = E.content.getEnemy(E.disp.enemies.find((x) => x.instId === ev.instId).id);
+    const en = E.disp.enemies.find((x) => x.instId === ev.instId);
+    const def = en && E.content.getEnemy(en.id);
+    if (!u || !def) return;
+    yield* this.endAct();
     const mv = def.moves[ev.move];
-    const eff = [];
-    const walk = (l) => { for (const x of l || []) { eff.push(x); if (x.op === 'if') walk(x.then); if (x.op === 'repeat') walk(x.effects); } };
-    walk(mv ? mv.effects : []);
-    const dmg = eff.some((x) => x.op === 'damage' && (x.target ?? 'enemy') !== 'self');
-    const vibe = eff.some((x) => (x.op === 'apply' && VIBE_KEYS.includes(x.status)) || (x.op === 'luck' && x.n < 0));
-    const defend = eff.some((x) => x.op === 'block' || x.op === 'heal');
-    const fx = E.ctx.fx;
-    const c = E.stage.center(ev.instId);
-    fx.text(ev.name, c.x, Math.max(58, E.stage.head(ev.instId).y - 56), { font: 'md', color: vibe ? C.magenta_3 : C.white, ticks: 44, rise: 6 });
-    if (u && dmg) {
-      u.actor.attack({ dir: -1 });
-      this.sfx('sfx_coin_whoosh', { semitones: -6 });
-      yield 7;
-    } else if (u && vibe) {
-      u.actor.emote('angry');
-      fx.play('fx_toss_lucky', c.x, c.y - 20, { scale: 2, recolor: 'magenta' });
-      this.sfx('sfx_vibe');
-      E.pulse.vibe = 40;
-      fx.text('확률 간섭!', 62, 34, { font: 'md', color: C.magenta_3, ticks: 50, rise: 6 });
-      yield 12;
-    } else if (u && defend) { u.actor.guard({}); yield 8; } else if (u) { u.actor.guard({}); yield 8; }
+    const kind = classifyMove(mv);
+    const vibe = !!mv && JSON.stringify(mv.effects).match(/"status":"(jinx|tilt|glitch|hex)"|"op":"luck"/) !== null && kind !== 'buff' && kind !== 'defend';
+    const boss = u.def.size === 'boss';
+    this.act = { instId: ev.instId, kind };
+    this.efx.begin({ instId: ev.instId, name: ev.name, kind, boss, vibe, speed: this.speed() });
+    const plan = this.efx.cur.plan;
+    this.sfx('sfx_ui_hover');
+    if (vibe && u.actor) u.actor.emote('angry');
+    this.after(plan.tele + plan.wind, () => {
+      if (kind === 'attack') this.sfx('sfx_coin_whoosh', { semitones: boss ? -9 : -6 });
+      else if (kind === 'ranged') this.sfx('sfx_coin_whoosh', { semitones: 0 });
+      else if (kind === 'defend') this.sfx('sfx_block');
+      else if (kind === 'buff') this.sfx('sfx_status_buff');
+      else if (kind === 'debuff') {
+        this.sfx(vibe ? 'sfx_vibe' : 'sfx_status_debuff');
+        if (vibe) { E.pulse.vibe = 40; E.ctx.fx.text('확률 간섭!', 62, 34, { font: 'md', color: C.magenta_3, ticks: 60, rise: 6 }); }
+      }
+    });
+    yield () => this.efx.atImpact;
+  }
+
+  /** 적 행동의 끝: 복귀 모션 + 여운(0.25s). 행동이 없으면 아무것도 하지 않는다. */
+  *endAct() {
+    if (!this.act) return;
+    this.act = null;
+    if (this.fast) { this.efx.finish(); return; }
+    this.efx.release();
+    yield this.wt(ENEMY.recover);
+    this.efx.finish();
   }
 
   *doPhase(ev) {
@@ -739,6 +771,7 @@ export class Director {
   *doDeath(ev) {
     const E = this.E;
     const u = E.stage.unit(ev.target);
+    if (this.act && this.act.instId === ev.target) { this.efx.finish(); this.act = null; }
     this.apply(ev);
     if (!u) return;
     if (this.fast) { u.dying = true; u.gone = true; u.actor.dead = true; E.stage.relayout(E.disp, true); return; }

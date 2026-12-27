@@ -17,7 +17,7 @@ const SPEC = Object.freeze([
   Object.freeze({ rings: [], halo: 0, particles: 0, rays: 0, amp: 0, alpha: 0, colors: [], pColors: [], stepTicks: STEP_TICKS, cycle: false, flicker: false }),
   Object.freeze({ rings: [2], halo: 0, particles: 0, rays: 0, amp: 0, alpha: 0.55, colors: [13], pColors: [13], stepTicks: 30, cycle: false, flicker: false }),
   Object.freeze({ rings: [2, 5], halo: 4, particles: 6, rays: 0, amp: 1, alpha: 0.7, colors: [13, 12], pColors: [14, 13, 21], stepTicks: STEP_TICKS, cycle: false, flicker: false }),
-  Object.freeze({ rings: [2, 5, 8], halo: 12, particles: 12, rays: 8, amp: 1.6, alpha: 0.85, colors: CYCLE3, pColors: CYCLE3, stepTicks: STEP_TICKS, cycle: true, flicker: true }),
+  Object.freeze({ rings: [2, 5, 8], halo: 18, thick: true, particles: 12, rays: 8, amp: 2, alpha: 0.95, colors: CYCLE3, pColors: CYCLE3, stepTicks: STEP_TICKS, cycle: true, flicker: true }),
 ]);
 const PULSE = Object.freeze([0.6, 0.75, 0.9, 1, 0.9, 0.75]);
 
@@ -113,16 +113,21 @@ export function auraParticles(seed, n, t, shape, p, scale = 1) {
 }
 
 /** 회전 광선(최상위, 순수): n 개, 긴/짧은 광선이 번갈아. rot = t*0.004 rad(≈초당 0.24rad). reduceFx 면 정지(rot 0). */
-export function auraRays(p, t, r) {
+export function auraRays(p, t, shape) {
   const rot = p.animated ? t * 0.004 : 0;
-  return Array.from({ length: p.rays }, (_, i) => ({ ang: rot + (i * Math.PI * 2) / p.rays, r0: r + 3, len: i % 2 ? 7 : 14 }));
+  return Array.from({ length: p.rays }, (_, i) => {
+    const ang = rot + (i * Math.PI * 2) / p.rays;
+    let r0 = shape.k === 'c' ? shape.r + 3 : 0;
+    if (shape.k !== 'c') while (shapeDist(shape, Math.cos(ang) * r0, Math.sin(ang) * r0) < 3 && r0 < 400) r0++; // 카드 가장자리에서 시작
+    return { ang, r0, len: i % 2 ? 8 : 18 };
+  });
 }
 
 // ───────── 모듈 상태(메인 루프가 틱/프레임마다 갱신) ─────────
-const S = { t: 0, reduceFx: false, budget: MAX_PARTICLES_SCREEN, frameParticles: 0, frameAuras: 0, builds: 0 };
+const S = { t: 0, reduceFx: false, budget: MAX_PARTICLES_SCREEN, frameParticles: 0, frameAuras: 0, builds: 0, prefetched: 0 };
 export const auraState = S;
 export function auraTick(reduceFx) { S.t++; S.reduceFx = !!reduceFx; }
-export function auraBeginFrame() { S.budget = MAX_PARTICLES_SCREEN; S.frameParticles = 0; S.frameAuras = 0; }
+export function auraBeginFrame() { S.budget = MAX_PARTICLES_SCREEN; S.frameParticles = 0; S.frameAuras = 0; S.prefetched = 0; }
 /** 화면 전체 입자 예산에서 최대 n 개를 받는다. */
 export function claimParticles(n) {
   const k = Math.max(0, Math.min(n, S.budget));
@@ -166,12 +171,12 @@ export function auraPixels(shape, p, phase, step, clip = null) {
       let hit = -1;
       for (let i = 0; i < p.rings.length; i++) {
         const wob = p.amp ? p.amp * Math.sin(th * 6 + (phase * Math.PI) / 3 + i * 2) : 0;
-        if (Math.abs(d - (p.rings[i] + wob)) < 0.5 && (i === 0 || ((x + y) & 1) === 0)) { hit = i; break; }
+        if (Math.abs(d - (p.rings[i] + wob)) < (i === 0 && p.thick ? 1 : 0.5) && (i === 0 || ((x + y) & 1) === 0)) { hit = i; break; }
       }
       if (hit >= 0) { ring.push([x, y, auraColor(p, hit, step)]); continue; }
       if (p.halo && d < p.halo) {
-        const dens = (1 - d / p.halo) * 0.75;
-        if (BAYER[(y & 3) * 4 + (x & 3)] / 16 < dens) halo.push([x, y, hc]);
+        const dens = (1 - d / p.halo) * 0.9;
+        if (BAYER[(y & 3) * 4 + (x & 3)] / 16 < dens) halo.push([x, y, p.cycle ? auraColor(p, Math.min(2, Math.floor((d * 3) / p.halo)), step) : hc]); // 최상위는 후광이 안→밖 3띠 다색
       }
     }
   }
@@ -201,23 +206,37 @@ function paintPixels(g, px, ox, oy, alpha) {
   g.globalAlpha = prev;
 }
 
-function drawLayer(g, shape, cx, cy, p, phase, step, clip, mul) {
-  const key = `${shape.k}${shape.r || 0}:${shape.w || 0}x${shape.h || 0}:${shape.rad || 0}|${p.tier}|${p.rings}|${p.halo}|${p.amp}|${phase}|${auraColor(p, 0, step)}.${auraColor(p, 1, step)}.${auraColor(p, 2, step)}|${clip ? `${clip.x},${clip.y},${clip.w},${clip.h}` : ''}`;
-  let ent = cache.get(key);
-  if (ent === undefined) {
-    const { halo, ring } = auraPixels(shape, p, phase, step, clip);
-    S.builds++;
-    const ex = Math.ceil((shape.k === 'c' ? shape.r : shape.w / 2) + p.halo + 14);
-    const ey = Math.ceil((shape.k === 'c' ? shape.r : shape.h / 2) + p.halo + 14);
-    const cv = mkCanvas(ex * 2, ey * 2);
-    if (cv) {
-      const cg = cv.getContext('2d');
-      paintPixels(cg, halo, ex, ey, 0.45);
-      paintPixels(cg, ring, ex, ey, 0.95);
-      ent = { cv, ex, ey };
-    } else ent = { halo, ring };
-    cache.set(key, ent);
-    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+function layerKey(shape, p, phase, step, clip) {
+  return `${shape.k}${shape.r || 0}:${shape.w || 0}x${shape.h || 0}:${shape.rad || 0}|${p.tier}|${p.rings}|${p.halo}|${p.amp}|${phase}|${auraColor(p, 0, step)}.${auraColor(p, 1, step)}.${auraColor(p, 2, step)}|${clip ? `${clip.x},${clip.y},${clip.w},${clip.h}` : ''}`;
+}
+
+function buildLayer(key, shape, p, phase, step, clip) {
+  const { halo, ring } = auraPixels(shape, p, phase, step, clip);
+  S.builds++;
+  const ex = Math.ceil((shape.k === 'c' ? shape.r : shape.w / 2) + p.halo + 14);
+  const ey = Math.ceil((shape.k === 'c' ? shape.r : shape.h / 2) + p.halo + 14);
+  const cv = mkCanvas(ex * 2, ey * 2);
+  let ent;
+  if (cv) {
+    const cg = cv.getContext('2d');
+    paintPixels(cg, halo, ex, ey, 0.8);
+    paintPixels(cg, ring, ex, ey, 0.95);
+    ent = { cv, ex, ey };
+  } else ent = { halo, ring };
+  cache.set(key, ent);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  return ent;
+}
+
+/** 층(후광+링)을 그린다. 지금 단계는 없으면 즉시 만들고, 다음 단계(들)는 프레임당 1장씩 미리 만들어 20틱마다 생기던 스파이크를 없앤다. */
+function drawLayer(g, shape, cx, cy, p, phase, step, clip, mul, animated) {
+  const key = layerKey(shape, p, phase, step, clip);
+  const ent = cache.get(key) || buildLayer(key, shape, p, phase, step, clip);
+  if (animated && S.prefetched < 1) {
+    for (let a = 1; a <= 5; a++) {
+      const k2 = layerKey(shape, p, (step + a) % 6, step + a, clip);
+      if (!cache.has(k2)) { buildLayer(k2, shape, p, (step + a) % 6, step + a, clip); S.prefetched++; break; }
+    }
   }
   if (ent.cv) {
     const prev = g.globalAlpha;
@@ -225,23 +244,24 @@ function drawLayer(g, shape, cx, cy, p, phase, step, clip, mul) {
     g.drawImage(ent.cv, cx - ent.ex, cy - ent.ey);
     g.globalAlpha = prev;
   } else {
-    paintPixels(g, ent.halo, cx, cy, 0.45 * mul);
+    paintPixels(g, ent.halo, cx, cy, 0.8 * mul);
     paintPixels(g, ent.ring, cx, cy, 0.95 * mul);
   }
 }
 
 function drawRays(g, rays, cx, cy, p, step, clip, mul) {
   const prev = g.globalAlpha;
-  g.globalAlpha = prev * 0.7 * mul;
+  g.globalAlpha = prev * 0.9 * mul;
   rays.forEach((ry, i) => {
     g.fillStyle = PAL[auraColor(p, i, step)];
     const dx = Math.cos(ry.ang);
     const dy = Math.sin(ry.ang);
-    for (let j = 0; j < ry.len; j += 2) {
+    for (let j = 0; j < ry.len; j++) {
+      if (j > ry.len / 2 && (j & 1)) continue; // 끝으로 갈수록 성기게(디더)
       const x = Math.round(cx + dx * (ry.r0 + j));
       const y = Math.round(cy + dy * (ry.r0 + j));
       if (clip && (x < cx + clip.x || y < cy + clip.y || x >= cx + clip.x + clip.w || y >= cy + clip.y + clip.h)) continue;
-      g.fillRect(x, y, 1, 1);
+      g.fillRect(x, y, 2, 2);
     }
   });
   g.globalAlpha = prev;
@@ -285,8 +305,8 @@ export function drawAura(g, shape, cx, cy, opts = {}) {
   const ccx = Math.round(cx);
   const ccy = Math.round(cy);
   const clip = opts.clip || null;
-  drawLayer(g, shape, ccx, ccy, p, phase, step, clip, mul);
-  if (p.rays && shape.k === 'c') drawRays(g, auraRays(p, t, shape.r), ccx, ccy, p, step, clip, mul);
+  drawLayer(g, shape, ccx, ccy, p, phase, step, clip, mul, p.animated);
+  if (p.rays) drawRays(g, auraRays(p, t, shape), ccx, ccy, p, step, clip, mul);
   let n = 0;
   if (p.particles && opts.particles !== false) {
     n = claimParticles(p.particles);

@@ -34,6 +34,7 @@ export function battleTargets(S, names, item = {}) {
       case 'items': out.push(R.itemsRect()); break;
       case 'relics': out.push(R.relicsRect()); break;
       case 'enemyIntent': out.push(R.enemyIntentRect(enemyX(), enemyHead()), R.enemyHpRect(enemyX(), enemyHead())); break;
+      case 'healed': out.push(...battleTargets(S, [item.at === 'enemy' ? 'enemyHp' : 'hp'], item)); break; // 회복한 쪽의 체력 막대
       case 'enemyHp': case 'enemyBlock': out.push(R.enemyHpRect(enemyX(), enemyHead())); break; // 적 체력 막대 + 그 왼쪽 방어 배지
       case 'status': out.push(item.at === 'player' ? R.playerStatusRect() : R.enemyNameRect(enemyX())); break;
       default: break;
