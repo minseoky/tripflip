@@ -18,7 +18,7 @@ export const MANUAL_EXPECTED = Object.freeze({
   items: Object.freeze(['ITM_oracle_lens']),
   enemies: Object.freeze(['EL_sand_sphinx']),
   bosses: Object.freeze(['BOSS_bishop_404', 'BOSS_the_house']),
-  events: Object.freeze(['EV_tarot_slug', 'EV_sand_oracle', 'EV_vending_alien', 'EV_zen_garden', 'EV_mirror_booth']),
+  events: Object.freeze(['EV_tarot_slug', 'EV_vending_alien', 'EV_zen_garden', 'EV_mirror_booth']),
   species: Object.freeze(['SP_glim', 'SP_moog', 'SP_carapace', 'SP_zizi', 'SP_null', 'SP_echo']),
 });
 

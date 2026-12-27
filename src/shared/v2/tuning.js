@@ -8,6 +8,8 @@
 //   faceHeatRule   : { dmg: [1칸 하한, 2칸 하한, 3칸 하한], blockMin } — 면 열기 산정 경계(기본 [1,6,9]). 피해 합으로 정한 기존 열기를 새 경계로 다시 산정하고(즉시 효과·코인 가산분은 보존),
 //                    blockMin 이상의 방어 합을 가진 면은 열기 +1(최대 3). 코인·강화 면 모두 적용
 //   actHpPct       : { "1": 100, "2": 110, "3": 120 } — 막별 적(보스 포함) 체력 배율(%). 전역 배율 ENEMY_HP_PCT 위에 곱해진다
+//   heatPunish     : { when: 5, mulPct: 130, kinds: ["normal","elite"] } — 반응형 의도 확대(REDESIGN §9.3): 순차·가중 AI 적마다 "플레이어 열기 ≥ when 이면 가장 센 공격을 mulPct% 로" 규칙을
+//                    앞에 얹는다(원 AI 는 fallback). 턴을 열기 높게 끝내는 플레이를 벌한다
 //   patch          : [{ file, id, set: { "dot.path": value } }] — coins/species/relics/items/enemies/bosses 의 항목을 부분 수정(value null = 삭제)
 import { DEFAULT_CONSTANTS_V2 } from './constants.js';
 import { dmgSum } from './migrate.js';
@@ -68,6 +70,18 @@ export function applyTuning(raw) {
         const pct = t.actHpPct[String(e.act)];
         if (pct !== undefined) e.hp = Math.max(1, Math.round((e.hp * pct) / 100));
       }
+    }
+  }
+  if (t.heatPunish) {
+    const { when = 5, mulPct = 130, kinds = ['normal', 'elite'] } = t.heatPunish;
+    const hit = (m) => (m.effects || []).reduce((a, e) => a + (e.op === 'damage' && e.target === 'player' ? (e.n || 0) * (e.times ?? 1) : 0), 0);
+    for (const e of out.enemies.enemies) {
+      if (!kinds.includes(e.kind) || !e.ai || !['sequence', 'weighted'].includes(e.ai.type)) continue;
+      const best = Object.entries(e.moves).map(([k, m]) => [k, hit(m)]).sort((x, y) => y[1] - x[1])[0];
+      if (!best || best[1] <= 0) continue;
+      const mv = e.moves[best[0]].effects.find((x) => x.op === 'damage' && x.target === 'player');
+      e.moves.punish = { name: '열기 응징', effects: [{ ...mv, n: Math.max(1, Math.round((mv.n * mulPct) / 100)) }] };
+      e.ai = { type: 'reactive', rules: [{ when: { var: 'playerHeat', op: '>=', value: when }, move: 'punish' }], fallback: e.ai };
     }
   }
   for (const p of t.patch ?? []) {

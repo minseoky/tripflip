@@ -365,14 +365,14 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
       assert.deepEqual(bad, []);
     });
 
-    test('수동 목록 manual[] = MANUAL_EXPECTED = REDESIGN §6 기대 집합(코인 10·유물 7·소모품 1·적 1+보스 2·이벤트 5·종족 6 = 32, D3)', () => {
+    test('수동 목록 manual[] = MANUAL_EXPECTED = REDESIGN §6 기대 집합(코인 10·유물 7·소모품 1·적 1+보스 2·이벤트 4·종족 6 = 31, D3)', () => {
       const EXPECTED = {
         coins: ['GLM_oracle_eye', 'UNC_prophecy', 'COM_call_card', 'COM_peek_lens', 'RAR_third_eye', 'UNC_insurance_chip', 'UNC_safety_net', 'RAR_house_key', 'RAR_dealer_glove', 'RAR_infinity_coin'],
         relics: ['REL_callers_ring', 'REL_prophets_tongue', 'REL_double_or_nothing', 'REL_pair_pin', 'REL_crystal_ball', 'REL_infinite_bag', 'REL_monks_calm'],
         items: ['ITM_oracle_lens'],
         enemies: ['EL_sand_sphinx'],
         bosses: ['BOSS_bishop_404', 'BOSS_the_house'],
-        events: ['EV_tarot_slug', 'EV_sand_oracle', 'EV_vending_alien', 'EV_zen_garden', 'EV_mirror_booth'],
+        events: ['EV_tarot_slug', 'EV_vending_alien', 'EV_zen_garden', 'EV_mirror_booth'], // 모래 점쟁이는 v1 에서 보스 공개(지도가 이미 보여 줌)·예지를 빼 자동 변환 대상이 됨,
         species: ['SP_glim', 'SP_moog', 'SP_carapace', 'SP_zizi', 'SP_null', 'SP_echo'],
       };
       const norm = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v].sort()]));
@@ -380,8 +380,8 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
       const got = {};
       for (const m of out.manual) (got[m.kind] ||= []).push(m.id);
       assert.deepEqual(norm(got), norm(EXPECTED));
-      assert.equal(out.manual.length, 32);
-      assert.equal(new Set(out.manual.map((m) => `${m.kind}:${m.id}`)).size, 32, '중복 없음');
+      assert.equal(out.manual.length, 31);
+      assert.equal(new Set(out.manual.map((m) => `${m.kind}:${m.id}`)).size, 31, '중복 없음');
     });
 
     test('경고: 콜·예지 자동 변환(IDENTITY_REVIEW) · 도달 불가 업적(UNREACHABLE_ACH)', () => {

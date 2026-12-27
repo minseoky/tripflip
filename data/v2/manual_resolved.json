@@ -6,12 +6,67 @@
       "note": "예지·콜 → 앞 코인 뒤집기 · 축복(REDESIGN §6.2 예). 미리보기 눈알 정체성(다음 굴림을 본다)은 사라진다.",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "flip", "target": "prev" }, { "op": "apply", "status": "blessed", "n": 1 }], "payout": [] },
-          "T": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }], "payout": [{ "op": "block", "n": 3 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "flip",
+                "target": "prev"
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 3
+              }
+            ]
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "flip", "target": "prev" }, { "op": "apply", "status": "blessed", "n": 2 }] },
-          "T": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }], "payout": [{ "op": "block", "n": 5 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "flip",
+                "target": "prev"
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 2
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 5
+              }
+            ]
+          }
         }
       }
     },
@@ -20,12 +75,58 @@
       "note": "예지 3·콜 → 뽑기·축복. 점괘 쪽지 정체성(예언) 검토.",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }, { "op": "apply", "status": "blessed", "n": 1 }], "payout": [] },
-          "T": { "heat": 0, "instant": [{ "op": "apply", "status": "blessed", "n": 1 }], "payout": [] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ],
+            "payout": []
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }, { "op": "apply", "status": "blessed", "n": 2 }] },
-          "T": { "heat": 0, "instant": [{ "op": "apply", "status": "blessed", "n": 2 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 2
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 2
+              }
+            ]
+          }
         }
       }
     },
@@ -34,12 +135,56 @@
       "note": "콜 +1 → 뽑기 1(자동 변환과 같다). 콜 카드는 이름만 남는다.",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }], "payout": [] },
-          "T": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }, { "op": "apply", "status": "blessed", "n": 1 }], "payout": [] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ],
+            "payout": []
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 2 }] },
-          "T": { "heat": 0, "instant": [{ "op": "draw", "n": 2 }, { "op": "apply", "status": "blessed", "n": 1 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 2
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 2
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ]
+          }
         }
       }
     },
@@ -48,12 +193,54 @@
       "note": "예지 → 식히기(엿보기 렌즈: 한 걸음 물러나 본다는 뜻으로).",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }, { "op": "cool", "n": 1 }], "payout": [] },
-          "T": { "heat": 0, "instant": [{ "op": "cool", "n": 1 }], "payout": [] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              },
+              {
+                "op": "cool",
+                "n": 1
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 1
+              }
+            ],
+            "payout": []
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }, { "op": "cool", "n": 2 }] },
-          "T": { "heat": 0, "instant": [{ "op": "cool", "n": 2 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              },
+              {
+                "op": "cool",
+                "n": 2
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 2
+              }
+            ]
+          }
         }
       }
     },
@@ -62,12 +249,52 @@
       "note": "비전 → 즉시 효과: H 축복 3, T 식히기 3(REDESIGN §6.2). 세 번째 눈의 '확률을 본다' 정체성은 축복으로 대체.",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "apply", "status": "blessed", "n": 3 }], "payout": [] },
-          "T": { "heat": 0, "instant": [{ "op": "cool", "n": 3 }], "payout": [] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 3
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 3
+              }
+            ],
+            "payout": []
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "apply", "status": "blessed", "n": 4 }] },
-          "T": { "heat": 0, "instant": [{ "op": "cool", "n": 3 }, { "op": "draw", "n": 1 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 4
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 3
+              },
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ]
+          }
         }
       }
     },
@@ -76,12 +303,50 @@
       "note": "비전(터짐 후 회복 4) → H 열기 0(식히기 10)로 터짐을 피함(REDESIGN §6.2). 보험 이름 정체성 검토.",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "cool", "n": 10 }], "payout": [] },
-          "T": { "heat": 0, "instant": [], "payout": [{ "op": "block", "n": 6 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 10
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [],
+            "payout": [
+              {
+                "op": "block",
+                "n": 6
+              }
+            ]
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "cool", "n": 10 }, { "op": "draw", "n": 1 }] },
-          "T": { "heat": 0, "payout": [{ "op": "block", "n": 9 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 10
+              },
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "payout": [
+              {
+                "op": "block",
+                "n": 9
+              }
+            ]
+          }
         }
       }
     },
@@ -90,12 +355,68 @@
       "note": "비전(터짐 후 방어 10) → H 식히기 2·방어 6(터지기 전에 막는 쪽으로).",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "cool", "n": 2 }], "payout": [{ "op": "block", "n": 6 }] },
-          "T": { "heat": 0, "instant": [{ "op": "cool", "n": 1 }], "payout": [{ "op": "block", "n": 5 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 2
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 6
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 1
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 5
+              }
+            ]
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "cool", "n": 3 }], "payout": [{ "op": "block", "n": 9 }] },
-          "T": { "heat": 0, "instant": [{ "op": "cool", "n": 1 }], "payout": [{ "op": "block", "n": 7 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 3
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 9
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 1
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 7
+              }
+            ]
+          }
         }
       }
     },
@@ -104,12 +425,54 @@
       "note": "비전(열기 5+ 정산 시 모두 피해 15) → H 🔥3 모든 적 피해 15(REDESIGN §6.2). T 는 v1 의 트립 +3 을 🔥3·방어 4 로.",
       "replace": {
         "faces": {
-          "H": { "heat": 3, "instant": [], "payout": [{ "op": "damage", "n": 15, "target": "allEnemies" }] },
-          "T": { "heat": 3, "instant": [], "payout": [{ "op": "block", "n": 4 }] }
+          "H": {
+            "heat": 3,
+            "instant": [],
+            "payout": [
+              {
+                "op": "damage",
+                "n": 15,
+                "target": "allEnemies"
+              }
+            ]
+          },
+          "T": {
+            "heat": 3,
+            "instant": [],
+            "payout": [
+              {
+                "op": "block",
+                "n": 4
+              }
+            ]
+          }
         },
         "up": {
-          "H": { "heat": 3, "payout": [{ "op": "damage", "n": 20, "target": "allEnemies" }] },
-          "T": { "heat": 3, "instant": [{ "op": "cool", "n": 1 }], "payout": [{ "op": "block", "n": 4 }] }
+          "H": {
+            "heat": 3,
+            "payout": [
+              {
+                "op": "damage",
+                "n": 20,
+                "target": "allEnemies"
+              }
+            ]
+          },
+          "T": {
+            "heat": 3,
+            "instant": [
+              {
+                "op": "cool",
+                "n": 1
+              }
+            ],
+            "payout": [
+              {
+                "op": "block",
+                "n": 4
+              }
+            ]
+          }
         }
       }
     },
@@ -118,12 +481,56 @@
       "note": "비전(턴 콜 +1·적중 시 뽑기) → 즉시 뽑기·축복. 딜러 장갑의 콜 정체성은 사라진다.",
       "replace": {
         "faces": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 1 }, { "op": "apply", "status": "blessed", "n": 1 }], "payout": [] },
-          "T": { "heat": 0, "instant": [{ "op": "draw", "n": 2 }], "payout": [] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 1
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ],
+            "payout": []
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 2
+              }
+            ],
+            "payout": []
+          }
         },
         "up": {
-          "H": { "heat": 0, "instant": [{ "op": "draw", "n": 2 }, { "op": "apply", "status": "blessed", "n": 1 }] },
-          "T": { "heat": 0, "instant": [{ "op": "draw", "n": 3 }] }
+          "H": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 2
+              },
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ]
+          },
+          "T": {
+            "heat": 0,
+            "instant": [
+              {
+                "op": "draw",
+                "n": 3
+              }
+            ]
+          }
         }
       }
     },
@@ -132,12 +539,68 @@
       "note": "보유(retain) 삭제 → '🔥2 피해 7 · 자신 복제' 양면(REDESIGN §6.2). 복제 코인은 열기 0.",
       "replace": {
         "faces": {
-          "H": { "heat": 2, "instant": [{ "op": "clone", "target": "last" }], "payout": [{ "op": "damage", "n": 7 }] },
-          "T": { "heat": 2, "instant": [{ "op": "clone", "target": "last" }], "payout": [{ "op": "damage", "n": 7 }] }
+          "H": {
+            "heat": 2,
+            "instant": [
+              {
+                "op": "clone",
+                "target": "last"
+              }
+            ],
+            "payout": [
+              {
+                "op": "damage",
+                "n": 7
+              }
+            ]
+          },
+          "T": {
+            "heat": 2,
+            "instant": [
+              {
+                "op": "clone",
+                "target": "last"
+              }
+            ],
+            "payout": [
+              {
+                "op": "damage",
+                "n": 7
+              }
+            ]
+          }
         },
         "up": {
-          "H": { "heat": 2, "instant": [{ "op": "clone", "target": "last" }], "payout": [{ "op": "damage", "n": 10 }] },
-          "T": { "heat": 2, "instant": [{ "op": "clone", "target": "last" }], "payout": [{ "op": "damage", "n": 10 }] }
+          "H": {
+            "heat": 2,
+            "instant": [
+              {
+                "op": "clone",
+                "target": "last"
+              }
+            ],
+            "payout": [
+              {
+                "op": "damage",
+                "n": 10
+              }
+            ]
+          },
+          "T": {
+            "heat": 2,
+            "instant": [
+              {
+                "op": "clone",
+                "target": "last"
+              }
+            ],
+            "payout": [
+              {
+                "op": "damage",
+                "n": 10
+              }
+            ]
+          }
         }
       }
     }
@@ -146,16 +609,38 @@
     "REL_callers_ring": {
       "needsReview": true,
       "note": "턴당 콜 +1 → 턴당 뽑기 +1(REDESIGN §6.3).",
-      "replace": { "text": "턴당 뽑기 +1.", "modifiers": { "drawPerTurn": 1 } }
+      "replace": {
+        "text": "턴당 뽑기 +1.",
+        "modifiers": {
+          "drawPerTurn": 1
+        }
+      }
     },
     "REL_prophets_tongue": {
       "needsReview": true,
       "note": "예지·콜 → 턴 시작 축복 1 · 뽑기 1(REDESIGN §6.3).",
       "replace": {
         "text": "턴 시작 시 축복 1, 뽑기 1.",
-        "triggers": [{ "on": "turnStart", "effects": [{ "op": "apply", "status": "blessed", "n": 1 }, { "op": "draw", "n": 1 }] }]
+        "triggers": [
+          {
+            "on": "turnStart",
+            "effects": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              },
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ]
+          }
+        ]
       },
-      "remove": ["modifiers"]
+      "remove": [
+        "modifiers"
+      ]
     },
     "REL_double_or_nothing": {
       "needsReview": true,
@@ -163,40 +648,108 @@
       "replace": {
         "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 잃음.",
         "triggers": [
-          { "on": "beforeCashout", "effects": [{ "op": "if", "cond": { "var": "heat", "op": ">=", "value": 6 }, "then": [{ "op": "damage", "n": 8, "nonAttack": true, "target": "allEnemies" }] }] },
-          { "on": "afterBust", "effects": [{ "op": "loseHp", "n": 3, "target": "player" }] }
+          {
+            "on": "beforeCashout",
+            "effects": [
+              {
+                "op": "if",
+                "cond": {
+                  "var": "heat",
+                  "op": ">=",
+                  "value": 6
+                },
+                "then": [
+                  {
+                    "op": "damage",
+                    "n": 8,
+                    "nonAttack": true,
+                    "target": "allEnemies"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "on": "afterBust",
+            "effects": [
+              {
+                "op": "loseHp",
+                "n": 3,
+                "target": "player"
+              }
+            ]
+          }
         ]
       },
-      "remove": ["modifiers"]
+      "remove": [
+        "modifiers"
+      ]
     },
     "REL_pair_pin": {
       "needsReview": true,
       "note": "공명 보너스 +1 → 연속 2 이상일 때 적에게 피해 2(첫 수치 가산 기능이 없어 고정 피해로 대체).",
       "replace": {
         "text": "연속 2 이상이면 적에게 피해 2.",
-        "triggers": [{ "on": "streak", "filter": { "min": 2 }, "effects": [{ "op": "damage", "n": 2, "nonAttack": true }] }]
+        "triggers": [
+          {
+            "on": "streak",
+            "filter": {
+              "min": 2
+            },
+            "effects": [
+              {
+                "op": "damage",
+                "n": 2,
+                "nonAttack": true
+              }
+            ]
+          }
+        ]
       },
-      "remove": ["modifiers"]
+      "remove": [
+        "modifiers"
+      ]
     },
     "REL_crystal_ball": {
       "needsReview": false,
       "note": "전투 시작 예지 2 → 축복 2(REDESIGN §6.3).",
       "replace": {
         "text": "전투 시작 시 축복 2.",
-        "triggers": [{ "on": "combatStart", "effects": [{ "op": "apply", "status": "blessed", "n": 2 }] }]
+        "triggers": [
+          {
+            "on": "combatStart",
+            "effects": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 2
+              }
+            ]
+          }
+        ]
       }
     },
     "REL_infinite_bag": {
       "needsReview": false,
       "note": "턴당 뽑기 +2·모조 −1 → 턴당 뽑기 +1, 손 상한 −2(REDESIGN §6.3).",
-      "replace": { "text": "턴당 뽑기 +1, 손 상한 −2.", "modifiers": { "drawPerTurn": 1, "handMax": -2 } }
+      "replace": {
+        "text": "턴당 뽑기 +1, 손 상한 −2.",
+        "modifiers": {
+          "drawPerTurn": 1,
+          "handMax": -2
+        }
+      }
     },
     "REL_monks_calm": {
       "needsReview": false,
       "note": "noHeat·payoutBonus 1·maxHp −10 유지, 푸시 금지 문구 삭제(REDESIGN §6.3).",
       "replace": {
         "text": "열기가 오르지 않는다(항상 0, 배수 없음). 모든 정산 첫 수치 +1. 대가: 최대 체력 −10.",
-        "modifiers": { "noHeat": true, "payoutBonus": 1, "maxHp": -10 }
+        "modifiers": {
+          "noHeat": true,
+          "payoutBonus": 1,
+          "maxHp": -10
+        }
       }
     }
   },
@@ -206,7 +759,18 @@
       "note": "예지 3 → 축복 1 · 뽑기 1(턴 한정 잭팟 +20% op 가 없어 단순화, D2).",
       "replace": {
         "text": "축복 1, 뽑기 1.",
-        "effects": [{ "op": "apply", "status": "blessed", "n": 1, "target": "player" }, { "op": "draw", "n": 1 }]
+        "effects": [
+          {
+            "op": "apply",
+            "status": "blessed",
+            "n": 1,
+            "target": "player"
+          },
+          {
+            "op": "draw",
+            "n": 1
+          }
+        ]
       }
     }
   },
@@ -215,9 +779,22 @@
       "needsReview": false,
       "note": "reactive playerLuck ≥ 15 → playerBlessed ≥ 1(REDESIGN §6.5).",
       "set": [
-        { "path": "ai.rules.0.when", "value": { "var": "playerBlessed", "op": ">=", "value": 1 } },
-        { "path": "vibe.text", "value": "축복이 있으면 턴 종료 시 징크스 2" },
-        { "path": "mechanic", "value": "축복이 있으면 수수께끼(징크스 2) — 축복은 턴 안에 다 쓰거나 애초에 걸지 않는다. 기준은 적 행동 직전의 축복 겹 수." }
+        {
+          "path": "ai.rules.0.when",
+          "value": {
+            "var": "playerBlessed",
+            "op": ">=",
+            "value": 1
+          }
+        },
+        {
+          "path": "vibe.text",
+          "value": "축복이 있으면 턴 종료 시 징크스 2"
+        },
+        {
+          "path": "mechanic",
+          "value": "축복이 있으면 수수께끼(징크스 2) — 축복은 턴 안에 다 쓰거나 애초에 걸지 않는다. 기준은 적 행동 직전의 축복 겹 수."
+        }
       ]
     }
   },
@@ -226,18 +803,44 @@
       "needsReview": false,
       "note": "reactive playerLuck ≥ 20 → playerHeat ≥ 5(REDESIGN §6.5).",
       "set": [
-        { "path": "ai.rules.0.when", "value": { "var": "playerHeat", "op": ">=", "value": 5 } },
-        { "path": "vibe.text", "value": "열기 5↑ 로 턴 종료 시 징크스 2" },
-        { "path": "mechanic", "value": "열기 5 이상으로 턴을 끝내면 교리(징크스 2) — 열기는 정산 전에 식힌다. 설교(약화 2·취약 2) 다음 턴은 방어, HP 절반 패치(회복 25·힘 +2) 뒤 9×3 은 가시·방어로." }
+        {
+          "path": "ai.rules.0.when",
+          "value": {
+            "var": "playerHeat",
+            "op": ">=",
+            "value": 5
+          }
+        },
+        {
+          "path": "vibe.text",
+          "value": "열기 5↑ 로 턴 종료 시 징크스 2"
+        },
+        {
+          "path": "mechanic",
+          "value": "열기 5 이상으로 턴을 끝내면 교리(징크스 2) — 열기는 정산 전에 식힌다. 설교(약화 2·취약 2) 다음 턴은 방어, HP 절반 패치(회복 25·힘 +2) 뒤 9×3 은 가시·방어로."
+        }
       ]
     },
     "BOSS_the_house": {
       "needsReview": false,
       "note": "reactive playerLuck ≥ 20 → playerBlessed ≥ 2(REDESIGN §6.5). lastTurnBusts 규칙은 그대로.",
       "set": [
-        { "path": "ai.rules.1.when", "value": { "var": "playerBlessed", "op": ">=", "value": 2 } },
-        { "path": "vibe.text", "value": "징크스 2 / 불씨 2 / 축복 2↑ 면 하우스 룰" },
-        { "path": "mechanic", "value": "3단계 확률 조작자 — 터지면 다음 턴 9×3, 축복 2 이상으로 턴을 끝내면 하우스 룰(징크스 2·방어 15), 잭팟이 나오면 5 피해. 열기를 낮게, 축복은 턴 안에 다 쓰고, 불씨 턴엔 두 장만." }
+        {
+          "path": "ai.rules.1.when",
+          "value": {
+            "var": "playerBlessed",
+            "op": ">=",
+            "value": 2
+          }
+        },
+        {
+          "path": "vibe.text",
+          "value": "징크스 2 / 불씨 2 / 축복 2↑ 면 하우스 룰"
+        },
+        {
+          "path": "mechanic",
+          "value": "3단계 확률 조작자 — 터지면 다음 턴 9×3, 축복 2 이상으로 턴을 끝내면 하우스 룰(징크스 2·방어 15), 잭팟이 나오면 5 피해. 열기를 낮게, 축복은 턴 안에 다 쓰고, 불씨 턴엔 두 장만."
+        }
       ]
     }
   },
@@ -246,45 +849,91 @@
       "needsReview": true,
       "note": "예지 영구 +1 → 앞면 확률 +5%p 영구(전투 시작 축복 영구 수정자가 없어 headsBonus 로 대체). 나방 날개 축복 4 → 2.",
       "set": [
-        { "path": "choices.0.label", "value": "미래를 본다 (앞면 확률 +5%p, 영구)" },
-        { "path": "choices.0.resultText", "value": "민달팽이가 네 눈에 점액을 바른다. 마르면 보인다. 앞면이 조금 더 자주 온다. 가끔은 보고 싶지 않은 것도." },
-        { "path": "choices.1.label", "value": "미래가 날 좋아하게 한다 (다음 전투를 축복 2 로 시작)" },
-        { "path": "choices.2.label", "value": "날개를 받는다 (나방 날개: 매 전투 축복 2, 최대 체력 −5)" }
-      ]
-    },
-    "EV_sand_oracle": {
-      "needsReview": true,
-      "note": "예지 2 → 다음 전투 축복 2(REDESIGN §6.6).",
-      "set": [
-        { "path": "choices.0.label", "value": "보스를 묻는다 (이번 막 보스 공개, 다음 전투 축복 2)" },
-        { "path": "choices.0.effects", "value": [{ "op": "setFlag", "flag": "boss_revealed" }, { "op": "nextCombat", "status": "blessed", "n": 2 }] },
-        { "path": "choices.0.resultText", "value": "모래에 이름이 적히고, 그 이름이 지도에 떠오른다. 눈이 조금 밝아지더니 앞면이 한 걸음 가까워진다." }
+        {
+          "path": "choices.0.label",
+          "value": "미래를 본다 (앞면 확률 +5%p, 영구)"
+        },
+        {
+          "path": "choices.0.resultText",
+          "value": "민달팽이가 네 눈에 점액을 바른다. 마르면 보인다. 앞면이 조금 더 자주 온다. 가끔은 보고 싶지 않은 것도."
+        },
+        {
+          "path": "choices.1.label",
+          "value": "미래가 날 좋아하게 한다 (다음 전투를 축복 2 로 시작)"
+        },
+        {
+          "path": "choices.2.label",
+          "value": "날개를 받는다 (나방 날개: 매 전투 축복 2, 최대 체력 −5)"
+        }
       ]
     },
     "EV_vending_alien": {
       "needsReview": false,
       "note": "혼미 2 → 불씨 2(REDESIGN §6.6).",
       "set": [
-        { "path": "choices.1.label", "value": "발로 찬다 (50%: 소모품 1 / 50%: 불씨 2 로 자판기와 전투)" },
-        { "path": "choices.1.chance.else.0.playerStatus", "value": { "ember": 2 } }
+        {
+          "path": "choices.1.label",
+          "value": "발로 찬다 (50%: 소모품 1 / 50%: 불씨 2 로 자판기와 전투)"
+        },
+        {
+          "path": "choices.1.chance.else.0.playerStatus",
+          "value": {
+            "ember": 2
+          }
+        }
       ]
     },
     "EV_zen_garden": {
       "needsReview": false,
       "note": "안전선 +1 → safeHeat +1, 드로우 −1 유지(REDESIGN §6.6).",
       "set": [
-        { "path": "choices.0.label", "value": "가르침을 받는다 (열기 한 칸 공짜, 턴당 뽑기 −1)" },
-        { "path": "choices.0.effects", "value": [{ "op": "modifier", "key": "safeHeat", "n": 1 }, { "op": "modifier", "key": "drawPerTurn", "n": -1 }] },
-        { "path": "choices.0.resultText", "value": "열기가 조금 더 멀게 느껴진다. 손에 든 코인이 하나 줄어서 주머니는 가볍고 마음은 어딘지 허전하다." }
+        {
+          "path": "choices.0.label",
+          "value": "가르침을 받는다 (열기 한 칸 공짜, 턴당 뽑기 −1)"
+        },
+        {
+          "path": "choices.0.effects",
+          "value": [
+            {
+              "op": "modifier",
+              "key": "safeHeat",
+              "n": 1
+            },
+            {
+              "op": "modifier",
+              "key": "drawPerTurn",
+              "n": -1
+            }
+          ]
+        },
+        {
+          "path": "choices.0.resultText",
+          "value": "열기가 조금 더 멀게 느껴진다. 손에 든 코인이 하나 줄어서 주머니는 가볍고 마음은 어딘지 허전하다."
+        }
       ]
     },
     "EV_mirror_booth": {
       "needsReview": false,
       "note": "리포지 선택지 → 면 강화(REDESIGN §6.6).",
       "set": [
-        { "path": "choices.1.label", "value": "코인 한 장의 면을 강화한다 (면 강화)" },
-        { "path": "choices.1.effects", "value": [{ "op": "upgradeFace", "scope": "choose", "face": "any" }] },
-        { "path": "choices.1.resultText", "value": "거울 속에서 면이 한 번 더 두드려진다. 낯익은 무늬가 조금 더 또렷해져 돌아온다." }
+        {
+          "path": "choices.1.label",
+          "value": "코인 한 장의 면을 강화한다 (면 강화)"
+        },
+        {
+          "path": "choices.1.effects",
+          "value": [
+            {
+              "op": "upgradeFace",
+              "scope": "choose",
+              "face": "any"
+            }
+          ]
+        },
+        {
+          "path": "choices.1.resultText",
+          "value": "거울 속에서 면이 한 번 더 두드려진다. 낯익은 무늬가 조금 더 또렷해져 돌아온다."
+        }
       ]
     }
   },
@@ -295,26 +944,49 @@
       "replace": {
         "pitch": "앞면이 잘 나오는 별눈: 축복과 확률의 달인",
         "desc": "앞면이 잘 나온다",
-        "modifiers": { "headsBonus": 10 }
+        "modifiers": {
+          "headsBonus": 10
+        }
       },
-      "remove": ["triggers"]
+      "remove": [
+        "triggers"
+      ]
     },
     "SP_moog": {
       "needsReview": false,
       "note": "REDESIGN §6.7: safeHeat 1, bustDamagePct 0(자동 변환의 multBonus −10 은 뺀다). 포자 갓은 유물 자동 변환.",
       "replace": {
         "desc": "터져도 아프지 않고, 열기 한 칸은 공짜",
-        "modifiers": { "safeHeat": 1, "bustDamagePct": 0 }
+        "modifiers": {
+          "safeHeat": 1,
+          "bustDamagePct": 0
+        }
       },
-      "remove": ["triggers"]
+      "remove": [
+        "triggers"
+      ]
     },
     "SP_carapace": {
       "needsReview": false,
       "note": "REDESIGN §6.7: keepBlockPct 25, 전투 시작 가시 1.",
       "replace": {
         "desc": "방어가 남고, 맞으면 되갚는다",
-        "modifiers": { "keepBlockPct": 25 },
-        "triggers": [{ "on": "combatStart", "effects": [{ "op": "apply", "status": "spikes", "n": 1, "target": "self" }] }]
+        "modifiers": {
+          "keepBlockPct": 25
+        },
+        "triggers": [
+          {
+            "on": "combatStart",
+            "effects": [
+              {
+                "op": "apply",
+                "status": "spikes",
+                "n": 1,
+                "target": "self"
+              }
+            ]
+          }
+        ]
       }
     },
     "SP_zizi": {
@@ -323,8 +995,24 @@
       "replace": {
         "subtitle": "전기 뱀장어 외계인 · 연속 콤보형",
         "desc": "같은 면이 이어지면 코인이 는다",
-        "modifiers": { "drawPerTurn": 1 },
-        "triggers": [{ "on": "streak", "filter": { "min": 3 }, "oncePerTurn": true, "effects": [{ "op": "draw", "n": 1 }] }]
+        "modifiers": {
+          "drawPerTurn": 1
+        },
+        "triggers": [
+          {
+            "on": "streak",
+            "filter": {
+              "min": 3
+            },
+            "oncePerTurn": true,
+            "effects": [
+              {
+                "op": "draw",
+                "n": 1
+              }
+            ]
+          }
+        ]
       }
     },
     "SP_null": {
@@ -332,8 +1020,25 @@
       "note": "REDESIGN §6.7: headsBonus −20, tailsBonus +2, 뒷면 착지 시 식히기 1(턴 1회).",
       "replace": {
         "desc": "뒷면이 강하고 뒷면이 식힌다",
-        "modifiers": { "headsBonus": -20, "tailsBonus": 2 },
-        "triggers": [{ "on": "tossed", "filter": { "face": "T" }, "perTurn": 1, "effects": [{ "op": "cool", "n": 1 }] }]
+        "modifiers": {
+          "headsBonus": -20,
+          "tailsBonus": 2
+        },
+        "triggers": [
+          {
+            "on": "tossed",
+            "filter": {
+              "face": "T"
+            },
+            "perTurn": 1,
+            "effects": [
+              {
+                "op": "cool",
+                "n": 1
+              }
+            ]
+          }
+        ]
       }
     },
     "SP_echo": {
@@ -342,8 +1047,29 @@
       "replace": {
         "desc": "앞면 하나가 둘이 된다",
         "triggers": [
-          { "on": "tossed", "filter": { "face": "H" }, "once": true, "effects": [{ "op": "clone", "target": "last" }] },
-          { "on": "cloned", "effects": [{ "op": "apply", "status": "blessed", "n": 1 }] }
+          {
+            "on": "tossed",
+            "filter": {
+              "face": "H"
+            },
+            "once": true,
+            "effects": [
+              {
+                "op": "clone",
+                "target": "last"
+              }
+            ]
+          },
+          {
+            "on": "cloned",
+            "effects": [
+              {
+                "op": "apply",
+                "status": "blessed",
+                "n": 1
+              }
+            ]
+          }
         ]
       }
     }
