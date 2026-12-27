@@ -1390,10 +1390,33 @@ test('계약 §12.2 shop{discountPct 50, single}: 이벤트 특수 상점 — �
   for (const c of sh.coins) assert.ok(c.price <= max(110));
   for (const it of sh.items) assert.ok(it.price <= max(55));
   const bought = step(extra, res.run, { type: 'buyItem', index: 0 }).run;
-  assert.equal(bought.screen, 'map');
+  // FX11: 맵으로 바로 가지 않고 이벤트 종료창(구입 요약)을 거친다 → 계속하면 맵
+  assert.equal(bought.screen, 'event');
   assert.equal(bought.shop, null);
+  assert.equal(bought.event.shopEnd, true);
+  assert.equal(bought.event.fx.length, 1);
+  assert.equal(bought.event.fx[0].t, 'purchased');
+  assert.equal(bought.x.eventShop, undefined);
   assert.equal(bought.modifiers.shopDiscountPct, 0);
   assert.deepEqual(runInvariants(bought), []);
+  const done = step(extra, bought, { type: 'proceed' }).run;
+  assert.equal(done.screen, 'map');
+  assert.equal(done.event, null);
+});
+
+test('FX11 이벤트 상점을 구매 없이 나가도 종료창(shopEnd, fx 없음) → proceed → 맵', () => {
+  const run = enter(extra, newRun(extra), { type: 'event', event: 'EV_pop_up' }).run;
+  const shop = step(extra, run, { type: 'eventChoice', index: 0 }).run;
+  assert.equal(shop.shop.single, true);
+  assert.equal(shop.shop.discountPct, 50);
+  const left = step(extra, shop, { type: 'leaveShop' }).run;
+  assert.equal(left.screen, 'event');
+  assert.equal(left.event.shopEnd, true);
+  assert.deepEqual(left.event.fx, []);
+  assert.equal(typeof left.event.result, 'string');
+  assert.equal(step(extra, left, { type: 'proceed' }).run.screen, 'map');
+  // 일반 상점은 그대로 맵으로
+  assert.equal(step(extra, shopRun().run, { type: 'leaveShop' }).run.screen, 'map');
 });
 
 // ---------------------------------------------------------------- 이벤트(계약 §11.3, §12)

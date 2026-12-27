@@ -172,7 +172,13 @@ def main():
                 except Exception:
                     pass
             vp_ok = page.evaluate('() => window.__ua.canvasRect()')
-            report.append({'res': f'{W}x{H}', 'state': '_viewport', 'canvas': vp_ok})
+            vv = []
+            if vp_ok['x'] < -1 or vp_ok['y'] < -1 or vp_ok['x'] + vp_ok['w'] > vp_ok['vw'] + 1 or vp_ok['y'] + vp_ok['h'] > vp_ok['vh'] + 1:
+                vv.append(('뷰포트', 'canvas', '캔버스가 화면 밖: ' + json.dumps(vp_ok)))
+            if vp_ok['w'] < 300:
+                vv.append(('뷰포트', 'canvas', '캔버스 폭이 너무 작음: %d' % vp_ok['w']))
+            report.append({'res': f'{W}x{H}', 'state': '_viewport', 'canvas': vp_ok, 'violations': vv})
+            print(('FAIL ' if vv else 'ok   ') + '%dx%d viewport canvas=%dx%d@(%d,%d)' % (W, H, vp_ok['w'], vp_ok['h'], vp_ok['x'], vp_ok['y']), flush=True)
             # 작은 해상도는 도메인이 같은 논리 좌표라 대표 상태만(전수는 1280×720·844×390·390×844)
             full = (W, H) in ((1280, 720), (844, 390), (390, 844)) or '--all' in FLAGS
             for st in states:

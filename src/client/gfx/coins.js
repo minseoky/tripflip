@@ -6,6 +6,7 @@ import { drawText, measureText, wrapText, C, col } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { tagText } from '../tags.js';
+import { placePanel, noteTipRect } from '../tooltip.js';
 import { kwIndex } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
@@ -168,15 +169,11 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
 /** 툴팁을 anchor({x,y,w,h}) 옆에 그린다(화면 밖으로 안 나가게 배치). 반환 {x,y,w,h}. */
 export function drawCoinTip(g, view, anchor, opts = {}) {
   const m = coinTipModel(view, opts);
-  let x = anchor.x + anchor.w + 6;
-  if (x + m.w > 636) x = anchor.x - 6 - m.w;
-  if (x < 4) x = Math.max(4, Math.min(636 - m.w, anchor.x + ((anchor.w - m.w) >> 1)));
-  let y = anchor.y;
-  if (opts.prefer === 'above') { y = anchor.y - m.h - 6; if (y < 4) y = anchor.y + anchor.h + 6; x = Math.max(4, Math.min(636 - m.w, anchor.x + ((anchor.w - m.w) >> 1))); }
-  y = Math.max(4, Math.min(356 - m.h, y));
-  x = Math.round(x);
-  y = Math.round(y);
+  const pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer: opts.prefer === 'above' ? 'above' : 'right' }); // 조작 버튼(금지 영역)을 피해 배치
+  const x = pp.x;
+  const y = pp.y;
   drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
+  noteTipRect('coin', { x, y, w: m.w, h: m.h });
   for (const r of m.rows) {
     const ry = y + r.y;
     if (r.kind === 'title') {

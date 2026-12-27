@@ -809,12 +809,12 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `restHeal` | rest | — | 유물 `rest` 트리거 → `heal = floor((maxHp × restHealPct + 99)/100) + restHealBonus` → map |
 | `restUpgrade` | rest | `inst`, `face` | `rest` 트리거 → `upgradeFace`(불가 → `notUpgradable`) → map |
 | `restMerge` | rest | `a`, `b` | `rest` 트리거 → `mergeCoins`(불가 → `notMergeable`) → `stats.merges += 1` → map |
-| `buyCoin` / `buyRelic` / `buyItem` | shop | `index` | 가격 ≤ gold(`notEnoughGold`), 미판매(`soldOut`). 코인 → addCoin / 유물 → gainRelic / 소모품 → 빈 슬롯 필요(`itemSlotsFull`). `sold:true`. 특수 상점 `single:true` 면 첫 구매 후 상점 닫힘(screen map) |
+| `buyCoin` / `buyRelic` / `buyItem` | shop | `index` | 가격 ≤ gold(`notEnoughGold`), 미판매(`soldOut`). 코인 → addCoin / 유물 → gainRelic / 소모품 → 빈 슬롯 필요(`itemSlotsFull`). `sold:true`. 특수 상점 `single:true` 면 첫 구매 후 상점 닫힘. 일반 상점은 screen map, **이벤트에서 연 상점은 이벤트 종료창**(아래 `run.x.eventShop`) |
 | `buyRemove` | shop | `inst` | `!removeUsed`(`removeUsed`), `removeCost ≤ gold` → 제거, `removals += 1`, `removeUsed = true`, `removeCost` 갱신 |
 | `buyUpgrade` | shop | `inst`, `face` | `services.upgrade` 골드 → upgradeFace |
 | `buyMerge` | shop | `a`, `b` | `services.merge` → mergeCoins, `merges += 1` |
 | `buyReforge` | shop | `inst`, `face` | `services.reforge` → 후보 `transformCandidates`(curse → `notReforgeable`) 중 `rng.shop.pick` → `reforgeFace` |
-| `leaveShop` | shop | — | screen map |
+| `leaveShop` | shop | — | screen map(이벤트 상점은 종료창 `event`, `shopLeaveText`) |
 | `eventChoice` | event(`chosen == null`) | `index` | §12 |
 | `choose` | (pending) | kind 별 필드(§11.9) | pending 해소 후 남은 효과 계속 |
 | `discardItem` | battle·over 제외 | `slot` | `items[slot] = null` |
@@ -1365,3 +1365,9 @@ E67: `{kills:10, hp:50, gold:100, victory:true, timeSec:1800, dose:2}` → parts
 
 ## 변경 이력
 - 2026-12-26 opus(O0): v1.0 최초 작성(rlyeh 계약 구조 이식, TRIPFLIP 규칙으로 전면 재작성).
+
+### 이벤트 상점 종료창 (FX11)
+- 이벤트 효과 `{op:'shop'}` 로 상점이 열리면 `run.x.eventShop = {id, index, bought:[purchased…]}` 가 생기고 `run.event` 는 null, `run.shop` 에 `discountPct`·`single` 이 들어간다(`shopOpened.shop` 도 동일).
+- 상점이 닫히면(`single` 첫 구매·`leaveShop`) 맵으로 가지 않고 `screen='event'`, `run.event = {id, chosen:index, result:<선택지 shopEndText|shopLeaveText>, success:null, toss:null, fx:[purchased…], shopEnd:true}` 로 복귀, `x.eventShop` 삭제. 이후 `proceed` → map. 세이브·이어하기 그대로 복원(이벤트 결과 화면이 `event.fx` 로 칩을 다시 만든다).
+- `data/events.json` 선택지에 `shopEndText`(구매함)·`shopLeaveText`(안 사고 나감) 선택 필드(없으면 기본 문구).
+- 새 효과 이벤트: `foresightQueued{n}`, `nextCombatStatus{status,n}`, `combatQueued{encounter,playerStatus}`, `hp{max:true}`(최대 체력 변화).

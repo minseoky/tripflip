@@ -117,3 +117,11 @@ ID | 상태 | 변경 파일 | 검증
 - FX8-1 표적 건 적을 처치하면 카드가 다음 적을 하이라이트 | 고침(원인: `subjectEnemy` 가 죽은 instId 를 "살아 있는 첫 적"으로 대체) | explain/{targets,logic,index,concepts}.js, scenes/battle.js | explain_dead_target.test.js, 퍼저 위반 0(처치 뒤 카드 112건), out/fx8/{pc,land}_after_3.png
 - FX8-2 규칙: 대상이 죽었으면 사각형 없음 · 상태이상은 과거형 일반 카드(info.dead, 중앙) · 방어/회복/확률 간섭/단계는 폐기(장수·본 기록 미소비) | 고침 | 위와 동일 | 위와 동일
 - FX8-3 "수정 전" 캡처(out/fx8/before_*) | 보류 — 공유 작업 트리라 stash 불가, 수정 전 동작은 단위 테스트로 확정 | — | —
+
+## FX11 (이벤트 종료·결과 표시)
+- FX11-1 신기루 시장 선택 후 "아무 일도 없었어요" 오표시(`shopOpened` 를 칩이 모름) | 고침 | runscreens/model.js(summarizeEvents 전수 보강), shared/events.js(foresight/nextCombat/combat/maxHp 이벤트) | test/client/event_summary.test.js(전 이벤트×선택지×시드), 캡처 out/fx11
+- FX11-2 단일 구매 상점이 구매·퇴장 즉시 맵으로 → 이벤트 종료창(구입 칩+아이콘+shopEndText/shopLeaveText) 뒤 계속→맵 | 고침 | shared/run.js(`x.eventShop`·finishEventShop), data/events.json, scenes/event.js | test/shared/run.test.js, 캡처(구매·안 사고 나감 PC/터치)
+- FX11-3 「상점으로」 이유·상점 상단 배너 | 고침 | scenes/event.js(note), scenes/shop.js(drawEventBanner) | 캡처
+- FX11-4 이어하기: 종료창은 `run.event{shopEnd,fx}` 가 세이브에 포함돼 기존 이벤트 복원 경로로 복원, 상점 상태는 `shop.discountPct/single` | 고침 | shared/run.js | 단위 테스트(상태 왕복은 runInvariants)
+- FX11-5 감사: 전투(`combat`) 이벤트는 승리 보상 화면이 종료 화면 역할(칩 '전투가 시작돼요' 추가) · 일반 상점 해당 없음 | 확인 | — | —
+

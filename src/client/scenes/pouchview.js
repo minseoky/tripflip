@@ -183,7 +183,7 @@ export function createPouchViewScene(ctx) {
 
   function infoPanel(g) {
     drawPanel(g, 'ui_frame_dark', 24, 302, 340, 46);
-    const inst = mouse.inst || focusInst;
+    const inst = mouse.inst || selB || selA || focusInst; // 호버가 없으면 고른 코인 요약을 고정 칸에 계속 보여 준다(툴팁에 의존하지 않는다)
     const e = inst ? entryOf(inst) : null;
     if (!e) {
       const msg = spec ? (spec.sub || '대상을 눌러 고르세요') : '코인을 누르면 자세히 볼 수 있어요';

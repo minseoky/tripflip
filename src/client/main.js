@@ -1,5 +1,6 @@
 // 부트스트랩: 폰트 → 매니페스트·팔레트 → 렌더러·입력·오디오·씬 → 콘텐츠·우선 에셋 → 세이브 → 타이틀.
 import { createExplain } from './explain/index.js';
+import { avoidRects } from './tooltip.js';
 import { createRenderer } from './renderer.js';
 import { createInput } from './input.js';
 import { createSceneManager } from './scenemanager.js';
@@ -349,6 +350,9 @@ export async function start() {
       widgets: () => [...(ctx.debugUis || [])].filter((u) => performance.now() - u.lastUpdate < 400).flatMap((u) => u.widgets().filter((w) => !w.hidden).map((w) => ({ type: w.type, label: w.label || '', x: w.x, y: w.y, w: w.w, h: w.h, disabled: !!w.disabled, hit: w.hit || null, noPointer: !!w.noPointer, tabs: w.type === 'tabs' ? w.items.map((i) => i.label) : undefined }))),
       /** QA(UI 감사): 살아 있는 위젯 원본(탭 전환 등). */
       rawWidgets: () => [...(ctx.debugUis || [])].filter((u) => performance.now() - u.lastUpdate < 400).flatMap((u) => u.widgets().filter((w) => !w.hidden)),
+      /** QA(툴팁 감사): 툴팁 호버 영역 [{key,x,y,w,h}] · 현재 툴팁 금지 영역(조작 버튼) · 이번에 그려진 툴팁/키워드 패널(tipDrawn). */
+      tipTargets: () => [...(ctx.debugUis || [])].filter((u) => performance.now() - u.lastUpdate < 400).flatMap((u) => u.tipRects()),
+      avoidRects: () => avoidRects(),
       /** 라벨로 위젯을 눌러 본다(논리 좌표 pointerdown/up). */
       click(label) {
         const w = this.widgets().find((i) => i.label === label && !i.disabled);

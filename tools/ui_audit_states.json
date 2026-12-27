@@ -29,6 +29,12 @@
     {"id": "coindetail", "js": "await __ua.node('rest', {}); const c = __ua.tf().ctx.state.run.pouch.cards[0]; __ua.tf().scenes.push('coinDetail', {card: c}); await __ua.sleep(500);"},
     {"id": "reward", "js": "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900);"},
     {"id": "reward_elite", "js": "await __ua.node('elite', {act: 2}); __ua.tf().autoWin(); await __ua.sleep(900);"},
+    {"id": "pick_merge", "js": "await __ua.node('rest', {pouch: ['CAR_claw','CAR_claw','CAR_claw','COM_glow_worm','COM_glow_worm']}); const groups = [{insts: ['k1','k2','k3'], id: 'CAR_claw'}, {insts: ['k4','k5'], id: 'COM_glow_worm'}]; __ua.tf().scenes.push('pouchView', {mode: 'pick', pick: {mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장', groups, required: false, price: 30}}); await __ua.sleep(500);"},
+    {"id": "pick_single_optional", "js": "await __ua.node('rest', {}); const r = __ua.tf().ctx.state.run; __ua.tf().scenes.push('pouchView', {mode: 'pick', pick: {mode: 'single', kind: 'remove', title: '제거할 코인을 고르세요', entries: r.pouch.cards.map((c) => ({inst: c.inst})), required: false, price: 50}}); await __ua.sleep(500);"},
+    {"id": "pick_face_optional", "js": "await __ua.node('rest', {}); const r = __ua.tf().ctx.state.run; __ua.tf().scenes.push('pouchView', {mode: 'pick', pick: {mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 고르세요', entries: r.pouch.cards.map((c) => ({inst: c.inst, faces: ['H','T']})), required: false, price: 50}}); await __ua.sleep(500);"},
+    {"id": "battle_pile", "js": "await __ua.node('combat', {}); __ua.tf().scenes.push('pouchView', {tab: 'draw'}); await __ua.sleep(500);"},
+    {"id": "reward_skipmodal", "js": "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900); await __ua.clickLabel('건너뛰기'); await __ua.sleep(400);"},
+    {"id": "reward_itemreplace", "js": "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"},
     {"id": "result_lose", "js": "await __ua.node('combat', {}); const tf = __ua.tf(); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, hp: 0, outcome: 'defeat', screen: 'over'}); tf.scenes.go('result'); await __ua.sleep(900);"}
   ]
 }

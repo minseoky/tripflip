@@ -1,0 +1,133 @@
+"""이어하기(새로고침) 일관성 감사(FX10): 화면 상태를 만든 뒤 페이지를 새로고침하고 resumeRun 으로 복원해,
+복원 전후의 (씬·런 화면·위젯 라벨·화면 모양)이 같은지 비교한다. 결과: out/fx10/resume.json · 표준출력 요약.
+사용: bash tools/fx10_srv.sh start
+      docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/resume_audit.py [BASE] [--only 부분문자열]"""
+import json
+import os
+import sys
+import time
+from playwright.sync_api import sync_playwright
+
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+BASE = ARGS[0] if ARGS else 'http://localhost:8260'
+ROOT = '/w' if os.path.isdir('/w') else os.path.abspath('.')
+OUT = f'{ROOT}/out/fx10'
+os.makedirs(OUT, exist_ok=True)
+ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+
+PAGE_JS = open(f'{ROOT}/tools/ui_audit_page.js').read()
+EV = ['EV_forge_of_faces', 'EV_street_flipper', 'EV_coin_well', 'EV_mirror_booth', 'EV_glitch_altar', 'EV_gacha_machine', 'EV_pawn_shop']
+
+STATES = [
+    ('map', "await __ua.toMap({});"),
+    ('battle_turn', "await __ua.node('combat', {});"),
+    ('reward_pending', "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900);"),
+    ('shop', "await __ua.node('shop', {gold: 300});"),
+    ('shop_after_buy', "await __ua.node('shop', {gold: 300}); const tf = __ua.tf(); const s = tf.ctx.state.run.shop; const it = (s.coins || s.items || [])[0]; tf.act({type: 'buyCoin', index: 0}); await __ua.sleep(600);"),
+    ('rest', "await __ua.node('rest', {hp: 20});"),
+    ('rest_done', "await __ua.node('rest', {hp: 20}); __ua.tf().act({type: 'restHeal'}); await __ua.sleep(700);"),
+    ('item_replace', "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"),
+]
+for e in EV:
+    for c in (0, 1, 2):
+        STATES.append((f'event_{e}_c{c}', f"await __ua.event('{e}', {c}, {{gold: 200, relics: ['REL_lucky_antenna']}});"))
+    STATES.append((f'event_{e}_pre', f"await __ua.event('{e}', null, {{gold: 200}});"))
+
+# 이벤트 선택 뒤 pending 을 끝내고 결과 화면(칩)까지 가는 상태
+PICK_DONE = """async () => {
+  const tf = window.__tf; const cur = tf.scenes.current();
+  if (cur && cur.id === 'pouchView' && cur.scene.debugCells) {
+    const tap = (c) => { for (const t of ['pointermove', 'pointerdown', 'pointerup']) tf.scenes.dispatchInput({ type: t, x: c.x, y: c.y, button: 0, pointerType: 'mouse' }); };
+    const cells = cur.scene.debugCells().filter((c) => c.cand);
+    if (cells.length) tap(cells[0]);
+    await window.__ua.sleep(300);
+    const verbs = ['앞면', '합성', '제거', '강화', '변환', '교환', '선택'];
+    const w = tf.widgets().find((x) => x.type === 'button' && !x.disabled && verbs.some((v) => x.label === v || x.label.startsWith(v + ' ') || x.label.endsWith(' ' + v)) && !x.label.endsWith('만'));
+    if (w) tf.click(w.label);
+    await window.__ua.sleep(900);
+  }
+}"""
+
+SNAP_JS = """() => {
+  const tf = window.__tf; const r = tf.ctx.state.run;
+  return { scene: tf.scene(), screen: r ? r.screen : null, pending: r && r.pending ? r.pending.kind : null,
+    labels: tf.widgets().map((w) => w.type + ':' + w.label).sort(),
+    ev: r && r.event ? { chosen: r.event.chosen, result: r.event.result, fx: (r.event.fx || []).length } : null };
+}"""
+
+
+def boot(page):
+    page.goto(f'{BASE}/?debug=1')
+    page.wait_for_function('() => window.__tfReady === true', timeout=30000)
+    time.sleep(0.8)
+
+
+def crop_sig(page, name):
+    path = f'{OUT}/resume_{name}.png'
+    page.screenshot(path=path)
+    return path
+
+
+def main():
+    states = [s for s in STATES if not ONLY or ONLY in s[0]]
+    results = []
+    with sync_playwright() as p:
+        br = p.chromium.launch()
+        ctxb = br.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
+        page = ctxb.new_page()
+        boot(page)
+        page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")
+        page.evaluate("() => window.__tf.scenes.go('login')")
+        time.sleep(0.4)
+        try:
+            page.click('text=게스트로 시작', timeout=3000)
+        except Exception:
+            pass
+        time.sleep(3)
+        for sid, js in states:
+            try:
+                boot(page)
+                page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")
+                time.sleep(2.5)
+                page.evaluate(PAGE_JS)
+                page.evaluate(f"async () => {{ {js} }}")
+                if sid.startswith('event_') and not sid.endswith('_pre'):
+                    page.evaluate(PICK_DONE)
+                time.sleep(1.2)
+                before = page.evaluate(SNAP_JS)
+                shotA = crop_sig(page, sid + '_A')
+                time.sleep(2.5)  # 세이브 디바운스
+                page.reload()
+                page.wait_for_function('() => window.__tfReady === true', timeout=30000)
+                time.sleep(3)
+                ok = page.evaluate("async () => { const m = await import('/src/client/resume.js'); const t = window.__tf; return m.hasSavedRun(t.ctx) ? m.resumeRun(t.ctx) : 'nosave'; }")
+                time.sleep(1.5)
+                after = page.evaluate(SNAP_JS)
+                shotB = crop_sig(page, sid + '_B')
+                diffs = []
+                # 허용: pending 이 열린 상태는 저장되지 않는다(계약 §18.1) → 선택 직전(이벤트 선택 화면·보상 화면)으로 되돌아와야 한다
+                if before['pending'] and not after['pending'] and ok is True:
+                    rolled = (after['screen'] == before['screen'] and (before['screen'] != 'event' or (after['ev'] and after['ev']['chosen'] is None)))
+                    results.append({'state': sid, 'before': before, 'after': after, 'diffs': [] if rolled else ['pending 롤백이 이상함'], 'note': 'pending → 선택 직전 롤백(허용)', 'shots': [shotA, shotB]})
+                    print(('rollback ' if rolled else 'DIFF ') + sid + ' (pending → 선택 직전)', flush=True)
+                    continue
+                if ok is not True:
+                    diffs.append(f'복원 실패({ok})')
+                for k in ('scene', 'screen', 'pending'):
+                    if before[k] != after[k]:
+                        diffs.append(f'{k}: {before[k]} → {after[k]}')
+                if before['labels'] != after['labels']:
+                    diffs.append(f"위젯: {sorted(set(before['labels']) ^ set(after['labels']))[:6]}")
+                results.append({'state': sid, 'before': before, 'after': after, 'diffs': diffs, 'shots': [shotA, shotB]})
+                print(('DIFF ' if diffs else 'same ') + sid + ('  ' + '; '.join(diffs) if diffs else ''), flush=True)
+            except Exception as e:  # noqa: BLE001
+                results.append({'state': sid, 'error': str(e)[:300]})
+                print(f'ERR  {sid}: {str(e)[:200]}', flush=True)
+        br.close()
+    json.dump(results, open(f'{OUT}/resume.json', 'w'), ensure_ascii=False, indent=1)
+    bad = [r for r in results if r.get('diffs') or r.get('error')]
+    print(f'\n상태 {len(results)}건, 불일치 {len(bad)}건')
+    sys.exit(1 if bad else 0)
+
+
+main()

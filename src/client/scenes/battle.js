@@ -3,7 +3,7 @@
 import { createUi } from '../gfx/widgets.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
-import { createHoldMachine } from '../tooltip.js';
+import { createHoldMachine, avoid as setTipAvoid } from '../tooltip.js';
 import { sceneForRunScreen } from '../nav.js';
 import { bossRep } from '../story.js';
 import { faceOddsPct } from '../../shared/toss.js';
@@ -599,6 +599,8 @@ export function createBattleScene(baseCtx) {
         drawText(g, drag.armed ? '놓으면 던져요!' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
       }
       const hs = hold.state();
+      // 툴팁이 덮으면 안 되는 조작 버튼(정산·콜·메뉴·건너뛰기)을 배치기에 알린다
+      setTipAvoid([CASHOUT, CALL.H, CALL.T, MENU, ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
       if (!ui.hasModal() && !tray.isOpen()) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
         if (target) {

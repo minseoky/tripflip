@@ -240,7 +240,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const cells = cellRects();
     const fade = anim ? Math.max(0, 1 - anim.t / 10) : 1;
     if (overlay) {
-      g.globalAlpha = Math.min(0.78, enterT / 8 * 0.78);
+      g.globalAlpha = Math.min(0.9, enterT / 8 * 0.9);
       g.fillStyle = PAL[0];
       g.fillRect(0, 0, 640, 360);
       g.globalAlpha = 1;

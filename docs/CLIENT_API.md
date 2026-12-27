@@ -254,3 +254,5 @@ state.savedRun() / state.loadSave()
 
 ### 2.2a `gfx/aura.js` (FX6)
 순수: `auraTier(rarity)`·`auraParams(tier,{hover,selected,reduceFx,subtle,compact})`·`auraParticles(seed,n,t,shape,p,scale)`·`auraPixels`·`seedOf`. 그리기: `drawAura(g, {k:'c',r}|{k:'r',w,h,rad}, cx, cy, {rarity, hover, selected, subtle, compact, clip, seed, scale, particles})`. 메인 루프가 매 틱 `auraTick(reduceFx)`, 매 프레임 `auraBeginFrame()` 호출.
+- **FX11(이벤트 결과·종료창)**: `runscreens/model.summarizeEvents` 가 엔진의 모든 이벤트 효과(`shopOpened`·`purchased`·`combatQueued`·`foresightQueued`·`nextCombatStatus`·`flagSet`·`coinSwapped`·`hp{max}`·`modifierAdded` 구체 문구 등)를 칩으로 만든다(전수 테스트 `test/client/event_summary.test.js`). 효과가 없을 때 칩은 '변화 없음'(결과 문구가 있으면) — 본문은 선택지 `resultText`. 이벤트에서 연 상점이 닫히면 `screen:'event'`(`run.event.shopEnd`)로 돌아와 같은 결과 화면에 구입 칩·구입품 아이콘·`shopEndText|shopLeaveText` 를 보여 주고 「계속」→ 맵(API_CONTRACT '이벤트 상점 종료창'). 상점 화면 상단에 `하나만 살 수 있어요 · n% 할인` 배너(`shop.drawEventBanner`), 이벤트 결과의 「상점으로」 아래에 같은 이유 한 줄.
+

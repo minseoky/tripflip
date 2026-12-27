@@ -5,6 +5,7 @@ import { STATUS_INFO } from '../battle/model.js';
 import { kwIndex } from './index.js';
 import { keywordLines, panelModel, placeBeside, DETAIL_MS } from './layout.js';
 import { PANEL_MAX, rankKeywords, segmentLine } from '../../shared/keywords.js';
+import { noteTipRect } from '../tooltip.js';
 
 const spansOf = (t) => kwIndex().spans(t);
 const LH = { sm: 10, md: 12 };
@@ -110,8 +111,20 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
     while (m.h > at.maxH && n > 1) m = panelModel(entries.slice(0, --n), { detail: false, w: at.w });
     if (m.h > at.maxH) return null;
   }
-  const p = at ? { x: at.x, y: at.y, side: 'at' } : placeBeside({ w: m.w, h: m.h }, main, anchor, { avoid });
+  let p = at ? { x: at.x, y: at.y, side: 'at' } : placeBeside({ w: m.w, h: m.h }, main, anchor, { avoid });
+  if (!at && p.blocked) {
+    // 조작 버튼을 덮게 되면 키워드를 접는다: 압축 모드로 한 항목씩 줄여 보고, 그래도 안 되면 패널을 그리지 않는다(메인 툴팁은 남는다).
+    let n = entries.length;
+    p = null;
+    while (n > 1 && !p) {
+      m = panelModel(entries.slice(0, --n), { detail: false });
+      const q = placeBeside({ w: m.w, h: m.h }, main, anchor, { avoid });
+      if (!q.blocked) p = q;
+    }
+    if (!p) return null;
+  }
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
+  noteTipRect('kw', { x: p.x, y: p.y, w: m.w, h: m.h });
   for (const r of m.rows) {
     const ry = p.y + r.y;
     const ix = p.x + 6;

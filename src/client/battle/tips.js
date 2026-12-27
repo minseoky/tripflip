@@ -2,7 +2,7 @@
 import { drawPanel } from '../gfx/sprites.js';
 import { drawCoinTip } from '../gfx/coins.js';
 import { drawText, measureText, wrapText, C } from '../text.js';
-import { placePanel } from '../tooltip.js';
+import { placePanel, noteTipRect } from '../tooltip.js';
 import { STATUS_INFO, describeEffects, intentIcons } from './model.js';
 import { kwIndex } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
@@ -36,6 +36,7 @@ export function drawLinesTip(g, lines, anchor, prefer = 'right', opts = {}) {
   if (globalThis.__tf) globalThis.__tf.tipLast = { text: lines.map((l) => l.text).join('\n'), at: Date.now() }; // 디버그 훅(?debug=1): 스모크용
   const p = placePanel({ w: m.w, h: m.h }, anchor, { prefer });
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
+  noteTipRect('lines', { x: p.x, y: p.y, w: m.w, h: m.h });
   for (const r of m.rows) {
     const o = { font: r.font, color: r.color || C.white, lineHeight: r.font === 'md' ? 13 : 11 };
     if (r.kl && r.kl.n) drawKeywordLayout(g, r.kl, p.x + 8, p.y + r.y, o);

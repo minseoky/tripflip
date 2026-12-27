@@ -3,7 +3,7 @@
 // 순수 계산(hitRect·sliderValue·listClamp·tabLayout)은 테스트된다. 터치 최소 영역 40px 은 hitRect 가 보장한다.
 import { drawPanel, drawIcon, drawAsset } from './sprites.js';
 import { drawText, measureText, wrapText, C, PAL } from '../text.js';
-import { createHoldMachine, placePanel } from '../tooltip.js';
+import { createHoldMachine, placePanel, avoid as setAvoid, noteTipRect } from '../tooltip.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 export const MIN_TOUCH = 40;
@@ -76,6 +76,9 @@ export function createToasts() {
 // ───────── UI 호스트 ─────────
 let uid = 0;
 
+let uiSeq = 0;
+const TIP_BLOCK = ['button', 'toggle', 'slider', 'tabs']; // 툴팁이 덮으면 안 되는 조작 위젯
+
 export function createUi(ctx) {
   const sfx = (n) => { if (ctx.audio) ctx.audio.playSfx(n); };
   let widgets = [];
@@ -90,6 +93,8 @@ export function createUi(ctx) {
   let tipKey = null;
   let lastMove = { x: 0, y: 0, type: 'mouse' };
   let lastMs = 0;
+  let updatedAt = 0;
+  const avoidKey = `ui${++uiSeq}`;
 
   const live = () => (modals.length ? modals[modals.length - 1].widgets : widgets);
   const focusables = () => live().filter((w) => w.focusable && !w.disabled && !w.hidden);
@@ -426,6 +431,7 @@ export function createUi(ctx) {
   function update(dtMs = 1000 / 60) {
     tick++;
     lastMs = dtMs;
+    updatedAt = Date.now();
     hold.update(dtMs);
     tipKey = hold.state().active ? hold.state().key : null;
   }
@@ -438,11 +444,17 @@ export function createUi(ctx) {
     }
   }
 
+  /** 지금 눌릴 수 있는 조작 위젯의 히트 사각형(툴팁 금지 영역). */
+  const buttonRects = () => live().filter((w) => !w.hidden && !w.noPointer && TIP_BLOCK.includes(w.type)).map((w) => w.hit || w);
+
   function renderTip(g) {
     if (!tipKey || modals.length) return;
     const t = tips.find((i) => i.key === tipKey);
     if (!t) return;
     const anchor = t.rect;
+    // 마우스가 다른 버튼 위로 올라가 있으면 영역 툴팁은 즉시 숨긴다(그 버튼 자신의 툴팁이면 남긴다)
+    const hb = hover && TIP_BLOCK.includes(hover.type) && !hover.hidden ? (hover.hit || hover) : null;
+    if (hb && !hold.state().touch && !(anchor.x >= hb.x - 4 && anchor.y >= hb.y - 4 && anchor.x + anchor.w <= hb.x + hb.w + 4 && anchor.y + anchor.h <= hb.y + hb.h + 4)) return;
     if (typeof t.content === 'function') { t.content(g, anchor, hold.state().touch ? 'above' : 'right'); return; }
     const tf = ctx.touch ? 'md' : 'sm'; // 터치 화면은 작은 글씨가 읽히지 않아 툴팁 본문을 한 단계 키운다
     const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, ctx.touch ? 180 : 150, tf));
@@ -451,12 +463,14 @@ export function createUi(ctx) {
     const h = lines.length * (ctx.touch ? 12 : 10) + 12;
     const p = placePanel({ w, h }, anchor, { prefer: hold.state().touch ? 'above' : 'right' });
     drawPanel(g, 'ui_frame_tooltip', p.x, p.y, w, h);
+    noteTipRect('ui', { x: p.x, y: p.y, w, h });
     let ly = p.y + 6;
     for (const k of kls) ly += drawKeywordLayout(g, k, p.x + 8, ly, { font: tf, color: C.white });
     drawKeywordPanel(g, keywordsFor(Array.isArray(t.content) ? t.content : [t.content]), { x: p.x, y: p.y, w, h }, anchor);
   }
 
   function render(g) {
+    if (Date.now() - updatedAt < 250) setAvoid(modals.length ? [] : buttonRects(), avoidKey); // 갱신 중인 UI 만(아래 깔린 씬의 버튼은 제외)
     renderWidgets(g, widgets);
     renderTip(g);
     for (const m of modals) {
