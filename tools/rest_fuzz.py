@@ -27,6 +27,11 @@ SETUP = """async ({seed, extra, hpFull, relic}) => {
   return { n: pouch.cards.length, merges: P.mergeCandidates(c, pouch).length, ups: P.upgradableFaces(c, pouch).length };
 }"""
 
+HIDE_SHOW = """() => { for (const [st, hid] of [['hidden', true], ['visible', false]]) {
+  Object.defineProperty(document, 'visibilityState', { value: st, configurable: true });
+  Object.defineProperty(document, 'hidden', { value: hid, configurable: true });
+  document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event(st === 'hidden' ? 'pagehide' : 'pageshow')); } }"""
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
@@ -84,6 +89,45 @@ with sync_playwright() as p:
              if not ok:
                  st = pg.evaluate('() => ({screen: window.__tf.state.run.screen, scene: window.__tf.scene()})')
                  fails.append((t, kind, json.dumps(arg), st))
+         # K9: 경로 변형 — 뒤로가기 후 재선택 / 선택 중 창 크기 변경 / 선택 중 탭 숨김·복귀 (이 세 경우에도 결과 → 맵)
+         if (t < 8 and RELIC is None) or (t < 2 and RELIC):
+             def tap_card(idx):
+                 ws = [w for w in pg.evaluate('() => window.__tf.widgets()') if w['w'] == 188 and w['h'] == 82]
+                 w = ws[idx]; x, y = w['x'] + 90, w['y'] + 40
+                 for ty in ('pointermove', 'pointerdown', 'pointerup'):
+                     pg.evaluate('([ty,x,y]) => window.__tf.scenes.dispatchInput({type:ty,x,y,button:0,pointerType:"mouse"})', [ty, x, y])
+             for kind, arg in [(k, a) for k, a in plan if k != 'heal'][:6:3]:
+                 idx = {'upgrade': 1, 'merge': 2}[kind]
+                 res = {'inst': arg['inst'], 'face': arg['face']} if kind == 'upgrade' else {'a': arg[0], 'b': arg[1]}
+                 for variant in ('back', 'resize', 'hide'):
+                     reset(); pg.evaluate(SETUP, {'seed': t, 'extra': 2 + t % 5, 'hpFull': t % 5 == 0, 'relic': RELIC}); time.sleep(0.9)
+                     tap_card(idx); time.sleep(0.5)
+                     if scene() != 'pouchView':
+                         fails.append((t, kind, variant, 'pouchView 안 열림', scene())); continue
+                     if variant == 'back':
+                         pg.evaluate('() => window.__tf.scenes.pop(null)'); time.sleep(0.4)
+                         if scene() != 'rest':
+                             fails.append((t, kind, variant, '취소 후 rest 아님', scene())); continue
+                         tap_card(idx); time.sleep(0.5)
+                         if scene() != 'pouchView':
+                             fails.append((t, kind, variant, '재선택 pouchView 안 열림', scene())); continue
+                     elif variant == 'resize':
+                         pg.set_viewport_size({'width': 900, 'height': 500}); time.sleep(0.4)
+                         pg.set_viewport_size({'width': 390, 'height': 844}); time.sleep(0.4)
+                         pg.set_viewport_size({'width': 1280, 'height': 720}); time.sleep(0.4)
+                     else:
+                         pg.evaluate(HIDE_SHOW)
+                         time.sleep(0.4)
+                     if scene() != 'pouchView':
+                         fails.append((t, kind, variant, '변형 후 pouchView 이탈', scene())); continue
+                     pg.evaluate('(r) => window.__tf.scenes.pop(r)', res)
+                     cases += 1
+                     ok = False
+                     for _ in range(40):
+                         time.sleep(0.2)
+                         if scene() == 'runMap': ok = True; break
+                     if not ok:
+                         fails.append((t, kind, variant, json.dumps(arg), pg.evaluate('() => ({screen: window.__tf.state.run.screen, scene: window.__tf.scene()})')))
     print('cases', cases, 'fails', len(fails)); [print(' FAIL', f) for f in fails[:15]]
     print('console errors', len(errs)); [print('  ', e) for e in errs[:8]]
     b.close()

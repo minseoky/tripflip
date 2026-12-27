@@ -57,10 +57,11 @@ export function createSettingsScene(ctx) {
         if (!v && ctx.explain) ctx.explain.clearQueue();
         ctx.ui.toast(v ? '처음 일어나는 일을 카드로 알려 줘요' : '상황 해설을 껐어요', { tone: 'good', frames: 90 });
       } });
+      ui.toggle({ x: X, y: 288, label: '오류 진단 로그 보내기', value: s().diagLog !== false, onChange: (v) => set({ diagLog: v }) });
       ui.button({ x: X, y: 258, w: 118, h: 28, label: '튜토리얼 시작', font: 'sm', onClick: () => ctx.scenes.go('battle', { tutorial: true }) });
       ui.button({ x: X + 126, y: 258, w: 90, h: 28, label: '도움말', font: 'sm', onClick: () => ctx.scenes.push('help') });
       ui.button({
-        x: 98, y: 306, w: 104, h: 28, label: '데이터 삭제', variant: 'danger', font: 'sm',
+        x: 98, y: 318, w: 104, h: 28, label: '데이터 삭제', variant: 'danger', font: 'sm',
         onClick: () => ui.modal({
           title: '진행 초기화', body: '도감·기록·해금·저장된 런이 모두 지워져요. 설정은 남아요. 계속할까요?',
           buttons: [{
@@ -72,9 +73,9 @@ export function createSettingsScene(ctx) {
           }, { label: '취소' }],
         }),
       });
-      if (st().user) ui.button({ x: 212, y: 306, w: 104, h: 28, label: '로그아웃', font: 'sm', onClick: () => logout(ctx) });
-      else ui.button({ x: 212, y: 306, w: 104, h: 28, label: '로그인', font: 'sm', onClick: () => ctx.scenes.go('login', { back: 'title', next: 'hub' }) });
-      ui.button({ x: 450, y: 306, w: 100, h: 28, label: '닫기', variant: 'primary', hotkey: 'Escape', onClick: leave });
+      if (st().user) ui.button({ x: 212, y: 318, w: 104, h: 28, label: '로그아웃', font: 'sm', onClick: () => logout(ctx) });
+      else ui.button({ x: 212, y: 318, w: 104, h: 28, label: '로그인', font: 'sm', onClick: () => ctx.scenes.go('login', { back: 'title', next: 'hub' }) });
+      ui.button({ x: 450, y: 318, w: 100, h: 28, label: '닫기', variant: 'primary', hotkey: 'Escape', onClick: leave });
     },
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
@@ -90,6 +91,7 @@ export function createSettingsScene(ctx) {
       cap('번쩍임·글리치·흔들림·색 순환을 줄여요', 168);
       cap('앞/뒷면을 모양 아이콘으로도 구분해요', 200);
       cap('코인 툴팁에 확률을 보여 줘요', 232);
+      drawText(g, '문제 원인을 찾는 데만 쓰이고 개인정보는 보내지 않아요', 290, 297, { font: 'sm', color: C.mauve_2, shadow: true });
       drawText(g, '화면 배율', 296, 268, { font: 'sm', color: C.mauve_2, shadow: true });
       ui.render(g);
     },

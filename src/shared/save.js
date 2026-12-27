@@ -32,8 +32,9 @@ const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'sho
 // 선택 키: 없어도 유효(옛 세이브 호환).
 //  tutorialDone  = 튜토리얼 전투를 끝냈거나 건너뜀(없으면 false → 허브가 첫 접속 안내 모달을 띄운다)
 //  tutorialHints = 상황 해설(처음 일어났을 때 한 번 뜨는 카드) 켜기(없으면 true; 설정 「상황 해설」 끄기 = false)
+//  diagLog       = 오류 진단 로그 서버 전송(없으면 true; 설정 「오류 진단 로그 보내기」 끄기 = false)
 //  tutorialSeen  = 상황 해설(개념 ID)·화면 해설을 본 기록 { bust:true, map:true, … }(값은 true 만, 키 ≤ 64개; 옛 화면 키 map·reward·shop·rest·event 를 그대로 재사용)
-const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints'];
+const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints', 'diagLog'];
 const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen'];
 const SEEN_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
 const SEEN_MAX = 64;

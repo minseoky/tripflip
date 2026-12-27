@@ -1,6 +1,7 @@
 // 런 화면 공용 흐름: dispatchRun 호출 → 거부 토스트 · commitRun(스냅샷) · 도감 반영 · 화면 이동. 런 상태는 여기서만 바꾼다.
 import { dispatchRun } from '../../shared/run.js';
 import { sceneForRunScreen } from '../nav.js';
+import { dlog, runSummary } from '../diag.js';
 
 const REJECT_TEXT = {
   notEnoughGold: '별빛 조각이 모자라요', soldOut: '이미 팔렸어요', itemSlotsFull: '소모품 칸이 가득 찼어요', removeUsed: '이번 상점에서는 이미 제거했어요',
@@ -23,6 +24,7 @@ export function runAct(ctx, action, { quiet = false } = {}) {
   const res = dispatchRun(ctx.content, run, action);
   const rej = res.events.find((e) => e.t === 'rejected');
   if (rej) {
+    dlog(ctx, 'rejected', { reason: rej.reason, act: action.type, run: runSummary(run) }, true);
     if (!quiet) ctx.ui.toast(REJECT_TEXT[rej.reason] || `할 수 없어요 (${rej.reason})`, { tone: 'warn' });
     ctx.audio.playSfx('sfx_ui_cancel');
     // 화면 불일치(엔진은 이미 다른 화면인데 씬이 남아 있음) → 갇히지 않게 엔진 화면의 씬으로 보낸다.
@@ -34,6 +36,7 @@ export function runAct(ctx, action, { quiet = false } = {}) {
     return null;
   }
   ctx.state.commitRun(res.run);
+  dlog(ctx, 'act', { type: action.type, ev: [...new Set(res.events.map((e) => e.t))].slice(0, 10), screen: res.run.screen }, /^(rest|buy|event|leaveShop|proceed)/.test(action.type));
   recordCodex(ctx, res.events);
   return res;
 }
@@ -53,6 +56,8 @@ export function recordCodex(ctx, events) {
 
 /** 런 화면 상태에 맞는 씬으로 이동. */
 export function routeRun(ctx, run = ctx.state.run) {
+  const cur = ctx.scenes.current && ctx.scenes.current();
+  dlog(ctx, 'route', { from: cur ? cur.id : null, to: run ? sceneForRunScreen(run.screen) : 'hub', screen: run ? run.screen : null });
   if (!run) { ctx.scenes.go('hub'); return; }
   ctx.scenes.go(sceneForRunScreen(run.screen));
 }

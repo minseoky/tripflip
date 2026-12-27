@@ -7,7 +7,7 @@ function err(code, msg) {
   return e;
 }
 
-export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 120, onStep, snapshot } = {}) {
+export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 120, onStep, snapshot, onEvent } = {}) {
   const factories = new Map();
   let stack = []; // { id, scene, params }
   let acc = 0;
@@ -25,7 +25,11 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
     if (img) fade = { img, t: 0, dur: fadeMs / 1000 };
   }
 
+  const note = (kind, id, extra) => { if (onEvent) { try { onEvent(kind, { id, stack: stack.map((e) => e.id), ...extra }); } catch { /* 진단 훅 오류는 무시 */ } } };
+
   function call(entry, name, ...args) {
+    if (name === 'enter' || name === 'exit') note(`scene:${name}`, entry.id);
+    else if (name === 'onResume') note('scene:resume', entry.id, { res: args[0] ? Object.keys(args[0]).slice(0, 6).join(',') : null });
     const fn = entry.scene[name];
     return typeof fn === 'function' ? fn.apply(entry.scene, args) : undefined;
   }
@@ -39,6 +43,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
 
     go(id, params) {
       const scene = make(id); // 실패하면 현재 스택 유지
+      note('scene:go', id);
       startFade();
       const old = stack;
       stack = [];
@@ -49,6 +54,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
     },
 
     push(id, params) {
+      note('scene:push', id);
       const e = { id, scene: make(id), params };
       stack.push(e);
       call(e, 'enter', ctx, params);
@@ -56,6 +62,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
 
     pop(result) {
       if (!stack.length) return;
+      note('scene:pop', stack[stack.length - 1].id, { res: result ? 'y' : 'n' });
       call(stack.pop(), 'exit');
       const under = stack[stack.length - 1];
       if (under) call(under, 'onResume', result);

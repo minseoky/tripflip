@@ -20,6 +20,7 @@ import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
 import { setKeywords } from './keywords/index.js';
+import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords'];
 const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
@@ -97,6 +98,20 @@ export async function start() {
     loadImage: (url) => loadImage(url).finally(() => { assetsDone++; }),
   });
 
+  // 진단 로그: 가장 먼저 만들어 부팅 오류도 잡는다. 끄기는 settings.diagLog === false(세이브가 로드되기 전에는 켜짐).
+  let diagState = null;
+  const diag = createDiag({
+    enabled: () => !(diagState && diagState.settings && diagState.settings.diagLog === false),
+    meta: { ua: summarizeUa(win.navigator && win.navigator.userAgent), vp: `${win.innerWidth}x${win.innerHeight}@${win.devicePixelRatio || 1}` },
+    send: (body, { beacon }) => {
+      if (beacon && win.navigator.sendBeacon && win.navigator.sendBeacon('/api/diag', new Blob([body], { type: 'application/json' }))) return;
+      win.fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, credentials: 'same-origin' }).catch(() => {});
+    },
+  });
+  installGlobalHooks(diag, { win, doc });
+  fetchJson('/api/config').then((c) => { if (c && c.build) diag.setMeta({ build: c.build }); }).catch(() => {});
+  diag.log('boot', { q: debug ? 'debug' : '' });
+
   const renderer = createRenderer({ canvas, assets, win, doc });
   const audio = createAudio({ win, doc });
   const api = createApi({ fetch: win.fetch.bind(win) });
@@ -152,6 +167,7 @@ export async function start() {
     state: null,
     debug,
     boot: { progress: 0, label: '', error: null },
+    diag,
     now: () => Date.now(),
   };
 
@@ -165,10 +181,12 @@ export async function start() {
     },
   });
   ctx.state = state;
+  diagState = state;
   ctx.explain = createExplain(ctx);
 
   const scenes = createSceneManager(ctx, {
     snapshot: () => renderer.snapshot(),
+    onEvent: (kind, info) => diag.log(kind, info),
     onStep: () => {
       tweens.update();
       fx.update();

@@ -33,6 +33,10 @@ const FUTURE_SKEW_MS = 300000;
 const CONFIRM_DELETE = '모든 데이터를 지울게요';
 const CONFIRM_RESET = '진행을 초기화할게요';
 const COOKIE_NAME = 'tf_sid';
+const MAX_BODY_DIAG = 20 * 1024;
+const DIAG_ROTATE_BYTES = 2 * 1024 * 1024;
+const DIAG_MAX_ITEMS = 100;
+const BUILD_SHA = String(process.env.BUILD_SHA || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);
 
 const SEC_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -136,6 +140,52 @@ function parsePassword(v) {
   if (v.length > 64) throw new HttpError(400, 'WEAK_PASSWORD', '64자 이하로 만들어 주세요.');
   return v;
 }
+// ---------- 진단 로그(POST /api/diag): 개인정보 의심 키는 버리고 STORE_DIR/diag.ndjson 에 한 줄씩 append ----------
+const DIAG_FILE = path.join(STORE_DIR, 'diag.ndjson');
+const DIAG_BAD_KEY = /pass|nick|recover/i;
+function diagClean(v, depth = 0) {
+  if (v === null || typeof v === 'number' || typeof v === 'boolean') return v;
+  if (typeof v === 'string') return v.slice(0, 200);
+  if (depth >= 4 || typeof v !== 'object') return null;
+  if (Array.isArray(v)) return v.slice(0, 20).map((x) => diagClean(x, depth + 1));
+  const out = {};
+  let n = 0;
+  for (const k of Object.keys(v)) {
+    if (DIAG_BAD_KEY.test(k)) continue;
+    if (n++ >= 20) break;
+    out[k.slice(0, 40)] = diagClean(v[k], depth + 1);
+  }
+  return out;
+}
+let diagQueue = Promise.resolve();
+function diagAppend(line) {
+  diagQueue = diagQueue.then(async () => {
+    try {
+      let size = 0;
+      try { size = (await fsp.stat(DIAG_FILE)).size; } catch { /* 아직 없음 */ }
+      if (size > DIAG_ROTATE_BYTES) await fsp.rename(DIAG_FILE, path.join(STORE_DIR, 'diag.1.ndjson'));
+      await fsp.appendFile(DIAG_FILE, line, { mode: 0o600 });
+    } catch (e) { log({ msg: 'diag-write-failed', code: e && e.code }); }
+  });
+  return diagQueue;
+}
+function handleDiag(ctx, b) {
+  const r = limits.hit('d:' + ctx.ip, 30, 60e3);
+  if (!r.ok) throw E.rate(r.retryAfter);
+  if (!isPlainObject(b) || !Array.isArray(b.items) || b.items.length > DIAG_MAX_ITEMS) throw E.badRequest();
+  const sid = typeof b.sid === 'string' && /^[0-9a-f]{8,32}$/.test(b.sid) ? b.sid : null;
+  if (!sid) throw E.badRequest();
+  const items = [];
+  for (const it of b.items) {
+    if (!isPlainObject(it) || typeof it.tag !== 'string') throw E.badRequest();
+    items.push({ n: Number.isInteger(it.n) ? it.n : null, t: Number.isFinite(it.t) ? Math.round(it.t) : null, tag: it.tag.slice(0, 40), d: diagClean(it.d === undefined ? null : it.d) });
+  }
+  const meta = isPlainObject(b.meta) ? diagClean(b.meta) : {};
+  const ua = typeof meta.ua === 'string' ? meta.ua : null;
+  const ipHash = crypto.createHash('sha256').update(ctx.ip).digest('hex').slice(0, 8);
+  return diagAppend(JSON.stringify({ at: new Date().toISOString(), ip: ipHash, sid, ua, meta, items }) + '\n').then(() => send(ctx.res, 204));
+}
+
 const nickKeyOf = (s) => s.normalize('NFC').toLowerCase();
 
 function cookieHeader(token) {
@@ -413,12 +463,13 @@ const handlers = {
     send(ctx.res, 200, { deleted }, { 'Set-Cookie': clearCookie() });
   },
 
+  'POST /api/diag': async (ctx, b) => handleDiag(ctx, b),
   'GET /api/health': async (ctx) => send(ctx.res, 200, { ok: true }),
-  'GET /api/config': async (ctx) => send(ctx.res, 200, { serviceName: SERVICE_NAME, version: VERSION, dev: DEV_MODE }),
+  'GET /api/config': async (ctx) => send(ctx.res, 200, { serviceName: SERVICE_NAME, version: VERSION, dev: DEV_MODE, ...(BUILD_SHA ? { build: BUILD_SHA } : {}) }),
 };
 const PUBLIC = new Set([
   'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/recover',
-  'GET /api/health', 'GET /api/config',
+  'GET /api/health', 'GET /api/config', 'POST /api/diag',
 ]);
 const ROUTE_METHODS = {};
 for (const k of Object.keys(handlers)) {
@@ -442,7 +493,7 @@ function checkMutating(req) {
 }
 
 async function parseBody(req, key) {
-  const max = key === 'PUT /api/save' ? MAX_BODY_SAVE : MAX_BODY_AUTH;
+  const max = key === 'PUT /api/save' ? MAX_BODY_SAVE : key === 'POST /api/diag' ? MAX_BODY_DIAG : MAX_BODY_AUTH;
   const r = await readBody(req, max);
   if (r.aborted) return undefined;
   if (r.over) throw new HttpError(413, 'PAYLOAD_TOO_LARGE', '요청이 너무 커요.');

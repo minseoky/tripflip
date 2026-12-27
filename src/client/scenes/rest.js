@@ -10,6 +10,7 @@ import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { drawCoinCard, dimRect } from '../runscreens/cards.js';
 import { upgradePreview, mergedKeepInst } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
+import { dlog, runSummary } from '../diag.js';
 
 const CARD = { y: 250, w: 188, h: 82, xs: [28, 226, 424] };
 
@@ -25,6 +26,19 @@ export function createRestScene(ctx) {
   let flavor = '';
   let typed = 0;
   let cards = [];
+  let enters = 0; // 한 씬 인스턴스에서 enter 가 불린 횟수(2 이상이면 재진입 경고)
+  let visit = null; // 이 방문의 진행 표식: 다음 방문이 결과 표시 없이 열리는지 감시
+  let mismatchFrames = 0;
+  let resultLogged = false;
+  let safetyLogged = false;
+  const rl = (tag, data, urgent) => dlog(ctx, `rest:${tag}`, data, urgent);
+  const warn = (kind, data) => rl('warn', { kind, ...data }, true);
+  const kinds = (events) => [...new Set(events.map((e) => e.t))];
+  function leave(why) {
+    const r = run();
+    rl('route', { why, screen: r ? r.screen : null }, true);
+    routeRun(ctx, r || undefined);
+  }
 
   const run = () => ctx.state.run;
 
@@ -49,8 +63,11 @@ export function createRestScene(ctx) {
   function choose(id) {
     if (result) return;
     const r = run();
+    rl('choose', { id });
+    if (visit) visit.chose = id;
     if (id === 'heal') {
       const res = runAct(ctx, { type: 'restHeal' });
+      rl('act', { type: 'restHeal', ok: !!res, ev: res ? kinds(res.events) : null });
       if (res) finishRest(res, { kind: 'heal', amount: (res.events.find((e) => e.t === 'restDone') || {}).amount || 0 });
       return;
     }
@@ -61,11 +78,14 @@ export function createRestScene(ctx) {
       spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 고르세요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false };
     } else spec = { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장', groups: mergeCandidates(ctx.content, r.pouch), required: false };
     svc = id;
+    rl('pouch', { kind: spec.kind, n: (spec.entries || spec.groups).length });
     ctx.scenes.push('pouchView', { mode: 'pick', pick: spec });
   }
 
   function finishRest(res, info) {
     result = { ...info, t: 0, run: res.run };
+    if (visit) visit.resultShown = true;
+    rl('done', { kind: info.kind, screen: res.run.screen, hp: res.run.hp }, true);
     for (const w of cards) w.hidden = true;
     ctx.audio.playSfx(info.kind === 'heal' ? 'sfx_heal' : info.kind === 'merge' ? 'sfx_merge' : 'sfx_upgrade');
     ctx.fx.play('fx_heal', 320, 150, { scale: 2, ticksPer: 3 });
@@ -127,13 +147,24 @@ export function createRestScene(ctx) {
       result = null;
       typed = 0;
       svc = null;
-      if (!guardScreen(ctx, 'rest')) return;
+      mismatchFrames = 0;
+      resultLogged = false;
+      safetyLogged = false;
+      enters++;
+      const prev = ctx.restVisit;
+      if (enters > 1) warn('reenter', { enters });
+      if (prev && prev.chose && prev.chose !== 'heal' && !prev.resultShown && !prev.canceled) warn('reopen-no-result', { chose: prev.chose, resumed: !!prev.resumed });
+      visit = { chose: null, resultShown: false, canceled: false, resumed: false };
+      ctx.restVisit = visit;
+      rl('enter', { run: runSummary(run()), enters });
+      if (!guardScreen(ctx, 'rest')) { rl('guard', { screen: run() ? run().screen : null }); return; }
       ui = createUi(ctx);
       hud = createRunHud(ctx, ui);
       rnd = mulberry32(run().stats.floors * 7 + 3);
       embers = [];
       flavor = pickLine('enter');
       const opts = options();
+      rl('options', { heal: opts[0].ok, upgrade: opts[1].ok, merge: opts[2].ok });
       cards = opts.map((o, i) => ui.add({
         x: CARD.xs[i], y: CARD.y, w: CARD.w, h: CARD.h, opt: o,
         activate: () => { if (o.ok) choose(o.id); else { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast(o.line, { tone: 'warn' }); } },
@@ -158,6 +189,9 @@ export function createRestScene(ctx) {
       hud.refresh();
       const action = svc;
       svc = null;
+      rl('resume', { svc: action, cancel: !res, hasInst: !!(res && res.inst), a: !!(res && res.a), b: !!(res && res.b), face: res && res.face ? res.face : null, result: !!result, screen: run() ? run().screen : null }, true);
+      if (visit) { visit.resumed = true; if (!res) visit.canceled = true; }
+      if (!action && res) warn('resume-no-svc', { result: !!result });
       if (!action || !res || result) return;
       const r = run();
       const card = r.pouch.cards.find((c) => c.inst === (res.inst || res.a));
@@ -165,9 +199,11 @@ export function createRestScene(ctx) {
       if (action === 'upgrade') {
         const pv = upgradePreview(ctx.content, card, res.face);
         out = runAct(ctx, { type: 'restUpgrade', inst: res.inst, face: res.face });
+        rl('act', { type: 'restUpgrade', ok: !!out, ev: out ? kinds(out.events) : null });
         if (out) finishRest(out, { kind: 'upgrade', face: res.face, view: pv.after, text: `${pv.from} ▸ ${pv.to}` });
       } else {
         out = runAct(ctx, { type: 'restMerge', a: res.a, b: res.b });
+        rl('act', { type: 'restMerge', ok: !!out, ev: out ? kinds(out.events) : null });
         if (out) {
           // 합성은 주머니에서 앞 순서 코인을 남기고 뒤 순서를 제거한다(a/b 의 순서와 무관) → 남은 코인은 coinMerged 이벤트의 inst.
           const keepInst = mergedKeepInst(out.events, out.run.pouch.cards, res.a, res.b);
@@ -187,8 +223,12 @@ export function createRestScene(ctx) {
       if (!ctx.cycle.reduceFx && t % 4 === 0 && embers.length < 16) embers.push({ x: 308 + rnd() * 24, y: 150 + rnd() * 20, vx: (rnd() - 0.5) * 0.5, vy: -0.4 - rnd() * 0.6, life: 40 + Math.floor(rnd() * 40), s: rnd() < 0.3 ? 2 : 1, c: [PAL[24], PAL[27], PAL[28]][Math.floor(rnd() * 3)] });
       for (const e of embers) { e.x += e.vx + Math.sin((t + e.life) / 9) * 0.2; e.y += e.vy; e.life--; }
       embers = embers.filter((e) => e.life > 0);
-      if (result) { result.t++; if (result.t >= 150) routeRun(ctx, result.run); }
-      else if (run() && run().screen !== 'rest') routeRun(ctx, run());   // 안전망: 엔진은 이미 휴식을 끝냈는데 씬이 결과를 못 만든 경우 갇히지 않게
+      if (result && !resultLogged && result.t === 0) { resultLogged = true; rl('result', { kind: result.kind }); }
+      if (!result && cards.length && run() && run().screen !== 'rest') {
+        if (++mismatchFrames === 30) warn('screen-mismatch', { screen: run().screen });
+      } else mismatchFrames = 0;
+      if (result) { result.t++; if (result.t >= 150) leave('timeout'); }
+      else if (run() && run().screen !== 'rest') { if (!safetyLogged) { safetyLogged = true; leave('safety'); } else routeRun(ctx, run()); }   // 안전망: 엔진은 이미 휴식을 끝냈는데 씬이 결과를 못 만든 경우 갇히지 않게
     },
     render(g) {
       if (!ui) return;
@@ -207,11 +247,11 @@ export function createRestScene(ctx) {
     onInput(ev) {
       if (!ui) return;
       if (coach && coach.onInput(ev)) return;
-      if (result) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) routeRun(ctx, result.run); } return; }
+      if (result) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) leave('tap'); } return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'keydown' && /^[1-3]$/.test(ev.key)) { const o = cards[Number(ev.key) - 1]; if (o && o.opt.ok) choose(o.opt.id); return; }
       ui.onInput(ev);
     },
-    exit() { ui = null; coach = null; },
+    exit() { rl('exit', { result: !!result }); ui = null; coach = null; },
   };
 }
