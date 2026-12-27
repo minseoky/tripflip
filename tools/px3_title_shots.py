@@ -12,7 +12,7 @@ with sync_playwright() as p:
     errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    page.goto(BASE + '/?debug=1')
+    page.goto(BASE + '/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=30000)
     time.sleep(2)
     for i, dt in enumerate((0, 1.7, 2.1)):

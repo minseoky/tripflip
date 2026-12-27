@@ -6,6 +6,7 @@ import json, os, sys, time, traceback
 from playwright.sync_api import sync_playwright
 
 sess, base, vw, vh, mode = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]  # mode: mouse|touch
+base, _, extra_qs = base.partition('?')  # BASE 에 "?rules=1" 을 붙이면 접속 URL 에 그대로 이어진다(기본 = 규칙 인자 없음 = v2 기본 경로)
 root = f'/w/out/pt/{sess}'
 for d in ('cmd', 'res', 'shots'):
     os.makedirs(f'{root}/{d}', exist_ok=True)
@@ -39,7 +40,7 @@ def run():
         logs = []
         page.on('console', lambda m: logs.append(f'[{m.type}] {m.text[:240]}') if m.type in ('error', 'warning') else None)
         page.on('pageerror', lambda e: logs.append('[pageerror] ' + str(e)[:300]))
-        page.goto(f'{base}/?debug=1'); page.wait_for_function('() => window.__tfReady === true', timeout=30000)
+        page.goto(f'{base}/?debug=1' + (f'&{extra_qs}' if extra_qs else '')); page.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(1.0)
         open(f'{root}/ready', 'w').write('ok')
         while True:

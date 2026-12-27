@@ -16,7 +16,7 @@ with sync_playwright() as p:
     for (W, H, touch) in [(1280, 720, False), (844, 390, True)]:
         ctx = br.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch, bypass_csp=True)
         page = ctx.new_page()
-        page.goto(f'{BASE}/?debug=1')
+        page.goto(f'{BASE}/?debug=1&rules=1')
         page.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(0.8)
         page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")

@@ -69,7 +69,7 @@ with sync_playwright() as p:
     logs = []
     page.on('console', lambda m: logs.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: logs.append(str(e)))
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)
     time.sleep(1.0)
     page.evaluate(LAB)

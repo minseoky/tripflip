@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
     page = ctx.new_page()
     page.on('pageerror', lambda e: print('pageerror', e))
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)
     time.sleep(3)
     for i, ids in enumerate(GROUPS):

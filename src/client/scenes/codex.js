@@ -43,7 +43,7 @@ export function createCodexScene(ctx) {
   const geom = () => GEOM[tab];
 
   function refresh(keepSel) {
-    entries = buildCodex(ctx.content, save(), tab);
+    entries = buildCodex((ctx.viewContent || ctx.content), save(), tab);
     filtered = filterEntries(entries, { query, group, seen });
     const g = geom();
     listW.rowH = g.cell + 2;
@@ -117,12 +117,12 @@ export function createCodexScene(ctx) {
     drawText(g, a.name, x + 38, y + 5, { font: 'md', color: e.discovered ? C.yellow_3 : C.mauve_2, shadow: true });
     drawKeywordText(g, a.text, x + 38, y + 20, { font: 'sm', color: e.discovered ? C.white : C.mauve_1, shadow: true, maxWidth: 290, hi: e.discovered ? undefined : C.cyan_2 });
     if (hover) achHover = { texts: [a.text], rect: { x, y, w, h } };
-    const p = achProgress(ctx.content, save(), a);
+    const p = achProgress((ctx.viewContent || ctx.content), save(), a);
     if (p) {
       drawBar(g, x + 346, y + 7, 70, 8, p.pct / 100, e.discovered ? 'ui_bar_hp' : 'ui_bar_mojo');
       drawText(g, p.done ? '달성' : `${p.cur}/${p.target}`, x + 422, y + 5, { font: 'sm', color: p.done ? C.lime_3 : C.white, shadow: true });
     } else drawText(g, e.discovered ? '달성' : '진행 중', x + 346, y + 5, { font: 'sm', color: e.discovered ? C.lime_3 : C.mauve_1, shadow: true });
-    if (a.reward) drawText(g, `보상 ${rewardText(ctx.content, a.reward)}`, x + 346, y + 20, { font: 'sm', color: e.discovered ? C.cyan_3 : C.violet_3, shadow: true, maxWidth: 260 });
+    if (a.reward) drawText(g, `보상 ${rewardText((ctx.viewContent || ctx.content), a.reward)}`, x + 346, y + 20, { font: 'sm', color: e.discovered ? C.cyan_3 : C.violet_3, shadow: true, maxWidth: 260 });
     if (hover) { g.fillStyle = PAL[27]; g.fillRect(x, y + 1, 1, h - 4); }
   }
 
@@ -156,7 +156,7 @@ export function createCodexScene(ctx) {
     }
     const r = e.ref;
     if (tab === 'coins') {
-      const view = ctx.content.coinView({ id: e.id });
+      const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
       const spin = spinOpts(t, ctx.cycle.reduceFx, 6);
       drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
       const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false });
@@ -167,7 +167,7 @@ export function createCodexScene(ctx) {
       drawAsset(g, tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', DET.x + 12, DET.y + 12, { scale: 2, frame: 0 });
       drawIcon(g, e.art, DET.x + 12 + (tab === 'relics' ? 2 : 4) * 2, DET.y + 12 + (tab === 'relics' ? 2 : 4) * 2, { scale: 2 });
       drawText(g, r.name, DET.x + 80, DET.y + 16, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 72 });
-      const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${ctx.content.getSpecies(r.species).name}` : ''}` : `소모품 · 별빛 ${r.price}`;
+      const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${(ctx.viewContent || ctx.content).getSpecies(r.species).name}` : ''}` : `소모품 · 별빛 ${r.price}`;
       drawText(g, sub, DET.x + 80, DET.y + 34, { font: 'sm', color: C.mauve_2, shadow: true });
       let y = lines(g, r.text, x, DET.y + 80, w, C.white, 'md', 13, true);
       kwBelow(g, [r.text], y);
@@ -188,7 +188,7 @@ export function createCodexScene(ctx) {
           y = lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white, 'sm', 10, true);
           kwBelow(g, [r.mechanic, r.vibe && r.vibe.text].filter(Boolean), y, r.vibe ? ['vibe'] : []);
         } else {
-          const relic = ctx.content.getRelic(r.relic);
+          const relic = (ctx.viewContent || ctx.content).getRelic(r.relic);
           drawIcon(g, relic.art, x, y);
           drawText(g, relic.name, x + 28, y + 2, { font: 'sm', color: C.yellow_3, shadow: true, maxWidth: w - 30 });
           drawText(g, '시작 유물', x + 28, y + 13, { font: 'sm', color: C.mauve_2, shadow: true });
@@ -227,7 +227,7 @@ export function createCodexScene(ctx) {
       rebuildGroupTabs();
       refresh(false);
       let f = 0; let n = 0;
-      for (const c of CODEX_TABS) { const cc = completion(buildCodex(ctx.content, save(), c.id)); f += cc.found; n += cc.total; }
+      for (const c of CODEX_TABS) { const cc = completion(buildCodex((ctx.viewContent || ctx.content), save(), c.id)); f += cc.found; n += cc.total; }
       overall = { found: f, total: n, pct: n ? Math.floor((f * 100) / n) : 0 };
       ctx.audio.playSfx('sfx_ui_click');
     },

@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
     pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300]))
-    pg.goto(f'{BASE}/?debug=1'); pg.wait_for_function('() => window.__tfReady === true', timeout=25000); time.sleep(0.8)
+    pg.goto(f'{BASE}/?debug=1&rules=1'); pg.wait_for_function('() => window.__tfReady === true', timeout=25000); time.sleep(0.8)
     def click(label):
         return pg.evaluate('(l) => window.__tf.click(l)', label)
     def scene(): return pg.evaluate('() => window.__tf.scene()')

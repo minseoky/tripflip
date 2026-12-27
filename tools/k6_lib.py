@@ -25,6 +25,7 @@ class K6(Q):
     def boot(self, **kw):
         # ?debug=1 페이지도 첫 접속 모달·런 코치마크를 띄우게 한다(기본은 기존 스모크 보호를 위해 숨김)
         self.page.add_init_script('window.__tfTutorial = true')
+        kw.setdefault('url_extra', '&rules=1')  # v2 가 기본 규칙이 된 뒤에도 K6 는 v1 8단계 튜토리얼을 검수한다(v2 는 tools/smoke_t1.py)
         return super().boot(**kw)
 
     def coach(self):

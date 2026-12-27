@@ -50,12 +50,12 @@ export function buildUnlockCards(content, res) {
 /** 카드 아이콘(32×32 칸). (x,y) = 칸 좌상단. */
 export function cardIcon(g, ctx, c, x, y, t) {
   if (c.type === 'coin') {
-    drawCoin(g, ctx.content.coinView({ id: c.id }), { x, y, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), clock: ctx.cycle.clock });
+    drawCoin(g, (ctx.viewContent || ctx.content).coinView({ id: c.id }), { x, y, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), clock: ctx.cycle.clock });
   } else if (c.type === 'relic') {
     drawAsset(g, 'ui_slot_relic', x + 3, y + 3, { frame: 0 });
-    drawIcon(g, ctx.content.getRelic(c.id).art, x + 4, y + 4);
+    drawIcon(g, (ctx.viewContent || ctx.content).getRelic(c.id).art, x + 4, y + 4);
   } else if (c.type === 'species') {
-    drawAsset(g, ctx.content.getSpecies(c.id).sprite, x, y, { w: 32, h: 32, rim: true });
+    drawAsset(g, (ctx.viewContent || ctx.content).getSpecies(c.id).sprite, x, y, { w: 32, h: 32, rim: true });
   } else if (c.type === 'ach') {
     drawAchBadge(g, x + 4, y + 4, { done: true, t, reduceFx: ctx.cycle.reduceFx });
   } else if (c.type === 'codex') {

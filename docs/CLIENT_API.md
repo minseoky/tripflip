@@ -263,10 +263,11 @@ state.savedRun() / state.loadSave()
 
 ### 16.1 규칙 선택·진입(분기는 한 곳)
 - **분기**: `scenes/battle.js` 맨 아래 `createBattleScene` — 기존 v1 씬(`createBattleSceneV1`)을 만든 뒤 `enter` 에서 `run.rulesVersion === 2`(튜토리얼 제외)이면 같은 씬 객체의 메서드를 v2 씬(`createBattleSceneV2(ctx, self)`)의 것으로 바꿔 끼운다. 씬 객체의 정체성(`scenes.current().scene`)이 그대로라 두 구현의 기존 비교 코드가 안 깨진다. 맵·보상·상점·휴식·이벤트·주머니는 공용.
-- **`src/client/rules.js`**: `dispatchRun/legalRunActions/summarizeRun/restoreRun/createRun/doseEffects` 를 `run.rulesVersion`(없으면 1)으로 v1/v2 엔진에 위임(화면은 `shared/run.js` 대신 여기서 가져온다). `pickRulesVersion(ctx, opts)` = `opts.rulesVersion` > URL `?rules=2`(`ctx.rulesFlag`) > `settings.rulesVersion` > `DEFAULT_RULES_VERSION`(현재 **1**). v2 콘텐츠가 없으면 항상 1. 일일 도전은 `dailyRulesVersion(date)`(현재 항상 1)로 고정.
+- **`src/client/rules.js`**: `dispatchRun/legalRunActions/summarizeRun/restoreRun/createRun/doseEffects` 를 `run.rulesVersion`(없으면 1)으로 v1/v2 엔진에 위임(화면은 `shared/run.js` 대신 여기서 가져온다). `pickRulesVersion(ctx, opts)` = `opts.rulesVersion` > URL `?rules=1|2`(`ctx.rulesFlag`) > `settings.rulesVersion` > `DEFAULT_RULES_VERSION`(현재 **2** — 2026-12-28 기본 전환). v2 콘텐츠가 없으면 항상 1. 일일 도전은 `dailyRulesVersion(date)`(2026-12-28 부터 2, 그 전 1)로 고정.
+- **`ctx.viewContent`**(도감·결과 카드 등 "보기" 화면): 진행 중인 런이 있으면 `ctx.content`, 없으면 새 런이 따를 규칙(v2 기본)의 콘텐츠.
 - **`ctx.content`** 는 getter: 진행 중인 런(`ctx.state.run`)이 v2 면 v2 콘텐츠(`ctx.contentV2`), 아니면 v1(`ctx.contentV1`). 키워드 사전(`data/v2/keywords.json` 36항목)도 같이 바뀐다. v2 데이터는 부팅 때 `/data/v2/*.json` 을 읽어 `createContent`(실패하면 v1 만 동작).
-- **설정**: `settings.rulesVersion`(1|2, 선택 키 — `shared/save.js` 에 추가). 설정 화면 「새 규칙(실험)」 토글(새 런부터 적용, 진행 중 런은 시작한 규칙으로 끝까지).
-- 튜토리얼은 v1 그대로(T1 이 v2 5단계로 교체). 튜토리얼 진입은 항상 v1 씬.
+- **설정**: `settings.rulesVersion`(1|2, 선택 키 — `shared/save.js` 에 추가). 설정 화면 「새 규칙」 토글(기본 켜짐, 끄면 새 런이 예전 규칙; 진행 중 런은 시작한 규칙으로 끝까지). `settings.tutorialV2Seen`(선택 bool) = v1 튜토리얼을 본 사용자에게 첫 v2 전투 직전 「새 규칙이에요. 1분 튜토리얼 볼래요?」(`battle_v2.js askV2Tutorial`)를 이미 물었다/답했다. 허브 이어하기 카드는 진행 중 런이 v1 이면 「예전 규칙으로 진행 중인 런이에요」를 보인다.
+- 튜토리얼: 새 런이 v2 규칙이면 v2 5단계(`tutorial/v2`), 아니면 v1 8단계. 분기는 `scenes/battle.js` 진입점 한 곳. 스모크·감사 도구: v1 회귀는 접속 URL 에 `&rules=1`(`tools/qa2_lib.py`·`k6_lib.py` 기본), v2 기본 경로는 규칙 인자 없이(`tools/smoke_sw1.py`, `ui_audit.py`·`tooltip_audit.py`·`resume_audit.py` 기본; `--v1` 이 예전 규칙).
 
 ### 16.2 모듈(`src/client/battle/v2/`)
 | 파일 | 역할 |

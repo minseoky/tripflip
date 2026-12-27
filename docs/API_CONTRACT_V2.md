@@ -662,7 +662,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 | 함수 | 정의 |
 |---|---|
 | `RULES_VERSIONS` | `[1, 2]` |
-| `DEFAULT_RULES_VERSION` | 새 런 기본값. **단계 2 완료 전 1**, 완료 시 2 로 바꾼다(롤백 = 1 로 되돌림). 테스트는 상수 값을 고정하지 않고 이 상수를 참조 |
+| `DEFAULT_RULES_VERSION` | 새 런 기본값. **2026-12-28 부터 2**(사용자 결정 "v2를 기본값으로", 롤백 = 1 로 되돌림). 스냅샷에 `rulesVersion` 이 없으면 여전히 1(`rulesVersionOf`) — 구세이브·진행 중 v1 런은 v1 로 끝까지 간다 |
 | `rulesVersionOf(runOrSnapshot) → 1 \| 2` | `rulesVersion` 키 없음 → **1**. 1·2 외 값 → throw `BAD_STATE` |
 | `engineFor(version) → { createRun, dispatchRun, legalRunActions, summarizeRun, serializeRun, restoreRun, validateRunSnapshot }` | 1 → v1 `src/shared/run.js` 의 **같은 함수 객체**, 2 → v2 run.js. 그 밖 → `BAD_ARG` |
 | `createRulesContent(raw, { validate = true } = {}) → { v1, v2, migration }` | `v1 = createContent(raw)`(v1), `m = migrateContentV2(raw)`, `v2 = createContentV2(m.content)`, `migration = { manual: m.manual, warnings: m.warnings, counts: m.counts }` |
@@ -673,13 +673,14 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 
 ### 13.2 세이브(`save.js` — v1 공용, 수정 없음)
 - `save.run` = RunState(v1 또는 v2). v2 런의 `rulesVersion` 키는 v1 `validateSave` 가 허용한다(run 은 `{v, seed, speciesId, …}` 얕은 검사). 세이브 블롭 `version` 은 그대로 1.
-- `settings.rulesVersion`(새 런 기본 규칙 설정)은 **단계 2 완료 시 save.js 에 선택 키로 추가**한다(지금은 v1 동결 때문에 추가하지 않는다 — §19 D13). 그 전까지 새 런 규칙은 `DEFAULT_RULES_VERSION` 과 클라이언트 디버그 플래그(`?rules=2`)가 정한다.
+- `settings.rulesVersion`(새 런 기본 규칙 설정, 1|2)은 save.js 의 선택 키다(없으면 `DEFAULT_RULES_VERSION` = 2; 설정 「새 규칙」 끄기 = 1). 새 런 규칙 우선순위: `opts.rulesVersion`(일일 도전) > URL `?rules=1|2` > `settings.rulesVersion` > 기본값. v2 콘텐츠 로딩이 실패하면(`!REG.v2`) 항상 1 로 폴백.
+- `settings.tutorialV2Seen`(선택 bool): 새 규칙 튜토리얼 안내를 이미 봤거나 답함. v1 튜토리얼을 끝낸 사용자(`tutorialDone`)에게 첫 v2 전투 직전 한 번만 묻는다. 서버 PUT/GET 은 `save.run.rulesVersion`·`settings.rulesVersion`·`tutorialV2Seen` 을 그대로 보존한다(`test/server/sw1_rules_default.test.js`).
 - 진행 중 런은 스냅샷의 `rulesVersion` 엔진으로 끝까지 간다(롤백해도 v2 런은 v2 로).
 
 ### 13.3 일일 도전
 | 함수 | 정의 |
 |---|---|
-| `DAILY_V2_FROM` | v2 일일 도전 시작 날짜 `"YYYY-MM-DD"` 또는 null(단계 2 완료 전 null = 항상 1) |
+| `DAILY_V2_FROM` | v2 일일 도전 시작 날짜 `"YYYY-MM-DD"` 또는 null. **`'2026-12-28'`**(그 전날 12-27 까지는 v1) |
 | `dailyRulesVersion(date, { v2From = DAILY_V2_FROM } = {}) → 1 \| 2` | `v2From != null && date >= v2From` 이면 2, 아니면 1(같은 날 모두 같은 규칙) |
 | `dailySetup(rc, date, { v2From } = {}) → { date, seed, speciesId, dose, rulesVersion }` | v1 `daily.dailySetup(rc.v1, date)` 결과 + `rulesVersion`. 일일 런은 `createRun(rc, { seed, speciesId, dose, daily: date, rulesVersion })` |
 
@@ -894,3 +895,4 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
   - 뒤집기·복제로 연속 ≥ 2 가 되면 `streak` 이벤트와 `streak` 트리거가 나간다(뒤집기 포함).
   - `src/shared/v2/index.js` 는 `migrate.js` 를 최상위 `await import` 로 읽는다(병렬 개발 중 파일 부재만 허용). 3단계에서 정적 재수출로 되돌려도 된다.
   - 테스트 수정 1건: `dsl.test.js` "flip choose → pending" 은 시드 셔플 결과(손 순서)에 기대고 있어 `arrangeHand` 로 손을 고정(`// E1-NOTE`).
+- 2026-12-28 sonnet(SW1): **기본 규칙 v2 전환**(사용자 결정). `DEFAULT_RULES_VERSION` 1→2, `DAILY_V2_FROM` null→`'2026-12-28'`(12-27 까지 v1·같은 날 모두 같은 규칙), URL `?rules=1`(예전 규칙)·`?rules=2`, 설정 「새 규칙」(기본 켜짐). 구세이브·진행 중 v1 런은 v1 유지(허브에 「예전 규칙으로 진행 중인 런이에요」 표시). `settings.tutorialV2Seen` 선택 키 추가(save.js). 클라이언트: 도감·결과 카드는 `ctx.viewContent`(런이 없으면 새 런이 따를 규칙의 콘텐츠), 통계·결과 화면 용어를 v2(잭팟·터짐·열기)로, v2 결과 점수 분해(`scoreRows` 의 `jackpots`·`heat` 행). v1 회귀 스모크·감사는 모두 `&rules=1` 로 고정.

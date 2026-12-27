@@ -311,7 +311,7 @@ export async function start() {
     setRulesContent({ v1: contentV1, v2: contentV2 });
     ctx.contentV1 = contentV1;
     ctx.contentV2 = contentV2;
-    ctx.rulesFlag = (() => { try { return new URL(win.location.href).(() => { const r = new URL(win.location.href).searchParams.get('rules'); return r === '2' ? 2 : r === '1' ? 1 : 0; })(); } catch { return 0; } })();
+    ctx.rulesFlag = (() => { try { const r = new URL(win.location.href).searchParams.get('rules'); return r === '2' ? 2 : r === '1' ? 1 : 0; } catch { return 0; } })();
     // ctx.content = 진행 중인 런의 규칙에 맞는 콘텐츠(v2 런이면 v2). 키워드 사전도 같이 바꾼다.
     let kwVer = 1;
     Object.defineProperty(ctx, 'content', {
@@ -326,6 +326,9 @@ export async function start() {
         return v === 2 ? contentV2 : contentV1;
       },
     });
+
+    // 도감·결과 카드처럼 "보기" 전용 화면의 콘텐츠: 진행 중인 런이 있으면 그 런의 규칙, 없으면 새 런이 따를 규칙(v2 기본).
+    Object.defineProperty(ctx, 'viewContent', { configurable: true, enumerable: true, get() { const run = ctx.state && ctx.state.run; return run || !contentV2 || pickRulesVersion(ctx) !== 2 ? ctx.content : contentV2; } });
 
     // 2) 우선 에셋(UI·로고·아이콘·타이틀 배경·이펙트·코인 몸체)
     boot.label = '그림';

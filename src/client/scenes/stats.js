@@ -1,4 +1,4 @@
-// 통계(push): 런 수·승률·종족별 승률 막대·앞면률 게이지·가장자리·최고 공명·배드 트립·일일 도전 기록. 차트는 전부 코드로 그린 픽셀 그래픽.
+// 통계(push): 런 수·승률·종족별 승률 막대·앞면률 게이지·잭팟·최고 공명·터짐·최고 열기·일일 도전 기록(저장 키는 예전 규칙과 같은 edges·busts·maxTrip — 새 규칙 런은 잭팟→edges·열기→maxTrip 으로 합산). 차트는 전부 코드로 그린 픽셀 그래픽.
 import { createBackdrop, drawHeader } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
@@ -99,7 +99,7 @@ export function createStatsScene(ctx) {
         g.fillStyle = PAL[31]; g.globalAlpha = 0.25; g.fillRect(gx + 1, 123, gw - 2, 2); g.globalAlpha = 1;
         g.fillStyle = PAL[31]; g.fillRect(gx + 1 + Math.round((gw - 2) * 0.5), 119, 1, 21); // 50% 기준선
       }
-      [['h', '앞면', sum.headRate, 24], ['t', '뒷면', sum.tailRate, 13], ['e', '가장자리', sum.edgeRate, 27]].forEach(([f, label, v, c], i) => {
+      [['h', '앞면', sum.headRate, 24], ['t', '뒷면', sum.tailRate, 13], ['e', '잭팟', sum.edgeRate, 27]].forEach(([f, label, v, c], i) => {
         const x = 340 + i * 92;
         drawIcon(g, `icon_face_${f}`, x, 146);
         drawText(g, `${label} ${v}%`, x + 16, 148, { font: 'sm', color: PAL[c], shadow: true });
@@ -107,9 +107,10 @@ export function createStatsScene(ctx) {
       // 수치 목록
       drawPanel(g, 'ui_frame_dark', 328, 178, 300, 96);
       const lines = [
-        ['가장자리', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 공명', String(sum.maxStreak)],
-        ['배드 트립(누적)', `${sum.busts}회`], ['최고 트립', String(sum.maxTrip)],
-        ['콜 적중률', sum.calls ? `${sum.callRate}% (${sum.calls}회)` : '-'], ['처치한 적', fmtNum(sum.kills)],
+        ['잭팟', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 공명', String(sum.maxStreak)],
+        ['터짐(누적)', `${sum.busts}회`], ['최고 열기', String(sum.maxTrip)],
+        // 예전 규칙(v1)으로 콜을 한 적이 있을 때만 콜 적중률을 보여 준다(새 규칙엔 콜이 없다)
+        sum.calls ? ['콜 적중률(예전 규칙)', `${sum.callRate}% (${sum.calls}회)`] : ['던질 때 터짐', sum.tosses ? `${Math.round((sum.busts * 1000) / sum.tosses) / 10}%` : '-'], ['처치한 적', fmtNum(sum.kills)],
       ];
       lines.forEach(([label, v], i) => {
         const col = i % 2;
@@ -119,7 +120,8 @@ export function createStatsScene(ctx) {
         drawText(g, v, x, y + 11, { font: 'md', color: i === 0 ? C.yellow_3 : C.white, shadow: true });
       });
       // [FX9] 진행 중 런: 배드 트립 실제/기대 — 운과 버그를 구분하기 쉽게
-      const runLine = ctx.state.run && ctx.state.run.screen !== 'over' ? bustRunLine(liveBustStats(ctx.state.run)) : null;
+      const runLine0 = ctx.state.run && ctx.state.run.screen !== 'over' ? bustRunLine(liveBustStats(ctx.state.run)) : null;
+      const runLine = runLine0 && ctx.state.run.rulesVersion === 2 ? runLine0.replace(/배드 트립/g, '터짐') : runLine0; // 새 규칙 런은 「터짐」
       if (runLine) drawText(g, runLine, 340, 260, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 280 });
       // 일일 도전 기록
       drawPanel(g, 'ui_frame_dark', 328, 280, 300, 70);

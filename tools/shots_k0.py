@@ -40,7 +40,7 @@ with sync_playwright() as p:
     page.on('console', lambda m: logs.append((m.type, m.text)) if m.type in ('error', 'warning') else None)
     page.on('response', lambda r: logs.append(('http', f'{r.status} {r.url}')) if r.status >= 400 else None)
     page.on('pageerror', lambda e: logs.append(('pageerror', str(e))))
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     time.sleep(0.6)
     shot(page, '01_boot')
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)

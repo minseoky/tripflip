@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:8262')
 PRE = next((a for a in sys.argv[1:] if not a.startswith('http') and not a.startswith('--')), 'after')
-QS = 'debug=1&noavoid=1' if '--noavoid' in sys.argv else 'debug=1'
+QS = 'debug=1&rules=1&noavoid=1' if '--noavoid' in sys.argv else 'debug=1&rules=1'
 page_js = open('/w/tools/ui_audit_page.js').read()
 with sync_playwright() as p:
     br = p.chromium.launch()

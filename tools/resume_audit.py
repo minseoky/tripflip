@@ -14,6 +14,7 @@ ROOT = '/w' if os.path.isdir('/w') else os.path.abspath('.')
 OUT = f'{ROOT}/out/fx10'
 os.makedirs(OUT, exist_ok=True)
 ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+V1 = '--v1' in sys.argv  # 예전 규칙 회귀(?rules=1). 기본은 v2(URL 에 규칙 인자 없음 = 실제 기본 경로)
 
 PAGE_JS = open(f'{ROOT}/tools/ui_audit_page.js').read()
 EV = ['EV_forge_of_faces', 'EV_street_flipper', 'EV_coin_well', 'EV_mirror_booth', 'EV_glitch_altar', 'EV_gacha_machine', 'EV_pawn_shop']
@@ -30,7 +31,8 @@ STATES = [
 ]
 for e in EV:
     for c in (0, 1, 2):
-        STATES.append((f'event_{e}_c{c}', f"await __ua.event('{e}', {c}, {{gold: 200, relics: ['REL_lucky_antenna']}});"))
+        EVOPT = "{gold: 200, relics: ['REL_lucky_antenna']}" if V1 else '{gold: 200}'
+        STATES.append((f'event_{e}_c{c}', f"await __ua.event('{e}', {c}, {EVOPT});"))
     STATES.append((f'event_{e}_pre', f"await __ua.event('{e}', null, {{gold: 200}});"))
 
 # 이벤트 선택 뒤 pending 을 끝내고 결과 화면(칩)까지 가는 상태
@@ -57,7 +59,7 @@ SNAP_JS = """() => {
 
 
 def boot(page):
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1' + ('&rules=1' if V1 else ''))
     page.wait_for_function('() => window.__tfReady === true', timeout=30000)
     time.sleep(0.8)
 
@@ -90,6 +92,7 @@ def main():
                 page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")
                 time.sleep(2.5)
                 page.evaluate(PAGE_JS)
+                page.evaluate('(v) => { window.__ua.rules = v; }', 1 if V1 else 2)
                 page.evaluate(f"async () => {{ {js} }}")
                 if sid.startswith('event_') and not sid.endswith('_pre'):
                     page.evaluate(PICK_DONE)

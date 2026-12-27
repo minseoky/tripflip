@@ -93,7 +93,7 @@ export function buildStepsV2(S) {
       done: () => eng().stats.cashouts > 0,
       after: 0,
     },
-    info('intent', 'intent', COPY_V2.intent, () => [intentRect2(enemyX(), enemyHead()), playerHpRect2(S)], { when: () => eng().turn >= 2 && settled(), prefer: 'bottom' }),
+    info('intent', 'intent', COPY_V2.intent, () => [intentRect2(enemyX(), enemyHead()), playerHpRect2(S)], { when: () => eng().turn >= 2 && settled() && !S.note, prefer: 'bottom' }),
     info('finish', 'intent', COPY_V2.finish, [], { nextLabel: '끝내기' }),
   ];
 }

@@ -1,7 +1,7 @@
 """UI 감사(FX10): 모든 화면 상태에서 위젯이 캔버스 안에 들어오는지·가려지지 않는지·겹치지 않는지·필수 버튼이 있는지 검사.
 사용: bash tools/fx10_srv.sh start
-      docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/ui_audit.py [BASE] [--quick] [--shots] [--only 부분문자열] [--res WxH,...]
-상태 목록: tools/ui_audit_states.json + data/events.json(이벤트 전부 × 선택지). 결과: out/fx10/audit.json · 표준출력 요약(위반 0 이어야 통과).
+      docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/ui_audit.py [BASE] [--v1] [--quick] [--shots] [--only 부분문자열] [--res WxH,...]
+상태 목록(기본 = v2): tools/ui_audit_states_v2.json + data/v2/events.json(이벤트 25종 × 선택지). --v1 = 예전 규칙 회귀(?rules=1): tools/ui_audit_states.json + data/events.json. 결과: out/fx10/audit.json · 표준출력 요약(위반 0 이어야 통과).
 캡처: out/fx10/<상태>_<해상도>.png (--shots 또는 위반 시)."""
 import json
 import os
@@ -28,14 +28,23 @@ PICK_VERBS = ('앞면', '뒷면', '선택', '제거', '강화', '합성', '변�
 SAFE_LABELS = ('닫기', '취소', '건너뛰기', '돌아가기', '확인', '계속', '뒤로', '나가기', '새 것을 버리기', '취소하기')
 
 
+V1 = '--v1' in FLAGS  # 예전 규칙 회귀: ?rules=1 + ui_audit_states.json + data/events.json. 기본은 v2(URL 에 규칙 인자 없음 = 실제 기본 경로)
+
+
 def load_states():
-    js = json.load(open(f'{ROOT}/tools/ui_audit_states.json'))['states']
-    ev = json.load(open(f'{ROOT}/data/events.json'))
+    if V1:
+        js = json.load(open(f'{ROOT}/tools/ui_audit_states.json'))['states']
+        ev = json.load(open(f'{ROOT}/data/events.json'))
+        opts = "{gold: 200, relics: ['REL_lucky_antenna']}"
+    else:
+        js = json.load(open(f'{ROOT}/tools/ui_audit_states_v2.json'))['states']
+        ev = json.load(open(f'{ROOT}/data/v2/events.json'))
+        opts = '{gold: 200}'
     evs = ev['events'] if isinstance(ev, dict) else ev
     for e in evs:
         js.append({'id': f"event_{e['id']}_pre", 'js': f"await __ua.event('{e['id']}', null, {{gold: 200}});"})
         for i in range(len(e['choices'])):
-            js.append({'id': f"event_{e['id']}_c{i}", 'js': f"await __ua.event('{e['id']}', {i}, {{gold: 200, relics: ['REL_lucky_antenna']}});", 'event': True})
+            js.append({'id': f"event_{e['id']}_c{i}", 'js': f"await __ua.event('{e['id']}', {i}, {opts});", 'event': True})
     return js
 
 
@@ -192,7 +201,7 @@ def main():
             errs = []
             page.on('pageerror', lambda e: errs.append(str(e)))
             page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-            page.goto(f'{BASE}/?debug=1')
+            page.goto(f'{BASE}/?debug=1' + ('&rules=1' if V1 else ''))
             page.wait_for_function('() => window.__tfReady === true', timeout=30000)
             time.sleep(0.8)
             page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")
@@ -204,6 +213,7 @@ def main():
                 pass
             time.sleep(3)
             page.evaluate(page_js)
+            page.evaluate('(v) => { window.__ua.rules = v; }', 1 if V1 else 2)
             if H > W:  # 세로: 가로 안내 오버레이 → 세로로 계속하기
                 try:
                     page.click('#rotate-skip', timeout=2000)
@@ -220,7 +230,7 @@ def main():
             # 작은 해상도는 도메인이 같은 논리 좌표라 대표 상태만(전수는 1280×720·844×390·390×844)
             full = (W, H) in ((1280, 720), (844, 390), (390, 844)) or '--all' in FLAGS
             for st in states:
-                if not full and not (st['id'] in ('title', 'hub', 'map1', 'battle', 'battle_v2', 'shop', 'rest', 'event_EV_forge_of_faces_c0')):
+                if not full and not (st['id'] in ('title', 'hub', 'map1', 'battle', 'battle_v2', 'shop', 'rest', 'event_EV_forge_of_faces_c0', 'event_EV_coin_well_c0')):
                     continue
                 try:
                     page.evaluate(f"async () => {{ {st['js']} }}")

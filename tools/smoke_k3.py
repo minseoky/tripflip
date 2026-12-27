@@ -377,7 +377,7 @@ def overlays(d):
 
 def drive(page, tag, deep=True, ptype='mouse'):
     d = D(page, tag, deep, ptype)
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=25000)
     time.sleep(0.8)
     if page.locator('#rotate-skip').is_visible():  # 세로 폰 회전 안내(FX1)를 닫고 세로 그대로 진행

@@ -33,9 +33,10 @@ const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'sho
 //  tutorialDone  = 튜토리얼 전투를 끝냈거나 건너뜀(없으면 false → 허브가 첫 접속 안내 모달을 띄운다)
 //  tutorialHints = 상황 해설(처음 일어났을 때 한 번 뜨는 카드) 켜기(없으면 true; 설정 「상황 해설」 끄기 = false)
 //  diagLog       = 오류 진단 로그 서버 전송(없으면 true; 설정 「오류 진단 로그 보내기」 끄기 = false)
-//  rulesVersion  = 새 런의 규칙 버전 1|2(없으면 1 — Rules v2 실험 토글, API_CONTRACT_V2 §13.2)
+//  rulesVersion  = 새 런의 규칙 버전 1|2(없으면 기본 규칙 = 2 — 설정 「새 규칙」 끄기 = 1; 진행 중인 런의 규칙은 런 스냅샷의 rulesVersion 이 정한다, API_CONTRACT_V2 §13.2)
+//  tutorialV2Seen = 새 규칙(v2) 튜토리얼 안내를 이미 봄/답함(없으면 false → v1 튜토리얼을 본 사용자에게 첫 v2 전투 직전 한 번 묻는다)
 //  tutorialSeen  = 상황 해설(개념 ID)·화면 해설을 본 기록 { bust:true, map:true, … }(값은 true 만, 키 ≤ 64개; 옛 화면 키 map·reward·shop·rest·event 를 그대로 재사용)
-const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints', 'diagLog'];
+const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints', 'diagLog', 'tutorialV2Seen'];
 const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen', 'rulesVersion'];
 const SEEN_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
 const SEEN_MAX = 64;

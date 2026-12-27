@@ -1,5 +1,7 @@
 # TRIPFLIP(트립플립) — 게임 기획서 (GDD)
 
+> **[현행 규칙 = `RULES_V2.md`]** 2026-12-28 부터 새 런의 기본 규칙은 Rules v2(열기·터짐·잭팟·연속 등 v2 용어)다. 이 문서와 `RULES.md` 는 **v1(예전 규칙) 기준으로 동결**되어 구세이브·진행 중이던 v1 런·`?rules=1` 호환용으로만 남는다. v2 의 정본은 `RULES_V2.md`·`REDESIGN_V2.md`·`API_CONTRACT_V2.md`.
+
 - 버전: 1.0 / 작성자: fable(수석 기획) / 날짜: 2026-12-26
 - 관련 문서: `RULES.md`(전투 규칙·수식·결정론 — 전투 수치의 정본), `DATA_SCHEMA.md`(JSON 문법·효과 DSL), `ART_BIBLE.md`(아트), `API_CONTRACT.md`(코드 계약)
 - 우선순위: 모호하면 `briefs/CONTEXT.md` → 이 문서 → `RULES.md` → 합리적 기본값. 수치 충돌 시 **RULES 가 전투 규칙 정본, GDD 가 콘텐츠 목록 정본**.

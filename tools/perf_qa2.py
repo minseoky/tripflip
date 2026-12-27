@@ -124,7 +124,7 @@ def main():
         # 4K 정수배(디바이스 배율 2 의 1920×1080 CSS)
         c2 = browser.new_context(viewport={'width': 1920, 'height': 1080}, device_scale_factor=2, bypass_csp=True)
         pg2 = c2.new_page()
-        pg2.goto(f'{BASE}/?debug=1')
+        pg2.goto(f'{BASE}/?debug=1&rules=1')
         pg2.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(1.0)
         v = pg2.evaluate("() => { const v = window.__tf.ctx.renderer.viewport; const c = document.getElementById('game'); return { scale: v.scale, cw: c.width, ch: c.height }; }")
@@ -134,7 +134,7 @@ def main():
         # ── 오디오: 자동재생 정책·미리 렌더 ──
         c3 = browser.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
         pg3 = c3.new_page()
-        pg3.goto(f'{BASE}/?debug=1')
+        pg3.goto(f'{BASE}/?debug=1&rules=1')
         pg3.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(1.0)
         a0 = pg3.evaluate("() => window.__tf.ctx.audio.getState()")

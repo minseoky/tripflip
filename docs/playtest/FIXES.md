@@ -208,3 +208,33 @@ src/shared/v2/(constants, toss, dsl, content, battle, run, keywords, index).js �
 
 ## FX15
 - FX15 코인 호버 앞면만 보임 | 고침 | src/client/coinrender.js(idleSpinFrame 앞→뒤 회전·옆면 프레임 건너뜀, idleFadeSpin/spinOpts), gfx/coins.js(xfade), runscreens/{picker,cards}.js, scenes/{shop,pouchview,codex,reward}.js, meta/draw.js, battle/handtable.js(손패 호버 회전 추가) | test/client/fx3.test.js, npm test·smoke k3/k5/k13 통과, out/fx15/after_codex_sheet.png
+
+## FX14
+- FX14 소모품 4칸 가림 | 고침 | src/client/battle/{geom,hud,debug}.js · battle/v2/debug.js · runscreens/hud.js · tutorial/battle_rects.js · explain/targets.js · tools/ui_audit_{page.js,states.json}(slots4_* 8상태) | itemRect(i,n)/runItemRect(i,n): 버튼 묶음 왼쪽 4px 오른쪽 정렬(3칸은 기존 자리), 유물 줄 경계 n 연동; test/client/item_slots_layout.test.js · ui_audit/tooltip_audit 위반 0(1280x720·844x390·667x375) · out/fx14
+
+## SW1
+Rules v2 기본 전환 뒤 정리·회귀 방지 (서버 8278, 접속 URL 에 규칙 인자 없음 = 실제 기본 경로).
+- SW1-1 v1 도구 `&rules=1` 고정 | 고침 | tools/{qa2_lib,k2_lib,k6_lib}.py·smoke_k0/k3/k5/k9/fx1·touch_k0·shots_k0·lab_*·perf_qa2·auth_qa2·fx12_*·rest_fuzz·tooltip_audit·resume_audit·ui_audit(`sw1_pin_v1.mjs`), pt.sh/ptd.py(BASE 에 `?rules=1`) | 아래 표
+- SW1-2 v2 기본 경로 스모크·감사 | 추가 | tools/smoke_sw1.py(68 체크), sw1_events.mjs(이벤트 25종×선택지 300건), ui_audit_states_v2.json, ui_audit/tooltip_audit/resume_audit 기본 v2·`--v1` 예전 규칙 | 아래 표
+- SW1-3 첫 접속 | 고침 | save.js(`settings.tutorialV2Seen`), battle_v2.js(첫 v2 전투 직전 「새 규칙이에요」 예/나중에, 튜토리얼 끝·건너뛰기도 기록), hub.js(건너뛰기 기록, 진행 중 v1 런 배지 「예전 규칙으로 진행 중인 런이에요」), tutorial/progress.js | test/server/sw1_rules_default.test.js, smoke_sw1 B
+- SW1-4 결과 화면 v2 점수 분해 비어 있음(`edges` 항목만 읽어 잭팟·열기 행이 0) | 고침 | meta/model.js(scoreRows·resultStatCells v2 분기) | test/client/sw1_result_v2.test.js
+- SW1-5 도감·결과 카드가 런 없을 때 v1 콘텐츠(트립·콜 문구) | 고침 | main.js(`ctx.viewContent`), codex.js, meta/draw.js, meta/unlockcards.js | 캡처 out/sw1/pc_a_codex.png
+- SW1-6 통계 화면 폐기어(가장자리·배드 트립·최고 트립·콜 적중률) | 고침 | scenes/stats.js(잭팟·터짐·최고 열기, 콜은 예전 기록이 있을 때만) | 캡처 out/sw1/pc_a_stats.png
+- SW1-7 index.html 메타·README 문구 | 고침 | src/client/index.html, README.md, GDD/RULES 머리(현행=RULES_V2, v1 동결), CLIENT_API.md, API_CONTRACT_V2.md §13·변경 이력
+- SW1-8 qa2_lib 기본 `rules=1` 이 `url_extra='&rules=2'` 를 덮어(첫 값 우선) smoke_t1 이 v1 튜토리얼로 감 | 고침 | tools/qa2_lib.py
+- SW1-9 resume_audit v2 `autoWin` 없음 | 고침 | tools/ui_audit_page.js(autoWinV2 별칭)
+- 엣지: v2 로딩 실패→v1 폴백, 설정 「새 규칙」 끔→v1, 서버 PUT/GET 이 `run.rulesVersion`·`settings.rulesVersion/tutorialV2Seen` 보존, 일일 12-27=v1·12-28=v2, 모바일 세로 오버레이 뒤 새 런=v2 | 확인 | smoke_sw1 C·D·E, sw1_rules_default.test.js
+
+| 검사 | 결과 |
+|---|---|
+| npm test | 3277 중 3272 통과, 실패 0(5 = todo) |
+| smoke_sw1 (v2 기본: 게스트→튜토리얼→새 런→전투→보상→상점→휴식→이벤트→결과→통계·도감, 기존 v1 사용자, 토글, 폴백, 세로) | 68/68 (VP=all: PC+터치 844×390) |
+| sw1_events.mjs | 300건 문제 0 |
+| ui_audit v2 기본 | 547건 위반 0 / `--v1 --quick` 404건 위반 0 |
+| tooltip_audit v2 기본 --quick | 34건 위반 0 |
+| resume_audit v2 | reward_pending·item_replace 수정 뒤 재확인 불일치 0 / v1: 진행 중(아래 참고) |
+| v1 회귀(rules=1): k0 30/30 · k3 123/123 · k5 74/74 · k6 54/54 · k7 142/142 · k8 5/5 · k12 13/13 · k13 42/42 · fx1 13/13 · c1 FAILS 0 | 통과 |
+| smoke_t1 (v2 튜토리얼) pc·land | 27/27 · 27/27 |
+| **미통과(이전부터 낡은 검사 — S1 단순화로 v1 휴식 카드 2장·해설 4장이 됨)** | k9(휴식 합성 카드 188×82 없음), k10 92/101(휴식 합성·이벤트 키워드 호버), k11 10/12(해설 mojoRefill·streak 카드). v1 은 동결이라 고치지 않음 |
+| smoke_t1 VP=port | 11/22 — 세로 오버레이에서 허브 미도착(T1 소관, 보고만) |
+| v1 감사 보정 | tooltip_audit `--v1 --quick --res 1280x720` 13건 위반 0 · resume_audit `--v1 --only s` 16건 불일치 0(전체 v1 resume 은 시간 제한으로 일부만 확인) |

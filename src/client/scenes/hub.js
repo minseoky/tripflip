@@ -11,7 +11,7 @@ import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.
 import { runSummaryLine } from '../nav.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
-import { hasV2, pickRulesVersion } from '../rules.js';
+import { hasV2, pickRulesVersion, rulesVersionOf } from '../rules.js';
 
 /** 허브 팁의 재료(순수): v2 규칙이면 v2 규칙 팁 + (v1 용어가 없는) 세계관 조각, 아니면 v1 flavor 그대로. */
 export function hubTipSource(flavor, v2tips, useV2) {
@@ -59,6 +59,7 @@ export function createHubScene(ctx) {
   let totals = { runs: 0, wins: 0, best: 0 };
   let tip = '';
   let summary = null;
+  let legacyRun = false;
   let coinView = null;
   let panelY = 148;
   let tour = null;
@@ -70,10 +71,10 @@ export function createHubScene(ctx) {
   function firstVisitModal() {
     ui.modal({
       title: '튜토리얼부터 시작할까요?', width: 340,
-      body: useV2() ? '연습 전투로 핵심 다섯 가지를 직접 해 봐요. 1분쯤 걸리고, 진행 기록에는 영향이 없어요.' : '연습 전투로 게임이 어떻게 진행되는지 하나씩 짚어 드려요. 약 3분이 걸리고, 진행 기록에는 영향이 없어요.',
+      body: useV2() ? '핵심 다섯 가지를 직접 해 봐요. 1분쯤 걸리고, 기록에는 영향이 없어요.' : '연습 전투로 게임이 어떻게 진행되는지 하나씩 짚어 드려요. 약 3분이 걸리고, 진행 기록에는 영향이 없어요.',
       buttons: [
         { label: '네', variant: 'primary', onClick: startTutorial },
-        { label: '건너뛰기', onClick: () => { try { ctx.state.patchSettings({ tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ } } },
+        { label: '건너뛰기', onClick: () => { try { ctx.state.patchSettings(useV2() ? { tutorialDone: true, tutorialV2Seen: true } : { tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ } } },
       ],
     });
   }
@@ -88,6 +89,7 @@ export function createHubScene(ctx) {
       actor = new AlienActor({ id: species.sprite, x: 320, y: 292, scale: 2, seed: 9 });
       totals = recordTotals(save().records);
       summary = hasSavedRun(ctx) ? runSummaryLine(ctx.state.savedRun()) : null;
+      legacyRun = !!summary && hasV2() && rulesVersionOf(ctx.state.savedRun()) === 1; // 진행 중인 v1 런: 이어하기는 그대로 v1, 새 런부터 v2
       coinView = c.coinView({ id: 'BAS_jab' });
       tip = hubTip(hubTipSource(ctx.raw.flavor, ctx.raw2 && ctx.raw2.tips, useV2()), (Date.now() / 60000) | 0); // 규칙 팁 2 : 세계관 조각 1
       if (tip && hasKeywords([tip])) ui.tipRegion({ x: 0, y: 334, w: 640, h: 26 }, keywordPanelTip([tip]), 'tip');
@@ -178,7 +180,8 @@ export function createHubScene(ctx) {
         drawText(g, `${sp.name} · ${summary.act}막 ${summary.floors}층`, 30, 52, { font: 'md', color: C.white, shadow: true });
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
         drawText(g, `별빛 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
-        drawText(g, summary.dose ? `도즈 ${summary.dose}` : '도즈 0', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
+        if (legacyRun) drawText(g, '예전 규칙으로 진행 중인 런이에요', 30, 82, { font: 'sm', color: C.yellow_3, shadow: true });
+        else drawText(g, summary.dose ? `도즈 ${summary.dose}` : '도즈 0', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
       }
       ui.render(g);
       // 하단 요약 + 팁

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 페르소나 플레이테스트 CLI.  usage:
-#   tools/pt.sh <세션> start <BASE_URL> <폭x높이> <mouse|touch>    예) tools/pt.sh hw start http://127.0.0.1:8240 1280x720 mouse
+#   tools/pt.sh <세션> start <BASE_URL> <폭x높이> <mouse|touch>    예) tools/pt.sh hw start http://127.0.0.1:8240 1280x720 mouse   (새 런은 v2 기본. 예전 규칙으로 보려면 BASE 에 쿼리: "http://127.0.0.1:8240?rules=1")
 #   tools/pt.sh <세션> shot | click X Y | tap X Y | move X Y | drag X1 Y1 X2 Y2 | longpress X Y [ms] | key <KeyName> | type <text> | wait <ms> | reload | resize W H | eval '<js expr>' | info | stop
 # 모든 명령은 실행 뒤 스크린샷 경로와 간단한 상태(info: 씬·체력·골드·위젯 목록)를 JSON 으로 출력한다. 스크린샷은 Read 도구로 열어 눈으로 본다.
 W=/home/agent/work/tripflip; S=$1; C=$2; shift 2

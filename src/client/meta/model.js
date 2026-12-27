@@ -189,9 +189,20 @@ export const SCORE_LABELS = Object.freeze([
   ['gold', '별빛'], ['edges', '가장자리'], ['streak', '최고 공명'], ['time', '시간 보너스'],
 ]);
 
+export const SCORE_LABELS_V2 = Object.freeze([
+  ['kills', '적 처치'], ['elites', '정예 격파'], ['bosses', '보스 격파'], ['floors', '돌파한 층'], ['hp', '남은 체력'],
+  ['gold', '별빛'], ['jackpots', '잭팟'], ['heat', '최고 열기'], ['time', '시간 보너스'],
+]);
+/** 새 규칙(v2) 요약인가 — 점수 분해에 jackpots 항목이 있다. */
+export const isV2Summary = (summary) => !!(summary && summary.score && summary.score.parts && 'jackpots' in summary.score.parts);
+
 /** 점수 분해 행: [{ key, label, value, note }] — note = 개수 설명(예: '×12'). */
 export function scoreRows(summary) {
   const st = summary.stats;
+  if (isV2Summary(summary)) {
+    const n2 = { kills: st.kills, elites: st.elites, bosses: st.bosses, floors: summary.floors, hp: summary.hp, gold: summary.gold, jackpots: st.jackpots, heat: st.maxHeat, time: summary.victory ? fmtTime(summary.timeSec) : '승리 시' };
+    return SCORE_LABELS_V2.map(([key, label]) => ({ key, label, value: summary.score.parts[key] || 0, note: typeof n2[key] === 'number' ? `×${n2[key]}` : String(n2[key]) }));
+  }
   const notes = { kills: st.kills, elites: st.elites, bosses: st.bosses, floors: summary.floors, hp: summary.hp, gold: summary.gold, edges: st.edges, streak: st.maxStreak, time: summary.victory ? fmtTime(summary.timeSec) : '승리 시' };
   return SCORE_LABELS.map(([key, label]) => ({ key, label, value: summary.score.parts[key] || 0, note: typeof notes[key] === 'number' ? `×${notes[key]}` : String(notes[key]) }));
 }
@@ -199,6 +210,17 @@ export function scoreRows(summary) {
 /** 결과 스탯 칸: [{ label, value }]. */
 export function resultStatCells(summary) {
   const st = summary.stats;
+  if (isV2Summary(summary)) {
+    const f2 = st.heads + st.tails + st.jackpots;
+    return [
+      { label: '플레이 시간', value: fmtTime(summary.timeSec) },
+      { label: '토스', value: String(st.tosses) },
+      { label: '앞면률', value: f2 ? `${Math.round((st.heads * 100) / f2)}%` : '-' },
+      { label: '최고 공명', value: String(st.maxStreak) },
+      { label: '터짐', value: String(st.busts) },
+      { label: '잭팟', value: String(st.jackpots) },
+    ];
+  }
   const flips = st.heads + st.tails + st.edges;
   return [
     { label: '플레이 시간', value: fmtTime(summary.timeSec) },

@@ -22,6 +22,7 @@ import { createExplainCardV2 } from '../battle/v2/explain.js';
 import { createBattleTutorialV2 } from '../tutorial/v2/controller.js';
 import { makeTutorialCtxV2 } from '../tutorial/v2/sandbox.js';
 import { markTaught } from '../tutorial/v2/taught.js';
+import { needsV2Prompt, tutorialSuppressed } from '../tutorial/progress.js';
 
 /** 튜토리얼 전투용 해설 카드 자리표(해설 없음). */
 const NO_EXPLAIN = Object.freeze({ active: false, update: () => false, render() {}, onInput() {}, tick() {}, endingTick: () => false, debug: () => null });
@@ -289,11 +290,24 @@ export function createBattleSceneV2(baseCtx, self = null) {
     }
   }
 
+  /** v1 튜토리얼을 본 기존 사용자의 첫 v2 전투 직전: 새 규칙 튜토리얼을 볼지 한 번만 묻는다(어느 쪽이든 다시 묻지 않는다). */
+  function askV2Tutorial() {
+    const mark = () => { try { baseCtx.state.patchSettings({ tutorialV2Seen: true }); } catch { /* 저장 실패해도 진행 */ } };
+    ui.modal({
+      title: '새 규칙이에요', width: 340,
+      body: '1분 튜토리얼 볼래요? 보고 와도 이 런은 그대로 남아 있어요.',
+      buttons: [
+        { label: '예', variant: 'primary', onClick: () => { mark(); baseCtx.scenes.go('battle', { tutorial: true }); } },
+        { label: '나중에', onClick: mark },
+      ],
+    });
+  }
+
   /** 튜토리얼 전투 종료: 완료·건너뛰기 모두 tutorialDone 을 기록하고 허브로(세이브의 런은 건드리지 않는다). */
   function endTutorial(result) {
     if (leaving) return;
     leaving = true;
-    try { baseCtx.state.patchSettings({ tutorialDone: true }); } catch { /* 저장 실패해도 진행 */ }
+    try { baseCtx.state.patchSettings({ tutorialDone: true, tutorialV2Seen: true }); } catch { /* 저장 실패해도 진행 */ }
     if (result === 'finished') markTaught(baseCtx);
     baseCtx.scenes.go('hub', { tutorial: result });
   }
@@ -386,8 +400,12 @@ export function createBattleSceneV2(baseCtx, self = null) {
       }
     } else if (S.resolving && S.dir.busy && !S.ending) {
       drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    } else if (tut && tut.active) {
+      // 튜토리얼 중에는 안내 패널이 같은 말을 하므로 아래 한 줄 안내는 쉰다.
     } else if (d.hand.length && !S.locked() && d.table.length === 0) {
       drawText(g, '코인을 골라 위로 끌어 던지세요', 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+      // KID #9: 소모품(젤리)을 받고도 쓰는 법을 몰랐다 → 소모품이 있고 아직 한 번도 안 던졌으면 한 줄 더.
+      if ((d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) drawText(g, '위쪽 칸의 소모품은 눌러서 써요', 250, 270, { font: 'sm', align: 'center', color: C.lime_3, outline: PAL[0] });
     } else if (!S.locked() && d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
       // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
       const txt = d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요';
@@ -464,6 +482,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
         // 튜토리얼은 자기 안내만 쓴다(상황 해설 카드·큐 없음).
         ex = isTutorial ? NO_EXPLAIN : createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
         tut = isTutorial ? createBattleTutorialV2(ctx, S, { onSkip: () => endTutorial('skipped'), onDone: () => endTutorial('finished') }) : null;
+        if (!isTutorial && needsV2Prompt(ctx.state.settings) && !tutorialSuppressed(ctx)) askV2Tutorial();
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebugV2(ctx, S, scene, { oddsBar: () => oddsRect, hot: () => hot.map((h) => ({ kind: h.kind, x: h.x, y: h.y, w: h.w, h: h.h })) });
       };

@@ -59,9 +59,12 @@ class Q:
         self.page.on('request', lambda r: self.external.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith('data:') and not r.url.startswith('blob:') else None)
         self.page.on('dialog', lambda d: d.accept('잽'))
 
-    def boot(self, url_extra='', guest=True, wait=1.0):
+    def boot(self, url_extra='', guest=True, wait=1.0, rules='1'):
+        """rules: '1'(기본 — v1 회귀 스모크는 예전 규칙으로 고정) | '2' | None(URL 에 규칙 인자 없음 = 실제 기본 경로)."""
         p = self.page
-        p.goto(f'{BASE}/?debug=1{url_extra}')
+        if 'rules=' in url_extra:  # 호출자가 url_extra 로 규칙을 직접 주면 그것을 쓴다(searchParams.get 은 첫 값을 읽는다)
+            rules = None
+        p.goto(f'{BASE}/?debug=1' + (f'&rules={rules}' if rules else '') + url_extra)
         p.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(wait)
         if guest:

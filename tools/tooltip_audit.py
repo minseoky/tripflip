@@ -12,7 +12,8 @@ from playwright.sync_api import sync_playwright
 
 FLAGS = set(a for a in sys.argv[1:] if a.startswith('--'))
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:8262')
-QS = 'debug=1&noavoid=1' if '--noavoid' in FLAGS else 'debug=1'  # --noavoid: 금지 영역 회피를 끈 "수정 전" 기준선
+V1 = '--v1' in FLAGS  # 예전 규칙 회귀(?rules=1 + v1 상태·이벤트). 기본은 v2(URL 에 규칙 인자 없음 = 실제 기본 경로)
+QS = 'debug=1' + ('&rules=1' if V1 else '') + ('&noavoid=1' if '--noavoid' in FLAGS else '')  # --noavoid: 금지 영역 회피를 끈 "수정 전" 기준선
 ROOT = '/w' if os.path.isdir('/w') else os.path.abspath('.')
 OUT = f'{ROOT}/out/fx12'
 os.makedirs(OUT, exist_ok=True)
@@ -80,13 +81,14 @@ def check(probe, sid):
 
 
 def main():
-    states = json.load(open(f'{ROOT}/tools/ui_audit_states.json'))['states']
-    ev = json.load(open(f'{ROOT}/data/events.json'))
+    states = json.load(open(f"{ROOT}/tools/ui_audit_states{'' if V1 else '_v2'}.json"))['states']
+    ev = json.load(open(f"{ROOT}/data/{'' if V1 else 'v2/'}events.json"))
     evs = ev['events'] if isinstance(ev, dict) else ev
     for e in evs:
         if e['id'] in ('EV_forge_of_faces',) or '--events' in FLAGS:
-            states.append({'id': f"event_{e['id']}_c0", 'js': f"await __ua.event('{e['id']}', 0, {{gold: 200, relics: ['REL_lucky_antenna']}});", 'pick': True})
-    states.append({'id': 'rest_merge', 'js': "await __ua.node('rest', {pouch: ['GLM_fortune_dart','GLM_fortune_dart','GLM_oracle_eye','GLM_oracle_eye','GLM_wish_bell','GLM_wish_bell','GLM_fortune_dart','GLM_oracle_eye','GLM_wish_bell','GLM_fortune_dart','GLM_oracle_eye','GLM_wish_bell']}); __ua.tf().act({type: 'restChoice', option: 'merge'}); await __ua.sleep(700);", 'pick': True})
+            opts = "{gold: 200, relics: ['REL_lucky_antenna']}" if V1 else '{gold: 200}'
+            states.append({'id': f"event_{e['id']}_c0", 'js': f"await __ua.event('{e['id']}', 0, {opts});", 'pick': True})
+    if V1: states.append({'id': 'rest_merge', 'js': "await __ua.node('rest', {pouch: ['GLM_fortune_dart','GLM_fortune_dart','GLM_oracle_eye','GLM_oracle_eye','GLM_wish_bell','GLM_wish_bell','GLM_fortune_dart','GLM_oracle_eye','GLM_wish_bell','GLM_fortune_dart','GLM_oracle_eye','GLM_wish_bell']}); __ua.tf().act({type: 'restChoice', option: 'merge'}); await __ua.sleep(700);", 'pick': True})
     if ONLY:
         states = [s for s in states if ONLY in s['id']]
     if '--quick' in FLAGS:
@@ -113,6 +115,7 @@ def main():
                 pass
             time.sleep(3)
             page.evaluate(page_js)
+            page.evaluate('(v) => { window.__ua.rules = v; }', 1 if V1 else 2)
             primary = (W, H) in ((1280, 720), (844, 390))
             for st in states:
                 if not primary and st['id'] not in ('hub', 'map1', 'battle', 'battle_v2', 'shop', 'rest', 'reward', 'rest_merge') and not st['id'].startswith('event_EV_forge'):

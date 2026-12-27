@@ -6,6 +6,8 @@ export const COACH_KEYS = RUN_KEYS;
 
 /** 튜토리얼 전투를 아직 안 했나(첫 접속 모달 조건). */
 export const needsTutorial = (settings) => !(settings && settings.tutorialDone === true);
+/** 옛(v1) 튜토리얼을 끝낸 사용자에게 첫 v2 전투 직전 「새 규칙 튜토리얼 볼래요?」를 한 번 물을 때. */
+export const needsV2Prompt = (settings) => !!settings && settings.tutorialDone === true && settings.tutorialV2Seen !== true;
 /** 상황 해설이 켜져 있나(설정 「상황 해설」). 없으면 켜짐. */
 export const hintsOn = (settings) => !settings || settings.tutorialHints !== false;
 export const coachSeen = (settings, key) => !!(settings && settings.tutorialSeen && settings.tutorialSeen[key] === true);

@@ -46,7 +46,7 @@ def click(page, label, timeout=4):
 
 
 def run_flow(page, tag):
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)
     time.sleep(0.8)
     check(f'{tag} 타이틀 진입', wait_scene(page, 'title'))

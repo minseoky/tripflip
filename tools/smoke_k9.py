@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
     posts = []
     pg.on('request', lambda r: posts.append(r.url) if '/api/diag' in r.url else None)
-    pg.goto(f'{BASE}/?debug=1')
+    pg.goto(f'{BASE}/?debug=1&rules=1')
     pg.wait_for_function('() => window.__tfReady === true', timeout=25000)
     time.sleep(0.8)
 
@@ -167,7 +167,7 @@ with sync_playwright() as p:
 
     b = p.chromium.launch()
     m = b.new_page(viewport={'width': 390, 'height': 844}, bypass_csp=True, has_touch=True, is_mobile=True)
-    m.goto(f'{BASE}/?debug=1')
+    m.goto(f'{BASE}/?debug=1&rules=1')
     m.wait_for_function('() => window.__tfReady === true', timeout=25000)
     time.sleep(1.0)
     m.evaluate("() => { window.__tf.state.save || 0; }")

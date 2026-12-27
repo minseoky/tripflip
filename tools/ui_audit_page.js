@@ -9,7 +9,7 @@ window.__ua = (() => {
   async function newRun(o = {}) {
     const { rr, rm, rules } = await mods();
     const ctx = tf().ctx;
-    const v2 = o.rules === 2; // Rules v2(C1): rules 옵션이 2 면 v2 런·v2 콘텐츠
+    const v2 = o.rules === 2 || (o.rules === undefined && window.__ua.rules === 2); // Rules v2: rules 옵션 > 페이지 기본(window.__ua.rules; ui_audit.py 가 --v1 이면 1, 아니면 2)
     const C = v2 ? ctx.contentV2 : ctx.contentV1;
     let { run } = v2 ? rules.createRun(null, { seed: o.seed || 7, speciesId: o.species || 'SP_glim', dose: 0, rulesVersion: 2 }, ctx) : rr.createRun(ctx.content, { seed: o.seed || 7, speciesId: o.species || 'SP_glim', dose: 0 });
     if ((o.act || 1) > 1) { const gm = rm.generateMap(C, { act: o.act, rngState: run.rng.map }); run = { ...run, act: o.act, map: gm.map, rng: { ...run.rng, map: gm.rngState } }; }
@@ -36,6 +36,7 @@ window.__ua = (() => {
     ctx.state.commitRun(r.run);
     tf().scenes.go(nav.sceneForRunScreen(r.run.screen), r.battleEvents && r.battleEvents.length ? { events: r.battleEvents } : undefined);
     await sleep(500);
+    if (!tf().autoWin && tf().autoWinV2) tf().autoWin = tf().autoWinV2; // v2 전투만 연 새 페이지(v1 전투 훅이 없을 때)에서도 states 의 autoWin() 이 돈다
     return { ok: true, screen: r.run.screen };
   }
   /** 이벤트를 열고 choice 를 고른다(choice 가 null 이면 선택 전). */

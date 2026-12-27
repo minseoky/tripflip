@@ -31,7 +31,7 @@ def new_page(p, w, h, touch):
     page = ctx.new_page()
     errs = []
     page.on('pageerror', lambda e: errs.append(str(e)[:200]))
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=30000)
     time.sleep(0.8)
     return b, page, errs

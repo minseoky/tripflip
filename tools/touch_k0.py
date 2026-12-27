@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page = ctx.new_page()
     errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))
-    page.goto(f'{BASE}/?debug=1')
+    page.goto(f'{BASE}/?debug=1&rules=1')
     page.wait_for_function('() => window.__tfReady === true', timeout=20000)
     time.sleep(0.8)
     page.evaluate("() => window.__tf.scenes.go('speciesSelect')")

@@ -41,7 +41,7 @@ class K2:
     # ── 부팅 ──
     def boot(self):
         p = self.page
-        p.goto(f'{BASE}/?debug=1')
+        p.goto(f'{BASE}/?debug=1&rules=1')
         p.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(0.8)
         p.evaluate("() => { const s = window.__tf.state; s.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false }); }")

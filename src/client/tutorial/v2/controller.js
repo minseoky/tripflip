@@ -7,7 +7,7 @@ import { COPY_V2 } from './copy.js';
 
 export function createBattleTutorialV2(ctx, S, { onSkip = () => {}, onDone = () => {} } = {}) {
   const steps = buildStepsV2(S);
-  const sp = createSpotlight(ctx, { steps, panelW: 340, keywordPanel: false, onFinish: (reason) => { if (reason === 'skip') onSkip(); else onDone(); } });
+  const sp = createSpotlight(ctx, { steps, panelW: 360, keywordPanel: false, onFinish: (reason) => { if (reason === 'skip') onSkip(); else onDone(); } });
   let lastToast = -999;
 
   S.hooks = {

@@ -74,7 +74,7 @@ const body = (ctx, view) => coinDrawList(view, { x: 0, y: 0, frame: 0 })[0].asse
 export function drawEntryIcon(g, ctx, e, x, y, size, { discovered = e.discovered, t = 0, hover = false } = {}) {
   const sil = { tint: PAL[3] };
   if (e.tab === 'coins') {
-    const view = ctx.content.coinView({ id: e.id });
+    const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
     const ox = x + ((size - 32) >> 1);
     const oy = y + ((size - 32) >> 1) + (hover ? -2 : 0);
     if (discovered) drawCoin(g, view, { x: ox, y: oy, ...(hover ? spinOpts(t, ctx.cycle.reduceFx) : {}), clock: ctx.cycle.clock, aura: 'compact', hover, auraClip: { x: -(size >> 1), y: -(size >> 1), w: size, h: size } });

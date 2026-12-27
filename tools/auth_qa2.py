@@ -146,7 +146,7 @@ def main():
         def reload_with(raw, expect_note=None):
             page.evaluate("([k, v]) => { localStorage.setItem(k, v); }", ['tripflip.save', raw])
             page.evaluate("() => localStorage.removeItem('tripflip.account')")
-            page.goto(f'{BASE}/?debug=1')
+            page.goto(f'{BASE}/?debug=1&rules=1')
             page.wait_for_function('() => window.__tfReady === true', timeout=30000)
             time.sleep(1.0)
             return page.evaluate("() => ({ scene: window.__tf.scene(), save: window.__tf.state.save, note: window.__tf.ctx.saveSync.loadNote() })")
@@ -173,7 +173,7 @@ def main():
         bad_run = json.loads(json.dumps(base))
         bad_run['run'] = {'v': 1, 'seed': 's', 'speciesId': 'SP_glim', 'hp': 'NaN'}
         page.evaluate("(v) => localStorage.setItem('tripflip.save', v)", json.dumps(bad_run))
-        page.goto(f'{BASE}/?debug=1')
+        page.goto(f'{BASE}/?debug=1&rules=1')
         page.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(1.0)
         q.click('시작하기')
