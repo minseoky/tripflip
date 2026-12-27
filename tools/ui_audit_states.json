@@ -25,6 +25,7 @@
     {"id": "shop_poor", "js": "await __ua.node('shop', {gold: 0});"},
     {"id": "rest", "js": "await __ua.node('rest', {hp: 20});"},
     {"id": "pouchview", "js": "await __ua.node('rest', {}); __ua.tf().scenes.push('pouchView', {}); await __ua.sleep(500);"},
+    {"id": "pouchview_focus", "js": "await __ua.node('rest', {pouch: ['UNC_acid_rain','COM_dizzy_disc','UNC_prophecy','COM_hype_horn']}); const tf = __ua.tf(); tf.scenes.push('pouchView', {}); await __ua.sleep(500); const c = tf.scenes.current().scene.debugCells()[0]; tf.scenes.dispatchInput({type: 'longpress', x: c.x, y: c.y}); await __ua.sleep(300);"},
     {"id": "relicview", "js": "await __ua.node('rest', {}); __ua.tf().scenes.push('relicView', {}); await __ua.sleep(500);"},
     {"id": "coindetail", "js": "await __ua.node('rest', {}); const c = __ua.tf().ctx.state.run.pouch.cards[0]; __ua.tf().scenes.push('coinDetail', {card: c}); await __ua.sleep(500);"},
     {"id": "reward", "js": "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900);"},

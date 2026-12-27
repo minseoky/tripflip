@@ -529,7 +529,7 @@ battle 쪽 규칙(RULES §10.2 보충):
 ### 8.6 처리 절차(RULES 대응 + 보충)
 - **전투 시작**(§2): `battleStart` → 적 생성(`e0..`, slot = index, 대표 보스는 party 순으로 펼침, HP 에 enemyScale) + 적 `combatStart` 트리거(index 순) → 플레이어 초기화(§2-2) + 종족 `combatStart` 트리거 + `playerStatus`·startSpikes·startForesight + 적 strength → `drawPile = pouch 순서` 를 `rng.combat` 셔플(`shuffle{initial:true}`) → 유물 `combatStart`(relics 순) → 단계 검사 1회(의도 교체 없음) → 첫 의도(index 순, `intent{reason:'init'}`) → 턴 1 시작.
 - **턴 시작**(§3.1): `turnStart{side:'player'}` → turn+1·table·trip·callsLeft·turnStats 초기화 → 방어 유지(`blockReset{from,to}`, 변화 있을 때) → 모조(`mojo`) → 행운 리셋(`luck`) → 용해 → `turnStart` 트리거(비전 → 유물 → 종족) → 드로우 `max(0, BASE_DRAW + drawPerTurn + (turn==1 ? firstTurnDraw : 0) − dazed)`(E48) → dazed 제거 → `rewind` 저장 → 입력 대기.
-- **토스**(§3.3) 이벤트 순서: `toss`(§8.12, 면·확률·난수·콜·트립·스트릭이 확정된 뒤 한 번) → `mojo`(모조 토스면) → `calls`(콜이면) → `luck`(콜 ±5) → `trip` → `streak` + 보상(`draw`/`mojo`/`calls`) → instant 효과 이벤트 → `tossed` 트리거 → (E) `edge` 트리거·적 `playerEdge` → (call) `call` 트리거 → `bustCheck`(판정 시) → 버스트면 §8.9.
+- **토스**(§3.3) 이벤트 순서: `toss`(§8.12, 면·확률·난수·콜·트립·스트릭이 확정된 뒤 한 번) → `mojo`(모조 토스면) → `calls`(콜이면) → `luck`(콜 ±5) → `trip` → `streak` + 보상(`draw`/`mojo`/`calls`) → instant 효과 이벤트 → ([FX9] §3.3-7a 이번 토스로 냉정 0→양수면 `trip{delta:−1, cause:'chill'}`) → `tossed` 트리거 → (E) `edge` 트리거·적 `playerEdge` → (call) `call` 트리거 → `bustCheck`(판정 시) → 버스트면 §8.9.
   - 상태 변경 순서는 RULES §3.3 1~10 그대로이며, 위 이벤트 묶음은 "한 토스의 결과를 먼저 알리고 세부 변화를 뒤에" 내는 표시 순서다. 착지 코인을 테이블 끝에 넣은 뒤 `streakAt` 을 계산·기록한다.
   - instant: `miss` 면 없음. `E` 이고 `faces.E` 없으면 `H.instant` 후 `T.instant`(RULES §11).
   - 통계: `tosses/heads/tails/edges`(+turnStats), `calls`, `callHits`, `callStreak`(적중 +1, 빗나감 0), `maxCallStreak`, `maxStreak`, `maxLuck/minLuck`(행운이 바뀔 때마다, 전투 시작 값 포함), `maxTrip`.
@@ -1368,6 +1368,6 @@ E67: `{kills:10, hp:50, gold:100, victory:true, timeSec:1800, dose:2}` → parts
 
 ### 이벤트 상점 종료창 (FX11)
 - 이벤트 효과 `{op:'shop'}` 로 상점이 열리면 `run.x.eventShop = {id, index, bought:[purchased…]}` 가 생기고 `run.event` 는 null, `run.shop` 에 `discountPct`·`single` 이 들어간다(`shopOpened.shop` 도 동일).
-- 상점이 닫히면(`single` 첫 구매·`leaveShop`) 맵으로 가지 않고 `screen='event'`, `run.event = {id, chosen:index, result:<선택지 shopEndText|shopLeaveText>, success:null, toss:null, fx:[purchased…], shopEnd:true}` 로 복귀, `x.eventShop` 삭제. 이후 `proceed` → map. 세이브·이어하기 그대로 복원(이벤트 결과 화면이 `event.fx` 로 칩을 다시 만든다).
+- 상점이 닫히면(`single` 첫 구매·`leaveShop`) 맵으로 가지 않고 `screen='event'`, `run.event = {id, chosen:index, result:<선택지 shopEndText|shopLeaveText>, success:null, toss:null, fx:[purchased…], shopEnd:true}` 로 복귀, `x.eventShop` 삭제. 이후 `proceed` → map. 세이브·이어하기 그대로 복원(이벤트 결과 화면이 `event.fx` 로 칩을 다시 만든다). 일반 이벤트도 `eventChoice`·`choose`(pending 해결)가 일으킨 효과 이벤트(`gold·hp·coinUpgraded·coinRemoved·relicGained…`)를 `run.event.fx` 에 누적한다(FX10) — pending 이 열린 동안은 세이브되지 않으므로(§18.1) 이어하기는 선택 직전으로 돌아간다.
 - `data/events.json` 선택지에 `shopEndText`(구매함)·`shopLeaveText`(안 사고 나감) 선택 필드(없으면 기본 문구).
 - 새 효과 이벤트: `foresightQueued{n}`, `nextCombatStatus{status,n}`, `combatQueued{encounter,playerStatus}`, `hp{max:true}`(최대 체력 변화).

@@ -309,6 +309,14 @@ export function report(sim, label = '') {
   }
   const hudMism = P.filter((x) => x.hud !== x.actual);
   L.push(`  · 코인 미선택 HUD 값(trip 1·모조 토스 가정) ↔ 실제: 불일치 ${hudMism.length} (${pc(hudMism.length / P.length)}) · 실제가 더 높음 ${hudMism.filter((x) => x.actual > x.hud).length}`);
+  // 예전 HUD 가 "배드 n%" 를 보였을 때 실제 판정 확률 분포(사용자가 본 숫자 기준)
+  L.push('', '| 예전 HUD 표시 | 토스 | 실제 평균 pBust | 실제 > 표시 | 실제 0(판정 없음) |', '|---|---|---|---|---|');
+  for (const h of [0, 20, 40, 60, 80, 95]) {
+    const xs = P.filter((x) => x.hud === h);
+    if (!xs.length) continue;
+    const avg = xs.reduce((a, x) => a + x.actual, 0) / xs.length;
+    L.push(`| ${h}% | ${xs.length} | ${avg.toFixed(1)}% | ${pc(xs.filter((x) => x.actual > h).length / xs.length)} | ${pc(xs.filter((x) => x.actual === 0).length / xs.length)} |`);
+  }
   const causes = new Map();
   for (const x of mism) {
     const o = causes.get(x.cause) ?? { n: 0, up: 0, down: 0, ids: new Map() };

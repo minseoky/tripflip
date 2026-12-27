@@ -44,3 +44,6 @@
 ## FX2 · 수치 변경 없음(표기만)
 - HW-10: 확률 표기를 `shared/toss.faceOddsPct`(앞·가장자리 반올림, 뒤=남은 값, 합 100) 하나로 통일. 게임 규칙·난수는 그대로.
 - 유물/소모품 문구에서 "트립 배수 분자 +n" → "정산 배수가 트립 +n만큼 오른다"(수치 동일, 표현만).
+
+## FX9 냉정 자기 토스 소급(RULES §3.3-7a) — 2026-12-27
+autoplay 도즈 0·150 시드/종족, 규칙 끔 → 켬: 글림 36→38%, 무그 30→34%, 카라파스 43→43%, 지지 33→36%, 눌 35→36%, 에코 39→39%. 격차 13%p → 9%p(BAL ≤ 14%p 유지). 냉정 코인(진정 포자·진정제·금고 등)이 자기 토스의 트립 가산을 −1 하게 되어 무그(진정 포자)가 소폭 상승. 되돌리기는 `battle.js` `CHILL_COUNTS_OWN_TOSS = false`. 재현 `node tools/bot/chill_rule_ab.mjs --seeds 150`(끔) vs `node tools/bot/autoplay.mjs --seeds 150`(켬). 자세한 통계는 docs/BUST_AUDIT.md.

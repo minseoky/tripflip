@@ -78,7 +78,8 @@ def battle_check(page):
         return [('필수버튼', 'battle', 'k2 훅 없음')]
     pts = []
     for k in ('hand', 'table', 'items', 'relics', 'enemies'):
-        pts += [(f'{k}[{i}]', e['cx'], e['cy']) for i, e in enumerate(r.get(k) or [])]
+        # 허용: 유물은 한 줄에 다 안 들어가면 '+N' 트레이로 접히므로 줄 밖(x>=640)은 그려지지 않는다
+        pts += [(f'{k}[{i}]', e['cx'], e['cy']) for i, e in enumerate(r.get(k) or []) if not (k == 'relics' and e['cx'] >= CW)]
     for k in ('cashout', 'callH', 'callT', 'menu'):
         pts.append((k, r[k]['cx'], r[k]['cy']))
     return [('범위', n, f'({x},{y}) 캔버스 밖') for n, x, y in pts if not (0 <= x < CW and 0 <= y < CH)]
@@ -133,7 +134,7 @@ def check(ws, info):
             verbs = [l for l in labels if any(k in l for k in PICK_VERBS)]
             if not verbs:
                 v.append(('필수버튼', 'pick', '코인 선택 모드에 확정 버튼(앞면/뒷면/선택/합성…)이 없음'))
-    if not any(not w['disabled'] and w['type'] in ('button', 'checkbox') for w in ws) and not info.get('allowNoBtn'):
+    if not any(not w['disabled'] and w['type'] in ('button', 'checkbox') for w in ws) and info.get('scene') not in ('login', 'battle'):  # 로그인은 DOM 폼
         v.append(('필수버튼', info.get('scene'), '활성 버튼이 하나도 없음(갇힘)'))
     return v
 

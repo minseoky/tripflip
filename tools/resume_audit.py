@@ -23,9 +23,9 @@ STATES = [
     ('battle_turn', "await __ua.node('combat', {});"),
     ('reward_pending', "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900);"),
     ('shop', "await __ua.node('shop', {gold: 300});"),
-    ('shop_after_buy', "await __ua.node('shop', {gold: 300}); const tf = __ua.tf(); const s = tf.ctx.state.run.shop; const it = (s.coins || s.items || [])[0]; tf.act({type: 'buyCoin', index: 0}); await __ua.sleep(600);"),
+    ('shop_after_buy', "await __ua.node('shop', {gold: 300}); const tf = __ua.tf(); const fl = await import('/src/client/runscreens/flow.js'); const sh = tf.ctx.state.run.shop; fl.runAct(tf.ctx, {type: 'buyCoin', index: 0}); await __ua.sleep(600);"),
     ('rest', "await __ua.node('rest', {hp: 20});"),
-    ('rest_done', "await __ua.node('rest', {hp: 20}); __ua.tf().act({type: 'restHeal'}); await __ua.sleep(700);"),
+    ('rest_done', "await __ua.node('rest', {hp: 20}); const fl = await import('/src/client/runscreens/flow.js'); const tf = __ua.tf(); const rs = fl.runAct(tf.ctx, {type: 'restHeal'}); if (rs) fl.routeRun(tf.ctx, rs.run); await __ua.sleep(700);"),
     ('item_replace', "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"),
 ]
 for e in EV:

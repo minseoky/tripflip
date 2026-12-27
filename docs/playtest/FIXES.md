@@ -125,3 +125,26 @@ ID | 상태 | 변경 파일 | 검증
 - FX11-4 이어하기: 종료창은 `run.event{shopEnd,fx}` 가 세이브에 포함돼 기존 이벤트 복원 경로로 복원, 상점 상태는 `shop.discountPct/single` | 고침 | shared/run.js | 단위 테스트(상태 왕복은 runInvariants)
 - FX11-5 감사: 전투(`combat`) 이벤트는 승리 보상 화면이 종료 화면 역할(칩 '전투가 시작돼요' 추가) · 일반 상점 해당 없음 | 확인 | — | —
 
+
+## FX9 (배드 트립 확률 감사·냉정 일관성)
+- FX9-1 배드 트립 확률 정확성 | 이미 정상(판정) — 3만 건 판정 이항·χ²·자기상관·연속 런 모두 이론과 일치, docs/BUST_AUDIT.md | tools/bot/bust_stats.js | test/shared/bust_stats.test.js
+- FX9-2 화면 % 가 실제보다 낮음(예전 HUD 20% → 실제 평균 30%, 즉시 효과·푸시·트리거 미반영) | 고침 — 엔진 드라이런 미리보기(최대 n%·면별), 미선택 HUD = 손 코인 범위, 툴팁 산식 | src/shared/battle.js(tossOdds·bustOutlook), client battle/{session,hud,tips,bust_text}.js·scenes/battle.js | "정확" 표시 불일치 0/179,398, test/shared/bust_preview.test.js
+- FX9-3 진정제 H 토스인데 배드 트립 + 냉정만 남음 | 고침(규칙 추가) — RULES §3.3-7a 냉정 자기 토스 소급(스위치 CHILL_COUNTS_OWN_TOSS), E75~E78 | src/shared/battle.js, docs/RULES.md | 단위 테스트 6, autoplay 격차 13→9%p
+- FX9-4 판정 사라진 토스에 "배드 트립 00/0" 롤 | 고침 — 실제 bustCheck 있을 때만 롤, 없으면 "안전!" | src/client/tosscinema.js | test/client/bust_text.test.js, out/fx9/pc_5_*.png
+- FX9-5 운/버그 구분 | 고침 — 배드 트립 배너 "20% 확률에 걸렸어요", 게이지 툴팁·통계 화면 "이번 런 배드 트립 n회 / 기대 m회", 냉정 원인 "냉정 덕분에 트립 +0" | battle/director.js·cause.js, scenes/stats.js, run/battle stats bustChecks·bustOdds | out/fx9/pc_7_bust_*.png·pc_8_stats.png
+- FX9-6 재굴림 경로 | 이미 해결 — 판정은 상태 rng 로 결정적, 새로고침·되감기 모두 같은 r(테스트 추가) | — | bust_preview.test.js
+- 참고(타 영역) | smoke_k6 튜토리얼 throw2 정지(FX4 메모와 동일, 강제 면만 쓰므로 FX9 무관)·smoke_k11 모바일 세로 「가로로 돌려 주세요」 오버레이가 공명 말풍선 검사를 가림 | — | 확인만
+
+## FX12 (툴팁이 조작 버튼을 가리는 문제)
+- FX12-1 원인·재현 | 툴팁·키워드 패널 배치기가 버튼을 몰랐다 — 감사(tools/tooltip_audit.py --noavoid, 1280×720 --quick)에서 가림 56건: 상점 서비스 버튼(면 강화·합성·리포지·코인 제거·떠나기), 맵 「전투」「런 포기」, 종족 「출발」, 전투 정산·메뉴 버튼. 주머니 pick(forge/merge)은 호버 툴팁이 없고 하단 버튼 줄도 안 가려져 이미 정상 | — | out/fx12/before_audit_1280.txt, before_shop_svc1.png
+- FX12-2 구조적 해결 | 고침 — `tooltip.avoid(rects,key)` 금지 영역 레지스트리(TTL 200ms) + `placePanel`·`placeBeside`·`drawCoinTip` 가 버튼과 안 겹치는 후보→화면 고정 자리→최소 겹침 순으로 배치, 키워드 패널은 막히면 항목을 줄이고 그래도 안 되면 생략. 위젯 호스트(버튼·토글·슬라이더·탭 히트)와 전투(정산·콜·메뉴·건너뛰기)가 자동 등록, 모달 중엔 툴팁 없음, 마우스가 다른 버튼 위면 영역 툴팁 숨김, 터치 툴팁은 입력 통과 | src/client/{tooltip.js,keywords/layout.js,keywords/draw.js,gfx/widgets.js,gfx/coins.js,battle/tips.js,scenes/battle.js,main.js} | test/client/tooltip_avoid.test.js, 감사 위반 0(4해상도 40상태), after_shop_svc1.png
+- FX12-3 pick 모드 고정 요약 | 고침 — 주머니 정보 칸이 호버가 없으면 고른 코인(합성은 두 번째 우선)을 계속 보여 줌 | src/client/scenes/pouchview.js | 눈 확인
+- FX12-4 자동 검사 | tools/tooltip_audit.py(툴팁·키워드·고정 패널 vs 버튼·해설 카드, `--noavoid` 기준선) | docs/UI_AUDIT.md
+
+## FX10 (안 보이는 버튼·UI 전수조사 + 면의 대장간)
+- FX10-1 면의 대장간(및 모든 코인 pick) 확정 버튼이 안 보여 아무 데나 눌러 완료 | 고침 — 원인: 정보 칸 키워드 패널이 `ui.render` 뒤에 그려져 버튼(372~616,310~340)을 덮음(위젯은 살아 있어 투명 버튼이 눌림). 정보·미리보기를 먼저 그리고 키워드 패널은 버튼을 비켜 그림, 고르기 전에도 확정 버튼을 비활성으로 표시, 필수 pick 안내 문구 | scenes/pouchview.js | test/client/ui_bounds.test.js, out/fx10/event_EV_forge_of_faces_c0*.png
+- FX10-2 새로고침 후 이벤트 결과가 「아무 일도 없었어요」 | 고침 — `run.event.fx` 에 이벤트 중 효과를 누적(eventChoice·choose), 이어하기에서 칩 재구성(서버·로컬 세이브 동일 경로) | shared/run.js, scenes/event.js | ui_bounds.test.js(전 이벤트×선택지 JSON 왕복), resume_audit
+- FX10-3 소모품 교체·카드 선택 오버레이 뒤 글자 비침 | 고침 — 딤 78→90% | runscreens/picker.js | out/fx10/reward_itemreplace_*.png
+- FX10-4 UI 전수 감사(범위·가림·겹침·필수 버튼·7해상도·이벤트 25종×선택×pick) | 위반 0 | tools/ui_audit.py·ui_audit_page.js·ui_audit_states.json·smoke_k16.py·fx10_srv.sh | docs/UI_AUDIT.md
+- FX10-5 이어하기 전수(36 상태) | 불일치 0(pending 열림 상태는 계약상 미저장 → 선택 직전으로 안전 롤백, 허용 4건) | tools/resume_audit.py | docs/UI_AUDIT.md
+- 참고(타 영역, 수정 안 함) | smoke_k6 튜토리얼 단계(finish)·smoke_k7 해설 카드 47장(기대 45)·smoke_k9 build 메타는 이번 변경과 무관(타 FX 진행분·서버 env), k5 세로는 가로 안내 오버레이가 클릭을 가림 | — | 확인만

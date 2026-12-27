@@ -151,7 +151,7 @@ state.savedRun() / state.loadSave()
 - `createLogo(ctx)` → `{update(), render(g, x, y)}`: 팔레트 사이클링 로고 + 2초마다 6틱 글리치(초당 1회 이하, reduceFx 끔). 타이틀 한 곳에서만 쓴다.
 
 ## 5. 디버그·QA
-- `?debug=1` → `window.__tf = { ctx, scenes, state, SCENE_MODULES, widgets(), click(label), scene() }`. `widgets()` 는 현재 보이는 위젯 `[{type,label,x,y,w,h,disabled}]`, `click('시작하기')` 는 논리 좌표 pointer 이벤트를 합성한다. 부팅 완료 시 `window.__tfReady = true`.
+- `?debug=1` → `window.__tf = { ctx, scenes, state, SCENE_MODULES, widgets(), click(label), scene() }`. `widgets()` 는 현재 보이는 위젯 `[{type,label,x,y,w,h,disabled,hit,noPointer,tabs?}]`(`rawWidgets()` = 원본 객체, UI 감사용 — `tools/ui_audit.py`), `click('시작하기')` 는 논리 좌표 pointer 이벤트를 합성한다. 부팅 완료 시 `window.__tfReady = true`.
 - 숫자 폰트(`drawNumber`)는 소수점이 없다(`0-9 + - × %`) — "×1.5" 같은 값은 `drawText` 로 그린다.
 - 시각 검수 도구: `tools/lab_k0.py`(AlienActor 동작·코인 13프레임·이펙트·위젯 랩), `tools/touch_k0.py`(터치 길게 누르기 툴팁·탭). 타이틀 로고 글리치 강제: `__tf.scenes.current().scene.forceLogoGlitch(n)`.
 - 세로 폰은 캔버스가 소수 배율로 줄어 보간 렌더(index.html 의 `#rotate` 안내). 가로 모드 권장.
@@ -256,3 +256,4 @@ state.savedRun() / state.loadSave()
 순수: `auraTier(rarity)`·`auraParams(tier,{hover,selected,reduceFx,subtle,compact})`·`auraParticles(seed,n,t,shape,p,scale)`·`auraPixels`·`seedOf`. 그리기: `drawAura(g, {k:'c',r}|{k:'r',w,h,rad}, cx, cy, {rarity, hover, selected, subtle, compact, clip, seed, scale, particles})`. 메인 루프가 매 틱 `auraTick(reduceFx)`, 매 프레임 `auraBeginFrame()` 호출.
 - **FX11(이벤트 결과·종료창)**: `runscreens/model.summarizeEvents` 가 엔진의 모든 이벤트 효과(`shopOpened`·`purchased`·`combatQueued`·`foresightQueued`·`nextCombatStatus`·`flagSet`·`coinSwapped`·`hp{max}`·`modifierAdded` 구체 문구 등)를 칩으로 만든다(전수 테스트 `test/client/event_summary.test.js`). 효과가 없을 때 칩은 '변화 없음'(결과 문구가 있으면) — 본문은 선택지 `resultText`. 이벤트에서 연 상점이 닫히면 `screen:'event'`(`run.event.shopEnd`)로 돌아와 같은 결과 화면에 구입 칩·구입품 아이콘·`shopEndText|shopLeaveText` 를 보여 주고 「계속」→ 맵(API_CONTRACT '이벤트 상점 종료창'). 상점 화면 상단에 `하나만 살 수 있어요 · n% 할인` 배너(`shop.drawEventBanner`), 이벤트 결과의 「상점으로」 아래에 같은 이유 한 줄.
 
+- **툴팁 금지 영역(FX12, `client/tooltip.js`)**: `avoid(rects, key)`(매 프레임, TTL 200ms)로 조작 버튼 사각형을 등록하면 `placePanel`·`keywords/layout.placeBeside`·`drawCoinTip` 이 그 위를 피해 배치한다(`avoidRects()`). 위젯 호스트(`createUi`)와 전투 씬이 자동 등록. `placeBeside` 가 `blocked:true` 면 `drawKeywordPanel` 은 항목을 줄이다가 생략. 디버그: `__tf.tipTargets()`·`__tf.avoidRects()`·`__tf.tipDrawn`, `?noavoid=1` 로 회피를 끈다. 감사 `tools/tooltip_audit.py`.

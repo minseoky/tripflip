@@ -201,8 +201,10 @@ export function createPouchViewScene(ctx) {
       drawKeywordText(g, lines.slice(0, 2).join(' '), sx + 16, 323, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: 150 });
       sx += 166;
     }
-    // 키워드 패널: 정보 칸 오른쪽(붙박이)
-    if (![btnA, btnB, btnC].some((b) => b && !b.hidden)) drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: 370, y: 302, w: 250, maxH: 50 } });
+    // 키워드 패널은 버튼을 덮지 않는 자리에만 그린다: 확정 버튼(A/B)이 있으면 생략, '자세히'(C)만 있으면 그 오른쪽
+    if ((btnA && !btnA.hidden) || (btnB && !btnB.hidden)) return;
+    const atX = btnC && !btnC.hidden ? 444 : 370;
+    drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: atX, y: 302, w: 620 - atX, maxH: 50 } });
   }
 
   function previewPanel(g) {
