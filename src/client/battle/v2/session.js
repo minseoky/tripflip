@@ -3,6 +3,7 @@
 // 열기·정산 미리보기(cashoutPreview)·던지기 직전 막대(tossOdds)를 넣었다.
 import { dispatchRun, canToss, tossOdds, cashoutPreview, heatView, legalActions } from '../../../shared/v2/index.js';
 import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../../story.js';
+import { isFreshBattle } from '../model.js';
 import { makeDisp, makeDispAtStart, coinIndex, countStep, flickAmount, introEvents, bustStage } from './model.js';
 import { createStage } from './stage.js';
 import { createOverlay } from '../overlay.js';
@@ -50,7 +51,7 @@ export function createSessionV2(ctx, params = {}) {
   };
 
   // ── 표시 상태 ──
-  const fresh = !params.resume && run0.battle.turn === 1 && run0.battle.stats.tosses === 0 && run0.battle.table.length === 0;
+  const fresh = !params.resume && isFreshBattle(content, run0.battle);
   S.fresh = fresh;
   S.disp = fresh ? makeDispAtStart(content, run0.battle, { gold: run0.gold }) : makeDisp(content, run0.battle, { gold: run0.gold });
   S.hpShown = S.disp.player.hp;

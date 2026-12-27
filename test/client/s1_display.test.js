@@ -42,7 +42,7 @@ describe('"던질 수 없음": 이유 + 해결 방법 한 줄', () => {
       assert.ok(s && !s.includes('\n') && s.length <= 40, `${r}: ${s}`);
     }
     assert.match(cantTossLine('noPush'), /모조가 부족해요.*정산/);
-    assert.match(cantTossLine('noPush', { noTrip: true }), /모조가 없어요.*정산/);
+    assert.match(cantTossLine('noPush', { noTrip: true }), /수도승 방석.*정산/);
     assert.match(cantTossLine('tableFull'), /정산/);
   });
 });

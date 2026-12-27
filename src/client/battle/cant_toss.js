@@ -4,7 +4,7 @@
 /** reason → 한 줄("이유. 해결 방법"). ctx = { noTrip } */
 export function cantTossLine(reason, ctx = {}) {
   switch (reason) {
-    case 'noPush': return ctx.noTrip ? '모조가 없어요. 정산해서 판을 닫아요' : '모조가 부족해요. 모조가 덜 드는 코인을 던지거나 정산해요';
+    case 'noPush': return ctx.noTrip ? '모조가 없고, 수도승 방석 때문에 푸시도 못 해요. 정산해요' : '모조가 부족해요. 모조가 덜 드는 코인을 던지거나 정산해요';
     case 'tableFull': return '판이 가득 찼어요. 정산해서 비워요';
     case 'pendingChoice': return '먼저 선택을 끝내 주세요';
     case 'noCalls': return '콜을 다 썼어요. 콜 없이 던져요';

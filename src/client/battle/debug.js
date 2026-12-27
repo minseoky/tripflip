@@ -24,7 +24,7 @@ export function installDebug(ctx, S, scene) {
     callH: { cx: CALL.H.x + 16, cy: CALL.H.y + 10 },
     callT: { cx: CALL.T.x + 16, cy: CALL.T.y + 10 },
     menu: { cx: MENU.x + 16, cy: MENU.y + 11 },
-    items: S.disp.items.map((id, i) => ({ id, cx: itemRect(i).x + 14, cy: itemRect(i).y + 14 })),
+    items: S.disp.items.map((id, i) => ({ id, cx: itemRect(i, S.disp.items.length).x + 14, cy: itemRect(i, S.disp.items.length).y + 14 })),
     relics: S.disp.relics.map((id, i) => ({ id, cx: relicRect(i).x + 13, cy: relicRect(i).y + 13 })),
     enemies: S.disp.enemies.filter((e) => e.alive).map((e) => { const u = S.stage.unit(e.instId); return { instId: e.instId, cx: u ? Math.round(u.actor.x) : 500, cy: 170 }; }),
     pendingSkip: { cx: 485, cy: 258 },

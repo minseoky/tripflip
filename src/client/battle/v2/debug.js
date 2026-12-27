@@ -26,7 +26,7 @@ export function installDebugV2(ctx, S, scene, hooks = {}) {
     cashout: mid(CASHOUT_BTN),
     menu: { cx: MENU.x + 16, cy: MENU.y + 11 },
     gauge: { x: GAUGE2.x, y: gaugeRowY(10), w: GAUGE2.hotW, h: gaugeRowY(0) + GAUGE2.h - gaugeRowY(10) },
-    items: S.disp.items.map((id, i) => ({ id, cx: itemRect(i).x + 14, cy: itemRect(i).y + 14 })),
+    items: S.disp.items.map((id, i) => ({ id, cx: itemRect(i, S.disp.items.length).x + 14, cy: itemRect(i, S.disp.items.length).y + 14 })),
     relics: S.disp.relics.map((id, i) => ({ id, cx: relicRect(i).x + 13, cy: relicRect(i).y + 13 })),
     enemies: S.disp.enemies.filter((e) => e.alive).map((e) => { const u = S.stage.unit(e.instId); return { instId: e.instId, cx: u ? Math.round(u.actor.x) : 500, cy: 170 }; }),
     pendingSkip: { cx: 485, cy: 258 },

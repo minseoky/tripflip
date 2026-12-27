@@ -57,7 +57,7 @@ export const cashoutRect = (withPreview = true) => (withPreview ? { x: 532, y: 2
 export const cashoutButtonRect = () => padRect(CASHOUT, 3);
 export const drawPileRect = () => padRect(DRAW_PILE, 3);
 export const discardPileRect = () => padRect(DISCARD_PILE, 3);
-export const itemsRect = () => padRect(unionRect([itemRect(0), itemRect(1), itemRect(2)]), 2);
+export const itemsRect = (n = 3) => padRect(unionRect(Array.from({ length: Math.max(1, n) }, (_, i) => itemRect(i, n))), 2);
 export const relicsRect = () => ({ x: RELIC.x - 2, y: 0, w: RELIC.pitch * 5 + 2, h: 28 });
 export const menuRect = () => padRect(MENU, 3);
 /** 전장 전체(정산 연출 관전용): 상단 바 아래 ~ 손패 위. */

@@ -291,8 +291,17 @@ export function introEvents(content, st) {
   const p = st.player;
   for (const [status, value] of Object.entries(p.statuses)) out.push({ t: 'status', target: 'player', status, delta: value, value });
   if (p.block > 0) out.push({ t: 'block', target: 'player', delta: p.block, value: p.block, inst: null });
-  if (p.heat > 0) out.push({ t: 'heat', value: p.heat, delta: p.heat, cause: 'carry' });
+  // 저주 코인 강제 토스(CUR1): 첫 턴 시작에 이미 판에 올라간 저주를 draw → 자동 toss 쌍으로 재현한다(열기는 토스마다 오른다).
+  const autos = [...st.table].sort((a, b) => a.order - b.order);
+  const carry = p.heat - autos.reduce((n, c) => n + (c.heatAdded || 0), 0);
+  if (carry > 0) out.push({ t: 'heat', value: carry, delta: carry, cause: 'carry' });
   for (const c of st.hand) out.push({ t: 'draw', inst: c.inst, id: c.id });
+  let heat = Math.max(0, carry);
+  autos.forEach((c, k) => {
+    out.push({ t: 'draw', inst: c.inst, id: c.id });
+    out.push({ t: 'toss', inst: c.inst, id: c.id, handIndex: 0, tableIndex: k, order: c.order, target: c.target ?? null, face: c.face, heatAdded: c.heatAdded || 0, bonus: c.bonus || 0, streakAt: c.streakAt || 1, auto: true });
+    if (c.heatAdded) { heat += c.heatAdded; out.push({ t: 'heat', value: heat, delta: c.heatAdded, cause: 'face' }); }
+  });
   return out;
 }
 

@@ -4,6 +4,7 @@ import { dispatchRun } from '../../shared/run.js';
 import { canToss, tossOdds, cashoutPreview, legalActions } from '../../shared/battle.js';
 import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../story.js';
 import { bustOddsAfter, effectiveSafe, tripMult } from '../../shared/toss.js';
+import { isFreshBattle } from './model.js';
 import { makeDisp, makeDispAtStart, coinIndex, countStep, flickAmount, introEvents } from './model.js';
 import { createStage } from './stage.js';
 import { createOverlay } from './overlay.js';
@@ -51,7 +52,7 @@ export function createSession(ctx, params = {}) {
   };
 
   // ── 표시 상태 ──
-  const fresh = !params.resume && run0.battle.turn === 1 && run0.battle.stats.tosses === 0 && run0.battle.table.length === 0;
+  const fresh = !params.resume && isFreshBattle(content, run0.battle);
   S.fresh = fresh;
   if (fresh) {
     S.disp = makeDispAtStart(content, run0.battle, null, { gold: run0.gold });

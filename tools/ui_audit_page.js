@@ -14,10 +14,12 @@ window.__ua = (() => {
     let { run } = v2 ? rules.createRun(null, { seed: o.seed || 7, speciesId: o.species || 'SP_glim', dose: 0, rulesVersion: 2 }, ctx) : rr.createRun(ctx.content, { seed: o.seed || 7, speciesId: o.species || 'SP_glim', dose: 0 });
     if ((o.act || 1) > 1) { const gm = rm.generateMap(C, { act: o.act, rngState: run.rng.map }); run = { ...run, act: o.act, map: gm.map, rng: { ...run.rng, map: gm.rngState } }; }
     if (o.pouch) run.pouch = { ...run.pouch, cards: o.pouch.map((id, i) => ({ inst: 'k' + (i + 1), id, up: { H: 0, T: 0 }, merged: false })), nextInst: o.pouch.length + 1 };
+    if (o.slots) run.items = Array.from({ length: o.slots }, (_, i) => run.items[i] === undefined ? null : run.items[i]); // 소모품 칸 수(유물 「여분 주머니」 itemSlots+1 상태 재현, FX14)
     if (o.items) run.items = run.items.map((x, i) => (o.items[i] === undefined ? x : o.items[i]));
     if (o.hp) run.hp = o.hp;
     if (o.gold !== undefined) run.gold = o.gold;
-    if (!v2) for (const r of o.relics || []) run = rr.gainRelic(ctx.content, run, r).run;
+    const rr2 = v2 ? await import('/src/shared/v2/run.js') : rr;
+    for (const r of o.relics || []) run = rr2.gainRelic(C, run, r).run;
     ctx.state.commitRun(run);
     return run;
   }

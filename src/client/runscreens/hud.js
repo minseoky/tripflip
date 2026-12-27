@@ -10,12 +10,17 @@ export const HUD_H = 32;
 const RELIC_X = 84;
 const ITEM_X = 480;
 const ITEM_STEP = 29;
+const POUCH_X = 569;
+/** 소모품 줄 시작 x: 주머니 버튼 왼쪽 4px 여백에 오른쪽 정렬(3칸까지는 기존 ITEM_X 유지). n = 칸 수. */
+export const runItemsX = (n = 3) => Math.min(ITEM_X, POUCH_X - 4 - (n * ITEM_STEP - 1));
+/** i 번째 소모품 칸(n 칸 기준). */
+export const runItemRect = (i, n = 3) => ({ x: runItemsX(n) + i * ITEM_STEP, y: 2, w: 28, h: 28 });
 const BAR_W = 72;
 
 /** 유물 줄 배치(count 개). 다 안 들어가면 +N 버튼 칸을 빼고 나머지만 보인다. */
-export const runRelicRow = (count) => relicRowLayout({ count, x0: RELIC_X, itemsX: ITEM_X, y: 3 });
+export const runRelicRow = (count, n = 3) => relicRowLayout({ count, x0: RELIC_X, itemsX: runItemsX(n), y: 3 });
 /** 최대 몇 칸까지 유물을 그릴지(나머지는 +N). */
-export const relicSlotsFit = (count = 99) => runRelicRow(count).fit;
+export const relicSlotsFit = (count = 99, n = 3) => runRelicRow(count, n).fit;
 
 export function createRunHud(ctx, ui, { compact = false, onChange = null } = {}) {
   const run = () => ctx.state.run;
@@ -27,8 +32,9 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
   let tick = 0;
   let pouchBtn = null;
   let setBtn = null;
-  const rowNow = () => runRelicRow(run() ? run().relics.length : 0);
-  const itemRect = (i) => ({ x: ITEM_X + i * ITEM_STEP, y: 2, w: 28, h: 28 });
+  const nItems = () => (run() ? run().items.length : 3);
+  const rowNow = () => runRelicRow(run() ? run().relics.length : 0, nItems());
+  const itemRect = (i) => runItemRect(i, nItems());
   const tray = createRelicTray({
     getIds: () => (run() ? run().relics : []), artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC_X - 4,
     drawTip: (g, id, rect) => { const d = ctx.content.getRelic(id); drawLinesTip(g, [{ text: d.name, color: C.yellow_3, font: 'md' }, { text: d.text, color: C.white }], rect, 'right'); },
@@ -38,7 +44,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
   function openPouch() { ctx.scenes.push('pouchView', { mode: 'view' }); }
 
   function build() {
-    pouchBtn = ui.button({ x: 569, y: 3, w: 36, h: 26, label: '주머니', shortLabel: '0', font: 'sm', icon: 'icon_res_pouch', hotkey: 'p', onClick: openPouch });
+    pouchBtn = ui.button({ x: POUCH_X, y: 3, w: 36, h: 26, label: '주머니', shortLabel: '0', font: 'sm', icon: 'icon_res_pouch', hotkey: 'p', onClick: openPouch });
     setBtn = ui.button({ x: 607, y: 3, w: 29, h: 26, label: '설정', font: 'sm', onClick: () => ctx.scenes.push('settings', { returnTo: null }) });
     syncLabels();
   }
@@ -135,8 +141,9 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     if (ev.y > HUD_H) return false;
     const r = run();
     if (!r) return false;
-    if (ev.x >= RELIC_X - 2 && ev.x < ITEM_X - 6) { ctx.scenes.push('relicView', { tab: 'relic' }); return true; }
-    if (ev.x >= ITEM_X - 2 && ev.x < ITEM_X + 3 * ITEM_STEP + 2) { ctx.scenes.push('relicView', { tab: 'item' }); return true; }
+    const ix = runItemsX(nItems());
+    if (ev.x >= RELIC_X - 2 && ev.x < ix - 6) { ctx.scenes.push('relicView', { tab: 'relic' }); return true; }
+    if (ev.x >= ix - 2 && ev.x < ix + nItems() * ITEM_STEP + 2) { ctx.scenes.push('relicView', { tab: 'item' }); return true; }
     return false;
   }
 
@@ -149,7 +156,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     pouchTarget: () => ({ x: (pouchBtn ? pouchBtn.x : 569) + 6, y: 16 }),
     /** i 번째(0부터) 유물이 들어갈 자리 — 줄 밖이면 +N 버튼. 아직 안 받은 유물이면 받은 뒤 개수 기준. */
     relicTarget: (i) => {
-      const row = runRelicRow(Math.max(i + 1, run() ? run().relics.length : 0));
+      const row = runRelicRow(Math.max(i + 1, run() ? run().relics.length : 0), nItems());
       const c = i < row.fit ? row.cells[i] : row.more;
       return { x: c.x + (c.w >> 1), y: 16 };
     },
@@ -157,7 +164,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     renderTray: (g) => tray.render(g),
     trayOpen: () => tray.isOpen(),
     closeTray: () => tray.close(),
-    itemTarget: () => ({ x: ITEM_X + 14, y: 16 }),
+    itemTarget: () => ({ x: runItemsX(nItems()) + 14, y: 16 }),
     syncLabels, onChange,
   };
 }

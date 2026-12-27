@@ -312,6 +312,12 @@ export function introEvents(content, st) {
   out.push({ t: 'mojo', value: p.mojo, delta: p.mojo });
   out.push({ t: 'calls', value: p.callsLeft, delta: p.callsLeft });
   for (const c of st.hand) out.push({ t: 'draw', inst: c.inst, id: c.id });
+  // 저주 코인 강제 토스(CUR1): 첫 턴 시작에 이미 판에 올라간 저주를 draw → 자동 toss 쌍으로 재현한다.
+  [...st.table].sort((a, b) => a.order - b.order).forEach((c, k) => {
+    out.push({ t: 'draw', inst: c.inst, id: c.id });
+    out.push({ t: 'toss', inst: c.inst, id: c.id, handIndex: 0, tableIndex: k, order: c.order, mode: 'auto', called: null, target: c.target ?? null, face: c.face, bonus: c.bonus || 0, streakAt: c.streakAt || 1, auto: true });
+  });
+  if (p.trip > 0) out.push({ t: 'trip', value: p.trip, delta: p.trip });
   return out;
 }
 
@@ -393,4 +399,11 @@ export function countStep(cur, target, ticksLeft) {
   if (ticksLeft <= 1) return target;
   const step = Math.ceil(Math.abs(target - cur) / ticksLeft);
   return cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step);
+}
+
+/** 새 전투의 첫 화면인가(CUR1): 첫 턴이고, 지금까지의 토스가 전부 저주 코인의 자동 토스(= 판에 있는 저주뿐)일 때. */
+export function isFreshBattle(content, b) {
+  if (!b || b.turn !== 1 || b.stats.busts > 0) return false;
+  if (b.stats.tosses !== b.table.length) return false;
+  return b.table.every((c) => { try { return content.getCoin(c.id).rarity === 'curse'; } catch { return false; } });
 }

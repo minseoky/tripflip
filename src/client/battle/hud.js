@@ -5,7 +5,7 @@ import { drawBar, fillEllipse, strokeRect } from './draw.js';
 import { luckText } from './model.js';
 import { relicRowLayout, drawMoreButton, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import {
-  HUD_H, RELIC, ITEM, MENU, SPEED, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, gaugeCellY, itemRect, touchRect,
+  HUD_H, RELIC, ITEM, MENU, SPEED, GOLD, FLOORINFO, GAUGE, LUCK, MOJO, CASHOUT, CALL, DRAW_PILE, gaugeCellY, itemRect, itemsX, touchRect,
 } from './geom.js';
 
 export const HUD_H_PX = HUD_H;
@@ -50,7 +50,7 @@ export function drawTopBar(g, v, hot) {
   hot.push({ x: 4, y: 16, w: 80, h: 12, kind: 'floor' });
   // 유물 줄(다 안 들어가면 +N → 유물 트레이)
   const relics = disp.relics;
-  const row = relicRowLayout({ count: relics.length, x0: RELIC.x, itemsX: ITEM.x, y: RELIC.y });
+  const row = relicRowLayout({ count: relics.length, x0: RELIC.x, itemsX: itemsX(disp.items.length), y: RELIC.y });
   for (let i = 0; i < row.fit; i++) {
     const id = relics[i];
     const r = row.cells[i];
@@ -63,7 +63,7 @@ export function drawTopBar(g, v, hot) {
   }
   // 소모품
   disp.items.forEach((id, i) => {
-    const r = itemRect(i);
+    const r = itemRect(i, disp.items.length);
     const hov = v.hover && v.hover.kind === 'item' && v.hover.slot === i;
     const target = v.itemTargetSlot === i;
     const pu = v.pulse.item[i] > 0;

@@ -21,7 +21,9 @@ export const CALL = Object.freeze({ H: UI.callH, T: UI.callT });
 
 export const gaugeCellY = (k) => GAUGE.y + GAUGE.cellTop + (11 - k) * GAUGE.pitch;
 export const relicRect = (i) => ({ x: RELIC.x + i * RELIC.pitch, y: RELIC.y, w: 26, h: 26 });
-export const itemRect = (i) => ({ x: ITEM.x + i * ITEM.pitch, y: ITEM.y, w: ITEM.size, h: ITEM.size });
+/** 소모품 줄 시작 x: 메뉴·속도 버튼 왼쪽 4px 여백에 오른쪽 정렬(3칸까지는 기존 ITEM.x 유지). n = 칸 수. */
+export const itemsX = (n = 3) => Math.min(ITEM.x, MENU.x - 4 - (n * ITEM.pitch - (ITEM.pitch - ITEM.size)));
+export const itemRect = (i, n = 3) => ({ x: itemsX(n) + i * ITEM.pitch, y: ITEM.y, w: ITEM.size, h: ITEM.size });
 export const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
 /** 40px 이상 터치 영역으로 확장(중심 유지). */
