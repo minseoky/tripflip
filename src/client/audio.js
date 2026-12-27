@@ -112,6 +112,8 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
     }
   }
 
+  const LOOP_MAX_SEC = 2.5; // 루프 SFX 의 최대 지속(coin_spin 은 0.3~0.6초면 충분)
+
   function releaseVoice(v, t) {
     const i = active.indexOf(v);
     if (i >= 0) active.splice(i, 1);
@@ -141,6 +143,8 @@ export function createAudio({ win = typeof window !== 'undefined' ? window : nul
     active.push(v);
     src.onended = () => { const i = active.indexOf(v); if (i >= 0) active.splice(i, 1); };
     src.start(t);
+    // 안전장치: 루프음은 호출자가 끄는 걸 잊어도 최대 LOOP_MAX_SEC 초 뒤에 반드시 멈춘다("띠띠띠" 무한 재생 방지).
+    if (def.loop) { try { src.stop(t + (typeof opts.maxSec === 'number' ? opts.maxSec : LOOP_MAX_SEC)); } catch { /* 무시 */ } }
     return {
       /** 루프(sfx_coin_spin)·긴 소리를 at(AudioContext 시각, 기본 지금) 에 끈다. */
       stop(at) { releaseVoice(v, Math.max(ac.currentTime, typeof at === 'number' ? at : 0)); },

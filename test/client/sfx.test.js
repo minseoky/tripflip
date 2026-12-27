@@ -151,6 +151,16 @@ describe('audio.js SFX 재생', () => {
     assert.ok(src.stopped != null);
   });
 
+  test('루프 SFX 는 호출자가 끄지 않아도 안전장치로 자동 정지(무한 "띠띠띠" 방지)', () => {
+    const { audio, ac } = setup();
+    audio.unlock();
+    audio.playSfx('sfx_coin_spin');
+    const src = ac().sources.at(-1);
+    assert.equal(src.loop, true);
+    assert.ok(src.stopped != null, '루프 소스에 예약된 stop 시각이 있어야 한다');
+    assert.ok(src.stopped > 0 && src.stopped <= ac().currentTime + 3.1, `stop 시각 ${src.stopped}`);
+  });
+
   test('음량 설정이 버스 게인·저장소에 반영되고, 마스터 컴프레서가 연결된다', () => {
     const { audio, ac, win } = setup();
     audio.unlock();

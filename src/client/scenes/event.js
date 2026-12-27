@@ -107,8 +107,13 @@ export function createEventScene(ctx) {
     phase = 'toss';
   }
 
+  let spinVoice = null;   // sfx_coin_spin 은 루프음 — 핸들을 쥐고 있다가 반드시 끈다(안 끄면 "띠띠띠"가 계속 난다)
+  let spinStopTick = 0;
+  function stopSpin() { if (spinVoice) { try { if (spinVoice.stop) spinVoice.stop(); } catch { /* 이미 종료 */ } spinVoice = null; } }
+
   function playCue(c) {
-    if (c.kind === 'sfx') ctx.audio.playSfx(c.id, { semitones: c.semitones });
+    if (c.kind === 'sfx' && c.id === 'sfx_coin_spin') { stopSpin(); spinVoice = ctx.audio.playSfx(c.id); spinStopTick = c.tick + (c.duration || 20); }
+    else if (c.kind === 'sfx') ctx.audio.playSfx(c.id, { semitones: c.semitones });
     else if (c.kind === 'fx' && c.id === 'fx_spark') ctx.fx.play('fx_spark', COIN_AT.x + (c.dx || 0), COIN_AT.y + 8, { scale: 2 });
     else if (c.kind === 'fx' && c.id === 'fx_ring') ctx.fx.play('fx_ring', COIN_AT.x, COIN_AT.y, { recolor: c.color, scale: 1, static: ctx.cycle.reduceFx });
   }
@@ -304,8 +309,9 @@ export function createEventScene(ctx) {
       }
       if (cinema) {
         for (const c of cinema.tl.cues) if (c.tick === cinema.t) playCue(c);
+        if (spinVoice && cinema.t >= spinStopTick) stopSpin();
         cinema.t++;
-        if (cinema.t >= cinema.tl.land + 28) { cinema = null; revealResult(); }
+        if (cinema.t >= cinema.tl.land + 28) { cinema = null; stopSpin(); revealResult(); }
       }
     },
     render(g) {
@@ -332,6 +338,6 @@ export function createEventScene(ctx) {
       if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < CH_Y) { typed = totalChars; return; }
       ui.onInput(ev);
     },
-    exit() { ui = null; coach = null; },
+    exit() { stopSpin(); ui = null; coach = null; },
   };
 }
