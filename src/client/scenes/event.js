@@ -295,6 +295,7 @@ export function createEventScene(ctx) {
       if (ev.chosen !== null) {
         // 이어하기: 이미 고른 상태 → 결과 화면으로
         result = { text: ev.result || '', success: ev.success, toss: null, run: run(), index: ev.chosen };
+        acc = [...(ev.fx || [])]; // 이어하기: 저장된 효과 로그로 결과 칩 복원
         for (const b of chBtns) b.hidden = true;
         phase = 'result';
         typed = totalChars;

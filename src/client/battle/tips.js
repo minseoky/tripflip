@@ -9,6 +9,7 @@ import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { statusNowLine } from '../keywords/status_tip.js';
 import { mojoLines, recentChangeLines, resonanceLines, resonanceTiers } from './res_tips.js';
+import { bustTipLines, bustRunLine, liveBustStats } from './bust_text.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
 
@@ -156,8 +157,10 @@ function tipForRaw(v, h) {
       return { lines: [
         { text: `트립 ${p.trip} (안전선 ${v.effSafe})`, color: C.cyan_3, font: 'md' },
         { text: '코인을 던질수록 트립이 쌓이고 정산 배수가 올라가요(×' + v.mult.toFixed(1) + ').', color: C.white },
-        { text: `안전선을 넘으면 토스마다 배드 트립 판정! ${v.bustPct > 0 ? `다음 토스 ${v.bustPct}%` : '지금은 안전해요.'}`, color: v.bustPct > 0 ? C.orange_3 : C.lime_3 },
+        { text: '안전선을 넘으면 토스마다 배드 트립 판정!', color: v.bustPct > 0 ? C.orange_3 : C.lime_3 },
+        ...bustTipLines(v.bust, content.constants).map((text, i) => ({ text, color: i === 0 ? (v.bustPct > 0 ? C.orange_3 : C.lime_3) : C.violet_4 })), // [FX9] 산식·면별 값
         { text: '배드 트립이 터지면 테이블 코인을 전부 잃어요.', color: C.mauve_2 },
+        ...(v.run && v.run.stats ? [{ text: bustRunLine(liveBustStats(v.run)), color: C.mauve_2 }] : []), // [FX9] 운인지 확인용
         ...recentChangeLines(v.res, 'trip', RC),
       ] };
     }

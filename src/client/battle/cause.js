@@ -117,6 +117,8 @@ export function attributeCauses(events, content, opts = {}) {
     else if (c.kind === 'toss') c = tossCause(e, tossEv);
     else if (c.kind === 'turn' && e.t === 'draw') c = { kind: 'turn', label: '턴 시작 드로우', ref: null };
     else if (c.kind === 'relic' && e.t === 'draw' && trigOn === 'turnStart') c = { kind: 'turn', label: '턴 시작 드로우', ref: null };
+    // [FX9] 이번 토스로 얻은 냉정이 그 토스의 트립 가산을 되돌림(RULES §3.3-7a, trip 이벤트 cause: 'chill')
+    if (e.t === 'trip' && e.cause === 'chill') c = { kind: 'coin', label: `냉정 덕분에 트립 +${Math.max(0, (tossEv ? tossEv.tripGain : 1) + e.delta)}`, ref: tossEv ? tossEv.inst : null };
     out.set(e, c);
   }
   return out;

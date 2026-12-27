@@ -590,6 +590,7 @@ export function dispatchRun(content, run, action) {
       const cur = fromRes(res);
       Object.assign(st, cur);
       battleEvents = afterEffects(content, st);
+      recordEventFx(st);
       break;
     }
     case 'choose': {
@@ -599,6 +600,7 @@ export function dispatchRun(content, run, action) {
       Object.assign(st, fromRes(res));
       if (prev.from === 'reward' && st.run.reward) st.run.reward.taken.item = true;
       battleEvents = afterEffects(content, st);
+      recordEventFx(st);
       break;
     }
     case 'discardItem': {
@@ -614,6 +616,16 @@ export function dispatchRun(content, run, action) {
 
   if (st.run.outcome !== null && !st.events.some((e) => e.t === 'runEnded')) emitRunEnded(content, st);
   return { run: st.run, events: st.events, battleEvents };
+}
+
+const EVENT_FX = new Set(['gold', 'hp', 'relicGained', 'relicLost', 'coinAdded', 'coinRemoved', 'coinUpgraded', 'coinMerged', 'coinTransformed', 'itemGained', 'modifierAdded']);
+
+/** 이벤트 결과 칩을 이어하기에서 복원할 수 있게, 이벤트 중 일어난 효과를 run.event.fx 에 누적한다. */
+function recordEventFx(st) {
+  const ev = st.run.event;
+  if (!ev || ev.chosen === null) return;
+  const add = st.events.filter((e) => EVENT_FX.has(e.t)).map((e) => ({ ...e }));
+  if (add.length) st.run.event = { ...ev, fx: [...(ev.fx || []), ...add] };
 }
 
 function closeShop(st) {

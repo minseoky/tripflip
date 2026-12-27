@@ -5,6 +5,7 @@ import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawText, PAL, C } from '../text.js';
 import { speciesRates, statsSummary, fmtTime, fmtNum } from '../meta/model.js';
 import { dailyHistory } from '../../shared/daily.js';
+import { bustRunLine, liveBustStats } from '../battle/bust_text.js';
 
 const SP_COLOR = [24, 13, 17, 20, 9, 27]; // 종족 순서대로 막대 색(trip32 인덱스)
 const GROW = 36;
@@ -82,7 +83,7 @@ export function createStatsScene(ctx) {
         drawText(g, r.bestScore ? `최고 ${fmtNum(r.bestScore)}점` : '기록 없음', 88, y + 19, { font: 'sm', color: C.mauve_2, shadow: true });
       });
       // 앞면률 게이지
-      drawPanel(g, 'ui_frame_dark', 328, 96, 300, 84);
+      drawPanel(g, 'ui_frame_dark', 328, 96, 300, 76);
       drawText(g, '앞면률', 340, 103, { font: 'md', color: C.yellow_3, shadow: true });
       drawText(g, sum.tosses ? `토스 ${fmtNum(sum.tosses)}회 · 가운데 선 = 50%` : '아직 던진 코인이 없어요', 616, 106, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
       const gx = 340;
@@ -100,11 +101,11 @@ export function createStatsScene(ctx) {
       }
       [['h', '앞면', sum.headRate, 24], ['t', '뒷면', sum.tailRate, 13], ['e', '가장자리', sum.edgeRate, 27]].forEach(([f, label, v, c], i) => {
         const x = 340 + i * 92;
-        drawIcon(g, `icon_face_${f}`, x, 150);
-        drawText(g, `${label} ${v}%`, x + 16, 152, { font: 'sm', color: PAL[c], shadow: true });
+        drawIcon(g, `icon_face_${f}`, x, 146);
+        drawText(g, `${label} ${v}%`, x + 16, 148, { font: 'sm', color: PAL[c], shadow: true });
       });
       // 수치 목록
-      drawPanel(g, 'ui_frame_dark', 328, 186, 300, 88);
+      drawPanel(g, 'ui_frame_dark', 328, 178, 300, 96);
       const lines = [
         ['가장자리', `${sum.edges}회 (${sum.edgeRate}%)`], ['최고 공명', String(sum.maxStreak)],
         ['배드 트립(누적)', `${sum.busts}회`], ['최고 트립', String(sum.maxTrip)],
@@ -113,10 +114,13 @@ export function createStatsScene(ctx) {
       lines.forEach(([label, v], i) => {
         const col = i % 2;
         const x = 340 + col * 148;
-        const y = 191 + Math.floor(i / 2) * 28;
+        const y = 182 + Math.floor(i / 2) * 26;
         drawText(g, label, x, y, { font: 'sm', color: C.mauve_2, shadow: true });
         drawText(g, v, x, y + 11, { font: 'md', color: i === 0 ? C.yellow_3 : C.white, shadow: true });
       });
+      // [FX9] 진행 중 런: 배드 트립 실제/기대 — 운과 버그를 구분하기 쉽게
+      const runLine = ctx.state.run && ctx.state.run.screen !== 'over' ? bustRunLine(liveBustStats(ctx.state.run)) : null;
+      if (runLine) drawText(g, runLine, 340, 260, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 280 });
       // 일일 도전 기록
       drawPanel(g, 'ui_frame_dark', 328, 280, 300, 70);
       drawText(g, '일일 도전', 340, 286, { font: 'md', color: C.yellow_3, shadow: true });

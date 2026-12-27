@@ -39,6 +39,18 @@ export function bustHitLine(pBust) {
   return `${pBust}% 확률에 걸렸어요`;
 }
 
+/** 진행 중 런의 배드 트립 집계: 런 누적(전투 종료 때 합산) + 지금 전투. 런이 없으면 null. */
+export function liveBustStats(run) {
+  if (!run || !run.stats) return null;
+  const b = run.battle && run.battle.stats ? run.battle.stats : {};
+  const k = (o, key) => o[key] ?? 0;
+  return {
+    busts: k(run.stats, 'busts') + k(b, 'busts'),
+    bustChecks: k(run.stats, 'bustChecks') + k(b, 'bustChecks'),
+    bustOdds: k(run.stats, 'bustOdds') + k(b, 'bustOdds'),
+  };
+}
+
 /** 통계 한 줄: "이번 런 배드 트립 3회 / 기대 2.4회(판정 12번)". stats = run.stats(+진행 중 전투). */
 export function bustRunLine(stats) {
   if (!stats) return null;

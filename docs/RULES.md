@@ -88,6 +88,7 @@ items[], relics[], relicUses{}, modifiers{}, pending(null|선택 대기), lastTu
 5. **트립 가산**: `tripGain = modifiers.noTrip ? 0 : max(0, coin.trip + (pushed ? 1 : 0) − (chill > 0 ? 1 : 0))`, `trip = clamp(trip + tripGain, 0, TRIP_MAX)`. (`chill` 은 토스마다 줄지 않고 턴 종료에 −1.)
 6. **스트릭 판정**(§9): 착지 코인의 `streakAt` 계산. `streakAt ≥ 2` 이면 `bonus += STREAK_BONUS + modifiers.streakBonus`; `≥ 3` 이면 추가로 드로우 1; `≥ 4` 이면 추가로 모조 +1; `≥ 5` 이면 추가로 `callsLeft += 1`. 유물·비전·종족 `streak` 트리거.
 7. **즉시 효과(instant)**: `miss` 가 아니면 착지 면의 `instant` 효과를 순서대로 해결(§7). E 면은 §11.
+7a. **[FX9] 냉정 자기 토스 소급**: 이 토스 시작 시 `chill == 0` 이었고 7단계까지(즉시 효과와 그 트리거) 해결한 뒤 `chill > 0` 이면, 5단계의 `tripGain` 을 냉정 반영 값(`max(0, coin.trip + pushed − 1)`)으로 다시 계산해 **차액만큼 trip 을 되돌린다**(`trip` 이벤트 `cause:'chill'`). 그 결과 이 토스의 실제 증가량이 0 이 되면 9단계 판정은 없다. 근거: 냉정은 "토스마다 트립 가산 −1" — 냉정을 주는 코인이 자기 토스의 트립은 못 막던 직관 위반(진정제 H 는 냉정만 남고 배드 트립, T 의 `trip −1` 은 막는 비일관)을 없앤다. 콜이 빗나가면 즉시 효과가 없으므로 소급도 없다. 이미 냉정이 있었다면(E21·E22) 5단계에서 반영됐으므로 소급 없음. 구현은 `battle.js` 의 `ownTossChill` 한 함수·`CHILL_COUNTS_OWN_TOSS` 스위치 하나(되돌리려면 false).
 8. `tossed` 트리거(비전 → 유물; 필터 `face`, `pushed`, `called`).
 9. **배드 트립 판정**(§8.2): 토스로 트립이 올라갔고 `trip > tripSafe` 이면 `rng.bust` 1회 소비. 버스트면 §8.4 를 즉시 실행하고 이번 토스 절차를 끝낸다.
 10. 각 효과 해결 직후 사망 판정(§13.1). (토스 단계의 instant 효과로 적이 죽을 수 있다: `loseHp` 류.)
@@ -167,7 +168,7 @@ Fisher–Yates: `for i = n−1 downto 1: j = floor(rng.combat.next() × (i+1)); 
 | 5.14 | `hex` | 저주 | debuff | 플레이어 전용. 다음 n 회 토스는 **굴리지 않고 뒷면**(가장자리 판정도 생략, `rng.toss` 소비 없음). 토스마다 −1 | 토스 시 −1 | 0~9 |
 | 5.15 | `dazed` | 혼미 | debuff | 플레이어 전용. 다음 턴 드로우 −n | 드로우 후 0 | 0~5 |
 | 5.16 | `tilt` | 틸트 | debuff | 플레이어 전용. `tripSafe −n`(계산 시 반영, 최소 0) | 턴 종료 −1 | 0~4 |
-| 5.17 | `chill` | 냉정 | buff | 플레이어 전용. 토스마다 트립 가산 −1(최소 0) | 턴 종료 −1 | 0~9 |
+| 5.17 | `chill` | 냉정 | buff | 플레이어 전용. 토스마다 트립 가산 −1(최소 0). **그 토스의 즉시 효과로 얻은 냉정도 그 토스에 적용**(§3.3-7a) | 턴 종료 −1 | 0~9 |
 | 5.18 | `hype` | 과열 | buff | 플레이어 전용. 트립 배수 분자 `+n`(§8.3: `mult = 10 + trip + hype`) | 턴 종료 −1 | 0~9 |
 | 5.19 | — | 비전(vision) | power | 코인 ID 별 스택 `visions:[{id, stacks}]`. 같은 ID 재등록 시 `stacks += 1`. 트리거 효과의 모든 `n` 에 `stacks` 곱. 전투 종료 소거 | 전투 종료 | 1~99 |
 
@@ -329,6 +330,7 @@ r = floor(rng.bust.next() × 100)
 bust = r < pBust
 ```
 `pBust == 0` 이면 **난수를 소비하지 않는다**(테스트 벡터 고정). 판정은 토스 1회당 최대 1회.
+여기서 `trip` 은 5단계 가산 직후가 아니라 **판정 직전의 최종 값**(7단계 즉시 효과 `trip` op·8단계 트리거·7a 냉정 소급 반영), `tilt` 도 판정 시점 값이다. 화면의 "다음 토스 배드 n%" 는 이 정의 그대로 면별 드라이런으로 계산한다(계약 `tossOdds`, [FX9]).
 
 | trip | safe 4 | safe 5 | safe 6 |
 |---|---|---|---|
@@ -538,6 +540,11 @@ bust = r < pBust
 | E72 | `keepTable` 유물, 테이블 피해 6·방어 6, trip 5 에서 버스트 | 피해 floor(3×15/10)=4, 방어 3 지급 후 테이블 상실, 자해 2 |
 | E73 | `noTrip` 유물, 토스 5회 | trip 0 유지, 버스트 없음, 배수 10/10 |
 | E74 | `rewindTurn` 사용 후 같은 코인 토스 | 손·모조·테이블은 턴 시작 상태, `rng.toss` 는 진행된 상태(결과가 달라질 수 있음) |
+| E75 | [FX9] 냉정 0, trip 4, 진정제(H: 냉정 2) H 토스 | trip +1 → 냉정 2 → 소급 −1(`trip` 이벤트 cause chill) → trip 4, 판정 없음(`rng.bust` 미소비) |
+| E76 | [FX9] 냉정 0, trip 4, 진정제 T(냉정 1·트립 −1) | +1 → −1(op) → 소급 −1 → trip 3, 판정 없음 |
+| E77 | [FX9] 냉정 0, 모조 0 푸시, 금고 T(냉정 1) trip 4 | +2 → 소급 −1 → trip 5, 판정 20% |
+| E78 | [FX9] 냉정 0, 진정제에 콜 H → T(빗나감) trip 4 | 즉시 효과 없음 → 소급 없음 → trip 5, 판정 20% |
+| E79 | [FX9] 과다복용(H: 트립 +2) trip 3 미리보기 | `tossOdds` bustByFace H 40·T 0, bustPct 40(예전 식 0) — 판정은 즉시 효과 뒤 최종 트립 6 으로 40% |
 | E68 | `pattern:"HHT"` 테이블 `T H H T` | 참; 테이블 `H H T H` 거짓 |
 | E69 | 콜 적중 코인의 `heal 4` | 6 |
 | E70 | `damage n=0 scale by trip mul 2` trip 5 payout | base 10 → 트립 배수 floor(10×15/10)=15 |
@@ -618,3 +625,4 @@ bust = r < pBust
 
 ## 변경 이력
 - 2026-12-26 fable: v1.0 최초 작성.
+- 2026-12-27 FX9: §3.3-7a 냉정 자기 토스 소급(E75~E78), 미리보기 정의(E79·계약 `tossOdds`). 배드 트립 판정 자체(§8.2)는 통계 감사(docs/BUST_AUDIT.md)로 정상 확인 — 변경 없음.

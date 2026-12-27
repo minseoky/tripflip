@@ -418,7 +418,8 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `dispatch(content, state, action) → { state, events }` | 입력 불변. 거부 → 같은 참조 + `[{t:'rejected', action:<type\|null>, code:'BAD_ACTION', reason}]`. `cashout` 은 정산 → 턴 종료 → 적 턴 → 다음 플레이어 턴 시작까지 한 번에(승패 시 그 자리에서 멈춤) |
 | `legalActions(content, state) → Action[]` | §8.4 |
 | `canToss(content, state, inst) → { ok, reason, mode, cost }` | UI 회색 표시. `mode ∈ 'mojo'\|'push'\|null` |
-| `tossOdds(content, state, inst) → { pH, pE, odds:{H,T,E}, bustPct, tripGain }` | 툴팁·"다음 토스 배드 트립 n%". 상태 불변, 난수 없음 |
+| `tossOdds(content, state, inst, opts?) → { pH, pE, odds:{H,T,E}, bustPct, tripGain, bustBase, bustMin, bustByFace, bustDetail, bustExpected, bustExact, bustUncertain }` | 툴팁·"다음 토스 배드 트립 n%". 상태 불변, 난수 없음. [FX9] `bustPct` = 면별 **엔진 드라이런**(면 rng 만 강제, 판정 rng 는 안전 고정)으로 얻은 9단계 판정 직전 최종 트립 기준 pBust 의 최댓값(즉시 효과 `trip` op·`tossed`/`call`/`edge` 트리거·틸트·§3.3-7a 냉정 포함). `bustMin` 최솟값, `bustByFace{H,T,E}`(나올 수 없는 면 제외), `bustDetail[face]={pBust,trip,safe,gain,check,miss}`, `bustExpected` 면 확률 가중 평균, `bustExact` = 모든 면 같은 값·불확실 없음, `bustUncertain` = 선택 대기·리토스가 끼어 값이 바뀔 수 있음. `bustBase` = 예전 식(`bustOddsAfter`, 즉시 효과 무시). `opts={call, target}` — 콜이 빗나간 면은 즉시 효과가 없어 값이 달라진다. 던질 수 없는 코인·선택 대기 중엔 드라이런 없이 `bustBase` |
+| `bustOutlook(content, state, opts?) → { pct, min, exact, n } \| null` | [FX9] 코인 미선택 HUD: 던질 수 있는 손 코인 전부의 `tossOdds` 범위(푸시·트립 코인 반영). 던질 코인이 없거나 toss 단계가 아니면 null |
 | `foresightPreview(content, state, inst) → [{face, r1, r2}] \| null` | `foresight > 0` 이면 `toss.peekFaces(state.rng.toss, pH, pE, 1)`, 아니면 null. 스트림 불변(E55) |
 | `cashoutPreview(content, state) → [{ inst, damage, block, heal }]` | "지금 정산하면" 수치(현재 trip·hype·콜·보너스, 방어 미차감, 조건은 현재 테이블). 상태 불변 |
 | `intentView(content, state, instId) → IntentView` | §8.13 |
@@ -473,7 +474,7 @@ battle 쪽 규칙(RULES §10.2 보충):
   "counters": { "temp": 0, "enemy": 1, "order": 0 },
   "turnStats": { "busts":0, "tosses":0, "heads":0, "tails":0, "edges":0 },
   "lastTurn": { "busts":0, "tosses":0, "heads":0, "tails":0, "edges":0 },
-  "stats": { "tosses":0, "heads":0, "tails":0, "edges":0, "busts":0, "maxStreak":0, "maxTrip":0, "calls":0, "callHits":0,
+  "stats": { "tosses":0, "heads":0, "tails":0, "edges":0, "busts":0, "bustChecks":0, "bustOdds":0, "maxStreak":0, "maxTrip":0, "calls":0, "callHits":0,
              "callStreak":0, "maxCallStreak":0, "maxLuck":0, "minLuck":0, "maxCashoutTrip":0, "allHeads5":0, "allTails5":0,
              "cashouts":0, "killed":[] },
   "goldDelta": 0, "pouchAdds": [],
@@ -589,6 +590,7 @@ battle 쪽 규칙(RULES §10.2 보충):
 | `vision` | `id`, `face`, `stacks` | |
 | `fizzle` | `op`, `reason:'noTarget'\|'noOptions'\|'tableFull'\|'miss'\|'selfOnly'` | |
 | `mojo` / `luck` / `trip` / `calls` / `foresight` | `value`, `delta` | 값 변화(0 변화 생략) |
+| (`trip` 추가 필드) | `cause:'chill'` | [FX9] RULES §3.3-7a: 이번 토스로 얻은 냉정이 그 토스의 트립 가산을 되돌릴 때만. 그 밖의 trip 이벤트엔 없음 |
 | `consume` | `src`, `amount` | |
 | `cashoutStart` | `trip`, `hype`, `mult`, `coins` | |
 | `payout` | `inst`, `id`, `face`, `miss`, `hit`, `mult` | 코인 하나 정산 시작 |
@@ -963,6 +965,7 @@ battle 쪽 규칙(RULES §10.2 보충):
 ### 13.1 `achievements.js`(의존: constants)
 업적 조건(DATA_SCHEMA §10): `{stat, op, value, scope}` 또는 `{custom}`.
 - `scope: "run" | "combat" | "turn"` → `summary.stats[stat]`(런 요약의 누적·최댓값; combat/turn 범위 값도 요약에 최댓값으로 들어 있다). `scope: "account"` → `accountStats(save)[stat]`.
+- [FX9] `battle.stats`·`run.stats` 에 `bustChecks`(배드 트립 판정 횟수)·`bustOdds`(판정 pBust 합 — 기대 배드 트립 = bustOdds/100)가 추가됐다. 업적 조건 이름(RUN_STATS)에는 넣지 않는다. 옛 세이브엔 없을 수 있어 읽는 쪽은 `?? 0`.
 - **run 스탯 이름**(= `RunSummary.stats` 키): `floors, kills, elites, bosses, actsCleared, tosses, heads, tails, edges, busts, maxStreak, maxTrip, calls, callHits, maxCallStreak, maxLuck, minLuck, maxCashoutTrip, allHeads5, allTails5, merges, oneTurnBoss, fullHpBoss, victory, pouchSize, timeSec, dose, doseWin`.
 - **account 스탯 이름**: `save.stats` 의 키 전부(`runs, wins, tosses, heads, tails, edges, busts, calls, callHits, maxStreak, maxTrip, kills, gold, playSec`) + `speciesWins`(records 에서 wins ≥ 1 인 종족 수), `dailyRuns`(`daily` 키 수), `codexCoins`, `codexRelics`.
 - **custom 이름**(정본 = `data/achievements.json`·BALANCE_NOTES_C2 §5, constants `CUSTOM_CONDS`): `all_species_win`(account speciesWins ≥ 6), `win_no_bust`(victory ∧ busts 0), `call_hit_streak_5`(maxCallStreak ≥ 5), `all_tails_cashout_5`(allTails5 ≥ 1), `all_heads_cashout_5`(allHeads5 ≥ 1), `luck_reach_60`(maxLuck ≥ 60), `luck_reach_m60`(minLuck ≤ −60), `run_merges_3`(merges ≥ 3), `win_pouch_le_8`(victory ∧ pouchSize ≤ 8), `win_pouch_ge_30`(victory ∧ pouchSize ≥ 30), `boss_kill_turn_1`(oneTurnBoss ≥ 1), `win_dose_5`/`win_dose_10`(doseWin ≥ 5 / ≥ 10), `daily_runs_7`(account dailyRuns ≥ 7), `win_under_20min`(victory ∧ timeSec ≤ 1200), `boss_kill_full_hp`(fullHpBoss ≥ 1), `codex_coins_full`(account codexCoins ≥ 콘텐츠 코인 총수 — `checkCond` 의 `content` 인자 필요). 모르는 custom → content 검증 `BAD_ENUM`.

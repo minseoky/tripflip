@@ -102,3 +102,13 @@ ID | 상태 | 변경 파일 | 검증
 - FX5-1 상대 방어도를 내 체력바로 가리킴 | 고침 | explain/{detect,concepts,targets,logic}.js, tutorial/battle_rects.js(playerBlockRect) | explain_subject.test.js, 화면 out/fx5/
 - FX5-2 주체 구분 전반(적 회복·상태이상 적 선택·vibe/phase instId·문구 내/상대) | 고침 | 위 + docs/EXPLAIN_SUBJECTS.md(감사표 8건) | tools/explain_subject_fuzz.py 위반 0
 - FX5-3 적이 내 공격을 막은 별도 카드(enemyBlockHit) | 보류(tutorialSeen 64키 한도) | — | enemyBlock 카드 팁이 설명
+
+## FX7 (적 턴 연출·하단 문구)
+- FX7-1 적 턴 행동이 너무 빨라 읽히지 않음(공격 1건 0.23s) | 고침 | battle/{enemyfx,timing,director,stage}.js, gfx/aliens.js(pose), scenes/battle.js, session.js(env.speed) | battle_enemyfx.test.js, smoke_k15(1·2·3마리·보스·2×·효과 줄이기·스킵·모바일), docs/ENEMY_TURN_FX.md
+- FX7-2 하단 문구 체류 70틱·덮어쓰기 | 고침(기본 2.2s+페이드 0.5s, 3줄 스택, 호버 유지, 2×에서도 ≥1.6s) | battle/{timing,resource_log,res_hud}.js, scenes/battle.js | battle_enemyfx.test.js, smoke_k15 notice(162틱)
+- FX7-3 보스 첫 턴 배너와 이름 라벨 0.3s 겹침 | 보류(경미) | — | —
+
+## FX6 (코인 등급 오라)
+- FX6-1 선택지에서 코인 등급(고급·희귀)이 한눈에 안 보임 — 등급별 오라(링 개수·입자 수·광선으로 색 외에도 구분) | 고침 | gfx/aura.js(신규), gfx/coins.js, runscreens/cards.js, scenes/{pouchview,codex,coindetail}.js, meta/draw.js, battle/handtable.js, main.js | test/client/aura.test.js(12), tools/smoke_k14.py, out/fx6/*.png, docs/RARITY_FX.md
+- FX6-2 reduceFx 에서 오라 정지(정적 모양만)·초당 3회 초과 점멸 없음·입자 코인당 ≤ 12/화면 ≤ 80 | 고침 | 위와 동일 | aura.test.js, smoke_k14(화면 동일성)
+- FX6-3 `1단`(림라이트만) 은 데이터에 쓰이는 희귀도가 없어 예약 | 보류(등급이 3단계뿐) | — | —

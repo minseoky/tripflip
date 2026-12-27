@@ -35,8 +35,10 @@ export function forceToss(content, battle, inst, { face = null, bust = null } = 
     if (s === null) return { ...out, ok: false };
     battle.rng.toss = s;
   }
-  if (bust !== null && od.bustPct > 0) {
-    const sb = bustSeedFor(od.bustPct, !!bust);
+  // [FX9] 판정 확률은 착지 면에 따라 다를 수 있다(즉시 효과·냉정) → 강제한 면의 값으로
+  const pB = face && od.bustByFace && od.bustByFace[face] != null ? od.bustByFace[face] : od.bustPct;
+  if (bust !== null && pB > 0) {
+    const sb = bustSeedFor(pB, !!bust);
     if (sb === null) return { ...out, ok: false };
     battle.rng.bust = sb;
   }

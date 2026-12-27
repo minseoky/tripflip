@@ -8,6 +8,7 @@ import { C, PAL } from '../text.js';
 import { drawCoin } from '../gfx/coins.js';
 import { ease } from '../tween.js';
 import { bustLine } from './turnlog.js';
+import { bustHitLine } from './bust_text.js';
 import { RES_KEYS, recordChange, pushBubble, pushNote, highlightCause, streakNote } from './resource_log.js';
 import { ENEMY, scaleTicks } from './timing.js';
 import { classifyMove, isVibeMove, EnemyFx } from './enemyfx.js';
@@ -388,6 +389,7 @@ export class Director {
         break;
       case 'bustCheck': {
         const fl = E.flights.get(ev.inst);
+        this.lastBustP = ev.pBust; // [FX9] 배드 트립 배너에 "n% 확률에 걸렸어요"
         this.apply(ev);
         if (fl && f) yield () => fl.t >= fl.land + 18;
         break;
@@ -400,6 +402,8 @@ export class Director {
           fx.play('fx_badtrip', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
           E.overlay.bigText('배드 트립!', TABLE_CENTER.x, 96, { scale: 2, color: C.magenta_3, chroma: 2 });
           fx.text(bustLine({ lost: ev.lost, selfDamage: ev.selfDamage }), TABLE_CENTER.x, 122, { font: 'md', color: C.yellow_4, ticks: 70 }); // HW-04: 무슨 일이 일어났는지 한 줄
+          const hitLine = bustHitLine(this.lastBustP);
+          if (hitLine) fx.text(hitLine, TABLE_CENTER.x, 138, { font: 'sm', color: C.violet_4, ticks: 70 }); // [FX9] 운인지 버그인지: 판정 확률
           E.pulse.gauge = 20;
           fx.shake(3, 8);
           yield 22;

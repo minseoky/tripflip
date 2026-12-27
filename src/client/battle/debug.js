@@ -57,8 +57,9 @@ export function installDebug(ctx, S, scene) {
       b.rng.toss = s;
       run.rng.toss = s;
     }
-    if (bust !== null && od.bustPct > 0) {
-      const sb = bustSeedFor(od.bustPct, !!bust);
+    const pB = face && od.bustByFace && od.bustByFace[face] != null ? od.bustByFace[face] : od.bustPct; // [FX9] 면별 판정 확률
+    if (bust !== null && pB > 0) {
+      const sb = bustSeedFor(pB, !!bust);
       b.rng.bust = sb;
       run.rng.bust = sb;
     }

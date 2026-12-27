@@ -67,6 +67,7 @@ ctx = {
 | 함수 | 설명 |
 |---|---|
 | `drawCoin(g, view, {x, y, frame=0, scale=1, selected, disabled, spinning, clock, alpha, shadow})` | `view` = `content.coinView(inst)`(**`view.up = inst.up`** 을 넣으면 강화 배지 `+` 표시). `(x,y)` = 코인 좌상단(32×32). `frame` 0~12 는 coinrender 표(회전·세움). `clock`(= `ctx.cycle.clock`) 을 주면 에지 코인 무지개 띠가 돈다. `shadow` = 지면 위 높이(px; 0 이면 바닥 그림자) — 생략하면 그림자 없음. 반환 = 실행한 DrawOp. |
+| `drawCoin(..., {aura: 'full'\|'subtle'\|'compact', hover, auraClip})` | FX6 등급 오라(`gfx/aura.js`) — 지정한 호출에서만 코인 **뒤**에 그린다. 카드(`drawCoinCard`)는 기본 켜짐(`o.aura === false` 로 끔). 상세 `docs/RARITY_FX.md`. |
 | `drawCoinShadow(g, cx, cy, h, alpha)` | `fx_coin_shadow` 8단. `(cx,cy)` = 착지점 중심. |
 | `runDrawOps(g, ops, base)` | `coinDrawList` 결과 직접 실행. |
 | `coinTipModel(view, {odds, compact})`(순수) · `drawCoinTip(g, view, anchorRect, {odds, compact, prefer})` | 이름·희귀도·코스트·트립 / 앞·뒤·에지 확률(`odds = {pH, pE}` = 행운 반영 현재값, 생략 시 코인 기본) / 면별 효과 텍스트(▲ = 강화) / 태그. `anchorRect` 옆(또는 `prefer:'above'`)에 화면 안으로 배치. |
@@ -243,3 +244,13 @@ state.savedRun() / state.loadSave()
 - 전투: `battle/session` env 의 `hitStop(n≤3)` → `S.freeze` 틱 동안 `scenes/battle.update` 가 연출 시계를 멈춘다(`reduceFx` 면 무시). 데미지 팝업 위계는 `director.doDamage`(5 미만 시트 1배 / 5+ 큰 글자 / 15+ 2배 확대), `fxplayer.popup` 의 `scale` 로 전달.
 - 보스 위성은 `layout.enemyLayout().sats` 크기(64px)대로 ×1 로 그린다(`stage.js`).
 - **FX2(구조·정보 정확성)**: `shared/toss.faceOddsPct(pH,pE)` = 화면 확률 표기의 유일한 함수(합 100). `client/josa.js` = `josa(word,'을/를'|'이/가'|'은/는'|'과/와'|'으로/로')`·`josaQ(name,pair)`(「이름」 뒤 조사). `battle/turnlog.js`(순수) = 정산 요약(`summarizeEvents`·`settleLines`)·배드 트립 한 줄(`bustLine`)·패배 원인(`createTurnLog`·`defeatCause`·`defeatTip`·`turnLine`); 세션 `S.turnLog`·`S.note`(정산 직후 1.5초 요약, `scenes/battle.drawSettleNote`), 패배 시 `ctx.state.defeatLog = {cause,tip,turns}` 를 결과 씬(`result.js`, 「패인 보기」 = `result_cause.drawCausePanel`)이 읽고 비운다. 포기: `dispatchRun({type:'abandon'})` 가 `run.x.abandoned=true` → `summarizeRun().abandoned` → 결과 "포기"·기록 제외(`applyRunEnd`·`newRecords`). 합성 미리보기 `runscreens/model.mergeSummary(content, card)`. 용어 사전 기록: `ctx.explain.noteTip(tip)`(툴팁 키워드)·해설을 끈 상태의 `offerEvents` 도 개념을 기록. `runscreens/flow.recordCodex` 가 `battleStarted` 의 적을 도감에 기록. 용어집 정적 검사 `test/client/glossary.test.js`(금지어는 VOICE §7).
+- **FX9(배드 트립 확률 감사)**: 세션 `S.bustView(inst?)` → `{pct(최대), min, exact, uncertain, detail, inst}` — 코인을 골랐으면 그 코인의 `tossOdds` 드라이런(콜 선택 포함, `S.handInfo` 캐시 키 = `inst|콜`), 아니면 던질 수 있는 손 코인 전체 범위(캐시 `__outlook|콜`). `S.bustPct(inst)` 는 `S.bustView(inst).pct`. 전투 V 에 `V.bust` 추가, HUD 는 면·코인마다 값이 다르면 「배드 트립 / 최대 n%」. 순수 문구 모듈 `battle/bust_text.js`: `bustFormula(trip,safe,K)`("트립 6 − 안전선 4 = 2단계 × 20% = 40%")·`bustTipLines(bust,K)`(게이지 툴팁)·`bustHitLine(pBust)`(배드 트립 배너 아래 "20% 확률에 걸렸어요")·`liveBustStats(run)`·`bustRunLine(stats)`("이번 런 배드 트립 n회 / 기대 m회", 게이지 툴팁·통계 화면). `cause.js`: `trip` 이벤트 `cause:'chill'` → "냉정 덕분에 트립 +n".
+
+## 15. FX7 적 턴 연출·하단 문구
+- `battle/timing.js`: `ENEMY`(예고·윈드업·돌진·명중·여운 틱), `NOTICE`(문구 체류·페이드·최소), `scaleTicks(n, speed)`, `actTotalTicks`, `noticeTicks(text, speed)`. 새 지연은 모두 여기 상수 + 연출 속도 배율(`env.speed()`)을 따른다.
+- `battle/enemyfx.js`: `classifyMove`·`motionPlan`·`poseAt`(순수) + `EnemyFx`(Director.efx). 액터는 `actor.pose = {dx,dy,ghost,ring,flash}` 를 읽는다. `stage.center()` 는 pose 를 포함한다.
+- Director: `enemyMove` 에서 예고+모션을 시작(`doEnemyMove`)하고, 이어지는 효과 이벤트가 명중을 만들며, `intent{reason:'next'}`/다음 `turnStart`/`turnEnd` 에서 `endAct`(복귀+여운). 이벤트 순서는 바꾸지 않는다.
+- 하단 문구: `res.notes[]`(최대 3줄)·`res.hold`(호버/길게 누르기 시 정지)·말풍선 `life`. 상세·측정은 `docs/ENEMY_TURN_FX.md`.
+
+### 2.2a `gfx/aura.js` (FX6)
+순수: `auraTier(rarity)`·`auraParams(tier,{hover,selected,reduceFx,subtle,compact})`·`auraParticles(seed,n,t,shape,p,scale)`·`auraPixels`·`seedOf`. 그리기: `drawAura(g, {k:'c',r}|{k:'r',w,h,rad}, cx, cy, {rarity, hover, selected, subtle, compact, clip, seed, scale, particles})`. 메인 루프가 매 틱 `auraTick(reduceFx)`, 매 프레임 `auraBeginFrame()` 호출.

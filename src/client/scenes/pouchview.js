@@ -129,14 +129,20 @@ export function createPouchViewScene(ctx) {
     }
     if (focusInst) { btnC.hidden = false; btnC.label = '자세히'; }
     const verb = KIND_LABEL[spec.kind] || '선택';
-    if (!sel) return;
+    if (!sel) { // 고르기 전에도 확정 버튼 자리를 비활성으로 보여 준다(어디를 눌러야 끝나는지 알 수 있게)
+      const faceMode = spec.mode === 'face';
+      btnA.hidden = false; btnA.disabled = true; btnA.variant = 'primary'; btnA.label = faceMode ? `앞면 ${verb}` : spec.mode === 'merge' ? '합성' : verb;
+      if (faceMode) { btnB.hidden = false; btnB.disabled = true; btnB.variant = 'primary'; btnB.label = `뒷면 ${verb}`; }
+      return;
+    }
+    btnA.disabled = false; btnB.disabled = false;
     if (spec.mode === 'single') { btnA.hidden = false; btnA.label = verb; btnA.variant = 'primary'; }
     else if (spec.mode === 'face') {
       const ent = spec.entries.find((x) => x.inst === selA);
       btnA.hidden = false; btnA.label = `앞면 ${verb}`; btnA.disabled = !ent.faces.includes('H'); btnA.variant = 'primary';
       btnB.hidden = false; btnB.label = `뒷면 ${verb}`; btnB.disabled = !ent.faces.includes('T'); btnB.variant = 'primary';
     } else if (spec.mode === 'merge') {
-      btnA.hidden = !selB; btnA.label = '합성'; btnA.variant = 'primary'; btnA.disabled = false;
+      btnA.hidden = false; btnA.label = '합성'; btnA.variant = 'primary'; btnA.disabled = !selB;
     }
   }
 
@@ -196,7 +202,7 @@ export function createPouchViewScene(ctx) {
       sx += 166;
     }
     // 키워드 패널: 정보 칸 오른쪽(붙박이)
-    drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: 370, y: 302, w: 250, maxH: 50 } });
+    if (![btnA, btnB, btnC].some((b) => b && !b.hidden)) drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: 370, y: 302, w: 250, maxH: 50 } });
   }
 
   function previewPanel(g) {
@@ -281,9 +287,9 @@ export function createPouchViewScene(ctx) {
       else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.62 });
       if (!shown.length) drawText(g, entries.length ? '조건에 맞는 코인이 없어요' : '비어 있어요', 320, 190, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
-      ui.render(g);
       infoPanel(g);
       previewPanel(g);
+      ui.render(g);
     },
     onInput(ev) {
       if (!ui) return;
