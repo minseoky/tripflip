@@ -1089,11 +1089,13 @@ function actToss(env, action, auto = false) {
 
 // 저주 코인 강제 토스(CUR1): 손에 든 저주 코인을 뽑힌(손) 순서대로 일반 토스 절차(열기·터짐 판정 동일)로 판에 올린다.
 // 판이 가득이면 손에 남고 다음 기회(자리가 생길 때·다음 턴 시작)에 다시 시도된다. 선택 대기가 끼면 멈춘다.
+// FX22: 판이 비어 있으면 던지지 않는다(저주는 그 턴의 첫 토스 직후 끼어든다). 단, 손에 저주뿐이면 소프트락 방지로 던진다.
 function flushCurses(env) {
   const { s, content } = env;
   while (!env.over && s.pending === null && s.phase === 'toss') {
     const c = s.hand.find((h) => content.getCoin(h.id).rarity === 'curse');
     if (!c || !tossCheck(content, s, c.inst).ok) return;
+    if (s.table.length === 0 && s.hand.some((h) => content.getCoin(h.id).rarity !== 'curse')) return;
     actToss(env, { inst: c.inst }, true);
     drain(env);
     checkOutcome(env);

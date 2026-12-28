@@ -18,8 +18,19 @@ const setup2 = (ids, over = {}) => ({
 const tossed = (events) => events.filter((e) => e.t === 'toss');
 
 describe('CUR1 · v2 저주 강제 토스', () => {
-  test('턴 시작에 저주 코인은 손이 아니라 판에 있다(auto 토스 이벤트, 열기 가산)', () => {
-    const { state, events } = B2.createBattle(C2, setup2(['CUR_lead_slug', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab']));
+  test('저주 코인은 첫 수동 토스 직후 판에 올라간다(auto 토스 이벤트, 열기 가산) — FX22: 턴 시작이 아님', () => {
+    const s00 = B2.createBattle(C2, setup2(['CUR_lead_slug', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab'])).state;
+    assert.equal(s00.table.length, 0, 'FX22: 턴 시작엔 던져지지 않는다');
+    // 손에 저주가 있도록 맞춘 뒤 첫 수동 토스
+    const s0 = structuredClone(s00);
+    const ci = [...s0.hand, ...s0.drawPile].find((c) => C2.getCoin(c.id).rarity === 'curse');
+    if (!s0.hand.includes(ci) && !s0.hand.some((c) => c.inst === ci.inst)) {
+      s0.drawPile = s0.drawPile.filter((c) => c.inst !== ci.inst);
+      s0.drawPile.push(s0.hand.pop());
+      s0.hand.push(ci);
+    }
+    const jab = s0.hand.find((c) => c.id === 'BAS_jab');
+    const { state, events } = B2.dispatch(C2, s0, { type: 'toss', inst: jab.inst });
     const autos = tossed(events).filter((e) => e.auto);
     assert.ok(autos.length >= 0);
     const inHand = state.hand.filter((c) => C2.getCoin(c.id).rarity === 'curse');
@@ -62,7 +73,9 @@ describe('CUR1 · v2 저주 강제 토스', () => {
   });
 
   test('전투 중 addCoin 으로 손에 들어온 저주도 행동 직후 자동 토스된다', () => {
-    const s0 = B2.createBattle(C2, setup2(['BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab'])).state;
+    let s0 = B2.createBattle(C2, setup2(['BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_jab'])).state;
+    // FX22: 판이 비어 있으면 대기하므로 먼저 수동 토스로 판에 코인을 올린다
+    s0 = B2.dispatch(C2, s0, { type: 'toss', inst: s0.hand[0].inst }).state;
     const r = B2.resolveEffects(C2, s0, [{ op: 'addCoin', coin: 'CUR_lead_slug', to: 'hand' }]);
     assert.equal(r.state.hand.filter((c) => C2.getCoin(c.id).rarity === 'curse').length, 0);
     assert.ok(r.state.table.some((c) => C2.getCoin(c.id).rarity === 'curse'));
@@ -85,7 +98,9 @@ describe('CUR1 · v2 저주 강제 토스', () => {
       for (let i = 0; i < 80 && state.phase !== 'over'; i++) {
         const cap = C2.constants.TABLE_MAX + state.modifiers.tableMax;
         if (state.pending === null && state.phase === 'toss' && state.hand.some((c) => C2.getCoin(c.id).rarity === 'curse')) {
-          assert.ok(state.table.length >= cap, '저주가 손에 있으면 판이 가득');
+          // FX22: 판이 가득이거나, 판이 비고 손에 일반 코인이 있어 첫 토스를 기다리는 중
+          const waiting = state.table.length === 0 && state.hand.some((c) => C2.getCoin(c.id).rarity !== 'curse');
+          assert.ok(state.table.length >= cap || waiting, '저주가 손에 있으면 판이 가득이거나 첫 토스 대기');
         }
         assert.ok(state.player.heat >= 0 && state.player.heat <= 10);
         assert.ok(state.table.length <= cap);
