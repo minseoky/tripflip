@@ -578,4 +578,8 @@ else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 
 | 그대로: `v2/bustresult.js`(터짐 결과 패널—툴팁 아님)·`hud.js`(HUD 라벨)·`explain/card.js`(해설 카드, md) | | | |
 - 크기 체계 정본: `src/client/gfx/tipfont.js`(`TIP_FONTS`). 연속 배율은 쓰지 않고 설계 크기(sm 10·md 12·lg 16)만 쓴다.
 - 「크게」는 본문을 lg(16px) 로 올리는 안을 먼저 시도했으나 640×360 에서 툴팁이 체력·적 예고·정산 줄·버튼을 가려(FX34 감사 수십 건 실패) 채택하지 않았다 → 크게 = 보조 글자 sm→md + 줄간격 +1 + 폭 소폭 확대.
-- 폭: 보통 184(키워드 패널 200)·크게 188(206). 196 이상이면 상점 코인 상세가 「코인 제거」 버튼을 덮어서 줄였다.
+- 폭: 코인·줄 툴팁 184(보통·크게 같음)·키워드 패널 200/206. 188 이상이면 상점 코인 상세가 「코인 제거」 버튼(x 189~)을 덮어 FX34 감사가 실패해서 줄였다.
+- 설정: `툴팁 글자 [보통|크게]`(설정 화면 색각 보조 줄 오른쪽, `settings.tipSize`; 저장·복원·`validateSave`·`setSettings` 검증, 없으면 보통). QA 덮어쓰기 `?tipsize=normal|large|legacy`(legacy = FX36 이전 크기, before 캡처용).
+- 코인 상세 덩어리: 글자가 커져 hard 를 안 덮는 자리가 줄어, 사다리를 전부 → `mid`(확률·잭팟·면 설명) → 면 설명만 으로 늘렸다. 보통 PC 9건 중 mid 5·면 설명만 4(예전 3건만 compact) — 상세에서 전략·태그·풀어쓴 문장이 더 자주 빠지는 대가. 핵심 정보 hard 는 2px 여유.
+- 검증: `npm test` 4101 통과(`test/client/tip_fit.test.js` 10건: 전 코인 상세·기본 툴팁·키워드 패널·줄 툴팁이 보통/크게에서 화면 안, 크기 체계·설정 저장). FX34 겹침 감사(`tools/fx36_one.sh`, 보통·크게 × PC·터치) FAILS [] 4/4, `--screens`(보상·상점·주머니·도감·종족·이벤트·휴식 …) 4/4 0, tooltip_audit 34건 위반 0, layer_audit 72상태 0, ui_audit 406건 0, smoke_sw1 47/47, smoke_c1 FAILS 0, smoke_t1 27/27. 캡처 `out/fx36/shots/<legacy|normal|large>_<pc|touch>_*.png`(before=legacy).
+- 보류: 도감·주머니 상세 카드의 키워드 패널(폭 136)은 글자만 커지고 폭 그대로라 줄이 늘어난다(높이 규칙으로 접힘). 해설 카드(`explain/card.js`)·HUD 라벨은 범위 밖.

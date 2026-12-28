@@ -4,7 +4,7 @@ W=/home/agent/work/tripflip
 cd $W
 B=http://127.0.0.1:8312
 D="docker run --rm --network host -v $W:/w -w /w lunch-pw:1"
-for lv in normal large; do
+for lv in ${1:-normal large}; do
   for m in pc touch; do
     echo "== screens $lv $m"
     bash tools/fx36_one.sh $lv $m --screens | cut -c1-240 | tail -4

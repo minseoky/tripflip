@@ -1,5 +1,5 @@
 // 툴팁 타이포 정본(FX36, 순수). 픽셀 폰트는 설계 크기(sm 10 · md 12 · lg 16)에서만 또렷하므로 연속 배율 없이 키만 고른다.
-// 설정 「글자 크기」: normal(보통) = 본문 sm→md, 제목 lg, 보조 sm · large(크게) = 본문 md 유지 + 보조 sm→md + 줄간격·폭 확대. 숫자·핵심 수치(num)는 항상 제목급(lg).
+// 설정 「글자 크기」: normal(보통) = 본문 sm→md, 제목 lg, 보조 sm · large(크게) = 본문 md 유지 + 보조 sm→md + 줄간격 +1. 숫자·핵심 수치(num)는 항상 제목급(lg).
 // 본문을 lg(16px)로 키우는 안은 640×360 에서 툴팁이 체력·적 예고·정산 줄을 가려(FX34 감사 다수 실패) 채택하지 않았다.
 import { FONTS } from '../text.js';
 
@@ -12,8 +12,8 @@ export const TIP_FONTS = Object.freeze({
 export const TIP_LH = Object.freeze({ normal: Object.freeze({ sm: 11, md: 13, lg: 19 }), large: Object.freeze({ sm: 12, md: 14, lg: 19 }), legacy: Object.freeze({ sm: 10, md: 12, lg: 18 }) });
 /** 폰트 키 → 제목 줄 높이. */
 export const TIP_TITLE_H = Object.freeze({ sm: 12, md: 14, lg: 19 });
-/** 툴팁 폭(레벨별): 글자가 커지면 한 줄에 들어가는 글자가 줄어드니 폭을 조금 넓혀 줄바꿈 증가를 줄인다. */
-export const TIP_W = Object.freeze({ normal: 184, large: 188, legacy: 168 });
+/** 툴팁 폭(레벨별). 184 이하여야 상점 코인 상세(왼쪽 위)가 「코인 제거」 버튼(x 189~)을 안 덮는다 — 더 넓히면 FX34 감사 실패. */
+export const TIP_W = Object.freeze({ normal: 184, large: 184, legacy: 168 });
 /** 키워드 패널 폭. */
 export const KW_W = Object.freeze({ normal: 200, large: 206, legacy: 190 });
 /** 키워드 패널 높이 합이 화면(360)의 이 비율을 넘으면 뒤 항목부터 접는다. */
