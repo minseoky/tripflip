@@ -123,7 +123,7 @@ export function createShopScene(ctx) {
       for (const o of info.targets) { if (!by.has(o.inst)) by.set(o.inst, []); by.get(o.inst).push(o.face); }
       spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 골라요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false, price: info.price };
     } else if (id === 'merge') spec = { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장', groups: info.targets, required: false, price: info.price };
-    else spec = { mode: 'face', kind: 'reforge', title: '리포지할 코인과 면을 고르세요', entries: info.targets.map((c) => ({ inst: c.inst, faces: ['H', 'T'] })), required: false, price: info.price };
+    else spec = { mode: 'face', kind: 'reforge', title: '리포지할 코인과 면을 골라요', entries: info.targets.map((c) => ({ inst: c.inst, faces: ['H', 'T'] })), required: false, price: info.price };
     svcAction = id;
     void r;
     ctx.scenes.push('pouchView', { mode: 'pick', pick: spec });

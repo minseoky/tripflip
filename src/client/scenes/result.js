@@ -10,11 +10,11 @@ import { summarizeRun, createRun } from '../rules.js';
 import { sceneForRunScreen } from '../nav.js';
 import { newSeed } from './speciesselect.js';
 import { settleRun } from '../meta/settle.js';
-import { scoreRows, resultStatCells, countUp, fmtNum } from '../meta/model.js';
+import { scoreRows, resultStatCells, countUp, fmtNum, isV2Summary } from '../meta/model.js';
 import { drawAchBadge, rainbowAt } from '../meta/draw.js';
 import { buildUnlockCards, cardIcon } from '../meta/unlockcards.js';
 import { drawCausePanel } from './result_cause.js';
-import { endingBeats, deathCard, cutsMuted, CUT_END, wrapWords } from '../story.js';
+import { endingBeats, deathCard, bossesOf, cutsMuted, CUT_END, wrapWords } from '../story.js';
 
 const abandonedRun = (s) => !!(s && s.abandoned);
 
@@ -187,7 +187,7 @@ export function createResultScene(ctx) {
       defeatInfo = !victory() && !abandonedRun(summary) ? ctx.state.defeatLog || null : null;
       ctx.state.defeatLog = null;
       causeView = false;
-      if (!victory() && !abandonedRun(summary)) death = deathCard(ctx.raw && ctx.raw.flavor, ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses, { speciesId: summary.speciesId, act: summary.act, seed: summary.score.total + summary.floors }, memo);
+      if (!victory() && !abandonedRun(summary)) death = deathCard(ctx.raw && ctx.raw.flavor, bossesOf(ctx, isV2Summary(summary)), { speciesId: summary.speciesId, act: summary.act, seed: summary.score.total + summary.floors }, memo);
       const beats = victory() && !p.summary && !cutsMuted(ctx) ? endingBeats(ctx.raw && ctx.raw.flavor, { speciesId: summary.speciesId, dose: summary.dose }) : [];
       if (beats.length) {
         pendingShow = true;

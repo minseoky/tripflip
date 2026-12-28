@@ -300,3 +300,37 @@ FX23-2 유물 등급 표시(common/uncommon/rare/curse, 값 없으면 common) | 
 - FX26-4 다음 코인 위험 비교 | 고침 — 손패 코인 위 배지(안전 ● 시안/보통 ■/위험 ▲ 마젠타), 툴팁 앞·뒤 분해, 게이지 호버 "한 칸 더 오르면" 한 줄. 배지 == 막대 == 드라이런 전수 검증(종족 6 × 시드 2 × 열기 0~10 × 손패) | battle/v2/{bustbadge,handtable,session,tips}.js·gfx/coins.js | test/client/fx26.test.js, 캡처 out/fx26/*_badge_*.png
 - FX26-5 압축 표기 풀어쓰기 | 고침 — 코인 툴팁 "앞면(해): 열기 +2, 피해 4씩 3번", `4×3` → "4×3회"(툴팁·코인 상세), 코인 상세 「기호 해설」 접이식(첫 방문에만 펼침, 키워드 패널과 번갈아) | gfx/coinfaces.js·gfx/coins.js·scenes/coindetail.js | test/client/fx26.test.js(코인 전수 풀어쓰기), 캡처 out/fx26/*_coindetail_guide_open.png
 - FX26-보류 데이터 문구의 `4×3` 자체(face text)는 TXT 가 문구 정본을 갖고 있어 표시 계층에서만 보정(데이터 미변경) | 보류
+
+## FX25 (전투 템포·연출 강약·공간적 진행감)
+근거: `docs/playtest/SLOP_REVIEW.md` 추가 의견(반복 연출·감정 고저 부족·전투 환경 획일). 문구 변경은 하지 않았다(TXT 계열) — 배너 **조건**의 정본만 `battle/v2/emphasis.js` 에 두었고 TXT1c 는 이 함수를 호출한다. 구조·API 는 `docs/CLIENT_API.md` §21.
+
+### 템포 전/후(`tools/tempo_audit.py` 틱 단위 봇 → `tools/tempo_table.py`; 1틱 = 1/60초, 5전투·67토스, 봇은 지연 없이 행동)
+"전"은 `LEGACY=1`(반복 압축·조기 입력 해제 끔 = FX25 이전 동작), "후"는 기본값. 원본 JSON: `out/fx25/tempo_{before_final,after_final}.json`.
+
+| 지표 | 전 | 후 | 변화 |
+|---|---|---|---|
+| 일반 토스 입력 불가(평균) | 46.1틱 = 0.77s | 20.9틱 = 0.35s | −55% (목표 ≤ 0.45s 달성; 1회차도 0.42s) |
+| 입력 불가 최대 | 48틱 | 46틱(tier ≥ 2 토스·서스펜스는 그대로) | |
+| 마지막 토스 → 정산 가능(평균) | 88.4틱 = 1.5s | 75.5틱 = 1.3s | −15% |
+| 정산 → 적 턴 → 입력 복귀(평균) | 206.9틱 = 3.4s | 169.4틱 = 2.8s | −18% |
+| 연출 합계(5전투) | 8292틱 = 138s | 6161틱 = 103s | −26% |
+
+| 전투 | 토스 | 연출 전(틱) | 연출 후(틱) | 변화 |
+|---|---|---|---|---|
+| 일반 1 | 5 | 465 | 338 | −27% |
+| 일반 2 | 12 | 1327 | 856 | −35% |
+| 일반 3(2막) | 2 | 160 | 139 | −13% |
+| 정예 | 24 | 3133 | 2224 | −29% |
+| 보스 | 24 | 3207 | 2604 | −19% (보스 공격·단계 전환·처치는 tier ≥ 3 이라 일부러 100%) |
+
+일반 전투 3판 합계 1952 → 1333틱(**−32%**, 목표 −30% 달성). 5전투 합계는 −26%(보스·정예의 특별한 순간이 길게 남아서). 이벤트별 틱(PROF): 토스 3221→1894, 적 행동 1229→945, 정산 825→731.
+
+- FX25-1 연출 tier 체계 | 고침 | battle/v2/emphasis.js(신규), data/v2/tuning.json(`emphasis`), flight.js·session.js·director.js 연결 | test/client/fx25_emphasis.test.js(tier 규칙·곡선·압축·입력 불가 시간), fx25_director.test.js(배너 조건·배율·보스 처치 연결). 터질 확률 < 15% 통과 = tier 0~1("안전" 배너 없음, tier 0 은 소리도 없음) · 15~35% = 2(작은 "안전") · ≥ 35%·잭팟·고열기 정산·엘리트/보스 처치·보스 단계 = 3~4(큰 배너·줌·만화경·사운드, 숨 길게). 터짐은 항상 ≥ 3.
+- FX25-2 반복 압축·입력 대기 | 고침 | flight.js(`compressTimeline` — 손→판 이동·회전·착지·바운스·열기 큐가 한 타임라인이라 함께 줄어듦), session.js(`nextTossAt` 조기 해제·`flightsIdle`·정산 시 바운스 여운 접기), director.js(`mul`/`wt()` — 정산·턴 도입·적 행동·상태·뽑기), battle/director.js(`wt` 적용 4곳, 속도 1×에서는 동작 동일) | 토스·정산·턴 100→70→45%, 적 행동 100→70→50%, tier ≥ 3 이 끼면 리셋. 서스펜스(≥ 25%) 토스는 압축하지 않고 입력도 착지까지 잠근다. 코인 **선택**은 원래 연출 중에도 막히지 않았고(막는 것은 던지기 잠금뿐) FX16 의 손 재정렬 잠금(`settling`)은 건드리지 않았다.
+- FX25-3 연출 속도 설정 | 고침 | scenes/settings.js(탭에 「즉시」), scenes/battle_v2.js(속도 버튼 1→1.5→2→즉시), battle/hud.js(라벨) | 즉시는 tier ≤ 2 의 비행(k=0.2)·정산·적 모션을 생략하고 tier ≥ 3 은 보통 속도.
+- FX25-4 정서 고조(일반 < 엘리트 < 보스) | 고침 | battle/overlay.js(`intro` kind·`screenFlash`), session.js(보스 암전+타이틀 카드 72틱·정예 붉은 띠 스팅 44틱·입장 사운드·`slowmo`), scenes/battle_v2.js(슬로모션·BGM 0.4초 전환), director.js(`doPhase` 줌·`doDeath` 보스 처치 = 슬로모션 36틱 + 번쩍 1회 + `sfx_cashout_big` + 줌) | 캡처 out/fx25/{pc,touch}_boss_a{1,2,3}_entry_*·elite_entry_*. BGM: 막 3곡 + 보스 + 최종(house) 매핑은 이미 있었고 입장 시 전환을 보장(정예 전용 곡은 없음 — 아래 결정 필요). 보스 단계 전환마다 배경 팔레트 이동(ambience).
+- FX25-5 공간적 진행감(전투 배경) | 고침 | battle/v2/ambience.js(신규), session.js `S.ambience()`, scenes/battle_v2.js `drawBg` | 같은 에셋 + 코드 변형: 층 단계 4개(청록→보라→마젠타→주황 하늘 틴트·지평선 번짐·원경 능선), 엘리트(붉은 틴트·테두리 어둠·붉은 선), 보스(막별 spores/beams/scan 오버레이, 단계마다 팔레트), 열기 ≥ 7 마젠타 숨쉬기·≥ 9 원경 진동. 효과 줄이기 정적. test/client/fx25_ambience.test.js(단계 단조·알파 상한·y 범위·정적). 새 pixelcore 에셋 없음.
+- FX25-6 지도 진행 표시 | 고침 | runscreens/progress.js(신규), scenes/runmap.js | 오른쪽 층 사다리(지나온 층 라임·지금 층 노란 배지·남은 층 보라·보스 주황) + 지금 층 띠 + 좌측 "6/10층 · 남은 4층", 지나온 길·노드는 흐리게. 처음엔 왼쪽에 뒀다가 말(token)이 겹쳐 오른쪽으로 옮겼다. 캡처 {pc,touch}_map_*.
+- FX25-7 가독성 검사 | 확인 | tools/smoke_fx25.py `contrast`(배경 변형을 끈 같은 틱과 하늘 영역 y 56~240 비교, 효과 줄이기 상태) | 최대 밝기 증가 ≤ 79/255(보스1 spores 알파를 .5→.35 로 낮춘 뒤), 평균 +2~+12(열기 9 +11.7). 오버레이는 지면 띠 위 y ∈ [52, 240] 에만 그린다(UI·글자는 그 위).
+- 검증: `npm test` 3743 통과·0 실패(FX25 신규 35건) · layer_audit 72상태 위반 0 · resume_audit 위반 0 · tooltip_audit 1280×720 전체 위반 0 + 전투 상태 1280×720·844×390 12건 위반 0(`ui_audit_states_v2.json` battle_heat 가 손패가 깔리기 전에 `hand[0]` 을 읽어 부하 때 깨져 손패를 기다리게 고침) · smoke_sw1 47/47 · smoke_c1 FAILS 0 · smoke_t1 27/27 · smoke_fx25(bg·elite·boss·tier·map·contrast·reduce·kill) PC·터치 · ui_audit 625 ok / 15 FAIL — 전부 이벤트 EV_overdue_notice·EV_debt_octopus 의 캔버스 밖 위젯(x6 y336 w628 h29)으로 FX25 와 무관(event.js·events 문구를 만지는 다른 작업 쪽).
+- 보류/결정 필요: ① 정예 전용 BGM 곡 없음(act 곡 그대로) — 새 곡 제작은 범위 밖. ② 2막 "징크스 상인" 적 아트가 초록 "J" 사각형(에셋 누락 폴백)으로 보임 — FX25 와 무관한 기존 문제(캡처 out/fx25/pc_bg_a2_r6.png). ③ 보스 처치 슬로모션은 효과 줄이기에서 생략(번쩍과 함께). ④ `tools/tempo_audit.py` 의 "전"은 FX25 이전 코드가 아니라 같은 코드의 `LEGACY=1` 설정이다(안전 배너 숨 고르기 등 미세 차이 있음).

@@ -63,7 +63,7 @@ describe('말뭉치 추출기(corpus.mjs)', () => {
     const cache = new Map();
     const lines = (f) => { if (!cache.has(f)) cache.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')); return cache.get(f); };
     for (const r of code.filter((_, i) => i % 7 === 0)) assert.ok(lines(r.src)[r.line - 1].includes(r.text.replace(/\\/gu, '').slice(0, 8)) || lines(r.src)[r.line - 1].includes(r.text.slice(0, 8)), `${r.src}:${r.line} ${r.text}`);
-    const pending = rows.find((r) => r.src === 'src/client/runscreens/pending.js' && r.text === '건너뛰어도 괜찮아요');
+    const pending = rows.find((r) => r.src === 'src/client/runscreens/pending.js' && r.text === '이 선택은 되돌릴 수 없어요');
     assert.ok(pending && pending.kind === 'ui:scene' && pending.scope === 'v2');
   });
 

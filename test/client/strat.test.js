@@ -56,7 +56,7 @@ describe('D4 · 코인 표시 문구', () => {
   });
   test('마커·도움말 문구(VOICE 해요체)', () => {
     assert.equal(MARK_TIP, '내 덱 방향이에요. 조금 더 자주 나와요');
-    assert.match(HELP_LINE, /다른 전략도 항상 나와요\.$/);
+    assert.match(HELP_LINE, /조금 더 자주 나와요\.$/); // TXT1c: 둘째 문장 "다른 전략도 항상 나와요" 삭제(첫 문장의 재진술)
   });
   test('툴팁·직업군 한 줄: 코인 전체에 대해 24자 안(직업 이름 포함)', () => {
     for (const sp of C.listSpecies()) for (const jc of sp.jobClasses) assert.ok(`(${jc.name})`.length <= 12, jc.name);

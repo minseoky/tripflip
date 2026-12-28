@@ -214,11 +214,15 @@ export function createCodexScene(ctx) {
       } else {
         const L = ctx.raw.lore || {};
         const lore = tab === 'species' ? (L.species || {})[e.id] : (L.enemies || {})[e.id] || (L.bosses || {})[e.id]; // 보스 로어는 lore.bosses 에 있다
-        y = lines(g, lore || '기록이 없어요.', x, y, w, C.white, 'sm', 10, true);
-        if (r.quote) y = lines(g, /^["“(]/.test(r.quote) ? r.quote : `"${r.quote}"`, x, y + 8, w, C.cyan_3, 'sm', 10, true); // 이미 따옴표·괄호로 시작하면 감싸지 않는다
+        // TXT1c: 로어·flavor 가 선택 필드가 됐다 — 있는 줄만 위에서부터 쌓고(빈 줄·"기록이 없어요" 를 인용문 위에 끼우지 않는다), 아무것도 없을 때만 폴백 한 줄
+        const parts = [];
+        if (lore) parts.push({ t: lore, c: C.white });
+        if (r.quote) parts.push({ t: /^["“(]/.test(r.quote) ? r.quote : `"${r.quote}"`, c: C.cyan_3 }); // 이미 따옴표·괄호로 시작하면 감싸지 않는다
         // DY-30: 적의 flavor 는 정보 쪽에 이미 있어 로어 쪽에서 첫 문단과 겹쳤다 → 적은 로어·대사만, 종족은 기존대로
-        if (r.flavor && tab !== 'enemies') y = lines(g, r.flavor, x, y + 8, w, C.violet_4, 'sm', 10, true);
-        if (r.lines && r.lines.death) y = lines(g, `쓰러질 때: "${r.lines.death}"`, x, y + 8, w, C.cyan_3, 'sm', 10, true);
+        if (r.flavor && tab !== 'enemies') parts.push({ t: r.flavor, c: C.violet_4 });
+        if (r.lines && r.lines.death) parts.push({ t: `쓰러질 때: "${r.lines.death}"`, c: C.cyan_3 });
+        if (!parts.length) parts.push({ t: '기록이 없어요.', c: C.white });
+        parts.forEach((p, i) => { y = lines(g, p.t, x, i ? y + 8 : y, w, p.c, 'sm', 10, true); });
         kwBelow(g, [lore, r.quote, tab !== 'enemies' ? r.flavor : ''].filter(Boolean), y + 8);
       }
     }

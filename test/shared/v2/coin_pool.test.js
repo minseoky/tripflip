@@ -58,7 +58,7 @@ describe('코인 풀 v2 — 스키마 불변식', () => {
         assert.equal(c.rarity, RARITY[pre], `${c.id} 등급`);
       }
       assert.ok(typeof c.name === 'string' && c.name.length >= 1 && c.name.length <= 10, `${c.id} 이름 ${c.name}`);
-      assert.ok(typeof c.flavor === 'string' && c.flavor.length > 8, `${c.id} 플레이버`);
+      assert.ok(c.flavor === undefined || (typeof c.flavor === 'string' && c.flavor.length > 8), `${c.id} 플레이버`); // TXT1c: flavor 는 선택 필드(없는 코인은 플레이버 줄을 그리지 않는다)
       assert.ok(Number.isInteger(c.heads) && c.heads >= 20 && c.heads <= 80, `${c.id} heads ${c.heads}`);
       assert.ok(Number.isInteger(c.jackpot) && c.jackpot >= 0 && c.jackpot <= 50, `${c.id} jackpot ${c.jackpot}`);
       assert.ok(['gamble', 'safe', 'prep'].includes(c.type), `${c.id} type`);

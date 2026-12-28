@@ -105,9 +105,11 @@ test('사망 카드: 모든 종족×막×메모 조합에서 두 줄, 보스 메
   assert.deepEqual(deathCard(flavor, bosses, { speciesId: 'SP_null', act: 3, seed: 5 }), deathCard(flavor, bosses, { speciesId: 'SP_null', act: 3, seed: 5 }));
 });
 
-test('사망 문구가 한 가지로 굳지 않는다: 막당 3종·종족당 2종 이상', () => {
-  for (const a of ['ACT_1', 'ACT_2', 'ACT_3', 'ACT_4']) assert.ok(new Set(flavor.deathLines.byAct[a]).size >= 3, a);
-  for (const sp of SPECIES) assert.ok(new Set(flavor.deathLines.bySpecies[sp]).size >= 2, sp);
+// TXT1c(문구 다이어트): 슬롭 문장을 걷어 막당 2종·종족당 1종까지 줄었다 — 막 풀과 종족 풀을 합쳐 후보가 3종 이상이면 한 가지로 굳지 않는다.
+test('사망 문구가 한 가지로 굳지 않는다: 막당 2종 이상·종족당 1종 이상(막+종족 후보 3종 이상)', () => {
+  for (const a of ['ACT_1', 'ACT_2', 'ACT_3', 'ACT_4']) assert.ok(new Set(flavor.deathLines.byAct[a]).size >= 2, a);
+  for (const sp of SPECIES) assert.ok(new Set(flavor.deathLines.bySpecies[sp]).size >= 1, sp);
+  for (const a of ['ACT_1', 'ACT_2', 'ACT_3', 'ACT_4']) for (const sp of SPECIES) assert.ok(new Set([...flavor.deathLines.byAct[a], ...flavor.deathLines.bySpecies[sp]]).size >= 3, `${a} ${sp}`);
   assert.equal(Object.keys(flavor.deathLines.byBoss).length, 7);
 });
 

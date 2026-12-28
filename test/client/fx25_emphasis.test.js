@@ -137,11 +137,11 @@ describe('타임라인 압축 · 입력 불가 시간', () => {
     const fl = mk({ k });
     return tier <= 1 ? Math.max(6, Math.round((fl.land - 1) * (EMPHASIS.releasePct / 100))) : nextTossStart(0, fl.tl);
   };
-  test('일반 토스(tier ≤ 1)의 입력 불가 시간: 1회차 ≤ 0.58s, 2회차 ≤ 0.4s, 3회차 이상 ≤ 0.27s — 평균 ≤ 0.45s', () => {
+  test('일반 토스(tier ≤ 1)의 입력 불가 시간: 1회차 ≤ 0.45s, 2회차 ≤ 0.4s, 3회차 이상 ≤ 0.27s — 평균 ≤ 0.45s', () => {
     const t = createTempo(EMPHASIS);
     const locks = [];
     for (let i = 0; i < 8; i++) locks.push(lock(t.note('toss', 1), 1));
-    assert.ok(locks[0] / 60 <= 0.58, `1회차 ${locks[0]}`);
+    assert.ok(locks[0] / 60 <= 0.45, `1회차 ${locks[0]}`);
     assert.ok(locks[1] / 60 <= 0.4, `2회차 ${locks[1]}`);
     assert.ok(locks[2] / 60 <= 0.27, `3회차 ${locks[2]}`);
     const mean = locks.reduce((a, b) => a + b, 0) / locks.length / 60;

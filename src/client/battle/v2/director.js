@@ -2,6 +2,7 @@
 //  토스: 착지 → 열기 반영·원인 문구 → (즉시 효과) → 터짐 판정 `안전!`(시안)/`터짐!`(마젠타) → 터짐이면 판이 녹아내림
 //  정산: 배수 → 코인이 차례로 날아감 → 결과 3감정(대박·보통·쪽박)에 따라 배너·SFX·카메라
 import { Director } from '../director.js';
+import { bossLine, bossesOf } from '../../story.js';
 import { applyEvent, KNOWN_EVENTS_V2, STATUS_INFO_V2, tossTailLength, splitCashout, segmentTarget, multText } from './model.js';
 import { classifyCashout, cashoutFacts, outcomeLine, OUTCOME } from './fx.js';
 import { tossTier, cashoutTier, phaseTier, enemyActTier, streakShowsText, safeBanner, skipsMotion } from './emphasis.js';
@@ -32,6 +33,14 @@ export class DirectorV2 extends Director {
       content: E.content,
       warn: (m) => { if (!this.warned.has(ev.t)) { this.warned.add(ev.t); console.warn(`[battle v2] ${m}`); } },
     });
+  }
+
+  /** 보스 대사 컷인: v2 데이터(data/v2/bosses.json)의 lines 를 읽는다(TXT1c 결정 ④ — v1 파일은 하우스 잭팟 대사 등이 v1 용어였다). */
+  bossSay(enemyId, kind, ticks = 110) {
+    const bl = bossLine(bossesOf(this.E.ctx), enemyId, kind);
+    if (!bl) return false;
+    this.E.overlay.say({ name: bl.name, portrait: bl.portrait, text: bl.text }, ticks);
+    return true;
   }
 
   // ── 던지기 큐: 잭팟 문구·가장자리 맥동 ──

@@ -67,7 +67,7 @@ describe('FX18 산식 문구(순수)', () => {
   test('초과 코인: 원래 값과 사유', () => {
     const l = coinFormulaLines({ damage: 0, block: 0, heal: 0, calc: calc({ base: 8, mult: 250 }), over: true, wouldDamage: 20 }, { name: '운세 다트', face: 'H' });
     assert.equal(l[1], '면 피해 8 × 열기 배수 2.5 = 20');
-    assert.match(l[2], /^초과: 앞 코인들로 이미 적을 쓰러뜨려서 .* \(원래 20\)\.$/);
+    assert.match(l[2], /^초과: 앞 코인들이 이미 적을 쓰러뜨렸어요\. 이 코인의 피해\(20\)는 쓰이지 않아요\.$/);
   });
   test('합계 줄: 면 피해 합 × 배수 = 피해, 초과 안내', () => {
     const coins = [{ calc: calc(), over: false, damage: 11, wouldDamage: 11 }, { calc: calc({ base: 8 }), over: true, damage: 0, wouldDamage: 17 }];

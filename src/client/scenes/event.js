@@ -68,7 +68,12 @@ export function createEventScene(ctx) {
     totalChars = paras.join('').length;
   }
 
-  function choiceRect(i) { return { x: 6, y: CH_Y + i * 32, w: 628, h: 29 }; }
+  // 선택지 4개(연체 독촉장·빚진 문어)는 기본 간격 32 로는 캔버스(360) 밖으로 5px 넘친다 — 간격·높이를 줄인다(INT1)
+  function choiceRect(i) {
+    const n = evDef ? evDef.choices.length : 0;
+    const step = n > 0 && CH_Y + n * 32 - 3 > 358 ? Math.floor((358 - CH_Y + 3) / n) : 32;
+    return { x: 6, y: CH_Y + i * step, w: 628, h: step - 3 };
+  }
 
   function buildChoices() {
     chBtns = view.choices.map((c, i) => {
@@ -146,7 +151,7 @@ export function createEventScene(ctx) {
     contBtn.hidden = false;
     contBtn.label = r.screen === 'battle' ? '전투 시작' : r.screen === 'shop' ? '상점으로' : r.screen === 'over' ? '결과 보기' : '계속';
     // 상점으로 이어질 때 이유를 말해 준다(할인율 · 단일 구매)
-    result.note = r.screen === 'shop' && r.shop ? [r.shop.discountPct > 0 ? `${r.shop.discountPct}% 할인` : '', r.shop.single ? '하나만 살 수 있어요' : ''].filter(Boolean).join(' · ') : '';
+    result.note = r.screen === 'shop' && r.shop ? [r.shop.discountPct > 0 ? `${r.shop.discountPct}% 할인` : '', r.shop.single ? '하나만 구입' : ''].filter(Boolean).join(' · ') : '';
     ctx.audio.playSfx(result.success === false ? 'sfx_ui_cancel' : 'sfx_gold');
     hud.snap();
   }
@@ -250,8 +255,9 @@ export function createEventScene(ctx) {
       if (result.toss) {
         const face = result.toss.face === 'H';
         drawText(g, face ? '앞면 — 성공' : '뒷면 — 실패', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: face ? C.orange_3 : C.cyan_3, shadow: true });
-      } else drawText(g, '결과', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
-      drawKeywordText(g, result.text || '…', RIGHT.x + 10, RIGHT.y + 30, { font: 'md', color: C.white, shadow: true, lineHeight: 13, maxWidth: RIGHT.w - 20 });
+      } else if (result.text) drawText(g, '결과', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+      // TXT1c: 결과문이 없는 선택지(거울 부스 면 강화 등)는 "…" 폴백 대신 아래 결과 칩만 보여 준다
+      if (result.text) drawKeywordText(g, result.text, RIGHT.x + 10, RIGHT.y + 30, { font: 'md', color: C.white, shadow: true, lineHeight: 13, maxWidth: RIGHT.w - 20 });
     }
   }
 
@@ -259,7 +265,7 @@ export function createEventScene(ctx) {
     if (phase !== 'result' || !result || !result.done) return;
     drawPanel(g, 'ui_frame_neon', 6, CH_Y, 460, 88, { alpha: 0.95 });
     drawText(g, '이번 일의 결과', 16, CH_Y + 6, { font: 'sm', color: C.mauve_2, shadow: true });
-    const fx = result.effects.length ? result.effects : [{ text: result.text ? '변화 없음' : '아무 일도 없었어요', tone: 'info' }];
+    const fx = result.effects.length ? result.effects : [{ text: '변화 없음', tone: 'info' }];
     let x = 16;
     let y = CH_Y + 24;
     for (const e of fx.slice(0, 9)) {

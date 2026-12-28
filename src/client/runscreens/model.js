@@ -215,7 +215,7 @@ export function splitRelicText(text) {
 }
 
 // ───────── 이벤트 ─────────
-const VAR_LABEL = { gold: '별빛 조각', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: '도즈', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인' };
+const VAR_LABEL = { gold: '별빛 조각', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: '도즈', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인', curseRelics: '저주 유물' };
 const OP_LABEL = { '>=': '이상', '>': '초과', '<=': '이하', '<': '미만', '==': '', '!=': '아님' };
 
 /** require 조건 → "별빛 조각 20 이상 필요(지금 12)". 복합 조건은 조각을 이어 붙인다. */
@@ -242,18 +242,20 @@ export function eventTossEvent(toss) {
   return { t: 'toss', face: toss.face, hit: null, miss: false, called: null, streakAt: 0, tableIndex: 0, tripAfter: 0, bustRisk: false };
 }
 
-const FLAG_TEXT = { boss_revealed: '보스의 정체를 알았어요', skip_final_elite: '마지막 정예를 건너뛰어요' };
+const FLAG_TEXT = { boss_revealed: '보스 정체 확인', skip_final_elite: '마지막 정예 생략' };
 const MOD_TEXT = {
   luckBase: ['행운', ''], drawPerTurn: ['턴마다 뽑는 코인', '장'], startForesight: ['전투 시작 예지', ''],
   startSpikes: ['전투 시작 가시', ''], tripSafe: ['트립 안전선', ''],
-  headsBonus: ['앞면 확률', '%'], safeHeat: ['안전 열기', ''],
+  headsBonus: ['앞면 확률', '%'],
 };
 const signed = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
 /** 능력 수정자(`modifierAdded`) → 무엇이 어떻게 바뀌었는지 칩. 모르는 키는 일반 문구. multBonus 는 1/100 단위(20 = ×0.2). */
 function modifierChip(e) {
+  // safeHeat: +n = 터질 확률이 열기 n칸 낮아짐(안전 열기 증가), −n = 높아짐
+  if (e.key === 'safeHeat' && Number.isFinite(e.n)) return { text: `터질 확률 열기 ${Math.abs(e.n)}칸 ${e.n >= 0 ? '낮아짐' : '높아짐'}`, tone: e.n >= 0 ? 'good' : 'bad' };
   if (e.key === 'multBonus' && Number.isFinite(e.n)) return { text: `정산 배수 ${signed(e.n / 100)}`, tone: e.n >= 0 ? 'good' : 'bad' };
   const m = MOD_TEXT[e.key];
-  if (!m || !Number.isFinite(e.n)) return { text: '능력이 바뀌었어요', tone: 'info' };
+  if (!m || !Number.isFinite(e.n)) return { text: '능력 변화', tone: 'info' };
   return { text: `${m[0]} ${signed(e.n)}${m[1]}`, tone: e.n >= 0 ? 'good' : 'bad' };
 }
 const relicIsCurse = (content, id) => { try { return content.getRelic(id).rarity === 'curse'; } catch { return false; } };
@@ -284,14 +286,14 @@ export function summarizeEvents(events, content) {
       case 'modifierAdded': out.push(modifierChip(e)); break;
       case 'foresightQueued': out.push({ text: `다음 전투 예지 +${e.n}`, tone: 'good' }); break;
       case 'nextCombatStatus': out.push({ text: `다음 전투 「${STATUS_INFO[e.status] ? STATUS_INFO[e.status].name : e.status}」 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: STATUS_INFO[e.status] && STATUS_INFO[e.status].kind === 'buff' ? 'good' : 'bad' }); break;
-      case 'combatQueued': out.push({ text: '전투가 시작돼요', tone: 'bad' }); break;
-      case 'flagSet': out.push({ text: FLAG_TEXT[e.flag] || '무언가를 기억해 뒀어요', tone: 'info' }); break;
-      case 'coinSwapped': out.push({ text: '코인의 앞뒷면을 맞바꿨어요', tone: 'info' }); break;
+      case 'combatQueued': out.push({ text: '전투 시작', tone: 'bad' }); break;
+      case 'flagSet': out.push({ text: FLAG_TEXT[e.flag] || '기록됨', tone: 'info' }); break;
+      case 'coinSwapped': out.push({ text: '앞면↔뒷면 교환', tone: 'info' }); break;
       case 'itemDiscarded': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」 버림`, tone: 'info' }); break;
       case 'shopOpened':
-        out.push({ text: '시장이 열렸어요', tone: 'info' });
+        out.push({ text: '시장 열림', tone: 'info' });
         if (e.shop && e.shop.discountPct > 0) out.push({ text: `모든 상품 ${e.shop.discountPct}% 할인`, tone: 'good' });
-        if (e.shop && e.shop.single) out.push({ text: '하나만 살 수 있어요', tone: 'info' });
+        if (e.shop && e.shop.single) out.push({ text: '하나만 구입', tone: 'info' });
         break;
       case 'purchased':
         if (e.kind === 'dealer') out.push({ text: `저주 ${purchasedName(e, content)} 받음`, tone: 'bad' });

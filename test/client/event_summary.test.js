@@ -66,7 +66,7 @@ test('이벤트 전수: 효과 op 가 있는 선택지는 어떤 시드에서든
 
 test('신기루 시장: 상점 열림 칩(할인·하나만) · 구입 칩 · 종료창 문구', () => {
   const chips = summarizeEvents([{ t: 'shopOpened', shop: { discountPct: 50, single: true } }], content).map((c) => c.text);
-  assert.deepEqual(chips, ['시장이 열렸어요', '모든 상품 50% 할인', '하나만 살 수 있어요']);
+  assert.deepEqual(chips, ['시장 열림', '모든 상품 50% 할인', '하나만 구입']);
   const coin = content.listCoins ? content.listCoins()[0] : null;
   if (coin) assert.equal(summarizeEvents([{ t: 'purchased', kind: 'coin', id: coin.id, price: 22 }], content)[0].text, `「${coin.name}」 구입 −22 별빛 조각`);
 
@@ -90,5 +90,11 @@ test('modifierAdded 칩은 무엇이 바뀌었는지 말한다', () => {
   assert.equal(t('luckBase', -5), '행운 −5');
   assert.equal(t('drawPerTurn', -1), '턴마다 뽑는 코인 −1장');
   assert.equal(t('startForesight', 1), '전투 시작 예지 +1');
-  assert.equal(t('unknownKey', 1), '능력이 바뀌었어요');
+  // TXT1c: v2 이벤트가 쓰는 키(앞면 확률·안전 열기·정산 배수)는 수치를 보여 주고, 모르는 키만 명사형 폴백
+  assert.equal(t('headsBonus', 5), '앞면 확률 +5%');
+  assert.equal(t('headsBonus', -10), '앞면 확률 −10%');
+  assert.equal(t('safeHeat', 1), '터질 확률 열기 1칸 낮아짐');
+  assert.equal(t('safeHeat', -1), '터질 확률 열기 1칸 높아짐');
+  assert.equal(t('multBonus', 20), '정산 배수 +0.2');
+  assert.equal(t('unknownKey', 1), '능력 변화');
 });

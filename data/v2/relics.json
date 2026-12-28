@@ -719,7 +719,7 @@
       "name": "금박 액자",
       "kind": "common",
       "art": "relic_gilded_frame",
-      "text": "코인 보상의 희귀 비율 +10%, 일반 비율 −10%.",
+      "text": "코인 보상의 희귀 비율 +10%p, 일반 비율 −10%p.",
       "modifiers": {
         "rarityDelta": {
           "common": -10,

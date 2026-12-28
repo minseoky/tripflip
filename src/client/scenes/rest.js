@@ -135,7 +135,7 @@ export function createRestScene(ctx) {
       drawText(g, pickLine('heal'), 320, 298, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 296 });
     } else {
       drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(rs.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-      drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성!` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
+      drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
       drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       drawText(g, pickLine(rs.kind), 236, 300, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 236 });
     }

@@ -261,7 +261,7 @@ export function createRunMapScene(ctx) {
   function drawRightPanel(g) {
     drawPanel(g, 'ui_frame_dark', 440, 38, 192, 294, { alpha: 0.92 });
     const r = run();
-    drawText(g, r.nodeId ? '다음 길을 골라요' : '출발점을 고르세요', 536, 47, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+    drawText(g, r.nodeId ? '다음 길을 골라요' : '출발점을 골라요', 536, 47, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
     const focus = hoverId && nodeById(hoverId) ? nodeById(hoverId) : null;
     const n = focus || (reach.length ? nodeById(reach[0]) : null);
     if (!n) return;

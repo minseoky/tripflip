@@ -40,5 +40,26 @@
 3. v7 시절 진행 중 런이 있는 계정(또는 `out/int1_v7` 로 만든 스냅샷을 PUT)으로 이어하기 → 복원·한 턴 진행.
 4. `tools/smoke_sw1.py`·`smoke_c1.py`·`smoke_t1.py`·`smoke_k13.py`·`ui_audit.py --quick` 를 공개 주소에 대해 실행(로컬 묶음 `tools/int1_run.sh` 와 동일).
 
-## 6. 이번 점검에서 고친 것 / 남은 것
-(§7 참조)
+## 6. 이번 점검에서 고친 것
+- v7 세이브 호환(§2) — `src/shared/v2/legacy.js`, 테스트 `test/shared/v2/legacy_save.test.js`.
+- 아트 미납(`pending:true`) 에셋 32종을 로더가 요청해 콘솔 404 → 요청하지 않고 폴백(`src/client/assets.js`, 테스트 추가). smoke_sw1 63/68 → 68/68.
+- 이벤트 선택지 4개(연체 독촉장·빚진 문어)가 캔버스 아래로 5px 넘침 → 간격 축소(`scenes/event.js`). ui_audit 위반 15 → 0(해당 상태 재검).
+- 이벤트 선택 불가 사유에 변수명 `curseRelics` 노출 → "저주 유물"(`runscreens/model.js`).
+- `data/assets_manifest.json`: 실물이 있는 `coin_*` 210항목의 `pending` 해제(전수 대조: coins.json 186종 × 앞/뒤 = 372항목 모두 존재·중복 0·PNG 존재). 폐기 코인 9종의 엠블럼 12항목은 manifest 에 잔존(무해, 정리는 아트 담당).
+- 테스트: `coin_pool_fuzz`(§7), `glossary`(슬롭 규칙집 데이터 제외), `tools/assets/test_build_manifest.py`(§7).
+
+## 7. 실패 분류와 남은 항목
+| 항목 | 분류 | 처리 |
+|---|---|---|
+| coin_pool_fuzz "토스당 bustCheck 2회" | 낡은 테스트 헬퍼 | 엔진 정상: 선택(choose)이 이전 토스의 터짐 판정을 끝내고 이어 저주 토스가 따로 판정(토스 1회=판정 1회). 헬퍼가 choose 의 두 번째 판정을 허용하도록 수정 |
+| glossary "폐기 용어" | 도구 데이터가 걸림 | slop_rules/baseline/text_diet 제외 |
+| slop_lint 개수 불일치(3574≠3569) | 병렬 작업 일시 실패 | 재실행 통과 |
+| test_build_manifest 4건 | 문서 기준 불일치 | ART_BIBLE §12.4 는 v1 기준선 → 매니페스트가 상위집합임을 검사, 정본 캡션 5파일·시안/legacy 폴더 제외, 로고 2종, 캡션 ≤220단어 |
+| smoke_t1 26/27(열기 2) | 낡은 기대값(FX22 이전부터 아님 — D2/BAL 이후 연습 전투 열기가 3) | 안내 문구는 실제 열기를 표시. 기대값 2~3 허용. 콘솔 404 는 위 수정 |
+| smoke_sw1·ui_audit | 실제 버그 | 수정(§6) |
+| rest_fuzz, smoke_k0·k5·k6·k7·k10·k11 | 낡은 스모크(v1 규칙·옛 UI 가정: 설정 닫기 라벨, 해설 카드, 호버 패널, 상태 null) | **허용·미수정**. v2 경로는 sw1·c1·t1·k13·d4·fx24·k3·k8·k12·k14·k15 와 감사 4종이 대신 검증. 정리·삭제는 별도 작업 |
+| smoke_k16 | 시간 초과로 중단(ui_audit·resume_audit 묶음이라 개별 실행분으로 대체) | 허용 |
+| 위 외 | 통과 | npm test 3743/3743(todo 5), ui_audit 639건(수정 후 위반 0), tooltip_audit 0, layer_audit 0, resume_audit 0, v2_content_check 0, 전 코인 퍼저 통과 |
+
+남은 알려진 문제: 아트 미납 32종(폴백 도형 표시, 예: 이벤트 연체 독촉장은 단색 사각 + 글자), 이벤트 선택 불가 사유가 충족된 조건까지 나열(문구 영역·TXT 담당에 전달).
+커밋하지 않았다. 변경 파일은 `git status` 참고.

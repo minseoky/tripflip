@@ -38,7 +38,7 @@ export function buildUnlockCards(content, res) {
   sorted.filter((u) => order.includes(u.type)).forEach(push);
   for (const id of res.achievements) {
     const a = content.getAchievement(id);
-    cards.push({ type: 'ach', id, title: a.name, text: a.text || '', label: LABEL.ach, toast: `업적 달성! ${a.name}`, fresh: true });
+    cards.push({ type: 'ach', id, title: a.name, text: a.text || '', label: LABEL.ach, toast: `업적 달성 · ${a.name}`, fresh: true });
   }
   sorted.filter((u) => !order.includes(u.type)).forEach(push);
   const g = res.gains;

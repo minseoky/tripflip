@@ -11,7 +11,7 @@ export const SKY_BOTTOM = 240; // 지면 띠가 시작하는 y — 오버레이�
 export const MAX_ALPHA = 0.3; // 한 겹 틴트의 상한(비네트 제외)
 export const VIGNETTE_MAX = 0.85;
 
-/** 막 안의 층 → 0..3. row 1 = 첫 전투, rows = 보스방(여기서는 3 로 취급하지 않고 boss 변형이 따로 있다). */
+/** 막 안의 층 → 0..3. row 1 = 첫 전투. 보스방(row = rows)은 boss 변형이 따로 있어 이 함수를 쓰지 않는다. */
 export function floorStage(row, rows) {
   if (!(rows > 2) || !(row >= 1)) return 0;
   const p = Math.max(0, Math.min(1, (row - 1) / (rows - 2)));

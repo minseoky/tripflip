@@ -33,6 +33,9 @@ export function endingBeats(flavor, { speciesId, dose = 0 } = {}) {
   return beats;
 }
 
+/** TXT1c(결정 ④): v2 전투·결과가 읽는 보스 목록 — v2 데이터(data/v2/bosses.json, ctx.raw2)가 있으면 그것, 없으면 v1 파일. v1 데이터는 고치지 않고 읽는 쪽만 바꾼다. */
+export const bossesOf = (ctx, v2 = true) => (v2 && ctx && ctx.raw2 && ctx.raw2.bosses && ctx.raw2.bosses.bosses) || (ctx && ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses) || [];
+
 /** 대표 보스 정의(다개체 보스의 개체 → 대표). 없으면 null. */
 export function bossRep(bosses, enemyId) {
   const list = arr(bosses);

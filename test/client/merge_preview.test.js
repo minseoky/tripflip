@@ -11,7 +11,7 @@ test('mergeSummary: 실제 코인 전부 — 확률 합 100, 면 두 줄, 장수
     if (c.rarity === 'curse') continue;
     const m = mergeSummary(content, { id: c.id, inst: 'x', up: { H: 0, T: 0 } });
     assert.ok(m.name, c.id);
-    assert.match(m.odds, /^앞 \d+% · 뒤 \d+% · 가장자리 \d+%$/);
+    assert.match(m.odds, /^앞 \d+% · 뒤 \d+% · 잭팟 \d+%$/);
     const [h, t, e] = m.odds.match(/\d+/g).map(Number);
     assert.equal(h + t + e, 100, c.id);
     assert.equal(m.faces.length, 2);

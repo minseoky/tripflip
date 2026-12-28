@@ -249,7 +249,7 @@ describe('D4 · 데이터 스키마(strat·job·jobClass·직업군)', () => {
       assert.notEqual(sp.jobClasses[0].tag, sp.jobClasses[1].tag);
       for (const jc of sp.jobClasses) {
         assert.ok(STRAT_TAGS.includes(jc.tag));
-        assert.ok(jc.name && jc.line && jc.feel);
+        assert.ok(jc.name && jc.line, sp.id); // TXT1c: feel(느낌 한 줄)은 선택 필드 — 정보가 없는 느낌 문구는 삭제
         seen.add(jc.tag);
       }
     }

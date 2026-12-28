@@ -152,7 +152,7 @@ export function coinFormulaLines(pv, { name = '', face = 'H' } = {}) {
     if (c.vulnerable > 0) f += ' × 적 취약 1.5';
     const val = pv.over ? pv.wouldDamage : pv.damage;
     lines.push(head, `${f} = ${val}${hits > 1 ? ` (${hits}번 합)` : ''}`);
-    if (pv.over) lines.push(`초과: 앞 코인들이 이미 적을 쓰러뜨렸어요. 이 코인의 피해 ${pv.wouldDamage}는 쓰이지 않아요.`);
+    if (pv.over) lines.push(`초과: 앞 코인들이 이미 적을 쓰러뜨렸어요. 이 코인의 피해(${pv.wouldDamage})는 쓰이지 않아요.`);
     else if (c.blocked > 0) lines.push(`방어 ${c.blocked} 흡수 → 체력 피해 ${Math.max(0, pv.damage - c.blocked)}`);
     if (pv.block) lines.push(`방어 ${pv.block}${pv.heal ? ` · 회복 ${pv.heal}` : ''} (배수 없음)`);
   } else {

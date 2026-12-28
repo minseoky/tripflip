@@ -2,7 +2,7 @@
 // 여기서는 "행동 → 이벤트 → 연출 큐"를 만든다. v1 session.js 와 같은 모양(S.act·throwCoin·cashout…)에서 모조·콜·푸시·트립을 걷어내고
 // 열기·정산 미리보기(cashoutPreview)·던지기 직전 막대(tossOdds)를 넣었다.
 import { dispatchRun, canToss, tossOdds, cashoutPreview, heatView, legalActions } from '../../../shared/v2/index.js';
-import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../../story.js';
+import { bossIntro, bossesOf, seenCut, seenCutPatch, bossKey, cutsMuted } from '../../story.js';
 import { isFreshBattle } from '../model.js';
 import { cantTossLine, isAutoCurseReason } from '../cant_toss.js';
 import { makeDisp, makeDispAtStart, coinIndex, countStep, flickAmount, introEvents, bustStage } from './model.js';
@@ -105,7 +105,7 @@ export function createSessionV2(ctx, params = {}) {
     S.resolving = true;
     const boss = S.disp.enemies.find((e) => e.size === 'boss' && e.kind === 'boss');
     if (boss) {
-      const bi = bossIntro(ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses, boss.id);
+      const bi = bossIntro(bossesOf(ctx), boss.id);
       const first = bi && !cutsMuted(ctx) && !seenCut(S.settings(), bossKey(bi.id));
       // FX25: 보스 입장 = 화면 어두워짐 + 타이틀 카드 1.2초(대사 컷인은 그 위에 따로). 효과 줄이기에서도 같은 카드(암전만 정적).
       S.overlay.intro(boss.name, (bi && bi.scene) || (S.run.act >= 4 ? '최종 보스' : `${S.run.act}막 보스`), 72, 'boss');
