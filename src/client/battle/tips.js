@@ -13,7 +13,7 @@ import { keywordLines, panelModel } from '../keywords/layout.js';
 import { drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { statusNowLine } from '../keywords/status_tip.js';
 import { mojoLines, recentChangeLines, resonanceLines, resonanceTiers } from './res_tips.js';
-import { tipFonts, tipLh, tipW } from '../gfx/tipfont.js';
+import { tipFonts, tipLh, tipW, kwW, tipSize } from '../gfx/tipfont.js';
 import { bustTipLines, bustRunLine, liveBustStats, rollDetailLine } from './bust_text.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
@@ -192,10 +192,11 @@ const reasonText = (r, noTrip = false) => (r ? `던질 수 없음 — ${cantToss
 function kwLadder(entries) {
   if (!entries.length) return null;
   const out = [];
-  const add = (n, detail) => { const m = panelModel(entries.slice(0, n), { detail }); out.push({ w: m.w, h: m.h, n, detail }); };
+  const add = (n, detail, lv) => { const m = panelModel(entries.slice(0, n), { detail, lv, w: lv ? kwW(lv) : undefined }); out.push({ w: m.w, h: m.h, n, detail, lv }); };
   add(entries.length, true);
   if (entries.some((e) => e.category === 'coinref')) add(entries.length, 'coin'); // FX32: 코인 카드만 상세 — 키워드 설명이 길어 못 붙을 때 카드는 살린다
   for (let n = entries.length; n >= 1; n--) add(n, false);
+  if (tipSize() !== 'normal') for (let n = entries.length; n >= 1; n--) add(n, false, 'normal'); // FX36: 크게로는 못 붙으면 보통 크기 패널로(정보 손실보다 가림이 나쁘다)
   return out;
 }
 
@@ -227,7 +228,7 @@ function drawCoinLump(g, tip, anchor, plan) {
   }
   if (kw && pl.kw && pl.kwOpt >= 0) {
     const o = kw[pl.kwOpt];
-    drawKeywordPanel(g, entries.slice(0, o.n), r, anchor, { detail: o.detail, at: { x: pl.kw.x, y: pl.kw.y, w: o.w } });
+    drawKeywordPanel(g, entries.slice(0, o.n), r, anchor, { detail: o.detail, at: { x: pl.kw.x, y: pl.kw.y, w: o.w, lv: o.lv } });
   }
   return r;
 }

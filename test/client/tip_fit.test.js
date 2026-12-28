@@ -6,7 +6,7 @@ import { measureLines } from '../../src/client/battle/tips.js';
 import { panelModel } from '../../src/client/keywords/layout.js';
 import { readFileSync } from 'node:fs';
 import { createKeywordIndex } from '../../src/shared/keywords.js';
-import { TIP_FONTS, setTipSize, tipFonts, tipW, kwW, MAX_H_RATIO } from '../../src/client/gfx/tipfont.js';
+import { TIP_FONTS, setTipSize, tipFonts, tipLh, tipW, kwW, MAX_H_RATIO } from '../../src/client/gfx/tipfont.js';
 import { FONTS } from '../../src/client/text.js';
 import { contentV2, loadRawV2 } from '../helpers/c1_v2.js';
 import { createSave, validateSave, setSettings } from '../../src/shared/save.js';
@@ -21,10 +21,9 @@ const LEVELS = ['normal', 'large'];
 after(() => setTipSize('normal'));
 
 describe('TIP_FONTS 계약', () => {
-  test('모든 키가 설계 크기 폰트(sm/md/lg)이고, 보통은 본문 md · 크게는 본문 lg', () => {
+  test('모든 키가 설계 크기 폰트(sm/md/lg)이고, 보통은 본문 md', () => {
     for (const lv of LEVELS) for (const k of ['title', 'body', 'sub', 'num']) assert.ok(FONTS[TIP_FONTS[lv][k]], `${lv}.${k}`);
     assert.equal(TIP_FONTS.normal.body, 'md');
-    assert.equal(TIP_FONTS.large.body, 'lg');
     assert.equal(TIP_FONTS.normal.sub, 'sm');
     for (const lv of LEVELS) assert.ok(FONTS[TIP_FONTS[lv].title].size >= FONTS[TIP_FONTS[lv].body].size, '제목은 본문 이상');
   });
@@ -70,16 +69,12 @@ describe('가장 긴 툴팁이 화면 안', () => {
       assert.ok(m.w <= tipW() && m.h <= SCREEN.h - 8, `${m.w}x${m.h}`);
     });
   }
-  test('크게: 패널이 70% 를 넘는 코인 툴팁은 보통 크기로 접혀 그려진다(m.f.body !== lg)', () => {
+  test('크게는 보통보다 보조 글자·줄간격·폭이 커진다(본문은 md 유지)', () => {
+    assert.equal(TIP_FONTS.large.body, 'md');
+    assert.equal(FONTS[TIP_FONTS.large.sub].size, FONTS.md.size);
+    assert.ok(tipLh('md', 'large') > tipLh('md', 'normal') && tipLh('sm', 'large') > tipLh('sm', 'normal'));
     setTipSize('large');
-    const folded = ids.map((id) => coinTipModel(C.coinView({ id, up: { H: 0, T: 0 }, merged: false }), { odds: { pH: 50, pJ: 2 } })).filter((m) => m.f.body === 'md');
-    assert.ok(folded.length > 0, '긴 툴팁이 하나도 안 접혔다');
-    for (const m of folded) assert.ok(m.h <= SCREEN.h - 8);
-    for (const id of ids) {
-      const m = coinTipModel(C.coinView({ id, up: { H: 0, T: 0 }, merged: false }), { odds: { pH: 50, pJ: 2 } });
-      if (m.f.body === 'lg') assert.ok(m.h <= MAX_H_RATIO * SCREEN.h, `${id} ${m.h}`);
-    }
-    assert.equal(tipFonts().body, 'lg');
+    assert.equal(tipFonts().sub, 'md');
   });
 });
 

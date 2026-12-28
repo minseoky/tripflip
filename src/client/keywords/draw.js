@@ -146,12 +146,12 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
   if (globalThis.__tf) globalThis.__tf.kwPanel = { ids: entries.map((k) => k.id), at: Date.now() }; // 디버그 훅(?debug=1): 스모크가 "어떤 키워드 패널이 떴나"를 읽는다
   const det0 = detail !== undefined ? detail : currentTipLevel() === 'detail'; // FX42: 상세는 Shift·길게 누르기만(시간으로 커지지 않는다)
   const det = det0 || (detail === undefined && entries.some((e) => e.category === 'coinref') ? 'coin' : false); // FX32: 호출부가 단계를 안 정했으면 코인 카드는 상세(타이밍 설명·확률), 키워드는 압축 그대로. 명시한 단계(배치 사다리)는 그대로 따른다
-  let m = panelModel(entries, { detail: det, w: at ? at.w : undefined });
+  let m = panelModel(entries, { detail: det, w: at ? at.w : undefined, lv: at ? at.lv : undefined });
   if (at && at.maxH) {
     // 붙박이 자리(at)에 높이가 모자라면 상세 → 압축 → 항목 줄이기 순으로 줄인다.
-    if (m.h > at.maxH && det) m = panelModel(entries, { detail: false, w: at.w });
+    if (m.h > at.maxH && det) m = panelModel(entries, { detail: false, w: at.w, lv: at.lv });
     let n = entries.length;
-    while (m.h > at.maxH && n > 1) m = panelModel(entries.slice(0, --n), { detail: false, w: at.w });
+    while (m.h > at.maxH && n > 1) m = panelModel(entries.slice(0, --n), { detail: false, w: at.w, lv: at.lv });
     if (m.h > at.maxH) return null;
   }
   let p = at ? { x: at.x, y: at.y, side: 'at' } : placeBeside({ w: m.w, h: m.h }, main, anchor, { avoid });

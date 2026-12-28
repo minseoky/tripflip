@@ -1,6 +1,7 @@
 // 툴팁 단계·억제 정책(FX29a·FX41, 순수): 기본 ↔ 상세는 Shift·롱프레스일 때만(머무름으로는 절대 승격하지 않는다),
 // 토스/정산 직후 포인터가 움직이기 전까지 억제, 던지기·정산 버튼 툴팁은 첫 3번만 자동으로 뜬다(그 뒤엔 Shift+호버·길게 누르기일 때만).
 // 시간은 어떤 단계도 바꾸지 않는다(FX42).
+import { tipW } from '../../gfx/tipfont.js';
 export const MOVE_PX = 8; // 억제 해제에 필요한 포인터 이동량(논리 px)
 export const BUTTON_FREE = 3; // 버튼 툴팁이 자동으로 뜨는 횟수
 export const BUTTON_KINDS = Object.freeze(['throw', 'cashout']);
@@ -72,7 +73,7 @@ export function lumpAvoidSets({ hot = [], handRects = [], tableRects = [], table
 }
 
 /** 손패 코인(앵커)용 일반 툴팁 후보 자리(좌상단): 중앙 위쪽 빈 하늘 → 손 왼쪽 → 손 오른쪽. w = 패널 폭. */
-export function coinTipSpots(anchor, w = 168) {
+export function coinTipSpots(anchor, w = tipW()) { // FX36: 기본 폭은 글자 크기 설정을 따른다
   const cx = anchor.x + anchor.w / 2;
   const topX = Math.max(150, Math.min(392 - w, Math.round(cx - w / 2)));
   return [{ x: topX, y: 34 }, { x: 52, y: 274 }, { x: 540 - w, y: 274 }];

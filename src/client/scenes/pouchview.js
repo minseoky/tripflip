@@ -22,6 +22,7 @@ import { curseChipOf, drawCurseChip, chipWidth, synergyLine, curseCounts } from 
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { createCardTap, isTouchLike } from '../tapgate.js';
 import { tipCoachOnce } from '../tipcoach.js';
+import { tipW } from '../gfx/tipfont.js';
 import {
   cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, TIMING_FILTERS, sortLabel, upgradePreview, mergePreview, mergeSummary,
 } from '../runscreens/model.js';
@@ -318,7 +319,7 @@ export function createPouchViewScene(ctx) {
     const r = e && cellRect(inst);
     if (!r || r.y + r.h < list.y || r.y > list.y + list.h) return;
     const block = [{ x: 24, y: 57, w: 592, h: 40 }, { x: 368, y: 228, w: 252, h: 124 }]; // 필터 줄·미리보기/버튼(하단 정보창은 툴팁이 같은 내용을 담으므로 가려도 된다)
-    const spots = [{ x: r.x + r.w + 4, y: 98 }, { x: r.x - 4 - 168, y: 98 }];
+    const spots = [{ x: r.x + r.w + 4, y: 98 }, { x: r.x - 4 - tipW(), y: 98 }];
     drawCoinTip(g, { ...e.view, up: e.card.up }, r, { prefer: mouse.touch ? 'above' : 'right', avoid: [...avoidRects(), ...block], spots, level: pinned ? pinned.level : undefined });
   }
 

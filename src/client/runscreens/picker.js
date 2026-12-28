@@ -5,6 +5,7 @@
 import { spinOpts } from '../coinrender.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
+import { tipFonts, tipLh, tipW } from '../gfx/tipfont.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { drawInflowChip, drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
@@ -342,11 +343,12 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       const text = entries[tipI].kind === 'relic' ? v.rel.text : v.item.text;
       let main = cells[tipI];
       if (v.fit && v.fit.truncated) { // FX38: 행에서 접힌 설명은 호버 패널에 전부 보인다
-        const lines = wrapText(v.fit.tagHidden && entries[tipI].tag ? `${entries[tipI].tag}\n${text}` : text, 168, 'sm');
-        const size = { w: 184, h: lines.length * 10 + 10 };
+        const bf = tipFonts().body; // FX36
+        const lines = wrapText(v.fit.tagHidden && entries[tipI].tag ? `${entries[tipI].tag}\n${text}` : text, tipW() - 28, bf);
+        const size = { w: tipW() - 12, h: lines.length * tipLh(bf) + 10 };
         const p = placePanel(size, cells[tipI], { prefer: 'left' });
         drawPanel(g, 'ui_frame_tooltip', p.x, p.y, size.w, size.h);
-        drawText(g, lines.join('\n'), p.x + 8, p.y + 5, { font: 'sm', color: C.white, lineHeight: 10 });
+        drawText(g, lines.join('\n'), p.x + 8, p.y + 5, { font: bf, color: C.white, lineHeight: tipLh(bf) });
         noteTipRect('relicfull', { x: p.x, y: p.y, w: size.w, h: size.h });
         main = { x: p.x, y: p.y, w: size.w, h: size.h };
       }

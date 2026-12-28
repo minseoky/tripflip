@@ -1471,14 +1471,14 @@
       "name": "저주 화로",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주가 발동할 때마다 방어 4.",
+      "text": "저주가 발동할 때마다 방어 8.",
       "triggers": [
         {
           "on": "curseFired",
           "effects": [
             {
               "op": "block",
-              "n": 4,
+              "n": 8,
               "target": "player"
             }
           ]
@@ -1491,7 +1491,7 @@
       "name": "헌금함",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주가 던져질 때마다 식히기 1, 뽑기 1(턴당 2회).",
+      "text": "저주가 던져질 때마다 식히기 1, 뽑기 1(턴당 3회).",
       "triggers": [
         {
           "on": "tossed",
@@ -1508,7 +1508,7 @@
           "filter": {
             "tag": "curse"
           },
-          "perTurn": 2
+          "perTurn": 3
         }
       ],
       "art": "relic_tithe_box"
@@ -1518,7 +1518,7 @@
       "name": "저주 숫돌",
       "rarity": "rare",
       "kind": "common",
-      "text": "정산 시 판 위의 저주 코인 1장마다 무작위 적에게 피해 6.",
+      "text": "정산 시 판 위의 저주 코인 1장마다 무작위 적에게 피해 11.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -1528,7 +1528,7 @@
               "n": 0,
               "scale": {
                 "by": "cursesOnTable",
-                "mul": 6
+                "mul": 11
               },
               "target": "randomEnemy"
             }
@@ -1543,7 +1543,7 @@
       "name": "원한 장부",
       "rarity": "rare",
       "kind": "common",
-      "text": "저주가 발동할 때마다 힘 +1.",
+      "text": "저주가 발동할 때마다 힘 +2.",
       "triggers": [
         {
           "on": "curseFired",
@@ -1551,7 +1551,7 @@
             {
               "op": "apply",
               "status": "strength",
-              "n": 1,
+              "n": 2,
               "target": "player"
             }
           ]
@@ -1603,14 +1603,14 @@
       "name": "수금 문어",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "정산 끝 저주가 발동할 때마다 체력 4 회복.",
+      "text": "정산 끝 저주가 발동할 때마다 체력 8 회복.",
       "triggers": [
         {
           "on": "curseFired",
           "effects": [
             {
               "op": "heal",
-              "n": 4,
+              "n": 8,
               "target": "player"
             }
           ],
@@ -1626,7 +1626,7 @@
       "name": "달빛 차용증",
       "rarity": "rare",
       "kind": "common",
-      "text": "저주가 발동할 때마다 징크스 1, 뽑기 1.",
+      "text": "저주가 발동할 때마다 징크스 1, 뽑기 2.",
       "triggers": [
         {
           "on": "curseFired",
@@ -1639,7 +1639,7 @@
             },
             {
               "op": "draw",
-              "n": 1
+              "n": 2
             }
           ]
         }
@@ -1651,14 +1651,14 @@
       "name": "숯 집게",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주가 발동할 때마다 무작위 적에게 피해 2+열기.",
+      "text": "저주가 발동할 때마다 무작위 적에게 피해 4+열기.",
       "triggers": [
         {
           "on": "curseFired",
           "effects": [
             {
               "op": "damage",
-              "n": 2,
+              "n": 4,
               "scale": {
                 "by": "heat"
               },

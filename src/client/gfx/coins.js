@@ -15,7 +15,7 @@ import { reduceFxNow } from './relicfx.js';
 import { placePanel, noteTipRect } from '../tooltip.js';
 import { currentTipLevel } from '../tipstate.js';
 import { drawCoinName, drawCoinBadge } from './coinname.js';
-import { tipFonts, tipLh, tipW, badgePad, TIP_TITLE_H, MAX_H_RATIO } from './tipfont.js';
+import { tipFonts, tipLh, tipW, badgePad, TIP_TITLE_H } from './tipfont.js';
 import { coinDisplayName } from '../coinname.js';
 import { kwIndex, kwEpoch } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
@@ -172,23 +172,16 @@ export function drawMiniCoin(g, view, x, y, opts = {}) {
   return drawCoin(g, view, { x, y, frame: 0, scale: 0.5, typeRing: false, ...opts });
 }
 
-// FX36: 툴팁 글자 크기(설정 보통/크게) — 모델이 쓴 폰트 묶음 f 를 결과에 담아 그리기가 같은 걸 쓴다. 한 툴팁이 화면 높이의 70% 를 넘으면 '보통'으로 접는다.
+// FX36: 툴팁 글자 크기(설정 보통/크게) — 모델이 쓴 폰트 묶음 f 를 결과에 담아 그리기가 같은 걸 쓴다.
 const OLD_F = Object.freeze({ title: 'md', body: 'sm', sub: 'sm', num: 'sm', lh: 10, slh: 10, th: 14, w: 168 }); // v1(옛 규칙) 툴팁은 예전 크기 그대로
-let forceLv = null;
-const curF = () => { const f = tipFonts(forceLv || undefined); return { ...f, lh: tipLh(f.body), slh: tipLh(f.sub), th: TIP_TITLE_H[f.title], w: tipW(forceLv || undefined) }; };
-function folded(build) {
-  const m = build();
-  if (m.f.body !== 'lg' || m.h <= MAX_H_RATIO * 360) return m;
-  forceLv = 'normal';
-  try { return build(); } finally { forceLv = null; }
-}
+const curF = () => { const f = tipFonts(); return { ...f, lh: tipLh(f.body), slh: tipLh(f.sub), th: TIP_TITLE_H[f.title], w: tipW() }; };
 
 /**
  * 툴팁 레이아웃(순수). view = CoinView, opts.odds = { pH, pE } 현재 확률(행운 반영, 생략 시 코인 기본값),
  * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
  */
 export function coinTipModel(view, { odds = null, compact = false, counts = null, bust = null, diff = null } = {}) {
-  if (isV2View(view)) return folded(() => coinTipModelV2(view, { odds, compact, counts, bust, diff }));
+  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts, bust, diff });
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
   const pct = faceOddsPct(pH, pE);
@@ -310,7 +303,7 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
  */
 export function coinTipModelBasic(view, opts = {}) {
   if (!isV2View(view)) return coinTipModel(view, { compact: true });
-  return folded(() => basicModel(view, opts));
+  return basicModel(view, opts);
 }
 function basicModel(view, { bust = null, face = null, extra = null, diff = null, mini = false } = {}) {
   const F = curF();

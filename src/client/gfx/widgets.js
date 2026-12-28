@@ -6,6 +6,7 @@ import { drawText, measureText, wrapText, C, PAL } from '../text.js';
 import { createHoldMachine, placePanel, avoid as setAvoid, noteTipRect } from '../tooltip.js';
 import { isTouchLike } from '../tapgate.js';
 import { withTipLevel } from '../tipstate.js';
+import { tipFonts, tipLh, tipW } from './tipfont.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 export const MIN_TOUCH = 40;
@@ -474,16 +475,16 @@ export function createUi(ctx) {
       if (level) withTipLevel(level, () => t.content(g, anchor, touchy ? 'above' : 'right')); else t.content(g, anchor, touchy ? 'above' : 'right');
       return;
     }
-    const tf = ctx.touch ? 'md' : 'sm'; // 터치 화면은 작은 글씨가 읽히지 않아 툴팁 본문을 한 단계 키운다
-    const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, ctx.touch ? 180 : 150, tf));
+    const tf = tipFonts().body; // FX36: 툴팁 본문 글자는 설정(보통/크게)을 따른다(터치·PC 같은 크기)
+    const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, tipW() - 16, tf));
     const lines = kls.flatMap((k) => k.lines);
     const w = Math.max(...lines.map((l) => measureText(l, tf))) + 16;
-    const h = lines.length * (ctx.touch ? 12 : 10) + 12;
+    const h = lines.length * tipLh(tf) + 12;
     const p = placePanel({ w, h }, anchor, { prefer: hold.state().touch ? 'above' : 'right' });
     drawPanel(g, 'ui_frame_tooltip', p.x, p.y, w, h);
     noteTipRect('ui', { x: p.x, y: p.y, w, h });
     let ly = p.y + 6;
-    for (const k of kls) ly += drawKeywordLayout(g, k, p.x + 8, ly, { font: tf, color: C.white });
+    for (const k of kls) ly += drawKeywordLayout(g, k, p.x + 8, ly, { font: tf, color: C.white, lineHeight: tipLh(tf) });
     drawKeywordPanel(g, keywordsFor(Array.isArray(t.content) ? t.content : [t.content]), { x: p.x, y: p.y, w, h }, anchor);
   }
 

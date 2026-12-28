@@ -28,7 +28,7 @@ import { bgmPlan } from './bgm_plan.js';
 import { auraTick, auraBeginFrame } from './gfx/aura.js';
 import { setKeywords, setCoinRefs } from './keywords/index.js';
 import { setKeywordShownHook } from './keywords/draw.js';
-const QA_TIPSIZE = (/[?&]tipsize=(normal|large)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || null;
+const QA_TIPSIZE = (/[?&]tipsize=(normal|large|legacy)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || null;
 import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords', 'help'];
