@@ -1,0 +1,29 @@
+#!/bin/bash
+# 작업 완료(.done)마다 릴리스를 시도하는 감시자. 게이트(테스트·스모크·린트) 통과 때만 배포, 실패하면 재시도.
+cd /home/agent/work/tripflip
+TASKS="INT1_integration_prep TXT1c_text_diet_apply FX25_tempo_emphasis FX26_info_hierarchy_onboarding BAL4_curse BAL7_safe_strategy"
+HANDLED=/tmp/release_handled.txt; touch $HANDLED
+GATE_FAILS=0
+echo "[watch] 시작 $(date +%H:%M)  대상: $TASKS"
+while true; do
+  NEW=""
+  for t in $TASKS; do
+    [ -f .done/$t ] && ! grep -qx "$t" $HANDLED && NEW="$NEW $t"
+  done
+  if [ -n "$NEW" ]; then
+    LABEL=$(echo $NEW | sed 's/_[a-z0-9_]*//g; s/ /+/g')
+    echo "[watch] 신규 완료:$NEW → 릴리스 시도 ($LABEL)"
+    bash tools/release.sh "$LABEL"
+    RC=$?
+    case $RC in
+      0) for t in $NEW; do echo $t >> $HANDLED; done; GATE_FAILS=0; echo "[watch] 릴리스 성공: $LABEL";;
+      2) GATE_FAILS=$((GATE_FAILS+1)); echo "[watch] 게이트 실패 #$GATE_FAILS (배포 안 함) — 15분 뒤 재시도"
+         if [ $GATE_FAILS -ge 12 ]; then echo "[watch] 중단: 게이트가 3시간 연속 실패 — 수동 확인 필요"; exit 2; fi
+         sleep 900; continue;;
+      *) echo "[watch] 중단: 릴리스 rc=$RC (CI/롤아웃/공개 스모크 문제) — 수동 확인 필요"; exit $RC;;
+    esac
+  fi
+  ALLDONE=1; for t in $TASKS; do grep -qx "$t" $HANDLED || ALLDONE=0; done
+  [ $ALLDONE = 1 ] && { echo "[watch] 모든 대상 작업 릴리스 완료"; exit 0; }
+  sleep 60
+done

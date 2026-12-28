@@ -220,7 +220,19 @@ export function extractCodeStrings(source) {
 export function makeSplitter(rules) {
   const split = new RegExp(rules.sentence_split, 'u');
   const quoted = new RegExp(rules.quoted_span, 'gu');
-  const placeholders = (t) => t.replace(/\$\{[^}]*\}/gu, '00').replace(/\s*⏎\s*/gu, ' ');
+  // TXT1c: 중첩 `${a ? `−${b}` : c}` 도 한 자리표시자('00')로 — 괄호 깊이를 세어 짝이 맞는 `}` 까지 지운다
+  const holes = (t) => {
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === '$' && t[i + 1] === '{') {
+        let d = 0; let j = i + 1;
+        for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break; }
+        out += '00'; i = j;
+      } else out += t[i];
+    }
+    return out;
+  };
+  const placeholders = (t) => holes(t).replace(/\s*⏎\s*/gu, ' ');
   const sentences = (text) => {
     const t = placeholders(text).replace(/\n+/gu, ' ');
     const out = t.split(split).map((s) => s?.trim()).filter(Boolean);

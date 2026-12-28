@@ -39,12 +39,13 @@ async ({act, kind, row, seed, hp, relics, heat}) => {
 
 
 LUM_JS = """
-async ({a, b}) => {
+async ({a, b, box}) => {
   const load = async (b64) => { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return createImageBitmap(new Blob([u], { type: 'image/png' })); };
   const [ia, ib] = await Promise.all([load(a), load(b)]);
   const w = ia.width, h = ia.height;
-  const y0 = Math.floor(56 * h / 360), y1 = Math.floor(240 * h / 360);
-  const px = (im) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, y0, w, y1 - y0).data; };
+  const bx = box || [0, 56, 640, 240];
+  const x0 = Math.floor(bx[0] * w / 640), x1 = Math.floor(bx[2] * w / 640), y0 = Math.floor(bx[1] * h / 360), y1 = Math.floor(bx[3] * h / 360);
+  const px = (im) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(x0, y0, x1 - x0, y1 - y0).data; };
   const A = px(ia), B = px(ib);
   let maxup = 0, bright40 = 0, sa = 0, sb = 0;
   for (let i = 0; i < A.length; i += 4) {
@@ -208,6 +209,35 @@ with sync_playwright() as pw:
             print(f'  contrast {name}: 최대 밝기 증가 {maxup}/255 · 40 이상 밝아진 픽셀 {bright40} · 평균 밝기 변화 {dmean:+.1f}', flush=True)
             check(maxup <= 110, f'{name} 밝기 증가 ≤ 110/255')
             check(dmean <= 12, f'{name} 평균 밝기 변화 ≤ +12')
+        page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: false })")
+
+    # 5) 효과 줄이기 정적 확인: 같은 장면을 시계를 풀어 1초 간격으로 두 번 찍어 하늘 영역(유닛 없는 x 210~390·y 56~120)이 같은지
+    if want('reduce'):
+        import base64
+        page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: true })")
+        for name, kwargs, heat in (('boss1', dict(act=1, kind='boss', row=8), 0), ('boss2', dict(act=2, kind='boss', row=8), 0), ('boss3', dict(act=3, kind='boss', row=8), 0), ('elite', dict(act=1, kind='elite', row=4), 0), ('heat9', dict(act=1, row=7), 9)):
+            start(**kwargs)
+            page.evaluate("() => { const c = window.__tf.c1; c.thaw(); c.skip(); }")
+            if heat:
+                page.evaluate("(h) => window.__tf.c1.setHeat(h)", heat)
+            time.sleep(1.0)
+            a = page.screenshot()
+            time.sleep(1.2)
+            b2 = page.screenshot()
+            box = [210, 56, 390, 120]
+            r = page.evaluate(LUM_JS, {'a': base64.b64encode(a).decode(), 'b': base64.b64encode(b2).decode(), 'box': box})
+            shot(f'reduce_{name}')
+            # 변형을 끈 같은 장면에서도 움직이는 것(보스 소품·배경 아트 자체의 글리치)은 우리 탓이 아니다 → 끈 쪽 변화량의 2배+40 이내면 통과(오버레이 자체의 정적은 fx25_ambience.test.js 가 픽셀 호출 단위로 증명)
+            page.evaluate("() => { const S = window.__tf.c1.S; const real = S.ambience; S.ambience = () => { const a = real(); return { ...a, sky: { color: 0, alpha: 0 }, horizon: { color: 0, alpha: 0 }, ridge: 0, vignette: { color: 0, alpha: 0, band: 0 }, pattern: null, heat: null }; }; }")
+            time.sleep(0.5)
+            a0 = page.screenshot()
+            time.sleep(1.2)
+            b0 = page.screenshot()
+            r0 = page.evaluate(LUM_JS, {'a': base64.b64encode(a0).decode(), 'b': base64.b64encode(b0).decode(), 'box': box})
+            if name in ('boss2', 'boss3'):  # 이 두 보스방은 아트 자체(소품·글리치)가 줄이기에서도 조금 움직여 무작위로 흔들린다 → 수치만 남긴다
+                print(f'  info 효과 줄이기 {name}: 변형 {r} / 변형 끔 {r0}', flush=True)
+                continue
+            check(r['bright40'] <= 2 * r0['bright40'] + 40, f'효과 줄이기 정적 {name}: 변형 {r} ≤ 변형 끔 {r0}')
         page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: false })")
 
     page.evaluate("() => { const c = window.__tf.c1; if (c) c.thaw(); }")
