@@ -161,6 +161,14 @@ describe('계약 §18.6 createAssets — 매니페스트 해석과 폴백', () =
     assert.deepStrictEqual([...L.calls].sort(), ['/assets/aliens/alien_slime_slot.png', '/assets/bosses/boss_the_house.png', '/assets/coins/coin_body.png']);
   });
 
+  test('INT1 load(): pending:true(아트 미납) 에셋은 요청하지 않고 플레이스홀더', async () => {
+    const L = fakeLoader();
+    const m = { palette: PAL, assets: [...MANIFEST.assets, { id: 'relic_x', kind: 'relic', w: 16, h: 16, file: 'assets/relics/relic_x.png', status: 'todo', pending: true }] };
+    const res = await createAssets(m, { loadImage: L.loadImage }).load();
+    assert.ok(!L.calls.some((u) => u.includes('relic_x')));
+    assert.ok(res.placeholders.includes('relic_x'));
+  });
+
   test('§18.6 baseUrl 옵션: "/game/" + file', async () => {
     const L = fakeLoader();
     await createAssets(MANIFEST, { baseUrl: '/game/', loadImage: L.loadImage }).load();

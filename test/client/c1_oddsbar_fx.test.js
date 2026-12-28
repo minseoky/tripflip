@@ -162,11 +162,14 @@ describe('서스펜스', () => {
 
 describe('결과 3감정', () => {
   const start = (mult) => ({ t: 'cashoutStart', heat: 5, mult, coins: 2 });
-  test('대박: 처치 또는 배수 ≥ ×2.0 또는 잭팟 면 정산', () => {
-    assert.equal(classifyCashout([start(199), { t: 'payout', face: 'H' }]), 'normal');
+  test('대박(FX25 조건 정본): 배수 ≥ ×2.2 · 엘리트/보스 처치 · 2마리 이상 처치 · 잭팟 면. 일반 1마리 처치는 아니다', () => {
+    assert.equal(BIG_MULT, 220);
+    assert.equal(classifyCashout([start(219), { t: 'payout', face: 'H' }]), 'normal');
     assert.equal(classifyCashout([start(BIG_MULT), { t: 'payout', face: 'H' }]), 'big');
     assert.equal(classifyCashout([start(120), { t: 'payout', face: 'J' }]), 'big');
-    assert.equal(classifyCashout([start(120), { t: 'payout', face: 'H' }, { t: 'death', target: 'e0' }]), 'big');
+    assert.equal(classifyCashout([start(120), { t: 'payout', face: 'H' }, { t: 'death', target: 'e0' }]), 'normal');
+    assert.equal(classifyCashout([start(120), { t: 'death', target: 'e0' }], () => 'elite'), 'big');
+    assert.equal(classifyCashout([start(120), { t: 'death', target: 'e0' }, { t: 'death', target: 'e1' }]), 'big');
     assert.equal(classifyCashout([start(120), { t: 'death', target: 'player' }]), 'normal');
     assert.equal(classifyCashout([]), 'normal');
   });

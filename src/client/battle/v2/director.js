@@ -3,7 +3,8 @@
 //  정산: 배수 → 코인이 차례로 날아감 → 결과 3감정(대박·보통·쪽박)에 따라 배너·SFX·카메라
 import { Director } from '../director.js';
 import { applyEvent, KNOWN_EVENTS_V2, STATUS_INFO_V2, tossTailLength, splitCashout, segmentTarget, multText } from './model.js';
-import { classifyCashout, outcomeLine, OUTCOME } from './fx.js';
+import { classifyCashout, cashoutFacts, outcomeLine, OUTCOME } from './fx.js';
+import { tossTier, cashoutTier, phaseTier, enemyActTier, streakShowsText, safeBanner, skipsMotion } from './emphasis.js';
 import { cashoutTimeline, REST_FRAME } from '../../tosscinema.js';
 import { tableSlot } from '../geom.js';
 import { C, PAL } from '../../text.js';
@@ -16,6 +17,14 @@ const DISCARD_POS = { x: 618, y: 348 };
 const outcomeColor = (name) => (name === 'magenta' ? C.magenta_3 : C.cyan_4);
 
 export class DirectorV2 extends Director {
+  /** FX25 반복 압축: this.mul(0~1) 이 작을수록 모든 wt() 대기·적 모션이 빨라진다. 즉시(speed 3)는 설정 쪽에서 반영된다. */
+  speed() { const b = super.speed(); return (b >= 3 && (this.tier || 0) >= 3 ? 1 : b) / (this.mul || 1); } // 즉시(3×)도 특별한 사건(tier ≥ 3)은 보통 속도
+  fail(e) { this.mul = 1; this.tier = 0; super.fail(e); }
+  skipAll() { super.skipAll(); this.mul = 1; this.tier = 0; }
+  kindOf(instId) { const e = this.E.disp.enemies.find((x) => x.instId === instId); return e ? e.kind || 'normal' : 'normal'; }
+  hpPct() { const p = this.E.disp.player; return (p.hp / Math.max(1, p.maxHp)) * 100; }
+  cfg() { return this.E.cfg; }
+
   apply(ev) {
     const E = this.E;
     applyEvent(E.disp, ev, {
@@ -110,7 +119,7 @@ export class DirectorV2 extends Director {
       else if (t.t === 'streak') { this.apply(t); if (!this.fast) this.streakFx(t); } else this.apply(t);
     }
     if (ev.auto) yield* this.curseLand(ev);
-    if (fl && !this.fast) yield () => fl.t >= fl.land + 6;
+    if (fl && !this.fast) yield () => fl.t >= fl.land + fl.w(6);
     return i + 1 + tail;
   }
 
@@ -126,7 +135,10 @@ export class DirectorV2 extends Director {
     const y = gaugeRowY(Math.max(0, Math.min(10, ev.value))) - 5;
     const delta = `${ev.delta > 0 ? '+' : '−'}${Math.abs(ev.delta)}`;
     E.ctx.fx.text(`${delta} 🔥${Math.max(0, Math.min(10, ev.value))}`, 70, y, { font: 'md', color: ev.delta > 0 ? stageText(st) : C.cyan_4, ticks: 40, rise: E.reduce() ? 0 : 6 });
-    if (cause && cause.label && cause.kind !== 'bust') E.ctx.fx.text(cause.label, 150, y + 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
+    if (cause && cause.label && cause.kind !== 'bust' && !(E.p2Block && E.p2Block())) { // FX26: 튜토리얼·해설 카드가 떠 있으면 말풍선은 만들지 않는다(P2 는 한 번에 1개)
+      E.ctx.fx.text(cause.label, 150, y + 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
+      if (E.noteCause) E.noteCause({ x: 150, y: y + 11, w: Math.min(120, cause.label.length * 6 + 4), h: 10 }, 64);
+    }
     if (cause && cause.ref && cause.kind === 'relic') E.pulse.relic[cause.ref] = 40;
     yield 3;
   }
@@ -140,7 +152,7 @@ export class DirectorV2 extends Director {
     if (idx > 0) E.disp.table[idx - 1].pulse = 8;
     const s = tableSlot(idx);
     E.ctx.fx.play('fx_spark', s.cx - 16, s.cy, { scale: 1 });
-    E.ctx.fx.text(`연속 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)], ticks: 40, rise: 8 });
+    if (streakShowsText(t.streakAt, this.cfg())) E.ctx.fx.text(`연속 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)], ticks: 40, rise: 8 });
     this.sfx('sfx_resonance', { semitones: 2 * (t.streakAt - 2) });
   }
 
@@ -150,8 +162,14 @@ export class DirectorV2 extends Director {
     const events = job.events;
     const cs = events[i];
     const sp = splitCashout(events, i);
-    const cls = classifyCashout(events.slice(i, sp.end));
+    const slice = events.slice(i, sp.end);
+    const kindOf = (id) => this.kindOf(id);
+    const cls = classifyCashout(slice, kindOf, this.cfg());
     const style = OUTCOME[cls];
+    // FX25: 정산 강약 — 반복되는 평범한 정산은 압축, 대박·처치·고열기는 100%
+    const tier = cashoutTier({ ...cashoutFacts(slice, kindOf), hpPct: this.hpPct() }, this.cfg());
+    this.mul = skipsMotion(tier, super.speed()) ? 0.3 : E.tempo.note('cashout', tier);
+    this.tier = tier;
     const slots = E.disp.table.map((e, k) => ({ inst: e.inst, slot: tableSlot(k), e }));
     const tl = cashoutTimeline({ coins: sp.segments.length, mult: cs.mult / 10 });
     this.apply(cs);
@@ -164,7 +182,7 @@ export class DirectorV2 extends Director {
     }
     const ending = [];
     for (const e of sp.pre) { if (e.t === 'victory' || e.t === 'defeat') ending.push(e); else yield* this.doEvent(e, job); }
-    if (tl.multTicks && !this.fast) yield tl.multTicks;
+    if (tl.multTicks && !this.fast) yield this.wt(tl.multTicks);
     for (let k = 0; k < sp.segments.length; k++) {
       const seg = sp.segments[k];
       const sl = slots.find((s) => s.inst === seg.payout.inst);
@@ -173,15 +191,17 @@ export class DirectorV2 extends Director {
       if (sl) {
         sl.e.hidden = true;
         const to = tgt ? E.stage.center(tgt) : DISCARD_POS;
-        this.fly({ view: E.viewOf(sl.e), frame: REST_FRAME[sl.e.face === 'J' ? 'E' : sl.e.face], from: { x: sl.slot.cx, y: sl.slot.cy }, to, ticks: 9, arc: tgt ? 18 : 30, trail: true });
+        this.fly({ view: E.viewOf(sl.e), frame: REST_FRAME[sl.e.face === 'J' ? 'E' : sl.e.face], from: { x: sl.slot.cx, y: sl.slot.cy }, to, ticks: this.wt(9), arc: tgt ? 18 : 30, trail: true });
       }
-      if (!this.fast) yield 9;
+      if (!this.fast) yield this.wt(9);
       for (const e of seg.effects) { if (e.t === 'victory' || e.t === 'defeat') ending.push(e); else yield* this.doEvent(e, job); }
-      if (!this.fast && k < sp.segments.length - 1) yield 3;
+      if (!this.fast && k < sp.segments.length - 1) yield this.wt(3);
     }
     for (const e of sp.post) yield* this.doEvent(e, job);
     if (!this.fast && sp.segments.length) yield* this.outcomeBanner(cls, events.slice(i, sp.end));
     for (const e of ending) yield* this.doEvent(e, job); // 승패 연출은 결과 배너 다음에
+    this.mul = 1;
+    this.tier = 0;
     return sp.end;
   }
 
@@ -218,10 +238,14 @@ export class DirectorV2 extends Director {
         if (ev.side === 'player') {
           this.enemyBanner = false;
           E.onPlayerTurn(ev);
-          if (f) { E.overlay.banner(ev.turn <= 1 ? '전투 시작!' : '내 턴', C.yellow_3); this.sfx('sfx_turn_start'); yield 14; }
+          // 첫 턴은 100%, 이후 턴 도입(배너·뽑기)은 70% → 45%로 줄어든다. 뽑는 코인 연출도 이 배율을 따른다
+          this.tier = 0;
+          this.mul = ev.turn <= 1 ? 1 : E.tempo.note('turn', 1);
+          if (f) { E.overlay.banner(ev.turn <= 1 ? '전투 시작!' : '내 턴', C.yellow_3); this.sfx('sfx_turn_start'); if (this.mul >= 0.7) yield this.wt(14); }
         } else if (!this.enemyBanner) {
           this.enemyBanner = true;
-          if (f) { E.overlay.banner('적의 턴', C.magenta_3, 'danger'); this.sfx('sfx_turn_end'); yield 16; }
+          this.mul = E.tempo.note('enemyTurn', 1);
+          if (f) { E.overlay.banner('적의 턴', C.magenta_3, 'danger'); this.sfx('sfx_turn_end'); if (this.mul >= 0.7) yield this.wt(16); }
         }
         break;
       case 'heat': yield* this.doHeat(ev, job); break;
@@ -253,27 +277,86 @@ export class DirectorV2 extends Director {
     }
   }
 
-  /** 터짐 판정 공개: 안전!(시안) / 터짐!(마젠타). 서스펜스 맥동은 여기서 끝난다. */
+  /** 적 행동: 반복되는 평범한 행동은 압축(75%→55%), 보스·엘리트·큰 피해·내 체력 위기는 100% 이상. */
+  *doEnemyMove(ev) {
+    const E = this.E;
+    const job = this.job;
+    const at = job && job.events ? job.events.indexOf(ev) : -1;
+    let hpLoss = 0;
+    if (at >= 0) {
+      for (let j = at + 1; j < job.events.length; j++) {
+        const x = job.events[j];
+        if (x.t === 'enemyMove' || x.t === 'turnStart' || x.t === 'turnEnd') break;
+        if (x.t === 'damage' && x.target === 'player' && x.source === ev.instId) hpLoss += x.hpLoss || 0;
+      }
+    }
+    const kind = this.kindOf(ev.instId);
+    const tier = enemyActTier({ boss: kind === 'boss', elite: kind === 'elite', hpLoss, hpPct: this.hpPct() }, this.cfg());
+    this.mul = skipsMotion(tier, super.speed()) ? 0.5 : E.enemyTempo.note('act', tier);
+    this.tier = tier;
+    yield* super.doEnemyMove(ev);
+  }
+
+  /** 보스 단계 전환: 카메라 줌 + 배경 팔레트 이동(ambience 가 phase 를 따라간다). tier 3, 마지막 단계는 4. */
+  *doPhase(ev) {
+    const E = this.E;
+    this.tier = phaseTier({ phase: ev.phase });
+    if (!this.fast && !E.reduce()) { const c = E.stage.center(ev.instId); E.camera.kick({ zoom: 1.08, total: 34, fx: c.x, fy: c.y }); }
+    yield* super.doPhase(ev);
+    this.tier = 0;
+  }
+
+  /** 처치: 일반 = 기본, 엘리트 = 줌·흔들림, 보스 = 슬로모션 0.6초 + 화면 번쩍 1회 + 정산 사운드. */
+  *doDeath(ev) {
+    const E = this.E;
+    const kind = ev.target === 'player' ? 'normal' : this.kindOf(ev.target);
+    this.tier = kind === 'boss' ? 4 : kind === 'elite' ? 3 : 2;
+    if (!this.fast && kind !== 'normal') {
+      const c = E.stage.center(ev.target);
+      if (kind === 'boss') {
+        E.slowmo(36);
+        E.overlay.screenFlash(PAL[31], 8);
+        this.sfx('sfx_cashout_big');
+        E.camera.kick({ zoom: 1.12, total: 48, fx: c.x, fy: c.y });
+      } else {
+        E.camera.kick({ zoom: 1.06, total: 28, fx: c.x, fy: c.y });
+        E.ctx.fx.shake(2, 6);
+      }
+    }
+    yield* super.doDeath(ev);
+    this.tier = 0;
+  }
+
+  /** 터짐 판정 공개: tier 0~1 은 문구 없이 소리만, 2 는 작은 "안전", 3~4 는 큰 배너 + 화면 효과. 터짐은 항상 tier ≥ 3. 서스펜스 맥동은 여기서 끝난다. */
   *doBustCheck(ev) {
     const E = this.E;
     const fl = E.flights.get(ev.inst);
     this.apply(ev);
     if (this.fast) { E.clearSuspense(); return; }
-    if (fl) yield () => fl.t >= fl.land + 14;
+    const tier = fl && fl.tier != null ? fl.tier : tossTier({ pBust: ev.pBust, bust: ev.bust }, this.cfg());
+    if (fl) yield () => fl.t >= fl.land + fl.w(tier <= 1 && !ev.bust ? 4 : 14); // 문구 없는 판정은 착지 직후에 바로 공개
     E.clearSuspense();
     const x = TABLE_CENTER.x;
+    const red = E.reduce();
     if (ev.bust) {
       E.overlay.bigText('터짐!', TABLE_CENTER.x, 70, { scale: 3, color: C.magenta_3, chroma: 3, ticks: 60 });
       this.sfx('sfx_bust');
       E.ctx.fx.text(`${ev.pBust}% 확률에 걸렸어요`, TABLE_CENTER.x, 146, { font: 'sm', color: C.violet_4, ticks: 70 });
       yield 6;
-    } else {
-      // 25% 이상은 크게, 그보다 낮아도 작게는 띄운다(KID2 스릴: 낮은 위험을 넘긴 순간도 보이게).
-      const big = ev.pBust >= 25;
-      E.overlay.bigText('안전!', x, big ? 96 : 104, { scale: big ? 2 : 1, color: C.cyan_4, chroma: 0, ticks: big ? 44 : 34, outline: PAL[11] });
-      this.sfx('sfx_safe');
-      yield ev.pBust >= 25 ? 12 : 4; // 아슬아슬하게 넘긴 뒤에는 한 박자 쉬어 준다
+      return;
     }
+    if (tier <= 0) return; // 무연출: 열기 칸과 게이지만 움직인다
+    this.sfx('sfx_safe');
+    const sb = safeBanner(ev.pBust, tier, this.cfg());
+    if (!sb) { yield 1; return; } // tier 1: 소리만
+    E.overlay.bigText('안전', x, sb.scale >= 2 ? 96 : 104, { scale: sb.scale, color: C.cyan_4, chroma: 0, ticks: sb.ticks, outline: PAL[11] });
+    if (tier >= 3 && !red) {
+      E.ctx.fx.vignette(C.cyan_3, 10);
+      E.camera.kick({ zoom: tier >= 4 ? 1.08 : 1.04, total: 24, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
+      E.ctx.fx.play('fx_burst_kaleido', TABLE_CENTER.x, TABLE_CENTER.y, { scale: tier >= 4 ? 2 : 1 });
+    }
+    if (tier >= 3) this.sfx('sfx_mult_up');
+    yield tier >= 3 ? sb.hold + 8 : sb.hold; // 아슬아슬하게 넘긴 뒤에는 한 박자 쉬어 준다(특별할수록 길게)
   }
 
   /** 터짐: 판이 녹아내리고(overlay.startMelt) 화면이 흔들린다. 자해 피해는 이어지는 damage 이벤트가 보여 준다. */
@@ -306,7 +389,7 @@ export class DirectorV2 extends Director {
       fx.text(`${info ? info.name : ev.status} +${ev.delta}`, cx, hy - 12, { font: 'md', color: buff ? C.lime_3 : C.magenta_3, ticks: 50, rise: 10 });
       this.sfx(buff ? 'sfx_status_buff' : 'sfx_status_debuff');
       fx.burst(buff ? 'star' : 'dust', cx, hy, { count: 4, color: buff ? PAL[17] : PAL[9] });
-      yield 8;
+      yield this.wt(8);
     } else if (ev.value === 0 && info && info.kind === 'debuff' && ev.target === 'player') {
       fx.text(`${info.name} 해제`, cx, hy - 12, { font: 'sm', color: C.cyan_4 });
     }

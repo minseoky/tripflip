@@ -106,7 +106,41 @@ export function tipParts(view, { odds = null } = {}) {
 }
 
 /** 면 한 칸의 툴팁 문구(길면 자른다 — 24자 한도는 데이터가 지키지만 안전장치). */
-export const faceTipText = (view, face) => wrapLen(view.faces[face] ? view.faces[face].text || '효과 없음' : '효과 없음', 40);
+export const faceTipText = (view, face) => wrapLen(view.faces[face] ? readRepeat(view.faces[face].text) || '효과 없음' : '효과 없음', 40);
+
+// ───────── 압축 표기 풀어쓰기(FX26) ─────────
+export const FACE_NAME = Object.freeze({ H: '앞면(해)', T: '뒷면(달)' });
+const HEAT_LEAD = /^🔥(\d+)\s*/;
+const REPEAT = /(피해|방어|회복) (\d+)×(\d+)/g;
+
+/** 화면용 면 문구: "피해 4×3" 의 곱이 (양)×(횟수)임을 "4×3회" 로 드러낸다(손패 요약은 폭이 좁아 그대로 둔다). */
+export const readRepeat = (text) => String(text || '').replace(REPEAT, '$1 $2×$3회');
+
+/** 면 문구 하나를 풀어쓴다: "🔥2 피해 4×3" → "앞면(해): 열기 +2, 피해 4씩 3번". 면이 없으면 null. */
+export function unfoldFace(view, face) {
+  const f = view && view.faces && view.faces[face];
+  if (!f) return null;
+  const raw = String(f.text || '');
+  const m = HEAT_LEAD.exec(raw);
+  const body = effectText(raw).replace(REPEAT, '$1 $2씩 $3번').split(' · ').join(', ');
+  return `${FACE_NAME[face]}: ${m ? `열기 +${m[1]}, ` : ''}${body || '효과 없음'}`;
+}
+
+/** 풀어쓰기가 필요한 코인인가(불꽃 접두 또는 N×M 이 있음). 필요 없으면 [] — 툴팁은 줄을 더하지 않는다. */
+export function unfoldLines(view) {
+  if (!isV2View(view)) return [];
+  const need = ['H', 'T'].some((k) => { const t = view.faces[k] && view.faces[k].text; return t && (HEAT_LEAD.test(t) || /(피해|방어|회복) \d+×\d+/.test(t)); });
+  return need ? ['H', 'T'].map((k) => unfoldFace(view, k)).filter(Boolean) : [];
+}
+
+/** 코인 상세 "기호 해설" 한 줄씩(구조 설명만). */
+export const SYMBOL_GUIDE = Object.freeze([
+  { mark: 'face', text: '해 = 앞면, 달 = 뒷면. 코인의 두 면이에요' },
+  { mark: 'heat', text: '불꽃 숫자 = 던지면 오르는 열기' },
+  { mark: 'num', text: '그냥 숫자 = 피해·방어·회복의 양' },
+  { mark: 'rep', text: '4×3 = 4씩 3번 (양 × 횟수)' },
+  { mark: 'jackpot', text: '잭팟 = 두 면 효과가 모두 나와요' },
+]);
 
 export const JACKPOT_TIP = '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)';
 

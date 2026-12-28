@@ -1,0 +1,3583 @@
+{
+ "_meta": {
+  "brief": "TXT1b2(코인·유물·저주·직업 신규) 2026-12-28. 키 = <파일>#<ID>.<필드>. after 는 **최종값**(TXT1a 적용 후 값을 덮어쓴다; txt1a 필드에 TXT1a 판정을 함께 둔다). after=null 은 플레이버 삭제(필드 제거, 스키마 필수면 \"\"). 여기 없는 코인·유물 항목은 data/text_diet.json(TXT1a) 판정 그대로.",
+  "howToApply": "1) TXT1a 를 먼저 적용하든 이 파일을 먼저 적용하든 결과는 같다(before 는 현재 파일 값, after 는 최종값). 2) system:relic text 재작성 6건은 tools/v2_text_check.mjs 로 수치 대조. 3) manual 필드는 린트 리뷰 큐 판정 기록(verdict violation|ok) — 적용 대상 아님. 4) 적용 뒤 node tools/slop_lint.mjs --summary 에서 coins/relics 의 error 가 REL_cracked_mirror S23 1건(화이트리스트 제안)만 남아야 한다.",
+  "source": "out/txt1b2/decisions.mjs → out/txt1b2/build.mjs (원문 대조 불일치 0 확인)",
+  "stats": {
+   "coins": {
+    "groups": {
+     "기존": {
+      "items": 79,
+      "emptyBefore": 0,
+      "empty1a": 24,
+      "emptyAfter": 36,
+      "sentBefore": 180,
+      "sent1a": 126,
+      "sentAfter": 92,
+      "charBefore": 2641,
+      "char1a": 1482,
+      "charAfter": 1113,
+      "del": 12,
+      "trim": 9,
+      "rewrite": 7,
+      "keep": 0
+     },
+     "F5저주·지원": {
+      "items": 28,
+      "emptyBefore": 0,
+      "empty1a": 0,
+      "emptyAfter": 14,
+      "sentBefore": 78,
+      "sent1a": 60,
+      "sentAfter": 25,
+      "charBefore": 968,
+      "char1a": 759,
+      "charAfter": 295,
+      "del": 14,
+      "trim": 8,
+      "rewrite": 0,
+      "keep": 0
+     },
+     "F4신규": {
+      "items": 70,
+      "emptyBefore": 0,
+      "empty1a": 24,
+      "emptyAfter": 37,
+      "sentBefore": 204,
+      "sent1a": 119,
+      "sentAfter": 79,
+      "charBefore": 2710,
+      "char1a": 1522,
+      "charAfter": 962,
+      "del": 13,
+      "trim": 13,
+      "rewrite": 1,
+      "keep": 0
+     },
+     "F6직업": {
+      "items": 9,
+      "emptyBefore": 0,
+      "empty1a": 0,
+      "emptyAfter": 5,
+      "sentBefore": 26,
+      "sent1a": 23,
+      "sentAfter": 9,
+      "charBefore": 333,
+      "char1a": 297,
+      "charAfter": 118,
+      "del": 5,
+      "trim": 1,
+      "rewrite": 0,
+      "keep": 0
+     }
+    },
+    "total": {
+     "items": 186,
+     "sentBefore": 488,
+     "sent1a": 328,
+     "sentAfter": 205,
+     "charBefore": 6652,
+     "charAfter": 2488,
+     "empty1a": 48,
+     "emptyAfter": 92,
+     "cut1a": "32.8%",
+     "cutAfter": "58%",
+     "charCutAfter": "62.6%"
+    },
+    "newEmpty": {
+     "items": 107,
+     "empty1a": 24,
+     "emptyAfter": 56,
+     "ratio1a": 22.4,
+     "ratioAfter": 52.3
+    }
+   },
+   "relics": {
+    "groups": {
+     "기존": {
+      "items": 60,
+      "emptyBefore": 0,
+      "empty1a": 27,
+      "emptyAfter": 29,
+      "sentBefore": 140,
+      "sent1a": 75,
+      "sentAfter": 67,
+      "charBefore": 1793,
+      "char1a": 821,
+      "charAfter": 733,
+      "del": 2,
+      "trim": 5,
+      "rewrite": 4,
+      "keep": 0
+     },
+     "F4신규": {
+      "items": 12,
+      "emptyBefore": 0,
+      "empty1a": 1,
+      "emptyAfter": 7,
+      "sentBefore": 37,
+      "sent1a": 27,
+      "sentAfter": 10,
+      "charBefore": 431,
+      "char1a": 300,
+      "charAfter": 129,
+      "del": 6,
+      "trim": 2,
+      "rewrite": 0,
+      "keep": 0
+     },
+     "F5저주·전략·노출": {
+      "items": 23,
+      "emptyBefore": 0,
+      "empty1a": 4,
+      "emptyAfter": 11,
+      "sentBefore": 65,
+      "sent1a": 43,
+      "sentAfter": 23,
+      "charBefore": 767,
+      "char1a": 452,
+      "charAfter": 245,
+      "del": 7,
+      "trim": 8,
+      "rewrite": 0,
+      "keep": 0
+     }
+    },
+    "total": {
+     "items": 95,
+     "sentBefore": 242,
+     "sent1a": 145,
+     "sentAfter": 100,
+     "charBefore": 2991,
+     "charAfter": 1107,
+     "empty1a": 32,
+     "emptyAfter": 47,
+     "cut1a": "40.1%",
+     "cutAfter": "58.7%",
+     "charCutAfter": "63%"
+    },
+    "newEmpty": {
+     "items": 35,
+     "empty1a": 5,
+     "emptyAfter": 18,
+     "ratio1a": 14.3,
+     "ratioAfter": 51.4
+    }
+   },
+   "relicText": {
+    "groups": {
+     "기존": {
+      "items": 60,
+      "emptyBefore": 0,
+      "empty1a": 0,
+      "emptyAfter": 0,
+      "sentBefore": 76,
+      "sent1a": 76,
+      "sentAfter": 76,
+      "charBefore": 999,
+      "char1a": 999,
+      "charAfter": 1003,
+      "del": 0,
+      "trim": 0,
+      "rewrite": 5,
+      "keep": 0
+     },
+     "F4신규": {
+      "items": 12,
+      "emptyBefore": 0,
+      "empty1a": 0,
+      "emptyAfter": 0,
+      "sentBefore": 14,
+      "sent1a": 14,
+      "sentAfter": 15,
+      "charBefore": 240,
+      "char1a": 240,
+      "charAfter": 234,
+      "del": 0,
+      "trim": 0,
+      "rewrite": 1,
+      "keep": 0
+     },
+     "F5저주·전략·노출": {
+      "items": 23,
+      "emptyBefore": 0,
+      "empty1a": 0,
+      "emptyAfter": 0,
+      "sentBefore": 25,
+      "sent1a": 25,
+      "sentAfter": 28,
+      "charBefore": 409,
+      "char1a": 409,
+      "charAfter": 422,
+      "del": 0,
+      "trim": 0,
+      "rewrite": 3,
+      "keep": 0
+     }
+    },
+    "total": {
+     "items": 95,
+     "sentBefore": 115,
+     "sent1a": 115,
+     "sentAfter": 119,
+     "charBefore": 1648,
+     "charAfter": 1659,
+     "empty1a": 0,
+     "emptyAfter": 0,
+     "cut1a": "0%",
+     "cutAfter": "-3.5%",
+     "charCutAfter": "-0.7%"
+    },
+    "newEmpty": {
+     "items": 35,
+     "empty1a": 0,
+     "emptyAfter": 0,
+     "ratio1a": 0,
+     "ratioAfter": 0
+    }
+   }
+  },
+  "lint": {
+   "coinBefore": {
+    "counts": {
+     "error": 3,
+     "warn": 115,
+     "info": 0
+    },
+    "byRule": {
+     "S04": {
+      "error": 1,
+      "warn": 5
+     },
+     "S09": {
+      "error": 0,
+      "warn": 27
+     },
+     "S08": {
+      "error": 1,
+      "warn": 1
+     },
+     "S24": {
+      "error": 0,
+      "warn": 23
+     },
+     "S15": {
+      "error": 0,
+      "warn": 6
+     },
+     "S29": {
+      "error": 0,
+      "warn": 1
+     },
+     "S30": {
+      "error": 0,
+      "warn": 2
+     },
+     "S31": {
+      "error": 1,
+      "warn": 0
+     },
+     "S18": {
+      "error": 0,
+      "warn": 43
+     },
+     "S19": {
+      "error": 0,
+      "warn": 7
+     }
+    },
+    "queue": {
+     "S14": 23,
+     "S05": 12,
+     "S07": 5,
+     "S01": 6,
+     "S03": 1
+    }
+   },
+   "coin1a": {
+    "counts": {
+     "error": 2,
+     "warn": 58,
+     "info": 0
+    },
+    "byRule": {
+     "S09": {
+      "error": 0,
+      "warn": 14
+     },
+     "S08": {
+      "error": 1,
+      "warn": 0
+     },
+     "S24": {
+      "error": 0,
+      "warn": 6
+     },
+     "S15": {
+      "error": 0,
+      "warn": 6
+     },
+     "S29": {
+      "error": 0,
+      "warn": 1
+     },
+     "S30": {
+      "error": 0,
+      "warn": 2
+     },
+     "S31": {
+      "error": 1,
+      "warn": 0
+     },
+     "S04": {
+      "error": 0,
+      "warn": 1
+     },
+     "S18": {
+      "error": 0,
+      "warn": 22
+     },
+     "S19": {
+      "error": 0,
+      "warn": 6
+     }
+    },
+    "queue": {
+     "S05": 7,
+     "S14": 21,
+     "S07": 5,
+     "S01": 3,
+     "S03": 1
+    }
+   },
+   "coinAfter": {
+    "counts": {
+     "error": 0,
+     "warn": 4,
+     "info": 0
+    },
+    "byRule": {
+     "S24": {
+      "error": 0,
+      "warn": 3
+     },
+     "S30": {
+      "error": 0,
+      "warn": 1
+     }
+    },
+    "queue": {
+     "S14": 18,
+     "S05": 1,
+     "S07": 8,
+     "S01": 1
+    }
+   },
+   "relicBefore": {
+    "counts": {
+     "error": 0,
+     "warn": 63,
+     "info": 0
+    },
+    "byRule": {
+     "S15": {
+      "error": 0,
+      "warn": 4
+     },
+     "S24": {
+      "error": 0,
+      "warn": 6
+     },
+     "S04": {
+      "error": 0,
+      "warn": 1
+     },
+     "S09": {
+      "error": 0,
+      "warn": 10
+     },
+     "S28": {
+      "error": 0,
+      "warn": 1
+     },
+     "S18": {
+      "error": 0,
+      "warn": 36
+     },
+     "S19": {
+      "error": 0,
+      "warn": 5
+     }
+    },
+    "queue": {
+     "S01": 6,
+     "S07": 6,
+     "S03": 1,
+     "S14": 10,
+     "S05": 7
+    }
+   },
+   "relic1a": {
+    "counts": {
+     "error": 0,
+     "warn": 28,
+     "info": 0
+    },
+    "byRule": {
+     "S09": {
+      "error": 0,
+      "warn": 9
+     },
+     "S15": {
+      "error": 0,
+      "warn": 2
+     },
+     "S28": {
+      "error": 0,
+      "warn": 1
+     },
+     "S18": {
+      "error": 0,
+      "warn": 15
+     },
+     "S19": {
+      "error": 0,
+      "warn": 1
+     }
+    },
+    "queue": {
+     "S07": 5,
+     "S14": 11,
+     "S03": 1,
+     "S05": 2,
+     "S01": 2
+    }
+   },
+   "relicAfter": {
+    "counts": {
+     "error": 0,
+     "warn": 2,
+     "info": 0
+    },
+    "byRule": {
+     "S09": {
+      "error": 0,
+      "warn": 2
+     }
+    },
+    "queue": {
+     "S14": 6,
+     "S03": 1,
+     "S07": 6,
+     "S05": 1
+    }
+   },
+   "textBefore": {
+    "counts": {
+     "error": 10,
+     "warn": 5,
+     "info": 0
+    },
+    "byRule": {
+     "S23": {
+      "error": 6,
+      "warn": 5
+     },
+     "S24": {
+      "error": 4,
+      "warn": 0
+     }
+    },
+    "queue": {}
+   },
+   "textAfter": {
+    "counts": {
+     "error": 1,
+     "warn": 4,
+     "info": 0
+    },
+    "byRule": {
+     "S23": {
+      "error": 1,
+      "warn": 4
+     }
+    },
+    "queue": {}
+   }
+  },
+  "lintMineAfter": {
+   "counts": {
+    "error": 0,
+    "warn": 0
+   },
+   "byRule": {},
+   "queue": {
+    "S14": 15,
+    "S07": 11,
+    "S01": 1
+   }
+  },
+  "problems": []
+ },
+ "_keepExemplars": [
+  {
+   "key": "data/v2/relics.json#REL_mojo_jar.flavor",
+   "text": "단지 안에 코인이 가득하다. 뚜껑을 열면 손이 먼저 들어간다.",
+   "why": "VOICE §5 관찰"
+  },
+  {
+   "key": "data/v2/relics.json#REL_bust_battery.flavor",
+   "text": "망한 에너지를 모아 둔다. 망할수록 충전된다. 설계자가 걱정된다.",
+   "why": "VOICE §5 불평"
+  },
+  {
+   "key": "data/v2/coins.json#CUR_lead_slug.flavor",
+   "text": "무겁다. 던지면 바닥에 박힌다. 박힌 채로 정산된다.",
+   "why": "VOICE §6 후 예시"
+  },
+  {
+   "key": "data/v2/relics.json#REL_neon_heart.flavor",
+   "text": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
+   "why": "VOICE §6 후 예시 — S09 warn 허용"
+  },
+  {
+   "key": "data/v2/relics.json#REL_lucky_sevens.flavor",
+   "text": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다.",
+   "why": "VOICE §6 후 예시 — S09 warn 허용"
+  },
+  {
+   "key": "data/v2/coins.json#NUL_void_drum.flavor",
+   "text": "두드리면 아무 소리도 안 난다. 정확히 그만큼 시끄럽다.",
+   "why": "VOICE §6 후 예시"
+  },
+  {
+   "key": "data/v2/coins.json#CUR_bad_vibe.flavor",
+   "text": "카지노가 네 주머니에 몰래 넣고 간 기분이다. 꺼내려고 하면 주머니 쪽에서 먼저 손을 잡는다.",
+   "why": "VOICE §6 후 예시"
+  }
+ ],
+ "uiNeeds": [
+  {
+   "where": "src/client/scenes/coindetail.js:159 · scenes/codex.js:177",
+   "what": "코인 flavor 빈 항목이 48 → 92(186 중). if(coin.flavor) 가드는 있으나 상세 화면의 플레이버 줄 자리가 반 이상 비므로 면 설명 블록을 위로 당기는 레이아웃이 기본이 되어야 한다",
+   "count": 92
+  },
+  {
+   "where": "src/client/scenes/relicview.js:78 · scenes/shop.js:299,303 · scenes/codex.js:188",
+   "what": "유물 flavor 빈 항목 32 → 47(95 중). 상점 상세는 text 만 남는다(가드 있음)",
+   "count": 47
+  },
+  {
+   "where": "data/v2/relics.json text 6건 재작성",
+   "what": "REL_gilded_frame 의 rarityDelta 단위(%p 인지 가중치인지)를 엔진(src/shared/v2 reward 풀)에서 확인해 \"+10%\" 표기를 맞춘다",
+   "count": 1
+  },
+  {
+   "where": "tools/lib/slop_engine.mjs S23 EFFECT_WHITELIST",
+   "what": "\"효과가 서로 바뀐다\"(REL_cracked_mirror)·\"터질 확률이 열기 n칸 낮아진다/높아진다\"(VOICE §10 통일 문형) 를 예외에 추가 제안 — 전까지 baseline 사유",
+   "count": 5
+  }
+ ],
+ "data/v2/coins.json#CUR_hot_coal.flavor": {
+  "action": "trim",
+  "before": "주머니 안에서 아직 탄다. 꺼내면 손이 뜨겁고 넣어 두면 바지가 뜨겁다. 셋째 선택지는 없다.",
+  "after": "주머니 안에서 아직 탄다. 꺼내면 손, 넣어 두면 바지.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "끝문장 형태 3연속(나쁜 기운→뜨거운 숯→별자리표) — 명사 종결로 변형, 뜻 동일",
+  "txt1a": {
+   "action": "trim",
+   "after": "주머니 안에서 아직 탄다. 꺼내면 손이 뜨겁고 넣어 두면 바지가 뜨겁다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_mimic_mold.flavor": {
+  "action": "delete",
+  "before": "앞사람이 하는 걸 똑같이 한다. 앞사람이 넘어지면 같이 넘어진다. 앞사람이 잭팟이면, 글쎄.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S09",
+   "S18"
+  ],
+  "reason": "\"앞사람이 하는 걸 똑같이 한다\" = 앞 코인 복제 재진술 + 3문장 반전 틀",
+  "txt1a": {
+   "action": "keep",
+   "after": "앞사람이 하는 걸 똑같이 한다. 앞사람이 넘어지면 같이 넘어진다. 앞사람이 잭팟이면, 글쎄."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#GLM_fortune_dart.flavor": {
+  "action": "rewrite",
+  "before": "오늘의 운세. 날아오는 물건에 주의하세요. 행운의 색은 과녁 색이고, 행운의 숫자는 다트가 꽂힌 칸입니다.",
+  "after": "『오늘의 운세: 날아오는 물건에 주의하세요. 행운의 숫자는 다트가 꽂힌 칸입니다.』",
+  "pattern": [
+   "S12"
+  ],
+  "reason": "SLOP_RULES S12 예시 — 운세지 인용을 『』로 감싸고 4문장→2문장",
+  "txt1a": {
+   "action": "keep",
+   "after": "오늘의 운세. 날아오는 물건에 주의하세요. 행운의 색은 과녁 색이고, 행운의 숫자는 다트가 꽂힌 칸입니다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#GLM_sunspot.flavor": {
+  "action": "delete",
+  "before": "해에도 얼룩이 있다. 글림은 그 얼룩을 세면서 앞면이 몇 장 쌓였는지 같이 센다. 숫자가 맞은 적은 아직 없다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"앞면이 몇 장 쌓였는지 센다\" = 면 문구(피해 2+앞면 수×3)와 같은 정보. 신규 50% 삭제",
+  "txt1a": {
+   "action": "trim",
+   "after": "해에도 얼룩이 있다. 글림은 그 얼룩을 세면서 앞면이 몇 장 쌓였는지 같이 센다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#GLM_shooting_star.flavor": {
+  "action": "trim",
+  "before": "떨어지는 동안 소원을 빌면 된다고 한다. 떨어지는 데 0.4초가 걸린다. 글림은 소원을 미리 적어 두고 다닌다.",
+  "after": "글림은 소원을 미리 적어 둔다. 떨어지는 데 0.4초.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "일반 설명문(\"소원을 빌면 된다고 한다\") 삭제, 수치 0.4초로 명사 종결(형태 3연속 해소)",
+  "txt1a": {
+   "action": "keep",
+   "after": "떨어지는 동안 소원을 빌면 된다고 한다. 떨어지는 데 0.4초가 걸린다. 글림은 소원을 미리 적어 두고 다닌다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#GLM_eclipse.flavor": {
+  "action": "delete",
+  "before": "달이 해 앞을 지나가면 모든 코인이 잠깐 눈을 감는다. 다시 뜨면 전부 앞면이다. 누가 뒤집었는지는 아무도 못 봤다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "anthropo"
+  ],
+  "reason": "\"다시 뜨면 전부 앞면\" = 뒷면 전부 뒤집기 재진술 + 코인이 눈을 감는 의인화. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "달이 해 앞을 지나가면 모든 코인이 잠깐 눈을 감는다. 다시 뜨면 전부 앞면이다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#MOG_mushroom_drum.flavor": {
+  "action": "rewrite",
+  "before": "둥. 둥. 북소리에 맞춰 포자가 춤추기 시작한다. 구경하다 보면 열기가 슬쩍 올라 있는데, 북이 먼저인지 춤이 먼저인지는 무그도 모른다.",
+  "after": "둥. 둥. 가죽 대신 갓을 씌웠다. 칠 때마다 포자가 튄다.",
+  "pattern": [
+   "S08",
+   "rule-dup",
+   "S18"
+  ],
+  "reason": "S08 error(\"열기가 슬쩍\") — 열기 문장 삭제, 북의 외형(갓 가죽)만",
+  "txt1a": {
+   "action": "trim",
+   "after": "둥. 둥. 북소리에 맞춰 포자가 춤추기 시작한다. 구경하다 보면 열기가 슬쩍 올라 있다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "갓·포자 = 무그 버섯 북 고유"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#MOG_chill_spore.flavor": {
+  "action": "delete",
+  "before": "깊게 들이마셔. 아니, 그만. 그 정도면 됐어.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "\"깊게 들이마셔. 그만.\" 은 어느 게임의 진정 아이템에나 붙는다",
+  "txt1a": {
+   "action": "keep",
+   "after": "깊게 들이마셔. 아니, 그만. 그 정도면 됐어."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "포자·무그 어느 것도 문장에 없음"
+   },
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "대사 3토막, 초현실 아님"
+   }
+  ]
+ },
+ "data/v2/coins.json#MOG_ember_cap.flavor": {
+  "action": "delete",
+  "before": "갓 밑에 불씨를 품고 다닌다. 뜨거울수록 잘 자란다는 말을 무그가 했고, 소방관은 다른 말을 했다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S24"
+  ],
+  "reason": "열기 비례는 면 문구에 있고 소방관 농담 문장이 35자 초과. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "갓 밑에 불씨를 품고 다닌다. 뜨거울수록 잘 자란다는 말을 무그가 했고, 소방관은 다른 말을 했다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#MOG_puffball.flavor": {
+  "action": "delete",
+  "before": "밟으면 터진다. 밟지 않아도 터진다. 무그는 이걸 성격이라고 부른다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "\"X 는 이걸 성격이라고 부른다\" 틀 — 어떤 폭탄에나 붙음. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "밟으면 터진다. 밟지 않아도 터진다. 무그는 이걸 성격이라고 부른다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "말불버섯 외형·효과 어디에도 안 닿음"
+   }
+  ]
+ },
+ "data/v2/coins.json#MOG_compost.flavor": {
+  "action": "keep",
+  "before": "썩는 건 따뜻하다. 무그는 퇴비 위에서 낮잠을 자고 일어나 다른 생물이 되어 있던 적이 두 번 있다.",
+  "after": "썩는 건 따뜻하다. 무그는 퇴비 위에서 낮잠을 자고 일어나 다른 생물이 되어 있던 적이 두 번 있다.",
+  "pattern": [],
+  "reason": "S24 warn 1문장(36자) — 일화 보존, 항목당 1문장 허용 범위",
+  "txt1a": {
+   "action": "keep",
+   "after": "썩는 건 따뜻하다. 무그는 퇴비 위에서 낮잠을 자고 일어나 다른 생물이 되어 있던 적이 두 번 있다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#MOG_fireworks.flavor": {
+  "action": "rewrite",
+  "before": "펑. 하늘이 초록으로 물들고 포자가 비처럼 내린다. 구경하던 사람들은 다음 날 아침 머리에서 버섯을 발견한다.",
+  "after": "펑. 다음 날 아침 구경꾼 머리에서 버섯이 난다.",
+  "pattern": [
+   "S15",
+   "S29"
+  ],
+  "reason": "포자+버섯 키워드 2→1, \"비처럼\" 직유 삭제",
+  "txt1a": {
+   "action": "trim",
+   "after": "펑. 하늘이 초록으로 물들고 포자가 비처럼 내린다. 다음 날 아침 구경꾼 머리에서 버섯이 난다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "머리에서 버섯 — 포자 불꽃놀이 고유"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#CAR_spike_curl.flavor": {
+  "action": "delete",
+  "before": "동그랗게 말면 만지는 쪽이 아프다. 물리학이다.",
+  "after": null,
+  "pattern": [
+   "metaphor"
+  ],
+  "reason": "SLOP_RULES S02 나쁜 예(\"물리학이다\") — 비유를 걷으면 가시 규칙만 남아 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "동그랗게 말면 만지는 쪽이 아프다. 물리학이다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S02",
+    "verdict": "violation",
+    "reason": "비유 제거 시 \"말면 만지는 쪽이 아프다\" = 가시 효과 재진술"
+   },
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "이름·효과 낱말 없음"
+   }
+  ]
+ },
+ "data/v2/coins.json#CAR_molting.flavor": {
+  "action": "trim",
+  "before": "껍질을 벗으면 한동안 말랑하다. 그 동안 카라파스는 아무 데도 안 간다. 새 껍질에 가시가 설 때까지 손님도 안 받는다.",
+  "after": "껍질을 벗으면 한동안 말랑하다. 가시가 설 때까지 손님 사절.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "형태 3연속(조수 웅덩이→집게→탈피) — 명사 종결로, 정보 동일",
+  "txt1a": {
+   "action": "trim",
+   "after": "껍질을 벗으면 한동안 말랑하다. 새 껍질에 가시가 설 때까지 손님도 안 받는다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#CAR_shell_toss.flavor": {
+  "action": "trim",
+  "before": "껍질을 벗어 던진다. 꽤 날아간다. 던진 뒤의 카라파스는 분홍색이고, 그 사실을 본인이 제일 늦게 안다.",
+  "after": "껍질을 벗어 던진다. 던진 뒤의 카라파스는 분홍색이다.",
+  "pattern": [
+   "S24",
+   "punchline"
+  ],
+  "reason": "\"꽤 날아간다\"·\"본인이 제일 늦게 안다\" 삭제(36자 문장 해소)",
+  "txt1a": {
+   "action": "keep",
+   "after": "껍질을 벗어 던진다. 꽤 날아간다. 던진 뒤의 카라파스는 분홍색이고, 그 사실을 본인이 제일 늦게 안다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "분홍색 카라파스 — 이 코인에서만"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#CAR_pincer_twice.flavor": {
+  "action": "delete",
+  "before": "한 번 집고 놓지 않는다. 두 번째 집게는 첫 번째가 안 놓는 걸 확인하러 온다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "name-repeat"
+  ],
+  "reason": "\"두 번째 집게\" = 이름, \"안 놓는 걸 확인\" = 취약·약화 누적 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "한 번 집고 놓지 않는다. 두 번째 집게는 첫 번째가 안 놓는 걸 확인하러 온다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#CAR_shell_quake.flavor": {
+  "action": "trim",
+  "before": "카라파스가 등을 한 번 흔들었다. 판이 흔들리고, 적이 흔들리고, 딜러가 컵을 잡았다. 등이 가려웠다고 한다.",
+  "after": "카라파스가 등을 한 번 흔들었다. 딜러가 컵을 잡았다.",
+  "pattern": [
+   "S09",
+   "punchline",
+   "S18"
+  ],
+  "reason": "\"등이 가려웠다고 한다\" 꼬리·3단 나열 삭제, 짧은 끝문장으로 형태 변형",
+  "txt1a": {
+   "action": "keep",
+   "after": "카라파스가 등을 한 번 흔들었다. 판이 흔들리고, 적이 흔들리고, 딜러가 컵을 잡았다. 등이 가려웠다고 한다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#ZIZ_eel_tail.flavor": {
+  "action": "delete",
+  "before": "잡으면 미끄러지고, 미끄러지면 코인이 더 나온다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"미끄러지면 코인이 더 나온다\" = 뽑기 2 재진술",
+  "txt1a": {
+   "action": "keep",
+   "after": "잡으면 미끄러지고, 미끄러지면 코인이 더 나온다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#ZIZ_eel_skin.flavor": {
+  "action": "trim",
+  "before": "잡으려고 하면 빠져나간다. 때리려고 해도 빠져나간다. 지지는 제자리에 서서 하품을 했다.",
+  "after": "잡으려고 하면 빠져나간다. 지지는 서서 하품을 했다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "같은 꼴 둘째 문장 삭제, 짧은 끝문장(형태 3연속 해소)",
+  "txt1a": {
+   "action": "keep",
+   "after": "잡으려고 하면 빠져나간다. 때리려고 해도 빠져나간다. 지지는 제자리에 서서 하품을 했다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "지지의 하품 — 종족 고유"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#NUL_shade_blade.flavor": {
+  "action": "keep",
+  "before": "빛이 닿는 쪽은 무디다. 다행히 눌은 빛을 안 쓴다.",
+  "after": "빛이 닿는 쪽은 무디다. 다행히 눌은 빛을 안 쓴다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "빛이 닿는 쪽은 무디다. 다행히 눌은 빛을 안 쓴다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "\"눌은 빛을 안 쓴다\" — 종족·뒷면 칼날 고유"
+   }
+  ]
+ },
+ "data/v2/coins.json#NUL_inverse_coin.flavor": {
+  "action": "rewrite",
+  "before": "어느 면이든 운이 거꾸로 간다. 눌은 이 코인을 처음 던졌을 때 “드디어 제대로 가네” 하고 중얼거렸다.",
+  "after": "이 코인을 처음 던진 날 눌이 조용히 중얼거렸다. “드디어 제대로 가네.”",
+  "pattern": [
+   "rule-dup",
+   "S24",
+   "S19"
+  ],
+  "reason": "\"운이 거꾸로 간다\" 규칙 문장 삭제, 대사 종결(문장 수·길이 패턴 3연속 해소 — 먹통 북은 보존)",
+  "txt1a": {
+   "action": "keep",
+   "after": "어느 면이든 운이 거꾸로 간다. 눌은 이 코인을 처음 던졌을 때 “드디어 제대로 가네” 하고 중얼거렸다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#NUL_lights_out.flavor": {
+  "action": "trim",
+  "before": "불을 끄면 앞면이 안 보인다. 안 보이면 없는 거다. 눌의 논리는 전기세도 아낀다.",
+  "after": "불을 끄면 앞면이 안 보인다. 전기세도 아낀다.",
+  "pattern": [
+   "S19"
+  ],
+  "reason": "\"안 보이면 없는 거다\" 삭제, 문장 수·길이 패턴 5연속 해소",
+  "txt1a": {
+   "action": "keep",
+   "after": "불을 끄면 앞면이 안 보인다. 안 보이면 없는 거다. 눌의 논리는 전기세도 아낀다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#NUL_black_cat.flavor": {
+  "action": "trim",
+  "before": "길을 건너면 재수가 없다고 한다. 고양이는 눌의 길만 건넌다. 둘 다 그걸 좋아한다.",
+  "after": "고양이는 눌의 길만 건넌다. 둘 다 그 쪽이 마음에 드는 모양이다.",
+  "pattern": [
+   "S09",
+   "S18"
+  ],
+  "reason": "속설 설명문 삭제, 끝문장을 길게(형태 3연속 해소)",
+  "txt1a": {
+   "action": "keep",
+   "after": "길을 건너면 재수가 없다고 한다. 고양이는 눌의 길만 건넌다. 둘 다 그걸 좋아한다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#NUL_hush.flavor": {
+  "action": "trim",
+  "before": "눌이 손가락을 입에 댄다. 방이 조용해진다. 코인도 조용해진다. 열기도 조용해진다.",
+  "after": "눌이 손가락을 입에 댄다. 방이 조용해진다.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"열기도 조용해진다\"(식히기 재진술) 삭제",
+  "txt1a": {
+   "action": "trim",
+   "after": "눌이 손가락을 입에 댄다. 방이 조용해진다. 열기도 조용해진다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#NUL_umbra.flavor": {
+  "action": "delete",
+  "before": "그림자 가운데 제일 어두운 부분. 거기 서면 앞면이던 것도 뒷면이 된다. 눌은 거기서 산다.",
+  "after": null,
+  "pattern": [
+   "name-repeat"
+  ],
+  "reason": "\"제일 어두운 부분\" = 본그림자 뜻풀이. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "그림자 가운데 제일 어두운 부분. 눌은 거기서 산다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#NUL_puppet.flavor": {
+  "action": "trim",
+  "before": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다. 둘 다 말이 없다.",
+  "after": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "\"둘 다 말이 없다\" 꼬리 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다. 둘 다 말이 없다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#ECH_twin_coin.flavor": {
+  "action": "keep",
+  "before": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라.",
+  "after": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "한 화자의 대사 3토막, 이미지 나열 아님"
+   }
+  ]
+ },
+ "data/v2/coins.json#ECH_echo_bell.flavor": {
+  "action": "keep",
+  "before": "종소리가 돌아올 때까지 세어 봐. 하나, 하나, 하나.",
+  "after": "종소리가 돌아올 때까지 세어 봐. 하나, 하나, 하나.",
+  "pattern": [],
+  "reason": "S30 warn 유지 사유: \"하나, 하나, 하나\" 는 3단 나열이 아니라 메아리 반복 자체",
+  "txt1a": {
+   "action": "keep",
+   "after": "종소리가 돌아올 때까지 세어 봐. 하나, 하나, 하나."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#ECH_resonator.flavor": {
+  "action": "delete",
+  "before": "테이블이 붐빌수록 크게 운다. 조용한 방에서는 아무 소리도 안 내서, 설계자가 고장 난 줄 알고 두 번 돌려보냈다고 한다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "stale-term"
+  ],
+  "reason": "\"붐빌수록 크게\" = 판 코인 수 비례 재진술, 폐기어 테이블. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "테이블이 붐빌수록 크게 운다. 조용한 방에서는 고장 난 줄 안다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#ECH_jelly_cube.flavor": {
+  "action": "delete",
+  "before": "네모난 젤리를 자르면 네모난 젤리 둘이다. 자른 사람은 하나를 먹고, 남은 하나가 다시 둘이 된다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "자르면 둘 = 자신 복제 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "네모난 젤리를 자르면 네모난 젤리 둘이다. 자른 사람은 하나를 먹고, 남은 하나가 다시 둘이 된다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#ECH_crowd.flavor": {
+  "action": "keep",
+  "before": "방이 꽉 찼다. 절반은 에코다. 나머지 절반도 에코인데 아직 모른다.",
+  "after": "방이 꽉 찼다. 절반은 에코다. 나머지 절반도 에코인데 아직 모른다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "방이 꽉 찼다. 절반은 에코다. 나머지 절반도 에코인데 아직 모른다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "에코 종족 이름이 두 번 — 이 종족에서만"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_laser_lollipop.flavor": {
+  "action": "keep",
+  "before": "포장지에 ‘핥지 말 것’이라고 적혀 있다. 핥은 사람이 이미 있었고, 그 문장을 적게 한 사람도 그 사람이다.",
+  "after": "포장지에 ‘핥지 말 것’이라고 적혀 있다. 핥은 사람이 이미 있었고, 그 문장을 적게 한 사람도 그 사람이다.",
+  "pattern": [],
+  "reason": "S24 warn 1문장 — 포장지 일화 보존(항목당 1문장 허용)",
+  "txt1a": {
+   "action": "keep",
+   "after": "포장지에 ‘핥지 말 것’이라고 적혀 있다. 핥은 사람이 이미 있었고, 그 문장을 적게 한 사람도 그 사람이다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_lucky_clover.flavor": {
+  "action": "trim",
+  "before": "잎이 네 개. 다섯 번째는 뜯어서 방패로 썼다.",
+  "after": "잎이 네 개. 다섯 번째는 방패로 썼다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "\"뜯어서\" 삭제 — 짧은 끝문장으로 형태 3연속 해소",
+  "txt1a": {
+   "action": "keep",
+   "after": "잎이 네 개. 다섯 번째는 뜯어서 방패로 썼다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_double_dip.flavor": {
+  "action": "rewrite",
+  "before": "한 번 찍고 또 찍는다. 소스는 공용이다. 미안.",
+  "after": "소스는 공용이다. 미안.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "SLOP_RULES S09 고친 예 그대로(첫 문장 = 피해 ×2 재진술)",
+  "txt1a": {
+   "action": "keep",
+   "after": "한 번 찍고 또 찍는다. 소스는 공용이다. 미안."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "더블 딥(두 번 찍기) 이름에서만 성립하는 농담"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#COM_glow_worm.flavor": {
+  "action": "keep",
+  "before": "빛나는 이유는 소화 중이기 때문이다. 상대를.",
+  "after": "빛나는 이유는 소화 중이기 때문이다. 상대를.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "빛나는 이유는 소화 중이기 때문이다. 상대를."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "\"소화 중 — 상대를\" = 용해 효과와 발광 외형"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_mushroom_tea.flavor": {
+  "action": "keep",
+  "before": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다.",
+  "after": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "색 바뀌는 차·컵이 본다 — 싸이키델릭 카지노 고유"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_mojo_bean.flavor": {
+  "action": "delete",
+  "before": "심으면 자란다. 먹으면 던진다. 둘 다 하면 안 된다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "SLOP_RULES S14 나쁜 예 그대로",
+  "txt1a": {
+   "action": "keep",
+   "after": "심으면 자란다. 먹으면 던진다. 둘 다 하면 안 된다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "콩의 외형·뽑기 효과 어디에도 안 닿음"
+   },
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_cool_breeze.flavor": {
+  "action": "keep",
+  "before": "어디서 부는지 모른다. 카지노에 창문은 없다.",
+  "after": "어디서 부는지 모른다. 카지노에 창문은 없다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "어디서 부는지 모른다. 카지노에 창문은 없다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "\"카지노에 창문은 없다\" — 장소 고유"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_tail_tack.flavor": {
+  "action": "delete",
+  "before": "뾰족한 쪽이 아래다. 늘 아래다. 그래서 뒷면이다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S18"
+  ],
+  "reason": "\"그래서 뒷면이다\" = 뒷면 강세 재진술, 3문장. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "뾰족한 쪽이 아래다. 늘 아래다. 그래서 뒷면이다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_glitter_bomb.flavor": {
+  "action": "rewrite",
+  "before": "반짝이는 건 영원히 안 떨어진다. 피해도 그랬으면.",
+  "after": "반짝이는 건 사흘 안 떨어진다. 피해도 그랬으면.",
+  "pattern": [
+   "S31"
+  ],
+  "reason": "S31 error(\"영원히\") — SLOP_RULES 고친 예",
+  "txt1a": {
+   "action": "keep",
+   "after": "반짝이는 건 영원히 안 떨어진다. 피해도 그랬으면."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_pocket_sun.flavor": {
+  "action": "keep",
+  "before": "주머니 안이 따뜻하다. 주머니가 없어지고 있다.",
+  "after": "주머니 안이 따뜻하다. 주머니가 없어지고 있다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "주머니 안이 따뜻하다. 주머니가 없어지고 있다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "\"주머니가 없어지고 있다\" — 이름 밖의 새 사실(타 들어감)"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_pocket_moon.flavor": {
+  "action": "delete",
+  "before": "달은 뒷면을 안 보여 준다. 이 달은 거의 뒷면만 보여 준다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S15"
+  ],
+  "reason": "\"거의 뒷면만\" = 징크스 면 재진술, 달 2회. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "달은 뒷면을 안 보여 준다. 이 달은 거의 뒷면만 보여 준다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_sticky_gum.flavor": {
+  "action": "trim",
+  "before": "누가 테이블 밑에 붙여 놨다. 이제 적 발바닥에 있다.",
+  "after": "누가 테이블 밑에 붙여 놨다. 지금은 적 발바닥에 붙어 있다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "끝문장을 길게(형태 3연속 해소), 뜻 동일",
+  "txt1a": {
+   "action": "keep",
+   "after": "누가 테이블 밑에 붙여 놨다. 이제 적 발바닥에 있다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "테이블 밑 껌 → 적 발바닥(약화) — 이 코인의 효과"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#COM_vanish_star.flavor": {
+  "action": "delete",
+  "before": "한 번 빛나고 사라진다. 별도, 이 코인도, 네 계획도.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"한 번 빛나고 사라진다\" = 소멸 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "한 번 빛나고 사라진다. 별도, 이 코인도."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_echo_drop.flavor": {
+  "action": "rewrite",
+  "before": "똑. 똑. 똑. 세 번째 똑은 네가 던진 게 아니다.",
+  "after": "똑. 똑. 똑. 세 번째는 메아리다.",
+  "pattern": [
+   "paradox"
+  ],
+  "reason": "SLOP_RULES S03 나쁜 예 — 고친 예 그대로(앞 코인 복제와 연결)",
+  "txt1a": {
+   "action": "keep",
+   "after": "똑. 똑. 똑. 세 번째 똑은 네가 던진 게 아니다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S03",
+    "verdict": "violation",
+    "reason": "\"네가 던진 게 아니다\" 는 앞 문장을 뒤집는 반전"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_edge_file.flavor": {
+  "action": "trim",
+  "before": "코인 가장자리를 줄칼로 갈아서 세워 놓았다. 서는 날도 있고 안 서는 날도 있어서, 칼질한 사람은 요즘 날씨 탓을 한다.",
+  "after": "코인 가장자리를 줄칼로 갈아서 세워 놓았다.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"서는 날도 있고 안 서는 날도 있다\" = 잭팟 확률 재진술",
+  "txt1a": {
+   "action": "trim",
+   "after": "코인 가장자리를 줄칼로 갈아서 세워 놓았다. 서는 날도 있고 안 서는 날도 있다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#COM_tinderbox.flavor": {
+  "action": "trim",
+  "before": "불을 피우려면 더러운 걸 태워야 한다. 통 안에는 늘 납 조각이 하나 들어 있다. 누가 넣는지는 통도 모른다.",
+  "after": "통 안에 납 조각이 하나 들어 있다. 누가 넣는지는 통도 모른다.",
+  "pattern": [
+   "philo"
+  ],
+  "reason": "\"불을 피우려면 더러운 걸 태워야 한다\" 선언 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "불을 피우려면 더러운 걸 태워야 한다. 통 안에는 늘 납 조각이 하나 들어 있다. 누가 넣는지는 통도 모른다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "violation",
+    "reason": "첫 문장은 보편 진리 꼴, 지워도 정보 손실 없음"
+   },
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "납 조각이 공통 소재"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_salt_line.flavor": {
+  "action": "delete",
+  "before": "문지방에 소금을 한 줄 뿌린다. 나쁜 건 못 넘어온다. 좋은 것도 못 넘어오지만 그건 원래 잘 안 왔다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"나쁜 건 못 넘어온다\" = 나쁜 상태 제거 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "문지방에 소금을 한 줄 뿌린다. 나쁜 건 못 넘어온다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#COM_pepper_bomb.flavor": {
+  "action": "delete",
+  "before": "터지면 모두가 운다. 던진 쪽도 운다. 울면서도 누가 던졌는지는 다 안다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "고춧가루 폭탄 농담은 어느 게임에나. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "터지면 모두가 운다. 던진 쪽도 운다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#COM_fuse.flavor": {
+  "action": "delete",
+  "before": "칙칙칙. 불꽃이 선을 따라 간다. 끝에 뭐가 있는지는 끝에 가 봐야 안다. 대개 뭔가 있다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "도화선 묘사 — 이식 가능. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "칙칙칙. 불꽃이 선을 따라 간다. 끝에는 대개 뭔가 있다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "용해·소진 효과와 무관한 일반 도화선"
+   }
+  ]
+ },
+ "data/v2/coins.json#COM_rewind_tape.flavor": {
+  "action": "delete",
+  "before": "테이프를 되감으면 노래가 처음으로 간다. 열 번 되감으면 테이프가 늘어진다. 열한 번째는 없다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "테이프 늘어짐 — 소멸 효과와 느슨, 이식 가능. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "테이프를 되감으면 노래가 처음으로 간다. 열 번 되감으면 테이프가 늘어진다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#COM_side_bell.flavor": {
+  "action": "trim",
+  "before": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다. 그 소리도 종소리로 친다.",
+  "after": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "옆으로 선 종 = 잭팟 면 — 이 코인에서만"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#UNC_loaded_die.flavor": {
+  "action": "keep",
+  "before": "앞면 80%. 뒷면이 나오면 주사위가 널 의심한다.",
+  "after": "앞면 80%. 뒷면이 나오면 주사위가 널 의심한다.",
+  "pattern": [],
+  "reason": "heads 80 과 일치 확인",
+  "txt1a": {
+   "action": "keep",
+   "after": "앞면 80%. 뒷면이 나오면 주사위가 널 의심한다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#UNC_triple_threat.flavor": {
+  "action": "delete",
+  "before": "하나, 둘, 셋. 뒷면이면 하나.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S30"
+  ],
+  "reason": "\"하나, 둘, 셋 / 뒷면이면 하나\" = 피해 5×3 / 피해 5 재진술",
+  "txt1a": {
+   "action": "keep",
+   "after": "하나, 둘, 셋. 뒷면이면 하나."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#UNC_hot_streak.flavor": {
+  "action": "delete",
+  "before": "정산 때 판 끝의 연속을 본다. 식으면 2, 달아오르면 12. 이름값은 한다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "TXT1a info-only 문장도 면 문구(연속 3 이상: 피해 12 / 피해 2)와 완전히 겹침 → 삭제",
+  "txt1a": {
+   "action": "info-only",
+   "after": "정산 때 판 끝의 연속을 본다. 식으면 2, 달아오르면 12."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#UNC_insurance_chip.flavor": {
+  "action": "trim",
+  "before": "열기를 몽땅 가져간다. 배수도 같이. 보험사 직원은 웃지 않는다.",
+  "after": "보험사 직원은 안 웃는다.",
+  "pattern": [
+   "rule-dup",
+   "S18"
+  ],
+  "reason": "\"열기를 몽땅 가져간다. 배수도 같이\" = 식히기 10 재진술 → 1문장(짧은 종결로 형태 변형)",
+  "txt1a": {
+   "action": "keep",
+   "after": "열기를 몽땅 가져간다. 배수도 같이. 보험사 직원은 웃지 않는다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#UNC_fortune_cookie.flavor": {
+  "action": "keep",
+  "before": "\"오늘 당신은 코인을 던질 것입니다.\" 맞았다.",
+  "after": "\"오늘 당신은 코인을 던질 것입니다.\" 맞았다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "\"오늘 당신은 코인을 던질 것입니다.\" 맞았다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "포춘 쿠키 종이 인용 — 이 코인에서만, VOICE §1 \"당신\" 인용 허용"
+   }
+  ]
+ },
+ "data/v2/coins.json#UNC_blink.flavor": {
+  "action": "delete",
+  "before": "눈 깜빡할 사이에 코인이 바뀌어 있다. 바꾼 건 너다. 기억은 안 난다.",
+  "after": null,
+  "pattern": [
+   "portable",
+   "S04"
+  ],
+  "reason": "\"바꾼 건 너다. 기억은 안 난다\" — 어떤 뒤집기 효과에나 붙음",
+  "txt1a": {
+   "action": "keep",
+   "after": "눈 깜빡할 사이에 코인이 바뀌어 있다. 바꾼 건 너다. 기억은 안 난다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "이름·외형 없음"
+   },
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/coins.json#UNC_duplicator.flavor": {
+  "action": "trim",
+  "before": "복제기를 복제하면 어떻게 되냐고? 아무 일도. 앞 코인만 복제한다.",
+  "after": "복제기를 복제하면 어떻게 되냐고? 아무 일도.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"앞 코인만 복제한다\" 규칙 문장 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "복제기를 복제하면 어떻게 되냐고? 아무 일도. 앞 코인만 복제한다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "이름을 재료로 한 질문-답, 새 사실(복제기는 복제 안 됨)"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/coins.json#UNC_acid_rain.flavor": {
+  "action": "trim",
+  "before": "우산을 펴면 우산이 먼저 녹는다. 비 오는 날 밖에서 장사하는 노점상이 이 카지노에는 하나도 없다.",
+  "after": "우산을 펴면 우산이 먼저 녹는다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "우산을 펴면 우산이 먼저 녹는다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "\"우산이 먼저 녹는다\" = 용해 효과의 외형"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#UNC_glitch_coin.flavor": {
+  "action": "trim",
+  "before": "모서리가 닳아서 자꾸 옆으로 선다. 딜러가 세 번 갈았는데 네 번째는 포기했다. 지금은 카지노 명물이다.",
+  "after": "모서리가 닳아서 자꾸 옆으로 선다. 딜러가 세 번 갈다 포기한 코인.",
+  "pattern": [
+   "S09",
+   "S18"
+  ],
+  "reason": "\"카지노 명물이다\" 꼬리 삭제, 명사 종결(형태 5연속 해소)",
+  "txt1a": {
+   "action": "keep",
+   "after": "모서리가 닳아서 자꾸 옆으로 선다. 딜러가 세 번 갈았는데 네 번째는 포기했다. 지금은 카지노 명물이다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "딜러가 갈았다 — 이름 밖 일화"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/coins.json#UNC_safety_net.flavor": {
+  "action": "delete",
+  "before": "떨어질 때만 보인다. 그 전엔 그냥 줄이다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "안전망 격언 — 이식 가능",
+  "txt1a": {
+   "action": "keep",
+   "after": "떨어질 때만 보인다. 그 전엔 그냥 줄이다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "식히기·방어 어느 것도 없음"
+   }
+  ]
+ },
+ "data/v2/coins.json#UNC_prophecy.flavor": {
+  "action": "keep",
+  "before": "\"앞면이 나올 것이다.\" 뒷면이 나와도 쪽지는 고집을 꺾지 않는다.",
+  "after": "\"앞면이 나올 것이다.\" 뒷면이 나와도 쪽지는 고집을 꺾지 않는다.",
+  "pattern": [],
+  "reason": "S24 warn 1문장(쪽지 인용 포함) — 허용 범위",
+  "txt1a": {
+   "action": "keep",
+   "after": "\"앞면이 나올 것이다.\" 뒷면이 나와도 쪽지는 고집을 꺾지 않는다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#UNC_venom_pin.flavor": {
+  "action": "delete",
+  "before": "옷깃에 꽂는다. 꽂힌 쪽이 녹기 시작한다. 패션이라고 우기는 사람은 아직 없다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"꽂힌 쪽이 녹기 시작한다\" = 용해 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "옷깃에 꽂는다. 꽂힌 쪽이 녹기 시작한다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#UNC_juggler.flavor": {
+  "action": "trim",
+  "before": "공을 다섯 개 돌리는 사람은 여섯 번째를 받을 손이 없다. 그래서 여섯 번째는 던진다. 상대 쪽으로.",
+  "after": "공을 다섯 개 돌리는 사람은 여섯 번째를 받을 손이 없다. 여섯 번째는 상대 쪽으로.",
+  "pattern": [
+   "S09",
+   "S18"
+  ],
+  "reason": "3문장 틀 → 2문장, 명사 종결(형태 7연속 해소)",
+  "txt1a": {
+   "action": "keep",
+   "after": "공을 다섯 개 돌리는 사람은 여섯 번째를 받을 손이 없다. 그래서 여섯 번째는 던진다. 상대 쪽으로."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#RAR_golden_edge.flavor": {
+  "action": "trim",
+  "before": "다섯 번에 한 번 선다. 서면 모두가 박수친다. 하우스만 빼고.",
+  "after": "다섯 번에 한 번 선다. 서면 하우스만 빼고 모두가 박수친다.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "3문장 틀 → 2문장. jackpot 20 = 다섯 번에 한 번 확인",
+  "txt1a": {
+   "action": "keep",
+   "after": "다섯 번에 한 번 선다. 서면 모두가 박수친다. 하우스만 빼고."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/coins.json#RAR_house_key.flavor": {
+  "action": "rewrite",
+  "before": "하우스 뒷문 열쇠. 열기 5 이상으로 정산하면 하우스 장부가 먼저 운다.",
+  "after": "뒷문 열쇠. 꽂으면 하우스 장부가 먼저 운다.",
+  "pattern": [
+   "rule-dup",
+   "S15"
+  ],
+  "reason": "\"열기 5 이상으로 정산하면\" 조건 재진술 삭제, 하우스 2→1",
+  "txt1a": {
+   "action": "keep",
+   "after": "하우스 뒷문 열쇠. 열기 5 이상으로 정산하면 하우스 장부가 먼저 운다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "장부가 운다 — 이름 밖 장면"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/coins.json#RAR_fate_dial.flavor": {
+  "action": "keep",
+  "before": "다이얼에 눈금이 없어서 어디까지 돌렸는지 알 수 없다. 설명서에는 ‘끝까지’라고만 적혀 있다.",
+  "after": "다이얼에 눈금이 없어서 어디까지 돌렸는지 알 수 없다. 설명서에는 ‘끝까지’라고만 적혀 있다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "다이얼에 눈금이 없어서 어디까지 돌렸는지 알 수 없다. 설명서에는 ‘끝까지’라고만 적혀 있다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "설명서 \"끝까지\" — 이름 밖의 새 사실"
+   }
+  ]
+ },
+ "data/v2/coins.json#RAR_wild_coin.flavor": {
+  "action": "trim",
+  "before": "절반은 잭팟으로 서고 나머지 절반은 눕는 척한다. 척하는 쪽이 더 오래 살아남는다는 통계가 있는데 출처는 코인 본인이다.",
+  "after": "절반은 잭팟으로 선다. 나머지 절반은 눕는 척.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "jackpot 50 정보 유지, 명사 종결로 형태 3연속 해소",
+  "txt1a": {
+   "action": "trim",
+   "after": "절반은 잭팟으로 서고 나머지 절반은 눕는 척한다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#RAR_phoenix.flavor": {
+  "action": "keep",
+  "before": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다.",
+  "after": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "\"다음 런에 돌아온다 / 이 전투에는 안 돌아온다\" = 소멸 규칙"
+   }
+  ]
+ },
+ "data/v2/coins.json#RAR_dealer_glove.flavor": {
+  "action": "trim",
+  "before": "딜러의 손은 눈보다 빠르다. 장갑은 손보다 빠르다.",
+  "after": "딜러의 손은 눈보다 빠르다. 장갑은 그 손보다 빠르다고 딜러 본인이 인정했다.",
+  "pattern": [
+   "S18",
+   "S19"
+  ],
+  "reason": "끝문장을 길게(형태·패턴 3연속 해소), 뜻 동일",
+  "txt1a": {
+   "action": "keep",
+   "after": "딜러의 손은 눈보다 빠르다. 장갑은 손보다 빠르다."
+  },
+  "group": "기존"
+ },
+ "data/v2/coins.json#RAR_supernova.flavor": {
+  "action": "trim",
+  "before": "별이 죽을 때 제일 밝다. 카지노 천장에 하나가 박혀 있고, 아직 죽는 중이다. 삼백 년째.",
+  "after": "천장에 죽어 가는 별이 하나 박혀 있다. 삼백 년째.",
+  "pattern": [
+   "S15"
+  ],
+  "reason": "카지노+별 키워드 2→1",
+  "txt1a": {
+   "action": "trim",
+   "after": "카지노 천장에 죽어 가는 별이 하나 박혀 있다. 삼백 년째."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#RAR_cursed_crown.flavor": {
+  "action": "delete",
+  "before": "왕관은 무겁다. 쓰면 머리가 아프고 벗으면 남들이 줍는다. 그래서 다들 쓰고 있다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "왕관 농담 — 이식 가능. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "쓰면 머리가 아프고 벗으면 남들이 줍는다. 그래서 다들 쓰고 있다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#RAR_glass_cannon.flavor": {
+  "action": "trim",
+  "before": "한 발 쏘면 대포가 깨진다고 적혀 있다. 그래서 아무도 안 쏜다. 쏜 사람은 대포가 안 깨지는 걸 알았다. 적이 깨졌다.",
+  "after": "한 발 쏘면 대포가 깨진다고 적혀 있다. 쏴 보니 깨진 건 적이었다.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "3문장 반전 틀 → 2문장",
+  "txt1a": {
+   "action": "trim",
+   "after": "한 발 쏘면 대포가 깨진다고 적혀 있다. 쏜 사람은 대포가 안 깨지는 걸 알았다. 적이 깨졌다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/coins.json#CUR_tab_ledger.flavor": {
+  "action": "delete",
+  "before": "정산이 끝나면 장부가 펼쳐진다. 이번 판 값은 다음 판에 열로 갚는다. 이자는 불씨로 붙는다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "세 문장 전부 면·시점 문구(정산 끝 · 🔥 · 불씨 2) 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "정산이 끝나면 장부가 펼쳐진다. 이번 판 값은 다음 판에 열로 갚는다. 이자는 불씨로 붙는다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_late_fee.flavor": {
+  "action": "trim",
+  "before": "봉투가 얇다. 금액은 두껍다. 정산할 때마다 한 장씩 더 온다.",
+  "after": "봉투가 얇다. 금액은 두껍다.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"정산할 때마다 한 장씩\" = 시점 칩 재진술",
+  "txt1a": {
+   "action": "keep",
+   "after": "봉투가 얇다. 금액은 두껍다. 정산할 때마다 한 장씩 더 온다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_leech_seal.flavor": {
+  "action": "delete",
+  "before": "정산서 끝에 도장이 찍힌다. 도장은 네 피를 쓰고, 찍힌 자리는 적이 가져간다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"네 피를 쓰고 적이 가져간다\" = 체력 −2 · 모든 적 회복 3 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "정산서 끝에 도장이 찍힌다. 도장은 네 피를 쓰고, 찍힌 자리는 적이 가져간다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_mold_spread.flavor": {
+  "action": "delete",
+  "before": "한 점이었다. 다음 정산에 두 점. 닦아도 자국이 남고 자국에서 또 핀다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"한 점 → 두 점\" = 자기 추가 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "한 점이었다. 다음 정산에 두 점."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_ominous_clap.flavor": {
+  "action": "trim",
+  "before": "판이 날아가면 어디선가 박수가 난다. 한 번 치면 또 친다. 앙코르는 사절해도 온다.",
+  "after": "앙코르는 사절해도 온다. 판이 날아갈 때마다 어디선가 박수가 난다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "문장 순서를 바꿔 긴 끝문장으로(형태 3연속 해소)",
+  "txt1a": {
+   "action": "trim",
+   "after": "판이 날아가면 어디선가 박수가 난다. 앙코르는 사절해도 온다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_ash_pile.flavor": {
+  "action": "delete",
+  "before": "다 탔다고 생각한 자리에 손을 넣으면 아직 뜨겁다. 다음 턴에도 뜨겁다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"다음 턴에도 뜨겁다\" = 불씨 2 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "다 탔다고 생각한 자리에 손을 넣으면 아직 뜨겁다. 다음 턴에도 뜨겁다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_salt_wound.flavor": {
+  "action": "trim",
+  "before": "터진 자리에 소금. 누가 뿌리는지는 아무도 못 봤다. 소금통은 항상 가득하다.",
+  "after": "터진 자리에 소금. 소금통은 항상 가득하다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "터진 자리에 소금. 소금통은 항상 가득하다."
+  },
+  "group": "F5저주·지원",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "ok",
+    "reason": "\"소금통은 항상 가득하다\" 는 사물 묘사(선언 아님)"
+   }
+  ],
+  "queueAfter": [
+   "S01"
+  ]
+ },
+ "data/v2/coins.json#CUR_double_bill.flavor": {
+  "action": "trim",
+  "before": "터진 판 값을 한 번 더 받는다. 영수증은 두 장이고 둘 다 네 이름이다.",
+  "after": "영수증은 두 장이고 둘 다 네 이름이다.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"터진 판 값을 한 번 더 받는다\" 규칙 문장 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "터진 판 값을 한 번 더 받는다. 영수증은 두 장이고 둘 다 네 이름이다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_rust_lock.flavor": {
+  "action": "delete",
+  "before": "열쇠는 없다. 손에 쥐고 턴을 넘기면 옆에 있던 코인을 물고 녹슨다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"손에 쥐고 턴을 넘기면 코인을 물고\" = heldText(손 코인 1장 소멸) 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "열쇠는 없다. 손에 쥐고 턴을 넘기면 옆에 있던 코인을 물고 녹슨다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_wet_fuse.flavor": {
+  "action": "delete",
+  "before": "불이 안 붙는다. 그래서 안심하고 넣어 두면 밤새 마른다. 아침에 붙는다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S09"
+  ],
+  "reason": "\"밤새 마른다. 아침에 붙는다\" = 손에 남으면 불씨 3 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "불이 안 붙는다. 그래서 안심하고 넣어 두면 밤새 마른다. 아침에 붙는다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_staring_eye.flavor": {
+  "action": "delete",
+  "before": "보고 있다. 턴이 끝날 때까지 들고 있으면 적도 보기 시작한다. 적은 배우는 게 빠르다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"들고 있으면 적도 보기 시작한다\" = 손에 남으면 모든 적 힘 +1 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "보고 있다. 턴이 끝날 때까지 들고 있으면 적도 보기 시작한다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#CUR_shadow_debt.flavor": {
+  "action": "trim",
+  "before": "눌의 그림자가 반 박자 늦게 오는 이유. 그림자도 외상을 긋는다. 수금은 턴 끝에 온다.",
+  "after": "눌의 그림자는 반 박자 늦게 온다. 외상을 긋고 오느라.",
+  "pattern": [
+   "rule-dup",
+   "S15",
+   "S09"
+  ],
+  "reason": "\"수금은 턴 끝에 온다\" 시점 재진술 삭제, 그림자 2→1",
+  "txt1a": {
+   "action": "keep",
+   "after": "눌의 그림자가 반 박자 늦게 오는 이유. 그림자도 외상을 긋는다. 수금은 턴 끝에 온다."
+  },
+  "group": "F5저주·지원",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "그림자가 외상을 긋는다 — 이름(그림자 빚)의 장면화 + 눌 연결"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/coins.json#COM_curse_candle.flavor": {
+  "action": "delete",
+  "before": "저주가 가까이 있으면 심지가 길어진다. 멀어지면 평범한 양초다. 평범한 양초도 방은 밝힌다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"저주가 가까이 있으면 심지가 길어진다\" = 판의 저주 비례 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주가 가까이 있으면 심지가 길어진다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#COM_ash_broom.flavor": {
+  "action": "rewrite",
+  "before": "쓸면 저주가 한 장 사라지고 그 자리에서 코인이 두 장 나온다. 빗자루는 어디서 나는지 묻지 말라고 한다.",
+  "after": "빗자루는 코인이 어디서 나는지 묻지 말라고 한다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "rewrite",
+   "after": "빗자루는 코인이 어디서 나는지 묻지 말라고 한다."
+  },
+  "group": "F5저주·지원",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "TXT1a rewrite — 빗자루의 대꾸는 이름 밖 사실"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/coins.json#UNC_hex_mortar.flavor": {
+  "action": "delete",
+  "before": "저주를 넣고 빻으면 가루가 된다. 가루는 식는다. 절구는 전투 안의 저주 수를 센다. 셈이 빠르다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"빻으면 가루, 가루는 식는다\" = 저주 소멸 → 식히기 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주를 넣고 빻으면 가루가 된다. 가루는 식는다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#UNC_debt_bell.flavor": {
+  "action": "delete",
+  "before": "울리면 빚이 하나 생긴다. 대신 세게 운다. 빚은 이번 전투까지만 남는다고 종이 보증한다. 종의 보증이다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"빚이 하나 생긴다. 세게 운다\" = 납 조각 추가 · 피해 9 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "울리면 빚이 하나 생긴다. 대신 세게 운다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#RAR_black_ledger.flavor": {
+  "action": "trim",
+  "before": "이번 전투의 저주를 전부 적어 두는 장부. 적힌 줄마다 세게 친다. 글씨가 작아서 많이 적힌다.",
+  "after": "글씨가 작아 많이 적힌다.",
+  "pattern": [
+   "rule-dup",
+   "S18"
+  ],
+  "reason": "\"저주를 전부 적어 두는 장부\" 규칙 문장 삭제 → 1문장",
+  "txt1a": {
+   "action": "trim",
+   "after": "이번 전투의 저주를 전부 적어 두는 장부. 글씨가 작아서 많이 적힌다."
+  },
+  "group": "F5저주·지원",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "장부 글씨 — 검은 장부 고유(저주 수 비례의 장면화)"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#COM_cold_ashes.flavor": {
+  "action": "delete",
+  "before": "저주가 판에 있으면 재가 더 빨리 식는다. 이유는 모른다. 재도 모른다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"저주가 판에 있으면 더 빨리 식는다\" = 조건 면 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주가 판에 있으면 재가 더 빨리 식는다. 재도 이유를 모른다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#UNC_scapegoat.flavor": {
+  "action": "delete",
+  "before": "저주를 인형에게 넘기면 인형이 대신 아프다. 인형은 아픈 걸 적에게 넘긴다. 돌고 돈다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"인형이 대신 아프다 → 적에게 넘긴다\" = 저주 소멸 → 취약 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주를 인형에게 넘기면 인형이 대신 아프다. 인형은 그걸 적에게 넘긴다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#NUL_shadow_tab.flavor": {
+  "action": "trim",
+  "before": "눌은 외상을 그림자에게 긋는다. 그림자는 눌보다 기억력이 좋다.",
+  "after": "눌은 외상을 그림자에게 긋는다. 그쪽이 눌보다 기억력이 좋다.",
+  "pattern": [
+   "S15",
+   "S18"
+  ],
+  "reason": "그림자 2→1(이름 \"그림자 외상\" 과 별개로 본문 1회)",
+  "txt1a": {
+   "action": "keep",
+   "after": "눌은 외상을 그림자에게 긋는다. 그림자는 눌보다 기억력이 좋다."
+  },
+  "group": "F5저주·지원",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "\"기억력이 좋다\" — 이름 밖 사실"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/coins.json#MOG_coal_bed.flavor": {
+  "action": "trim",
+  "before": "무그는 숯 위에서 잔다. 뜨거운 숯이 하나 더 굴러 나와도 돌아눕지 않는다.",
+  "after": "무그는 숯 위에서 잔다.",
+  "pattern": [
+   "image-repeat",
+   "rule-dup"
+  ],
+  "reason": "\"돌아눕지 않는다\" 이미지 4번째(가챠·수집가·눈알) + 뜨거운 숯 추가 재진술 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "무그는 숯 위에서 잔다. 뜨거운 숯이 하나 더 굴러 나와도 돌아눕지 않는다."
+  },
+  "group": "F5저주·지원",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "무그 + 숯 — 종족·이름 고유"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#ECH_mold_twin.flavor": {
+  "action": "delete",
+  "before": "하나가 자기를 복제하고, 곰팡이가 그걸 따라 한다. 셋이 됐다. 누가 원본인지는 넷째가 와야 안다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"복제하고 곰팡이가 따라 한다. 셋이 됐다\" = 면 문구 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "하나가 자기를 복제하고, 곰팡이가 그걸 따라 한다. 셋이 됐다."
+  },
+  "group": "F5저주·지원"
+ },
+ "data/v2/coins.json#GLM_star_string.flavor": {
+  "action": "delete",
+  "before": "별을 실에 꿴다. 옆으로 선 코인은 구멍이 보여서 꿰기 쉽다. 구멍을 본 사람은 글림뿐이다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"옆으로 선 코인은 꿰기 쉽다\" = 잭팟 수 비례 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "별을 실에 꿴다. 옆으로 선 코인은 구멍이 보여서 꿰기 쉽다."
+  },
+  "group": "F6직업"
+ },
+ "data/v2/coins.json#GLM_fortune_top.flavor": {
+  "action": "trim",
+  "before": "돌리면 앞이나 뒤로 눕는다. 가끔 선 채로 멈춘다. 글림은 그때만 숨을 쉰다.",
+  "after": "가끔 선 채로 멈춘다. 글림은 그때만 숨을 쉰다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "\"앞이나 뒤로 눕는다\" 일반 문장 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "돌리면 앞이나 뒤로 눕는다. 가끔 선 채로 멈춘다. 글림은 그때만 숨을 쉰다."
+  },
+  "group": "F6직업",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "글림 + 선 채로(잭팟)"
+   },
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "팽이 하나의 연속 장면"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/coins.json#CAR_venom_claw.flavor": {
+  "action": "delete",
+  "before": "집게 끝에 뭔가 묻어 있다. 카라파스는 조개를 먹다 묻은 거라고 한다. 조개는 그런 색이 아니다.",
+  "after": null,
+  "pattern": [
+   "S09",
+   "punchline"
+  ],
+  "reason": "3문장 반전 틀, 신규 50% 삭제 대상",
+  "txt1a": {
+   "action": "keep",
+   "after": "집게 끝에 뭔가 묻어 있다. 카라파스는 조개를 먹다 묻은 거라고 한다. 조개는 그런 색이 아니다."
+  },
+  "group": "F6직업",
+  "manual": [
+   {
+    "rule": "S03",
+    "verdict": "ok",
+    "reason": "마지막 문장은 역설이 아니라 폭로지만 S09 틀이라 삭제"
+   }
+  ]
+ },
+ "data/v2/coins.json#CAR_spike_scatter.flavor": {
+  "action": "delete",
+  "before": "등의 가시를 털면 바닥에 떨어진다. 밟은 쪽이 비틀거린다. 카라파스는 그걸 청소라고 부른다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"털면 떨어진다, 밟은 쪽이 비틀\" = 가시·취약 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "등의 가시를 털면 바닥에 떨어진다. 카라파스는 그걸 청소라고 부른다."
+  },
+  "group": "F6직업"
+ },
+ "data/v2/coins.json#ZIZ_spark_hands.flavor": {
+  "action": "delete",
+  "before": "지지는 손이 몇 개인지 세어 본 적이 없다. 셀 때마다 하나가 더 있다. 그 하나로 코인을 뽑는다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "S09"
+  ],
+  "reason": "\"그 하나로 코인을 뽑는다\" = 뽑기 재진술, 3문장 틀. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "지지는 손이 몇 개인지 세어 본 적이 없다. 셀 때마다 하나가 더 있다. 그 하나로 코인을 뽑는다."
+  },
+  "group": "F6직업"
+ },
+ "data/v2/coins.json#ECH_jelly_dome.flavor": {
+  "action": "delete",
+  "before": "젤리로 지붕을 올리면 비가 샌다. 둘을 겹치면 안 샌다. 에코는 늘 둘을 겹친다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"둘을 겹치면 안 샌다. 늘 둘을 겹친다\" = 자신 복제 + 방어 재진술. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "젤리로 지붕을 올리면 비가 샌다. 둘을 겹치면 안 샌다. 에코는 늘 둘을 겹친다."
+  },
+  "group": "F6직업",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "ok",
+    "reason": "\"늘\" 은 행동 서술(철학 아님)"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_lucky_antenna.flavor": {
+  "action": "delete",
+  "before": "수신 감도 1칸. 우주에서 오는 좋은 소식은 원래 한 칸이면 충분하다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "violation",
+    "reason": "TXT1a 가 이미 delete — 판정 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_void_pupil.flavor": {
+  "action": "delete",
+  "before": "테이블이 전부 뒷면이면 눈동자가 한쪽만 깜빡인다. 반가워서인지 눈이 마른 건지는 확인된 바 없다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "name-repeat"
+  ],
+  "reason": "TXT1a trim 뒤 남은 한 문장이 text(판이 전부 뒷면이면)의 재진술 + 이름(윙크 눈동자) 풀이",
+  "txt1a": {
+   "action": "trim",
+   "after": "판이 전부 뒷면이면 눈동자가 한쪽만 깜빡인다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "violation",
+    "reason": "이름·효과를 가리면 새로 아는 것이 없음"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_hot_sauce.flavor": {
+  "action": "trim",
+  "before": "주인은 모든 음식에 뿌려 먹었고 코인에도 뿌려 봤다. 결과는 매운 코인이었고, 손가락을 핥은 사람은 한동안 말을 못 했다.",
+  "after": "주인은 모든 음식에 뿌려 먹었고 코인에도 뿌려 봤다. 결과는 매운 코인이었다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "주인은 모든 음식에 뿌려 먹었고 코인에도 뿌려 봤다. 결과는 매운 코인이었다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "주인이 코인에 뿌려 매운 코인 — 이 유물의 일화"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/relics.json#REL_double_or_nothing.flavor": {
+  "action": "delete",
+  "before": "두 배 아니면 없음. 세 번째 선택지는 원래 없었다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_discount_card.flavor": {
+  "action": "keep",
+  "before": "VIP 는 아니다. 문어 딜러가 \"IP\" 정도라고 했다.",
+  "after": "VIP 는 아니다. 문어 딜러가 \"IP\" 정도라고 했다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "VIP 는 아니다. 문어 딜러가 \"IP\" 정도라고 했다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S03",
+    "verdict": "ok",
+    "reason": "\"VIP 는 아니다 → IP\" 는 역설이 아니라 말장난"
+   },
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "문어 딜러 대사"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_extra_pocket.flavor": {
+  "action": "keep",
+  "before": "바지 안쪽에 또 바지가 있다. 그 안에 주머니가 있다.",
+  "after": "바지 안쪽에 또 바지가 있다. 그 안에 주머니가 있다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "바지 안쪽에 또 바지가 있다. 그 안에 주머니가 있다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "바지 안의 바지 — 이름 밖 이미지"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_neon_heart.flavor": {
+  "action": "keep",
+  "before": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
+  "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
+  "pattern": [],
+  "reason": "VOICE §6 후 예시 — S09 warn 허용(보존 사유)",
+  "txt1a": {
+   "action": "keep",
+   "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_lucky_cat.flavor": {
+  "action": "trim",
+  "before": "앞발을 흔드는 고양이는 원래 손님을 부른다. 이 고양이는 전투가 끝날 때마다 앞발로 네 상처를 슬쩍 쓸어 준다. 시킨 사람은 없다.",
+  "after": "전투가 끝날 때마다 앞발로 네 상처를 슬쩍 쓸어 준다. 시킨 사람은 없다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "전투가 끝날 때마다 앞발로 네 상처를 슬쩍 쓸어 준다. 시킨 사람은 없다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "ok",
+    "reason": "TXT1a trim 뒤 선언문(\"원래 손님을 부른다\")은 이미 삭제됨"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_spike_bracelet.flavor": {
+  "action": "delete",
+  "before": "패션이다. 찔리는 쪽 의견은 묻지 않았다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "\"패션이다. 찔리는 쪽 의견은 묻지 않았다\" — 어느 게임의 가시 장신구에나",
+  "txt1a": {
+   "action": "keep",
+   "after": "패션이다. 찔리는 쪽 의견은 묻지 않았다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "가시 효과 낱말·외형 없음"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_moon_dust.flavor": {
+  "action": "rewrite",
+  "before": "달에서 긁어 온 가루. 녹는 달이라 가루도 녹인다.",
+  "after": "녹는 달에서 긁어 온 가루라 가루도 녹인다.",
+  "pattern": [
+   "S15"
+  ],
+  "reason": "달 2회 → 1회(1막 녹는 달 정보 유지)",
+  "txt1a": {
+   "action": "keep",
+   "after": "달에서 긁어 온 가루. 녹는 달이라 가루도 녹인다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "1막 \"녹는 달\" 고유"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/relics.json#REL_flip_glove.flavor": {
+  "action": "trim",
+  "before": "장갑을 끼면 코인을 만져도 된다. 딜러가 못 본 척해 준다. 한 번만.",
+  "after": "장갑을 끼면 코인을 만져도 된다. 딜러가 못 본 척해 준다.",
+  "pattern": [
+   "S09",
+   "rule-dup"
+  ],
+  "reason": "\"한 번만\" = 전투마다 1회 재진술",
+  "txt1a": {
+   "action": "keep",
+   "after": "장갑을 끼면 코인을 만져도 된다. 딜러가 못 본 척해 준다. 한 번만."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_retoss_token.flavor": {
+  "action": "rewrite",
+  "before": "\"무효! 다시!\" 라고 적혀 있다. 뒷면에는 \"진짜 마지막\" 이라고 적혀 있다.",
+  "after": "“무효, 다시!”라고 적혀 있다. 뒷면에는 “진짜 마지막”.",
+  "pattern": [
+   "S28"
+  ],
+  "reason": "느낌표 2→1, 인용 부호 통일",
+  "txt1a": {
+   "action": "keep",
+   "after": "\"무효! 다시!\" 라고 적혀 있다. 뒷면에는 \"진짜 마지막\" 이라고 적혀 있다."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_fourth_choice.flavor": {
+  "action": "delete",
+  "before": "고르는 칸이 하나 늘었다. 고민도 하나 늘었고, 후회는 원래 있던 자리에 그대로 있다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치(\"후회는 원래 있던 자리\")"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_hex_breaker.flavor": {
+  "action": "trim",
+  "before": "저주를 넣으면 가루가 나온다. 가루는 무해하다. 쓸어 담는 건 네 몫이다.",
+  "after": "저주를 넣으면 가루가 나온다. 쓸어 담는 건 네 몫.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "명사 종결로 형태 3연속(저주 파쇄기→터짐 배터리→그림자 주사위) 해소",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주를 넣으면 가루가 나온다. 쓸어 담는 건 네 몫이다."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_tilt_guard.flavor": {
+  "action": "delete",
+  "before": "기울어도 안 넘어진다. 멘탈 이야기다. 코인은 넘어진다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_bust_battery.flavor": {
+  "action": "keep",
+  "before": "망한 에너지를 모아 둔다. 망할수록 충전된다. 설계자가 걱정된다.",
+  "after": "망한 에너지를 모아 둔다. 망할수록 충전된다. 설계자가 걱정된다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "망한 에너지를 모아 둔다. 망할수록 충전된다. 설계자가 걱정된다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "VOICE §5 모범 — 배터리 하나의 서술"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_shadow_dice.flavor": {
+  "action": "rewrite",
+  "before": "눈이 전부 검은 주사위. 굴리면 어둠이 나온다. 어둠은 8 이다.",
+  "after": "눈이 전부 검은 주사위. 굴리면 8이 나온다.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "SLOP_RULES S09 고친 예 그대로",
+  "txt1a": {
+   "action": "keep",
+   "after": "눈이 전부 검은 주사위. 굴리면 어둠이 나온다. 어둠은 8 이다."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_sun_dice.flavor": {
+  "action": "trim",
+  "before": "눈이 전부 태양인 주사위. 쳐다보면 안 된다. 굴리기만 해라.",
+  "after": "눈이 전부 태양인 주사위. 굴릴 때 쳐다보면 안 된다.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "3문장 틀 → 2문장",
+  "txt1a": {
+   "action": "keep",
+   "after": "눈이 전부 태양인 주사위. 쳐다보면 안 된다. 굴리기만 해라."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "\"쳐다보면 안 된다\" — 이름 밖 행동"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/relics.json#REL_merge_glue.flavor": {
+  "action": "trim",
+  "before": "두 코인을 붙이면 두꺼워진다. 두꺼우면 옆으로 선다. 접착제의 논리.",
+  "after": "두 코인을 붙이면 두꺼워진다. 두꺼우면 선다.",
+  "pattern": [
+   "S09",
+   "metaphor",
+   "S19"
+  ],
+  "reason": "\"접착제의 논리\" 꼬리 삭제(S02 꼴), 끝문장 단축으로 패턴 5연속 해소",
+  "txt1a": {
+   "action": "keep",
+   "after": "두 코인을 붙이면 두꺼워진다. 두꺼우면 옆으로 선다. 접착제의 논리."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_house_chip.flavor": {
+  "action": "rewrite",
+  "before": "하우스의 칩을 들고 있으면 하우스 사람이 된다. 월급은 체력에서 나간다.",
+  "after": "들고 있으면 하우스 사람이 된다. 월급은 체력에서 나간다.",
+  "pattern": [
+   "S15"
+  ],
+  "reason": "하우스 2→1",
+  "txt1a": {
+   "action": "keep",
+   "after": "하우스의 칩을 들고 있으면 하우스 사람이 된다. 월급은 체력에서 나간다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "\"월급은 체력에서\" — 효과 연결이지 이름 반복 아님"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/relics.json#REL_loaded_pouch.flavor": {
+  "action": "delete",
+  "before": "주머니가 무거워서 한 장 덜 꺼낸다. 꺼낸 건 전부 앞면 쪽으로 기운다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_void_dial.flavor": {
+  "action": "trim",
+  "before": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프게 때려서, 처음 쓰는 사람은 대개 다이얼을 의심한다.",
+  "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다."
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "\"아무것도가 아프다\" — 뒷면 수치 +2 를 사물로"
+   },
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "다이얼 왼쪽 끝 = 앞면 확률 −15% 의 외형"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/relics.json#REL_monks_calm.flavor": {
+  "action": "delete",
+  "before": "던지되 취하지 않는다. 대신 모든 코인이 조금씩 묵직해진다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_edge_lord.flavor": {
+  "action": "trim",
+  "before": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다.",
+  "after": "앞도 뒤도 아닌 쪽의 왕. 왕관에 자주 벤다.",
+  "pattern": [
+   "S18",
+   "S19"
+  ],
+  "reason": "짧은 끝문장으로 형태·패턴 3연속 해소(\"얇아서\"는 삭제)",
+  "txt1a": {
+   "action": "keep",
+   "after": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_prophets_tongue.flavor": {
+  "action": "delete",
+  "before": "말하기 전에 안다. 알고 나서 말한다. 그래도 가끔 틀린다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "기존",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_lucky_sevens.flavor": {
+  "action": "keep",
+  "before": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다.",
+  "after": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다.",
+  "pattern": [],
+  "reason": "VOICE §6 후 예시 — S09 warn 허용(보존 사유)",
+  "txt1a": {
+   "action": "keep",
+   "after": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다."
+  },
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_fever_dial.flavor": {
+  "action": "delete",
+  "before": "돌리면 올라간다. 내리는 쪽으로는 안 돌아간다. 설명서에 그렇게 적혀 있고, 설명서를 쓴 사람은 열이 있었다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"돌리면 올라간다, 안 내려간다\" = 정산마다 불씨 1 재진술. 신규(F4)",
+  "txt1a": {
+   "action": "trim",
+   "after": "돌리면 올라간다. 내리는 쪽으로는 안 돌아간다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_metronome.flavor": {
+  "action": "delete",
+  "before": "똑. 딱. 똑. 딱. 한 번 박자를 잡으면 바꾸기 싫어진다. 사람도 그렇고, 코인은 더 그렇다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "anthropo"
+  ],
+  "reason": "\"박자를 잡으면 코인은 바꾸기 싫어한다\" = 같은 면 유도 규칙의 의인화. 신규(F4)",
+  "txt1a": {
+   "action": "trim",
+   "after": "똑. 딱. 똑. 딱. 한 번 박자를 잡으면 코인은 바꾸기 싫어한다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/relics.json#REL_loaded_cup.flavor": {
+  "action": "trim",
+  "before": "컵을 흔들면 주사위가 선다. 모서리로. 딜러는 컵을 압수했고, 컵은 다음 날 다른 테이블에 있었다.",
+  "after": "컵을 흔들면 주사위가 모서리로 선다. 딜러는 컵을 압수했고, 컵은 다음 날 다른 테이블에 있었다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "trim",
+   "after": "컵을 흔들면 주사위가 모서리로 선다. 딜러는 컵을 압수했고, 컵은 다음 날 다른 테이블에 있었다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "압수·다음 날 다른 테이블 — 이름 밖 일화"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/relics.json#REL_echo_locator.flavor": {
+  "action": "keep",
+  "before": "소리가 돌아오는 방향을 가리킨다. 에코 앞에서는 바늘이 계속 돈다.",
+  "after": "소리가 돌아오는 방향을 가리킨다. 에코 앞에서는 바늘이 계속 돈다.",
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "keep",
+   "after": "소리가 돌아오는 방향을 가리킨다. 에코 앞에서는 바늘이 계속 돈다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "에코 앞에서 바늘이 돈다 — 종족 고유"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_turtle_cannon.flavor": {
+  "action": "delete",
+  "before": "껍질 안에 대포가 있다. 거북이는 모른다. 쏠 때마다 거북이가 놀란다.",
+  "after": null,
+  "pattern": [
+   "name-repeat"
+  ],
+  "reason": "껍질 안 대포 = 이름 뜻풀이. 신규(F4)",
+  "txt1a": {
+   "action": "keep",
+   "after": "껍질 안에 대포가 있다. 거북이는 모른다. 쏠 때마다 거북이가 놀란다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/relics.json#REL_rot_bell.flavor": {
+  "action": "trim",
+  "before": "한 번 울리면 옆에 있던 것도 썩기 시작한다. 종지기는 장갑을 세 겹 낀다.",
+  "after": "종지기는 장갑을 세 겹 낀다. 손톱은 검다.",
+  "pattern": [
+   "rule-dup",
+   "S18",
+   "S19"
+  ],
+  "reason": "\"옆에 있던 것도 썩기 시작한다\" = 남은 적 용해 재진술 삭제, 짧은 끝문장으로 형태 6연속 해소",
+  "txt1a": {
+   "action": "keep",
+   "after": "한 번 울리면 옆에 있던 것도 썩기 시작한다. 종지기는 장갑을 세 겹 낀다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/relics.json#REL_bottomless_cup.flavor": {
+  "action": "delete",
+  "before": "따라도 따라도 바닥이 안 보인다. 바닥이 없으니까. 컵은 그걸 장점으로 적어 놓았다.",
+  "after": null,
+  "pattern": [],
+  "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
+  "txt1a": {
+   "action": "delete",
+   "after": null
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "TXT1a delete 와 일치"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_moon_mask.flavor": {
+  "action": "delete",
+  "before": "쓰면 얼굴이 어두워진다. 벗어도 한동안 어둡다. 눌은 벗은 적이 없어서 차이를 모른다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "가면을 쓰면 얼굴이 어두워진다 — 이식 가능. 신규(F4)",
+  "txt1a": {
+   "action": "trim",
+   "after": "쓰면 얼굴이 어두워진다. 눌은 벗은 적이 없다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_hex_jar.flavor": {
+  "action": "trim",
+  "before": "단지를 열면 납 조각이 하나 굴러 나온다. 닫아도 하나 나온다. 단지는 비어 있다고 주장한다.",
+  "after": "닫아도 납 조각이 하나 나온다. 단지는 비어 있다고 주장한다.",
+  "pattern": [
+   "S18",
+   "rule-dup"
+  ],
+  "reason": "\"열면 하나 나온다\" 규칙 문장 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "단지를 열면 납 조각이 하나 굴러 나온다. 닫아도 하나 나온다. 단지는 비어 있다고 주장한다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/relics.json#REL_chalk_line.flavor": {
+  "action": "delete",
+  "before": "바닥에 선을 긋고 그 위로만 걷는다. 세 걸음 맞추면 마음이 가라앉는다. 네 걸음째는 보통 선이 끝난다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"세 걸음 맞추면 가라앉는다\" = 연속 3 → 식히기 재진술. 신규(F4)",
+  "txt1a": {
+   "action": "trim",
+   "after": "바닥에 선을 긋고 그 위로만 걷는다. 세 걸음 맞추면 마음이 가라앉는다."
+  },
+  "group": "F4신규",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_copy_stamp.flavor": {
+  "action": "delete",
+  "before": "꾹 누르면 하나 더 나온다. 잉크는 안 쓴다. 뭘 쓰는지는 도장만 안다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"누르면 하나 더\" = 복제 재진술. 신규(F4)",
+  "txt1a": {
+   "action": "trim",
+   "after": "꾹 누르면 하나 더 나온다. 잉크는 안 쓴다."
+  },
+  "group": "F4신규"
+ },
+ "data/v2/relics.json#REL_curse_furnace.flavor": {
+  "action": "delete",
+  "before": "저주를 던져 넣으면 불이 붙는다. 불은 춥지 않다. 저주도 쓸모가 있다고 화로가 말하지만 화로는 뭐든 태운다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "\"화로는 뭐든 태운다\" — 이식 가능. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주를 던져 넣으면 불이 붙는다. 화로는 뭐든 태운다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_tithe_box.flavor": {
+  "action": "delete",
+  "before": "저주를 넣으면 딸랑 소리가 나고 열이 조금 식는다. 영수증은 없다. 영수증을 달라고 하면 저주가 하나 더 나온다는 소문이 있다.",
+  "after": null,
+  "pattern": [
+   "rule-dup",
+   "image-repeat"
+  ],
+  "reason": "\"딸랑 소리가 나고 열이 식는다\" = 식히기 재진술, 남는 \"영수증은 없다\" 는 영수증 이미지 3회째. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주를 넣으면 딸랑 소리가 나고 열이 조금 식는다. 영수증은 없다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_curse_whetstone.flavor": {
+  "action": "trim",
+  "before": "저주로 칼을 간다. 저주가 많을수록 날이 선다. 숫돌은 닳지 않는다. 닳는 건 저주 쪽이라고 한다.",
+  "after": "저주로 칼을 간다. 닳는 쪽은 저주다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "짧은 끝문장으로 형태 3연속 해소, 뜻 동일",
+  "txt1a": {
+   "action": "trim",
+   "after": "저주로 칼을 간다. 닳는 건 저주 쪽이라고 한다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_grudge_ledger.flavor": {
+  "action": "delete",
+  "before": "당한 걸 전부 적는다. 한 줄마다 주먹이 무거워진다. 마지막 장까지 가 본 사람은 없다.",
+  "after": null,
+  "pattern": [
+   "portable",
+   "S32"
+  ],
+  "reason": "\"마지막 장까지 가 본 사람은 없다\" 존재 선언 꼴. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "당한 걸 전부 적는다. 마지막 장까지 가 본 사람은 없다."
+  },
+  "group": "F5저주·전략·노출",
+  "manual": [
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_lead_lining.flavor": {
+  "action": "delete",
+  "before": "주머니 안쪽에 납을 댔다. 저주가 덜 뜨겁다. 주머니는 무거워졌고 아무도 그 얘기는 안 한다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"저주가 덜 뜨겁다\" = 저주 면 열기 −1 재진술, 납 주머니는 납 주머니 유물과 겹침. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "주머니 안쪽에 납을 댔다. 저주가 덜 뜨겁다. 주머니는 무거워졌다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_coal_tongs.flavor": {
+  "action": "trim",
+  "before": "뜨거운 걸 집어서 던진다. 열기가 높을수록 멀리 날아간다. 집게는 무그의 것이었다. 무그는 손으로 집는다.",
+  "after": "집게는 무그의 것이었다. 무그는 손으로 집는다.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"뜨거운 걸 집어서 던진다\" 규칙 문장 삭제",
+  "txt1a": {
+   "action": "trim",
+   "after": "뜨거운 걸 집어서 던진다. 집게는 무그의 것이었다. 무그는 손으로 집는다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_black_envelope.flavor": {
+  "action": "trim",
+  "before": "전투가 끝나면 봉투가 하나 더 놓여 있다. 안에는 저주와 숫돌. 뜯지 않으면 다음 전투에 또 온다.",
+  "after": "안에는 저주와 숫돌. 뜯지 않으면 다음 전투에 또 온다.",
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"전투가 끝나면 봉투가 놓여 있다\" = text 재진술",
+  "txt1a": {
+   "action": "keep",
+   "after": "전투가 끝나면 봉투가 하나 더 놓여 있다. 안에는 저주와 숫돌. 뜯지 않으면 다음 전투에 또 온다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_hexed_compass.flavor": {
+  "action": "trim",
+  "before": "북쪽을 가리키지 않는다. 저주가 있는 쪽을 가리킨다. 가끔 네 주머니를 가리킨다.",
+  "after": "북쪽 대신 저주를 가리킨다. 가끔은 네 주머니.",
+  "pattern": [
+   "S19"
+  ],
+  "reason": "명사 종결로 문장 수·길이 패턴 5연속 해소",
+  "txt1a": {
+   "action": "trim",
+   "after": "북쪽 대신 저주를 가리킨다. 가끔 네 주머니를 가리킨다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_pawn_ticket.flavor": {
+  "action": "trim",
+  "before": "맡긴 적 없는 물건의 전당표. 찾으러 가면 뭔가를 준다. 뭔가는 늘 두 개다.",
+  "after": "맡긴 적 없는 물건의 전당표. 찾으러 가면 늘 두 개.",
+  "pattern": [
+   "S09",
+   "S18"
+  ],
+  "reason": "3문장 틀 → 2문장, 명사 종결",
+  "txt1a": {
+   "action": "keep",
+   "after": "맡긴 적 없는 물건의 전당표. 찾으러 가면 뭔가를 준다. 뭔가는 늘 두 개다."
+  },
+  "group": "F5저주·전략·노출",
+  "manual": [
+   {
+    "rule": "S01",
+    "verdict": "ok",
+    "reason": "\"늘 두 개\" 는 묶음 보상 사실"
+   },
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "맡긴 적 없는 물건 — 이름 밖 사실"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/relics.json#REL_lead_boots.flavor": {
+  "action": "delete",
+  "before": "튼튼하다. 벗으면 더 튼튼하다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "\"벗으면 더 튼튼하다\" — 어느 무거운 장화에나. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "튼튼하다. 벗으면 더 튼튼하다."
+  },
+  "group": "F5저주·전략·노출",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "이름·수치 없음"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_rip_off_tag.flavor": {
+  "action": "trim",
+  "before": "가격표 밑에 가격표가 또 붙어 있다. 밑의 것이 원래 가격이다.",
+  "after": "가격표 밑에 가격표가 또 붙어 있다. 밑의 것이 원래 가격.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "명사 종결로 형태 3연속 해소",
+  "txt1a": {
+   "action": "keep",
+   "after": "가격표 밑에 가격표가 또 붙어 있다. 밑의 것이 원래 가격이다."
+  },
+  "group": "F5저주·전략·노출",
+  "manual": [
+   {
+    "rule": "S07",
+    "verdict": "ok",
+    "reason": "\"밑의 것이 원래 가격\" — 이름 밖 사실"
+   }
+  ],
+  "queueAfter": [
+   "S07"
+  ]
+ },
+ "data/v2/relics.json#REL_oily_rag.flavor": {
+  "action": "trim",
+  "before": "닦을수록 미끄럽다. 불 옆에서는 쓰지 말라고 적혀 있다. 여긴 전부 불 옆이다.",
+  "after": "불 옆에서는 쓰지 말라고 적혀 있다. 여긴 전부 불 옆이다.",
+  "pattern": [
+   "S18"
+  ],
+  "reason": "\"닦을수록 미끄럽다\" 삭제 → 2문장",
+  "txt1a": {
+   "action": "keep",
+   "after": "닦을수록 미끄럽다. 불 옆에서는 쓰지 말라고 적혀 있다. 여긴 전부 불 옆이다."
+  },
+  "group": "F5저주·전략·노출",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "ok",
+    "reason": "\"여긴 전부 불 옆\" = 열기 세계관"
+   },
+   {
+    "rule": "S05",
+    "verdict": "ok",
+    "reason": "초현실 아님"
+   }
+  ],
+  "queueAfter": [
+   "S14"
+  ]
+ },
+ "data/v2/relics.json#REL_leaky_canteen.flavor": {
+  "action": "delete",
+  "before": "마개는 멀쩡하다. 바닥이 문제다.",
+  "after": null,
+  "pattern": [
+   "portable"
+  ],
+  "reason": "\"마개는 멀쩡하다. 바닥이 문제다\" — 이식 가능. 신규",
+  "txt1a": {
+   "action": "keep",
+   "after": "마개는 멀쩡하다. 바닥이 문제다."
+  },
+  "group": "F5저주·전략·노출",
+  "manual": [
+   {
+    "rule": "S14",
+    "verdict": "violation",
+    "reason": "회복 −12 와 연결 없음"
+   },
+   {
+    "rule": "S01",
+    "verdict": "ok",
+    "reason": "철학 아님"
+   }
+  ]
+ },
+ "data/v2/relics.json#REL_blocked_slot.flavor": {
+  "action": "delete",
+  "before": "칸은 있다. 뭔가 끼어 있다. 꺼내려면 칸을 부숴야 하고 칸은 네 것이다.",
+  "after": null,
+  "pattern": [
+   "rule-dup"
+  ],
+  "reason": "\"칸은 있다. 뭔가 끼어 있다\" = 소모품 칸 −1 재진술. 신규",
+  "txt1a": {
+   "action": "trim",
+   "after": "칸은 있다. 뭔가 끼어 있다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_tax_stamp.flavor": {
+  "action": "trim",
+  "before": "전투가 끝날 때마다 도장이 찍힌다. 세무서는 없다. 도장만 있다.",
+  "after": "전투가 끝날 때마다 도장이 찍힌다. 세무서는 없다.",
+  "pattern": [
+   "S09"
+  ],
+  "reason": "\"도장만 있다\" 꼬리 삭제",
+  "txt1a": {
+   "action": "keep",
+   "after": "전투가 끝날 때마다 도장이 찍힌다. 세무서는 없다. 도장만 있다."
+  },
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_chill_stone.text": {
+  "action": "keep",
+  "before": "터질 확률이 열기 1칸 낮아진다. 최대 체력 −8.",
+  "after": "터질 확률이 열기 1칸 낮아진다. 최대 체력 −8.",
+  "pattern": [],
+  "reason": "S23 warn(조건 낱말) — \"터질 확률이 열기 n칸 낮아진다\" 는 VOICE §10 통일 문형. 린트 예외 제안",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_pattern_book.text": {
+  "action": "rewrite",
+  "before": "정산 시 판의 마지막 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 체력 3 회복.",
+  "after": "정산 시 판 끝 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 회복 3.",
+  "pattern": [
+   "S24"
+  ],
+  "reason": "43자 → 34자, \"체력 3 회복\"→효과 낱말 \"회복 3\"",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_gilded_frame.text": {
+  "action": "rewrite",
+  "before": "코인 보상에 희귀가 더 자주, 일반이 덜 나온다.",
+  "after": "코인 보상의 희귀 비율 +10%, 일반 비율 −10%.",
+  "pattern": [
+   "S23"
+  ],
+  "reason": "modifiers.rarityDelta {common:-10, rare:+10} 수치를 문구에(적용 전 tools/v2_text_check.mjs 로 단위 확인)",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_hex_breaker.text": {
+  "action": "rewrite",
+  "before": "전투마다 첫 징크스를 무시한다.",
+  "after": "전투마다 첫 징크스 1회를 무시한다.",
+  "pattern": [
+   "S23"
+  ],
+  "reason": "횟수 1회 명시",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_tilt_guard.text": {
+  "action": "rewrite",
+  "before": "불씨에 걸리지 않는다.",
+  "after": "불씨에 걸리지 않는다(항상 0).",
+  "pattern": [
+   "S23"
+  ],
+  "reason": "수치 0 명시(emberImmune)",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_monks_calm.text": {
+  "action": "keep",
+  "before": "열기가 4 를 넘어 오르지 않는다. 모든 코인 효과의 첫 수치 +1. 최대 체력 −16.",
+  "after": "열기가 4 를 넘어 오르지 않는다. 모든 코인 효과의 첫 수치 +1. 최대 체력 −16.",
+  "pattern": [],
+  "reason": "S23 warn — 수치 3개 있음, 조건 낱말 \"넘어\" 미인식. 예외 제안",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_cracked_mirror.text": {
+  "action": "keep",
+  "before": "모든 코인의 앞면·뒷면 효과가 서로 바뀐다(확률은 그대로).",
+  "after": "모든 코인의 앞면·뒷면 효과가 서로 바뀐다(확률은 그대로).",
+  "pattern": [
+   "S23"
+  ],
+  "reason": "면 교환은 수치가 없는 것이 맞는 효과 — S23 화이트리스트(앞 코인 뒤집기 류)에 \"효과가 서로 바뀐다\" 추가 제안. 적용 전까지 baseline 사유로 둔다",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_dealers_eye.text": {
+  "action": "rewrite",
+  "before": "적이 의도를 숨겨도 방해는 보인다. 전투마다 첫 징크스를 무시한다.",
+  "after": "숨긴 의도의 방해가 보인다. 전투마다 첫 징크스 1회를 무시한다.",
+  "pattern": [
+   "S23"
+  ],
+  "reason": "횟수 1회 명시, 앞 문장 압축",
+  "txt1a": null,
+  "group": "기존"
+ },
+ "data/v2/relics.json#REL_metronome.text": {
+  "action": "rewrite",
+  "before": "턴의 첫 코인이 나오면 같은 면이 잘 나오게 한다(앞면이면 축복 1, 뒷면이면 징크스 1).",
+  "after": "턴의 첫 코인과 같은 면이 잘 나온다. 앞면이면 축복 1, 뒷면이면 징크스 1.",
+  "pattern": [
+   "S24"
+  ],
+  "reason": "48자 → 두 문장(SLOP_RULES S24 고친 예)",
+  "txt1a": null,
+  "group": "F4신규"
+ },
+ "data/v2/relics.json#REL_lead_lining.text": {
+  "action": "keep",
+  "before": "저주 면의 열기가 1 낮다.",
+  "after": "저주 면의 열기가 1 낮다.",
+  "pattern": [],
+  "reason": "S23 warn — \"저주 면의 열기가 1 낮다\" 수치형 패시브. 예외 제안",
+  "txt1a": null,
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_black_envelope.text": {
+  "action": "rewrite",
+  "before": "코인 보상 선택지 하나가 저주 묶음(저주 코인 1 + 면 강화 1회)으로 바뀐다.",
+  "after": "코인 보상 1칸이 저주 묶음으로 바뀐다. 묶음: 저주 코인 1 + 면 강화 1회.",
+  "pattern": [
+   "S24"
+  ],
+  "reason": "41자 → 두 문장",
+  "txt1a": null,
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_hexed_compass.text": {
+  "action": "rewrite",
+  "before": "이벤트에 저주 거래 선택지가 열리고, 저주 시장이 나타난다.",
+  "after": "이벤트마다 저주 거래 선택지가 1개 열린다. 저주 시장 이벤트가 나올 수 있다.",
+  "pattern": [
+   "S23"
+  ],
+  "reason": "선택지 수 1 명시, 시점 낱말(마다)",
+  "txt1a": null,
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_pawn_ticket.text": {
+  "action": "rewrite",
+  "before": "정예·보스의 유물 보상에 \"저주 유물 + 희귀 코인 1택\" 묶음이 추가된다.",
+  "after": "정예·보스 전투 뒤 유물 보상에 묶음 1개가 더 나온다. 묶음: 저주 유물 1 + 희귀 코인 1택.",
+  "pattern": [
+   "S23",
+   "S24"
+  ],
+  "reason": "41자·따옴표 → 두 문장, 수치·시점 명시",
+  "txt1a": null,
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/relics.json#REL_oily_rag.text": {
+  "action": "keep",
+  "before": "터질 확률이 열기 1칸 높아진다.",
+  "after": "터질 확률이 열기 1칸 높아진다.",
+  "pattern": [],
+  "reason": "위와 같음(열기 1칸 높아진다)",
+  "txt1a": null,
+  "group": "F5저주·전략·노출"
+ },
+ "data/v2/curse_spec.json#timings.firstToss.chip": {
+  "action": "keep",
+  "before": "첫 토스 뒤",
+  "after": "첫 토스 뒤",
+  "pattern": [],
+  "reason": "시점 칩 — 명사형 4자, 시스템 라벨",
+  "landed": "src/shared/v2/constants.js CURSE_CHIPS · src/client/gfx/cursechip.js"
+ },
+ "data/v2/curse_spec.json#timings.cashoutEnd.chip": {
+  "action": "keep",
+  "before": "정산 끝",
+  "after": "정산 끝",
+  "pattern": [],
+  "reason": "시점 칩",
+  "landed": "같음"
+ },
+ "data/v2/curse_spec.json#timings.onBust.chip": {
+  "action": "keep",
+  "before": "터질 때",
+  "after": "터질 때",
+  "pattern": [],
+  "reason": "시점 칩",
+  "landed": "같음"
+ },
+ "data/v2/curse_spec.json#timings.endTurnHeld.chip": {
+  "action": "keep",
+  "before": "손에 남으면",
+  "after": "손에 남으면",
+  "pattern": [],
+  "reason": "시점 칩",
+  "landed": "같음 + coins.json curse.heldText 접두"
+ },
+ "data/v2/curse_spec.json#timings.*.desc": {
+  "action": "keep",
+  "before": "그 턴 첫 수동 토스 직후(판이 있을 때) 저절로 던져진다 (외 3)",
+  "after": "그 턴 첫 수동 토스 직후(판이 있을 때) 저절로 던져진다 (외 3)",
+  "pattern": [
+   "design-only"
+  ],
+  "reason": "설계 문서 전용. 플레이어 문구 아님",
+  "landed": "화면 미사용 — 칩 툴팁 문구는 src/client/gfx/cursechip.js tip(코드 문구, TXT1b4 범위)"
+ },
+ "data/v2/curse_spec.json#curses[14..17].curse.heldText": {
+  "action": "keep",
+  "before": "손에 남으면: 손 코인 1장 소멸 / 불씨 3 / 모든 적 힘 +1 / 체력 −4",
+  "after": "손에 남으면: 손 코인 1장 소멸 / 불씨 3 / 모든 적 힘 +1 / 체력 −4",
+  "pattern": [],
+  "reason": "system:face — 수치·조건 있음, 린트 위반 0",
+  "landed": "data/v2/coins.json CUR_rust_lock·CUR_wet_fuse·CUR_staring_eye·CUR_shadow_debt curse.heldText"
+ },
+ "data/v2/curse_spec.json#curses[*].faces.*.text · supportCoins[*].faces.*.text": {
+  "action": "keep",
+  "before": "(면 문구)",
+  "after": "(면 문구)",
+  "pattern": [],
+  "reason": "사람이 쓰지 않는 생성 문구(VOICE §10). 린트 위반 0",
+  "landed": "coins.json faces.text — faceText() 생성물"
+ },
+ "data/v2/curse_spec.json#relicMeta.*.{risk,why,release} · acquisition · decks · textRules · meta": {
+  "action": "keep",
+  "before": "(설계 메모)",
+  "after": "(설계 메모)",
+  "pattern": [
+   "design-only"
+  ],
+  "reason": "플레이어 문구 아님",
+  "landed": "화면 미사용"
+ },
+ "data/v2/job_spec.json#tags.*.name": {
+  "action": "keep",
+  "before": "열기·연속·잭팟·복제·방어·상태·뽑기·뒷면·저주",
+  "after": "열기·연속·잭팟·복제·방어·상태·뽑기·뒷면·저주",
+  "pattern": [],
+  "reason": "태그 칩 — 한 단어",
+  "landed": "src/client/strat.js STRAT_META"
+ },
+ "data/v2/job_spec.json#classes.*.{name,line,feel}": {
+  "action": "keep",
+  "before": "별점쟁이 / 축복으로 앞면을 고정하고 … / 앞면이 이어질 때마다 … (6종족 × 2)",
+  "after": "별점쟁이 / 축복으로 앞면을 고정하고 … / 앞면이 이어질 때마다 … (6종족 × 2)",
+  "pattern": [],
+  "reason": "착지 파일이 TXT1b3 범위라 판정 위임. 참고 의견: line 2건(잭팟 사냥꾼·박자꾼)에 \"—\" 장식, feel 은 화면 미사용이면 dead",
+  "landed": "data/v2/species.json jobClasses → 종족 선택 화면(speciesselect.js L211 `— ${jc.line}`)·주머니 화면 방향 한 줄",
+  "deferTo": "TXT1b3(species.json 직업군 소개)"
+ },
+ "data/v2/job_spec.json#newCoins[*].flavor": {
+  "action": "keep",
+  "before": "(9건)",
+  "after": "(9건)",
+  "pattern": [],
+  "reason": "중복 키 — coins.json 쪽이 정본",
+  "landed": "coins.json — 위 coins 항목에서 판정(삭제 5 · 축약 2 · 유지 2)"
+ },
+ "data/v2/job_spec.json#newCoinMeta · bias · decks · pouchChanges · metrics": {
+  "action": "keep",
+  "before": "(설계 메모)",
+  "after": "(설계 메모)",
+  "pattern": [
+   "design-only"
+  ],
+  "reason": "플레이어 문구 아님",
+  "landed": "화면 미사용"
+ }
+}

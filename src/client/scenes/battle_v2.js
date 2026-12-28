@@ -15,6 +15,7 @@ import { drawButtons, THROW_BTN, CASHOUT_BTN } from '../battle/v2/buttons.js';
 import { drawOddsBar } from '../battle/v2/oddsbar.js';
 import { tipForV2, drawTip } from '../battle/v2/tips.js';
 import { drawEdgePulse } from '../battle/v2/fx.js';
+import { drawAmbience, drawRidge, heatVibe } from '../battle/v2/ambience.js';
 import { installDebugV2 } from '../battle/v2/debug.js';
 import { createRelicTray } from '../gfx/relictray.js';
 import { HUD_H, RELIC, TABLE_PANEL, tableSlot, TABLE_HIT, MENU, inRect, PENDING_Y, touchRect } from '../battle/geom.js';
@@ -28,6 +29,9 @@ import { isAutoCurseReason } from '../battle/cant_toss.js';
 import { heldCurseCount } from '../gfx/cursechip.js';
 import { COPY_V2 } from '../tutorial/v2/copy.js';
 import { needsV2Prompt, tutorialSuppressed } from '../tutorial/progress.js';
+import { createP2Arbiter, holdsP2, pickHintRow } from '../gfx/infohier.js';
+import { hintSeen } from '../explain/schedule.js';
+import { setupProgressive as setupProg, clearProgressive, markBattleDone } from '../battle/v2/hints.js';
 
 /** 튜토리얼 전투용 해설 카드 자리표(해설 없음). */
 const NO_EXPLAIN = Object.freeze({ active: false, update: () => false, render() {}, onInput() {}, tick() {}, endingTick: () => false, debug: () => null });
@@ -76,6 +80,10 @@ export function createBattleSceneV2(baseCtx, self = null) {
   let tipUp = false; // 이번 프레임에 툴팁이 그려지는가 — 안내 줄이 비켜 준다(FX20)
   let ex = null; // 해설 카드 컨트롤러(battle/v2/explain.js)
   let oddsRect = null; // 마지막으로 그린 막대 영역(검수·스모크용)
+  const p2 = createP2Arbiter(); // FX26: 동시에 보이는 학습·맥락(P2) 정보는 1개 — 튜토리얼 > 해설 카드 > 원인 말풍선 > 툴팁 > 한 줄 힌트
+  let hintQ = null; // 처음 일어난 사건의 한 줄 힌트 큐(battle/v2/hints.js)
+  let battleNo = 2; // 이 프로필의 몇 번째 전투인가(1 = 첫 전투: 핵심 UI 만, 2 = 안내 줄 허용, 3+ = 이후)
+  let hintRect = null; // 이번 프레임 한 줄 힌트 영역(layer_audit 용)
   const me = () => self || scene; // 씬 매니저에 등록된 객체(battle.js 가 메서드만 바꿔 끼운다)
 
   const keyOf = (p) => {
@@ -127,10 +135,10 @@ export function createBattleSceneV2(baseCtx, self = null) {
     S.throwCoin(S.sel, { from });
   }
   function cycleSpeed() {
-    const next = { 1: 1.5, 1.5: 2, 2: 1 }[S.speed()] || 1;
+    const next = { 1: 1.5, 1.5: 2, 2: 3, 3: 1 }[S.speed()] || 1; // 3 = 즉시(tier ≤ 2 모션 생략, FX25)
     ctx.state.patchSettings({ fastAnim: next > 1, animSpeed: next });
     ctx.audio.playSfx('sfx_ui_click');
-    ctx.ui.toast(`연출 속도 ${next}×`, { frames: 50 });
+    ctx.ui.toast(next >= 3 ? '연출 속도 즉시' : `연출 속도 ${next}×`, { frames: 50 });
   }
   function openMenu() {
     if (ui.hasModal()) return;
@@ -341,6 +349,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     if (isTutorial) { endTutorial('skipped'); return; }
     leaving = true;
     ctx.explain.clearQueue();
+    if (!isTutorial) markBattleDone(ctx, battleNo);
     if (S.run.screen === 'over') {
       try {
         const list = S.disp.enemies.filter((e) => e.alive);
@@ -370,6 +379,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       targetId: S.targetOrFirst(), selReady: !!(S.sel && !pend && S.canThrow()), locked: S.locked(), canThrow: S.canThrow() && !!S.sel, tossedThisTurn: S.tossedThisTurn(),
       nextHeat: si && !S.locked() ? S.nextHeat(si) : null, lastRoll: S.overlay.lastRoll,
       heldCurses: heldCurseCount(ctx.content, d),
+      badges: isTutorial ? null : S.badges(), hideStreak: battleNo === 1 && !hintSeen(S.settings(), 'streak'),
     });
     V.endTurnWarn = V.heldCurses > 0;
     return V;
@@ -424,28 +434,39 @@ export function createBattleSceneV2(baseCtx, self = null) {
         oddsRect = r ? { x: r.x0, y: 248, w: r.w, h: 30 } : null;
         if (r) hot.push({ x: r.x0 - 2, y: 247, w: r.w + 4, h: 30, kind: 'oddsBar', inst: c.inst });
       }
-    } else if (tipUp) {
-      // 툴팁이 떠 있는 동안 아래 계층의 안내 줄은 쉰다(반쯤 가려진 글자 방지, FX20).
     } else if (S.resolving && S.dir.busy && !S.ending) {
       drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
-    } else if (tut && tut.active) {
-      // 튜토리얼 중에는 안내 패널이 같은 말을 하므로 아래 한 줄 안내는 쉰다.
-    } else if (!S.locked()) {
-      // 안내 줄 쌓기(위에서 아래로 12px 간격): 상황 안내 → 대상 바꾸는 법(첫 두 번의 두 마리 전투) → 소모품 → 다음 목표(열기 배수).
-      const rows = [];
-      if (d.hand.length && d.table.length === 0) rows.push({ text: '코인을 골라 위로 끌어 던지세요', color: C.mauve_2 });
-      else if (d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
-        // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
-        rows.push({ text: d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요', color: C.yellow_3 });
-      }
-      if (multiTargetHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: '적을 눌러 공격 대상을 바꿔요 (▼ 가 지금 대상)', color: C.yellow_3 });
-      if (manualHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: `${josa(manualHint, '은/는')} 눌러서 쓰는 유물이에요`, color: C.yellow_3 });
-      // KID #9: 소모품(젤리)을 받고도 쓰는 법을 몰랐다 → 소모품이 있고 아직 한 번도 안 던졌으면 한 줄 더.
-      if (d.hand.length && d.table.length === 0 && (d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) rows.push({ text: '위쪽 칸의 소모품은 눌러서 써요', color: C.lime_3 });
-      const goal = d.hand.length && S.hv ? nextGoalLine(S.hv.table, S.real.player.heat) : null;
-      if (goal) rows.push({ text: goal.text, color: C.cyan_3 });
-      rows.forEach((r, k) => drawText(g, r.text, 250, 258 + k * 12, { font: 'sm', align: 'center', color: r.color, outline: PAL[0] }));
     }
+  }
+
+  /** 하단 안내 줄 후보 1줄(FX26 정보 위계): 방금 일어난 사건의 한 줄 힌트 > 상황 > 대상 > 유물 > 소모품 > 다음 목표. 막대·선택 모드·연출 중·튜토리얼 중에는 없다. */
+  function hintRow() {
+    const d = S.disp;
+    if (d.pending || S.itemTarget || S.locked() || (tut && tut.active) || (S.resolving && S.dir.busy) || S.ending) return null;
+    const hh = hover && hover.kind === 'handCoin' ? d.hand[hover.index] : null;
+    const cid = S.sel || (hh && hh.inst);
+    if (cid && d.hand.some((x) => x.inst === cid)) return null; // 던지기 직전 막대가 같은 자리를 쓴다
+    const ev = hintQ && hintQ.head();
+    if (ev) return { text: ev.text, color: C.cyan_3, prio: 0, ev: true };
+    const rows = [];
+    const guide = battleNo <= 2 && S.real && S.real.stats.tosses === 0; // 조작 안내는 첫 두 전투의 첫 토스 전까지만
+    if (guide && d.hand.length && d.table.length === 0) rows.push({ text: '코인을 골라 위로 끌어 던지세요', color: C.mauve_2, prio: 1 });
+    else if (battleNo <= 2 && d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
+      // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
+      rows.push({ text: d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요', color: C.yellow_3, prio: 1 });
+    }
+    if (multiTargetHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: '적을 눌러 공격 대상을 바꿔요 (▼ 가 지금 대상)', color: C.yellow_3, prio: 2 });
+    if (manualHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: `${josa(manualHint, '은/는')} 눌러서 쓰는 유물이에요`, color: C.yellow_3, prio: 3 });
+    // KID #9: 소모품(젤리)을 받고도 쓰는 법을 몰랐다 → 소모품이 있고 아직 한 번도 안 던졌으면 한 줄.
+    if (d.hand.length && d.table.length === 0 && (d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) rows.push({ text: '위쪽 칸의 소모품은 눌러서 써요', color: C.lime_3, prio: 4 });
+    const goal = battleNo >= 2 && d.hand.length && S.hv ? nextGoalLine(S.hv.table, S.real.player.heat) : null; // 첫 전투는 열기 배수 목표를 숨긴다
+    if (goal) rows.push({ text: goal.text, color: C.cyan_3, prio: 5 });
+    return pickHintRow(rows);
+  }
+  function drawHintRow(g, row) {
+    const w = measureText(row.text, 'sm');
+    hintRect = { x: 250 - (w >> 1), y: 257, w, h: 10 };
+    drawText(g, row.text, 250, 258, { font: 'sm', align: 'center', color: row.color, outline: PAL[0] });
   }
 
   function drawEnemyMarks(g) {
@@ -469,7 +490,15 @@ export function createBattleSceneV2(baseCtx, self = null) {
   }
 
   function drawBg(g) {
-    drawBackground(g, S.style.bg, ctx.cycle.clock, { reduceFx: S.reduce(), dim: 0.12 });
+    // FX25: 같은 배경 에셋 + 코드 변형(층 단계 색온도·원경 능선·엘리트/보스 오버레이·열기 진동). far → 능선 → mid/near → 틴트 순.
+    const amb = S.ambience();
+    const vib = heatVibe(amb, S.tick, S.reduce());
+    const cam = { x: vib * 4, y: 0 };
+    const bo = { reduceFx: S.reduce(), camera: cam };
+    drawBackground(g, S.style.bg, ctx.cycle.clock, { ...bo, layers: ['far'] });
+    drawRidge(g, amb, S.tick, { reduceFx: S.reduce() });
+    drawBackground(g, S.style.bg, ctx.cycle.clock, { ...bo, layers: ['mid', 'near'], dim: 0.12 });
+    drawAmbience(g, amb, S.tick, { reduceFx: S.reduce() });
     g.globalAlpha = 0.58;
     g.fillStyle = PAL[1];
     g.fillRect(0, 240, 640, 120);
@@ -482,10 +511,21 @@ export function createBattleSceneV2(baseCtx, self = null) {
     g.globalAlpha = 1;
   }
 
+  /** 지금 연출 단계(0~4): 서스펜스·정산 연출·날아가는 코인의 tier 중 가장 높은 것. 3 이상이면 P2 는 잠깐 보류(infohier.holdsP2). */
+  function p2Tier() {
+    let tier = S.suspenseUntil > S.tick ? 3 : 0;
+    if (S.dir && S.dir.busy && S.dir.tier) tier = Math.max(tier, S.dir.tier);
+    for (const f of S.flights.values()) if (f.visible && f.tier != null) tier = Math.max(tier, f.tier);
+    return tier;
+  }
+
   /** 해설 카드: 전투 이벤트에서 모은 개념을 연출이 끝난 조용한 순간에 한 장씩. */
   function explainCalm() {
     return S.canAct() && !S.dir.busy && S.dir.jobs.length === 0 && !S.disp.pending && !S.ending && !S.buffered && !(drag && drag.active);
   }
+
+  /** 점진적 공개(FX26): 이번 전투의 순번·한 줄 힌트 큐·키워드 게이트(battle/v2/hints.js). */
+  function setupProgressive() { ({ battleNo, hintQ } = setupProg(ctx, isTutorial)); }
 
   const scene = {
     enter(_c, params) {
@@ -509,7 +549,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
         V = null;
         buildView();
         ctx.fx.resetCounters();
-        ctx.audio.playBgm(S.style.bgm, { stage: 0 });
+        ctx.audio.playBgm(S.style.bgm, { stage: 0, fade: S.real && S.real.kind === 'boss' ? 0.4 : undefined }); // 보스 입장은 곡이 곧바로 바뀐다(FX25)
         tray = createRelicTray({
           getIds: () => S.disp.relics, artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC.x - 4,
           drawCell: (g, id, x, y, hov) => drawRelicCell(g, V, id, { x: x + 1, y: y + 1 }, hov),
@@ -520,9 +560,13 @@ export function createBattleSceneV2(baseCtx, self = null) {
         if (!isTutorial) { const m = S.run.relics.map((id) => ctx.content.getRelic(id)).find((r) => r.manual); if (m && ++manualBattlesSeen <= 2) manualHint = m.name; }
         if (!isTutorial && S.alive().length >= 2) multiTargetHint = ++multiBattlesSeen <= 2; // 두 마리 전투 첫 두 번만 대상 바꾸는 법 안내(FX16-5)
         // 튜토리얼은 자기 안내만 쓴다(상황 해설 카드·큐 없음).
+        setupProgressive();
         ex = isTutorial ? NO_EXPLAIN : createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
+        if (!isTutorial && hintQ) { const prev = S.onEvents; S.onEvents = (evs) => { if (prev) prev(evs); hintQ.offer(evs); }; } // 첫 발생 힌트(FX26)
+        S.p2Block = () => !!((tut && tut.active) || (ex && ex.active)); // 튜토리얼·해설 카드가 떠 있으면 원인 말풍선은 만들지 않는다
         tut = isTutorial ? createBattleTutorialV2(ctx, S, { onSkip: () => endTutorial('skipped'), onDone: () => endTutorial('finished') }) : null;
         if (!isTutorial && needsV2Prompt(ctx.state.settings) && !tutorialSuppressed(ctx)) askV2Tutorial();
+        if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.fx26 = { state: () => ({ battleNo, p2: S.p2Now || null, hint: hintQ && hintQ.head() ? hintQ.head().text : null, hintRect, tier: p2Tier() }), offer: (evs) => (hintQ ? hintQ.offer(evs) : 0) }; // FX26 검수 훅
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebugV2(ctx, S, scene, { oddsBar: () => oddsRect, hot: () => hot.map((h) => ({ kind: h.kind, x: h.x, y: h.y, w: h.w, h: h.h })) });
       };
@@ -533,6 +577,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       if (loading) return;
       if (ex && ex.update()) return; // 해설 카드가 떠 있는 동안 게임 시계를 멈춘다
       if (S.freeze > 0) { S.freeze--; return; }
+      if (S.slowLeft > 0 && (S.slowLeft-- & 1)) return; // 슬로모션: 홀수 틱은 건너뛴다
       tickSession(S);
       buildView();
       S.dir.update();
@@ -598,17 +643,40 @@ export function createBattleSceneV2(baseCtx, self = null) {
       const tip0 = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
       const overEnemy = !!tip0 && (tip0.kind === 'enemy' || tip0.kind === 'intent');
       setTipAvoid(cur && cur.scene !== me() ? [] : [THROW_BTN, CASHOUT_BTN, MENU, ...(overEnemy ? [HAND_ZONE] : []), ...(oddsRect ? [oddsRect] : []), ...(S.disp.pending ? [{ x: 446, y: PENDING_Y + 1, w: 78, h: 22 }] : [])], 'battle');
-      if (!ui.hasModal() && !tray.isOpen() && !(ex && ex.active) && !(tut && tut.active)) {
+      // ── 정보 위계(FX26): 동시에 보이는 P2 는 1개. 원하는 것들을 알리고 중재자가 고른 하나만 그린다.
+      let tipDraw = null;
+      if (!ui.hasModal() && !tray.isOpen()) {
         const target = pin || (hs.active && hs.key ? hotByKey(hs.key) : null);
         if (target && !((target.kind === 'cashout' || target.kind === 'settleLine') && (S.note || S.resolving))) { // 정산 결과 줄을 툴팁이 가리지 않게
           const tip = tipForV2(V, target);
-          const overTable = target.kind === 'cashout' || target.kind === 'settleLine'; // 정산 호버: 툴팁 1개를 판 위쪽에(손패·버튼을 안 가린다, FX16-4)
-          if (tip) tipUp = true;
-          layers.add(Z.TOOLTIP, (gg) => drawTip(gg, tip, overTable ? TABLE_PANEL : (target.rect || target), overTable || hs.touch ? 'above' : 'right'), { id: 'tooltip' });
-          if (tip && ctx.explain) ctx.explain.noteTip(tip);
+          if (tip) tipDraw = { tip, target };
         }
       }
-      layers.add(Z.HINT_LINE, (gg) => drawInfo(gg), { id: 'info' }); // 안내 줄·막대는 툴팁 아래(FX20)
+      const hrow = hintRow();
+      const causeLive = S.tick < (S.causeUntil || 0) && !!S.causeRect;
+      p2.clear();
+      p2.hold(holdsP2(p2Tier()));
+      p2.want('tutorial', !!(tut && tut.active));
+      p2.want('explain', !!(ex && ex.active));
+      p2.want('cause', causeLive);
+      p2.want('tooltip', !!tipDraw);
+      p2.want('hint', !!hrow);
+      S.p2Now = p2.winner();
+      if (causeLive && p2.allowed('cause')) layers.add(Z.HINT_LINE, () => {}, { id: 'causeBubble', rect: S.causeRect });
+      if (tipDraw && p2.allowed('tooltip')) {
+        const { tip, target } = tipDraw;
+        const overTable = target.kind === 'cashout' || target.kind === 'settleLine'; // 정산 호버: 툴팁 1개를 판 위쪽에(손패·버튼을 안 가린다, FX16-4)
+        tipUp = true;
+        layers.add(Z.TOOLTIP, (gg) => drawTip(gg, tip, overTable ? TABLE_PANEL : (target.rect || target), overTable || hs.touch ? 'above' : 'right'), { id: 'tooltip' });
+        if (ctx.explain) ctx.explain.noteTip(tip);
+      }
+      hintRect = null;
+      if (hrow && p2.allowed('hint')) {
+        const hw = measureText(hrow.text, 'sm');
+        layers.add(Z.HINT_LINE, (gg) => drawHintRow(gg, hrow), { id: 'hintLine', rect: { x: 250 - (hw >> 1), y: 257, w: hw, h: 10 } });
+        if (hrow.ev && hintQ) hintQ.shown();
+      }
+      layers.add(Z.HINT_LINE, (gg) => drawInfo(gg), { id: 'info' }); // 던지기 직전 막대·선택 안내는 툴팁 아래(FX20)
       if (ex) layers.add(Z.EXPLAIN_CARD, (gg) => ex.render(gg), { id: 'explain' });
       layers.add(Z.MODAL, (gg) => ui.render(gg), { id: 'ui' });
       layers.flush(g);
@@ -643,6 +711,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     },
     onResume() { if (S) { S.infoCache.clear(); S.refreshInfo(); } },
     exit() {
+      clearProgressive();
       if (S) { for (const f of S.flights.values()) if (f.spin && f.spin.stop) f.spin.stop(); S.camera.clear(); }
       ctx.fx.clear();
       ctx.cycle.stage = 0;

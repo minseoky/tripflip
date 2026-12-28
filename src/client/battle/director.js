@@ -417,7 +417,7 @@ export class Director {
           this.sfx('sfx_draw');
           for (let k = 0; k < 6; k++) this.flyTo(E.viewOf({ id: 'BAS_jab', up: { H: 0, T: 0 } }), DISCARD_POS, DRAW_POS, { ticks: 16, frame: 3, delay: k * 2 });
           E.pulse.pile = 14;
-          yield 14;
+          yield this.wt(14);
         }
         break;
       case 'draw': {
@@ -425,7 +425,7 @@ export class Director {
         this.apply(ev);
         const c = E.disp.hand[E.disp.hand.length - 1];
         if (c) E.ht.spawnAt(c.inst, DRAW_POS.x + 12, DRAW_POS.y);
-        if (f) { this.sfx('sfx_draw'); E.pulse.pile = 6; yield 3; }
+        if (f) { this.sfx('sfx_draw'); E.pulse.pile = 6; yield this.wt(3); }
         break;
       }
       case 'drawStop':
@@ -494,7 +494,7 @@ export class Director {
           fx.popup(`+${ev.delta}`, c.x, E.stage.head(ev.target).y - (ev.target === 'player' ? 16 : 4), { kind: 'block' });
           this.sfx('sfx_block');
           if (ev.target !== 'player') { const u = E.stage.unit(ev.target); if (u) u.actor.guard({}); }
-          yield 6;
+          yield this.wt(6);
         }
         break;
       }
@@ -506,7 +506,7 @@ export class Director {
           fx.play('fx_heal', c.x, c.y, { scale: 2 });
           fx.popup(`+${ev.amount}`, c.x, E.stage.head(ev.target).y - (ev.target === 'player' ? 16 : 4), { kind: 'heal' });
           this.sfx('sfx_heal');
-          yield 6;
+          yield this.wt(6);
         }
         break;
       }
@@ -695,7 +695,7 @@ export class Director {
       fx.burst('dot', c.x, c.y, { count: heavy ? 8 : 4 });
     }
     if (byEnemy) yield this.wt(ev.hits > 1 && ev.hit < ev.hits ? ENEMY.hitMulti : ENEMY.hit); // 명중 0.3s(다단 히트는 타마다 짧게, 마지막 타만 길게)
-    else yield ev.hits > 1 ? 4 : 7;
+    else yield this.wt(ev.hits > 1 ? 4 : 7);
   }
 
   *doStatus(ev) {

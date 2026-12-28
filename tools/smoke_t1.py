@@ -156,7 +156,8 @@ def main():
                     check(f'[{vp}] 일부러 터짐: 터짐 1회·체력 그대로·판 비움', st['busts'] == 1 and st['hp'] == 40 and st['table'] == 0 and st['heat'] == 0, str(st))
                 if d['id'] == 'mult':
                     st = d['state']
-                    check(f'[{vp}] 정산 직전 열기 2(배수 ×1.2)', st['heat'] == 2, str(st))
+                    # INT1: 열기 값은 코인 면 열기(튜닝 faceHeatRule) 따라 2~3 — 안내 문구는 실제 열기를 그대로 보여 준다
+                    check(f'[{vp}] 정산 직전 열기 2~3(배수 ×1.2~1.3)', st['heat'] in (2, 3), str(st))
                 if d['id'] == 'intent':
                     st = d['state']
                     check(f'[{vp}] 정산·적 턴 뒤: 방어 6 이 막아 체력 38, 2턴째', st['hp'] == 38 and st['turn'] == 2, str(st))

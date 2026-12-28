@@ -5,6 +5,7 @@ import { rollDetailLine, bustRunLine, liveBustStats } from '../bust_text.js';
 import { STATUS_INFO_V2, describeEffectsV2, intentChipParts, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
 import { stageText } from './hud.js';
 import { oddsBarModel, barString } from './oddsbar.js';
+import { badgeSentence, breakdownText } from './bustbadge.js';
 
 import { curseCounts } from '../../gfx/cursechip.js';
 
@@ -14,12 +15,13 @@ const curseCountsOf = (v) => { try { return v.real ? curseCounts(v.content, v.re
 const SELF_KW = { gauge: ['heat'], pile: ['pouch'] };
 
 /** 열기 게이지 툴팁 줄(순수 입력: heat, row(table[heat]), carryNext, safeHeat, ember). */
-export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, roll = null, runLine = null }) {
+export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, roll = null, runLine = null, nextRow = null }) {
   const st = bustStage(row.bust);
   const lines = [
     { text: `열기 🔥${heat} · 이 열기에서 터질 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
     { text: '던질 때마다 면에 적힌 만큼 열기가 먼저 오르고, 오른 열기로 터짐을 판정해요. 이번 토스의 정확한 확률은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
     { text: `열기 배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
+    ...(nextRow ? [{ text: `한 칸 더 오르면 터질 확률 ${row.bust}% → ${nextRow.bust}%`, color: stageText(bustStage(nextRow.bust)) }] : []), // FX26
     { text: `턴이 바뀌면 열기가 반만 남아요(다음 턴 ${Math.min(10, carryNext + ember)}).`, color: C.mauve_2 },
   ];
   if (safeHeat > 0) lines.push({ text: `안전선 +${safeHeat}: 열기가 ${safeHeat} 이하면 터지지 않아요.`, color: C.lime_3 });
@@ -46,7 +48,9 @@ function tipForV2Raw(v, h) {
       const model = od ? oddsBarModel(od, v.viewOf(c)) : null;
       // 터질 확률 합계는 손 위 던지기 직전 막대가 이미 보여 준다 — 툴팁에서 되풀이하지 않는다(KID: 같은 숫자가 두 군데).
       void model;
-      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: null, counts: curseCountsOf(v) };
+      const bd = v.badges && v.showProb ? v.badges.get(c.inst) : null;
+      const bust = bd ? { kind: bd.kind, lines: [badgeSentence(bd), breakdownText(bd)].filter(Boolean) } : null; // FX26
+      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: null, counts: curseCountsOf(v), bust };
     }
     case 'tableCoin': {
       const e = disp.table[h.index];
@@ -68,7 +72,7 @@ function tipForV2Raw(v, h) {
       const heat = Math.round(v.heatShown);
       const hv = v.heatView;
       const row = hv.table[Math.max(0, Math.min(10, heat))];
-      return { lines: gaugeTipLines({ heat, row, carryNext: Math.floor(heat / 2), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
+      return { lines: gaugeTipLines({ heat, row, nextRow: heat < 10 ? hv.table[heat + 1] : null, carryNext: Math.floor(heat / 2), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
     }
     case 'settleLine': {
       const pvs = v.previewMap ? [...v.previewMap.values()] : [];

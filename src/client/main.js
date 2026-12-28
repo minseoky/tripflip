@@ -29,7 +29,7 @@ import { setKeywordShownHook } from './keywords/draw.js';
 import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords', 'help'];
-const V2_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'keywords', 'help', 'tips', 'tuning'];
+const V2_FILES = ['concepts_schedule', 'coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'keywords', 'help', 'tips', 'tuning'];
 const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
 
 // 씬 id → [모듈, 팩토리 이름, 한글 이름]. 파일은 전부 존재한다(아직 구현 전인 씬은 stubFactory 스텁 파일).
@@ -303,7 +303,7 @@ export async function start() {
     // Rules v2 콘텐츠(data/v2/*.json). 실패해도 v1 은 그대로 동작한다(v2 런만 만들 수 없다).
     try {
       const raw2 = {};
-      await Promise.all(V2_FILES.map(async (n) => { try { raw2[n] = await fetchJson(`/data/v2/${n}.json`); } catch (e) { if (!['achievements', 'constants', 'keywords', 'help', 'tips', 'tuning'].includes(n)) throw e; } }));
+      await Promise.all(V2_FILES.map(async (n) => { try { raw2[n] = await fetchJson(`/data/v2/${n}.json`); } catch (e) { if (!['achievements', 'constants', 'keywords', 'help', 'tips', 'tuning', 'concepts_schedule'].includes(n)) throw e; } }));
       raw2.assets_manifest = manifest;
       ctx.raw2 = raw2;
       contentV2 = createContentV2(raw2);

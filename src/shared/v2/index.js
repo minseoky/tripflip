@@ -16,6 +16,7 @@ export {
   createRun, dispatchRun, legalRunActions, summarizeRun, serializeRun, restoreRun, validateRunSnapshot, computeScore, doseEffects, runEnemyMaxHp, debugReward, resolveEventNode,
 } from './run.js';
 export { KEYWORDS_V2, RETIRED_TERMS } from './keywords.js';
+export { migrateRunSnapshot, RETIRED_COIN_MAP } from './legacy.js';
 
 // migrate.js(D1 담당)는 migrateContentV2·MANUAL_EXPECTED·faceText·faceHeatFor 를 내보낸다(계약 §14·§15, 결정 D28).
 // 파일이 아직 없을 때(병렬 개발 중)만 건너뛴다 — 다른 오류(문법·내부 import 실패)는 그대로 던진다.

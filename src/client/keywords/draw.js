@@ -77,6 +77,10 @@ export const setKeywordShownHook = (fn) => { onShown = fn; };
 const CAT_COLOR = { term: C.cyan_3, tag: C.violet_3, intent: C.orange_3 };
 const headColor = (k) => (k.category === 'status' ? ((STATUS_INFO[k.statusKey] || {}).kind === 'buff' ? C.lime_3 : (STATUS_INFO[k.statusKey] || {}).kind === 'debuff' ? C.magenta_3 : C.cyan_3) : CAT_COLOR[k.category] || C.cyan_3);
 
+let kwGate = null;
+/** 패널에 보여도 되는 키워드만 통과시키는 필터(FX26 점진적 공개: 첫 전투에서는 핵심 개념만). null 이면 전부. */
+export const setKeywordGate = (fn) => { kwGate = fn; };
+
 /** 텍스트(들)에 든 키워드 → 패널용 사전 항목(우선순위 정렬, 최대 max). 이미 가진 id(exclude)는 뺀다. */
 export function keywordsFor(texts, { max = PANEL_MAX, exclude = [], extraIds = [], tags = false } = {}) {
   const list = Array.isArray(texts) ? texts.filter(Boolean) : [texts];
@@ -86,6 +90,7 @@ export function keywordsFor(texts, { max = PANEL_MAX, exclude = [], extraIds = [
   const seen = new Set(exclude);
   for (const t of list) for (const h of idx.hits(t)) if (!seen.has(h.id)) { seen.add(h.id); hits.push(h); }
   for (const id of extraIds) if (!seen.has(id)) { seen.add(id); hits.unshift({ id, start: 0, end: 0 }); }
+  if (kwGate) hits.splice(0, hits.length, ...hits.filter((h) => kwGate(h.id)));
   if (!tags) { const k = (h) => idx.get(h.id); hits.splice(0, hits.length, ...hits.filter((h) => !k(h) || k(h).category !== 'tag')); }
   return rankKeywords(hits, idx.list, max);
 }

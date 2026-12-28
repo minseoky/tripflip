@@ -1,0 +1,389 @@
+{
+ "_doc": "FX26 점진적 공개 스케줄. 직접 편집 금지 — tools/fx26_gen_schedule.mjs 로 재생성. stage: core=첫 전투부터, occurrence=처음 일어날 때 1회 한 줄 힌트, demand=해당 화면 첫 방문/획득 때만. maxShows 0 = 자동 노출 없음.",
+ "firstBattle": {
+  "show": [
+   "heat",
+   "bust",
+   "cashout",
+   "toss"
+  ],
+  "hide": [
+   "ui_streak_label",
+   "ui_next_goal"
+  ]
+ },
+ "concepts": [
+  {
+   "id": "coin",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "face",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "jackpot",
+   "stage": "occurrence",
+   "trigger": "jackpot",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "toss",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "table",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "heat",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "mult",
+   "stage": "occurrence",
+   "trigger": "multHigh",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "bust",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "cashout",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "draw",
+   "stage": "occurrence",
+   "trigger": "drawEmpty",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "hp",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "block",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "damage",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "strength",
+   "stage": "occurrence",
+   "trigger": "status:strength",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "weak",
+   "stage": "occurrence",
+   "trigger": "status:weak",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "vulnerable",
+   "stage": "occurrence",
+   "trigger": "status:vulnerable",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "melt",
+   "stage": "occurrence",
+   "trigger": "status:melt",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "spikes",
+   "stage": "occurrence",
+   "trigger": "status:spikes",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "blessed",
+   "stage": "occurrence",
+   "trigger": "status:blessed",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "jinx",
+   "stage": "occurrence",
+   "trigger": "status:jinx",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "ember",
+   "stage": "occurrence",
+   "trigger": "status:ember",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "flip",
+   "stage": "occurrence",
+   "trigger": "flip",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "clone",
+   "stage": "occurrence",
+   "trigger": "clone",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "streak",
+   "stage": "occurrence",
+   "trigger": "streak",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "oneshot",
+   "stage": "demand",
+   "trigger": "manual",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "cool",
+   "stage": "occurrence",
+   "trigger": "cool",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "intent_attack",
+   "stage": "core",
+   "trigger": "intentSeen",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords",
+    "help.page"
+   ]
+  },
+  {
+   "id": "intent_defend",
+   "stage": "occurrence",
+   "trigger": "intent:defend",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "intent_buff",
+   "stage": "occurrence",
+   "trigger": "intent:buff",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "intent_hinder",
+   "stage": "occurrence",
+   "trigger": "intent:hinder",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "intent_summon",
+   "stage": "occurrence",
+   "trigger": "intent:summon",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "shard",
+   "stage": "demand",
+   "trigger": "shardGain",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "relic",
+   "stage": "demand",
+   "trigger": "relicGain",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "item",
+   "stage": "demand",
+   "trigger": "itemGain",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "elite",
+   "stage": "demand",
+   "trigger": "eliteNode",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "boss",
+   "stage": "demand",
+   "trigger": "bossNode",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "ui_bust_badge",
+   "stage": "core",
+   "trigger": "battleStart",
+   "maxShows": 0,
+   "manual": [
+    "tooltip.handCoin",
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "ui_symbol_guide",
+   "stage": "demand",
+   "trigger": "coinDetailFirstVisit",
+   "maxShows": 1,
+   "manual": [
+    "coindetail"
+   ]
+  },
+  {
+   "id": "ui_streak_label",
+   "stage": "occurrence",
+   "trigger": "streak",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
+   "id": "ui_next_goal",
+   "stage": "occurrence",
+   "trigger": "battle2",
+   "maxShows": 0,
+   "manual": [
+    "tooltip.gauge"
+   ]
+  }
+ ]
+}

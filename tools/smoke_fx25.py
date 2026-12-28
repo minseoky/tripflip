@@ -1,0 +1,205 @@
+"""FX25 캡처·스모크: 층별 배경 단계 · 엘리트/보스 변형 · tier 0/2/4 순간 · 입장 연출 → out/fx25/*.png.
+usage: docker run --rm --network host -e BASE=http://127.0.0.1:8291 -v /home/agent/work/tripflip:/w -w /w lunch-pw:1 python3 tools/smoke_fx25.py [pc|touch] [only,names]
+연출 시계를 freeze/step 으로 한 틱씩 돌려 순간을 정확히 잡는다."""
+import os
+import sys
+import time
+
+sys.path.insert(0, '/w/tools')
+from playwright.sync_api import sync_playwright
+import c1_lib as L
+
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'pc'
+ONLY = set((sys.argv[2] if len(sys.argv) > 2 else '').split(',')) - {''}
+OUT = '/w/out/fx25'
+os.makedirs(OUT, exist_ok=True)
+FAILS = []
+
+START = """
+async ({act, kind, row, seed, hp, relics, heat}) => {
+  const tf = window.__tf; const ctx = tf.ctx;
+  const rules = await import('/src/client/rules.js');
+  const rm = await import('/src/shared/runmap.js');
+  const c2 = ctx.contentV2; const v2 = await import('/src/shared/v2/index.js');
+  let { run } = v2.createRun(c2, { seed, speciesId: 'SP_glim', dose: 0 });
+  if (act > 1) { const gm = rm.generateMap(c2, { act, rngState: run.rng.map }); run = { ...run, act, map: gm.map, rng: { ...run.rng, map: gm.rngState } }; }
+  if (hp) run.hp = hp;
+  const want = kind === 'boss' ? 'boss' : kind;
+  const cands = run.map.nodes.filter((x) => x.type === want).sort((a, b) => Math.abs(a.row - row) - Math.abs(b.row - row));
+  const n = cands[0];
+  if (!n) return { ok: false, why: 'no node ' + kind };
+  run.map.start.push(n.id);
+  const r = rules.dispatchRun(c2, run, { type: 'selectNode', node: n.id });
+  if (r.run.screen !== 'battle') return { ok: false, why: 'screen ' + r.run.screen };
+  ctx.state.commitRun(r.run);
+  tf.scenes.go('battle', { events: r.battleEvents });
+  return { ok: true, row: n.row, rows: run.map.rows, enemies: r.run.battle.enemies.map((e) => e.id) };
+}
+"""
+
+
+MAP_JS = """
+async ({act, steps}) => {
+  const tf = window.__tf; const ctx = tf.ctx;
+  const rm = await import('/src/shared/runmap.js');
+  const v2 = await import('/src/shared/v2/index.js');
+  const nav = await import('/src/client/nav.js');
+  const c2 = ctx.contentV2;
+  let { run } = v2.createRun(c2, { seed: 7, speciesId: 'SP_glim', dose: 0 });
+  if (act > 1) { const gm = rm.generateMap(c2, { act, rngState: run.rng.map }); run = { ...run, act, map: gm.map, rng: { ...run.rng, map: gm.rngState } }; }
+  run = structuredClone(run);
+  let cur = null; const vis = [];
+  for (let i = 0; i < steps; i++) {
+    const id = cur ? run.map.nodes.find((n) => n.id === cur).next[0] : run.map.start[0];
+    if (!id || id === 'boss') break;
+    const n = run.map.nodes.find((x) => x.id === id); n.visited = true; vis.push(id); cur = id;
+  }
+  run.visitedNodes = vis; run.nodeId = cur; run.screen = 'map';
+  ctx.state.commitRun(run);
+  tf.scenes.go(nav.sceneForRunScreen(run.screen));
+  return { cur, rows: run.map.rows, vis };
+}
+"""
+
+
+def check(cond, msg):
+    print(('  ok  ' if cond else '  FAIL ') + msg, flush=True)
+    if not cond:
+        FAILS.append(msg)
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    vp = {'width': 1280, 'height': 720} if MODE == 'pc' else {'width': 844, 'height': 390}
+    kw = {'viewport': vp, 'bypass_csp': True}
+    if MODE == 'touch':
+        kw.update({'has_touch': True, 'is_mobile': True, 'device_scale_factor': 2})
+    ctx = b.new_context(**kw)
+    page = ctx.new_page()
+    c = L.C1(page)
+    c.boot()
+    page.evaluate("() => window.__tf.state.patchSettings({ tutorialHints: false, tutorialDone: true, reduceFx: false })")
+
+    def start(act=1, kind='combat', row=1, seed=7, hp=None):
+        page.evaluate("() => { if (window.__tf.c1) { try { window.__tf.c1.thaw(); } catch (e) {} delete window.__tf.c1; } }")
+        r = page.evaluate(START, {'act': act, 'kind': kind, 'row': row, 'seed': seed, 'hp': hp, 'relics': None, 'heat': 0})
+        t0 = time.time()
+        while time.time() - t0 < 15 and not page.evaluate("() => !!(window.__tf.c1 && window.__tf.c1.S)"):
+            time.sleep(0.1)
+        time.sleep(0.4)
+        return r
+
+    def step(n):
+        page.evaluate("(n) => { const c = window.__tf.c1; c.freeze(); c.step(n); }", n)
+
+    def settle():
+        """입장 연출을 건너뛰고(skip) 조용한 상태로."""
+        page.evaluate("() => { const c = window.__tf.c1; c.thaw(); c.skip(); c.freeze(); c.step(30); }")
+
+    def shot(name):
+        time.sleep(0.25)
+        page.screenshot(path=f'{OUT}/{MODE}_{name}.png')
+
+    def want(name):
+        return not ONLY or name in ONLY
+
+    # 1) 층별 배경 단계(1막 전투 4단계, 2·3막 대표)
+    if want('bg'):
+        for act, rows in ((1, (1, 3, 5, 7)), (2, (1, 7)), (3, (1, 7))):
+            for row in rows:
+                r = start(act=act, row=row)
+                check(r.get('ok'), f'act{act} row{row} 시작 {r}')
+                settle()
+                shot(f'bg_a{act}_r{r.get("row")}')
+
+    # 2) 엘리트·보스 배경 + 입장 연출
+    if want('elite'):
+        r = start(act=1, kind='elite', row=4)
+        check(r.get('ok'), f'엘리트 시작 {r}')
+        step(26)
+        shot('elite_entry_t26')
+        step(30)
+        shot('elite_entry_t56')
+        settle()
+        shot('elite_bg')
+    if want('boss'):
+        for act in (1, 2, 3):
+            r = start(act=act, kind='boss', row=8)
+            check(r.get('ok'), f'보스 act{act} 시작 {r}')
+            step(14)
+            shot(f'boss_a{act}_entry_t14')
+            step(24)
+            shot(f'boss_a{act}_entry_t38')
+            step(40)
+            shot(f'boss_a{act}_entry_t78')
+            settle()
+            shot(f'boss_a{act}_bg')
+
+    # 3) tier 0 / 2 / 4 순간
+    def toss_moment(name, heat, face, bust, ticks, hp=None):
+        r = start(act=1, row=2, hp=hp)
+        settle()
+        st = page.evaluate("(h) => { const c = window.__tf.c1; c.setHeat(h); const f = c.force({ face: '%s', bust: %s }); c.throwCoin(null, {}); return f; }" % (face, 'true' if bust else 'false'), heat)
+        check(st.get('ok'), f'{name} 토스 {st.get("bustTotal")}')
+        land = page.evaluate("() => { const f = [...window.__tf.c1.S.flights.values()][0]; return f ? f.land : 0; }")
+        done = 0
+        for off in ticks:  # 착지(land) 기준 틱
+            step(land + off - done)
+            done = land + off
+            shot(f'{name}_L{off}')
+        return st
+
+    if want('tier'):
+        toss_moment('tier0', 0, 'H', False, [-12, 20, 40])
+        toss_moment('tier1', 2, 'H', False, [20, 40])
+        toss_moment('tier2', 4, 'H', False, [-14, 24, 40])
+        toss_moment('tier3', 6, 'H', False, [24, 36])
+        toss_moment('tier4', 8, 'H', False, [-14, 24, 40])
+        toss_moment('bust', 5, 'H', True, [26, 44])
+
+    if want('map'):
+        for act, steps in ((1, 0), (1, 3), (1, 6), (2, 8)):
+            page.evaluate("() => { if (window.__tf.c1) { try { window.__tf.c1.thaw(); } catch (e) {} delete window.__tf.c1; } }")
+            r = page.evaluate(MAP_JS, {'act': act, 'steps': steps})
+            check(r.get('rows'), f'map act{act} steps{steps} {r}')
+            time.sleep(1.2)
+            shot(f'map_a{act}_s{steps}')
+
+    # 4) 가독성(대비): 배경 변형을 끈 같은 화면과 비교해 하늘 영역(y 56~240 논리)에서 밝아진 픽셀·최대 밝기 증가를 잰다
+    if want('contrast'):
+        from PIL import Image, ImageChops
+        sc = vp['width'] / 640 if MODE == 'pc' else 1
+        res = []
+        for name, kwargs, heat in (('n0', dict(act=1, row=1), 0), ('n3', dict(act=1, row=7), 0), ('a2n3', dict(act=2, row=7), 0), ('a3n3', dict(act=3, row=7), 0), ('elite', dict(act=1, kind='elite', row=4), 0), ('boss1', dict(act=1, kind='boss', row=8), 0), ('boss2', dict(act=2, kind='boss', row=8), 0), ('boss3', dict(act=3, kind='boss', row=8), 0), ('heat9', dict(act=1, row=5), 9)):
+            start(**kwargs)
+            settle()
+            if heat:
+                page.evaluate("(h) => window.__tf.c1.setHeat(h)", heat)
+                step(4)
+            time.sleep(0.2)
+            page.screenshot(path=f'{OUT}/_c_with.png')
+            page.evaluate("() => { const S = window.__tf.c1.S; const real = S.ambience; S._real = real; S.ambience = () => { const a = real(); return { ...a, sky: { color: 0, alpha: 0 }, horizon: { color: 0, alpha: 0 }, ridge: 0, vignette: { color: 0, alpha: 0, band: 0 }, pattern: null, heat: null }; }; }")
+            step(2)
+            time.sleep(0.2)
+            page.screenshot(path=f'{OUT}/_c_without.png')
+            a = Image.open(f'{OUT}/_c_with.png').convert('L')
+            b = Image.open(f'{OUT}/_c_without.png').convert('L')
+            w, h = a.size
+            box = (0, int(56 * h / 360), w, int(240 * h / 360))
+            ca, cb = a.crop(box), b.crop(box)
+            da = ImageChops.subtract(ca, cb)  # 밝아진 정도
+            hist = da.histogram()
+            bright40 = sum(hist[40:])
+            maxup = max((i for i, n in enumerate(hist) if n), default=0)
+            meanA = sum(ca.getdata()) / (ca.size[0] * ca.size[1])
+            meanB = sum(cb.getdata()) / (cb.size[0] * cb.size[1])
+            res.append((name, maxup, bright40, round(meanA - meanB, 1)))
+            print(f'  contrast {name}: 최대 밝기 증가 {maxup}/255 · 40 이상 밝아진 픽셀 {bright40} · 평균 밝기 변화 {meanA - meanB:+.1f}', flush=True)
+            check(maxup <= 80, f'{name} 밝기 증가 ≤ 80/255')
+            check(meanA - meanB <= 12, f'{name} 평균 밝기 변화 ≤ +12')
+
+    page.evaluate("() => { const c = window.__tf.c1; if (c) c.thaw(); }")
+    print('errors:', c.errors[:5])
+    b.close()
+print('FAILS', FAILS)
+sys.exit(1 if FAILS else 0)

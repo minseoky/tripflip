@@ -11,7 +11,8 @@ import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
 import { drawStratRow } from '../gfx/stratchip.js';
 import { jobTipText, stratChips } from '../strat.js';
-import { isV2View, typeLabel, coinOddsFor } from '../gfx/coinfaces.js';
+import { isV2View, typeLabel, coinOddsFor, readRepeat, SYMBOL_GUIDE } from '../gfx/coinfaces.js';
+import { hintSeen, hintSeenPatch } from '../explain/schedule.js';
 import { curseChipOf, drawCurseChip, synergyLine, curseCounts } from '../gfx/cursechip.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
@@ -40,6 +41,7 @@ export function createCoinDetailScene(ctx) {
   let dragX = null;
   let dragAcc = 0;
   let previews = [];
+  let guideOpen = false; // 「기호 해설」 접이식(FX26): 첫 방문에만 펼쳐서 보여 준다
 
   function build() {
     const c = ctx.content;
@@ -64,6 +66,12 @@ export function createCoinDetailScene(ctx) {
       frozen = null;
       ui = createUi(ctx);
       build();
+      guideOpen = false;
+      if (isV2View(view)) {
+        guideOpen = !hintSeen(ctx.state.settings, 'ui_symbol_guide');
+        if (guideOpen) { try { ctx.state.patchSettings(hintSeenPatch(ctx.state.settings, 'ui_symbol_guide')); } catch { /* 저장 실패해도 진행 */ } }
+        ui.button({ x: 420, y: 312, w: 96, h: 24, label: '기호 해설', font: 'sm', onClick: () => { guideOpen = !guideOpen; ctx.audio.playSfx('sfx_ui_click'); } });
+      }
       ui.button({ x: 524, y: 306, w: 80, h: 26, label: '닫기', font: 'sm', hotkey: 'Escape', onClick: () => ctx.scenes.pop(null) });
       for (const [i, [k, label]] of [['H', '앞면'], ['T', '뒷면'], [null, '회전']].entries()) {
         ui.button({ x: 248 + i * 56, y: 312, w: 52, h: 24, label, font: 'sm', onClick: () => { frozen = k; if (k === 'H') angle = 0; if (k === 'T') angle = 6; } });
@@ -119,7 +127,7 @@ export function createCoinDetailScene(ctx) {
       for (const f of ['H', 'T', 'E']) {
         const fv = view.faces[f];
         const isDefault = f === 'E' && !fv;
-        const kl = layoutKeywordText(isDefault ? (isV2View(view) ? '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)' : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : fv.text || '효과 없음', 290, 'md');
+        const kl = layoutKeywordText(isDefault ? (isV2View(view) ? '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)' : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : readRepeat(fv.text) || '효과 없음', 290, 'md');
         const lines = kl.lines;
         if (!isDefault && fv) kwTexts.push(fv.text);
         drawPanel(g, f === 'H' ? 'ui_frame_warm' : f === 'T' ? 'ui_frame_cool' : 'ui_frame_neon', X, y, 340, Math.max(26, lines.length * 13 + 12));
@@ -158,7 +166,11 @@ export function createCoinDetailScene(ctx) {
       if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X + 340, 272, { font: 'sm', color: C.violet_3, align: 'right', shadow: true });
       if (coin.flavor) drawText(g, coin.flavor, X, 286, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 330 });
       // 키워드 패널: 왼쪽 아래(코인 프레임 밑) 붙박이 — 면 효과·강화 문장에 나온 용어
-      drawKeywordPanel(g, keywordsFor(kwTexts), null, null, { at: { x: 52, y: 266, w: 188, maxH: 76 } });
+      if (guideOpen) { // 기호 해설이 열려 있으면 키워드 패널은 쉰다(설명 패널 1개, FX26 정보 위계)
+        drawPanel(g, 'ui_frame_tooltip', 52, 266, 188, 76);
+        drawText(g, '기호 해설', 60, 272, { font: 'sm', color: C.yellow_3, shadow: true });
+        SYMBOL_GUIDE.forEach((r, i) => drawText(g, r.text, 60, 283 + i * 11, { font: 'sm', color: C.white, maxWidth: 174 }));
+      } else drawKeywordPanel(g, keywordsFor(kwTexts), null, null, { at: { x: 52, y: 266, w: 188, maxH: 76 } });
       ui.render(g);
     },
     onInput(ev) {

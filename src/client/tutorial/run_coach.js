@@ -3,7 +3,7 @@
 // 본 기록은 settings.tutorialSeen[key](옛 코치마크 키와 같음), 끄기는 settings.tutorialHints=false.
 import { createExplainCard } from '../explain/card.js';
 import { CONCEPT_BY_ID, RUN_KEYS } from '../explain/concepts.js';
-import { shouldCoach, seenPatch, tutorialSuppressed } from './progress.js';
+import { shouldCoach, seenPatch, tutorialSuppressed, AUTO_COACH_KEYS } from './progress.js';
 
 const resolveRects = (R, names) => (names || []).flatMap((n) => {
   const v = R[n];
@@ -16,12 +16,12 @@ const resolveRects = (R, names) => (names || []).flatMap((n) => {
  * gate() 가 거짓인 동안(도입 연출·이동 중)은 보이지도 입력을 가로채지도 않는다. 뜨는 순간 "봄" 으로 기록한다.
  * 이미 봤거나 꺼져 있어도 핸들은 돌려준다(디버그 force 용) — 그때는 active 가 거짓이라 입력을 막지 않는다.
  */
-export function startCoach(ctx, key, R, { gate = null } = {}) {
+export function startCoach(ctx, key, R, { gate = null, when = null } = {}) {
   if (!RUN_KEYS.includes(key)) return null;
   const card = createExplainCard(ctx);
   const open = () => !gate || gate();
   const settings = ctx.state.settings;
-  let pendingAuto = !tutorialSuppressed(ctx) && shouldCoach(settings, key);
+  let pendingAuto = !tutorialSuppressed(ctx) && shouldCoach(settings, key) && AUTO_COACH_KEYS.includes(key); // FX26: 자명한 화면은 첫 방문 안내 0
   const mark = () => { try { ctx.state.patchSettings(seenPatch(ctx.state.settings, key)); } catch { /* 저장 실패해도 진행 */ } };
   const showConcept = (id) => {
     const c = CONCEPT_BY_ID[id];
@@ -37,7 +37,7 @@ export function startCoach(ctx, key, R, { gate = null } = {}) {
   return {
     get active() { return card.active || pendingAuto; },
     update() {
-      if (pendingAuto && open()) { pendingAuto = false; if (showConcept(key)) mark(); }
+      if (pendingAuto && open()) { pendingAuto = false; if ((!when || when()) && showConcept(key)) mark(); } // when: 그 규칙이 실제로 걸린 순간에만
       if (card.active && open()) card.update();
     },
     render(g) { if (card.active && open()) card.render(g); },

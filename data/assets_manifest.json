@@ -7532,8 +7532,7 @@
       "source": "code",
       "desc": "뜨거운 숯(`CUR_hot_coal`)",
       "file": "assets/coins/coin_cur_hot_coal_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_hot_coal_t",
@@ -7546,8 +7545,7 @@
       "source": "code",
       "desc": "뜨거운 숯(`CUR_hot_coal`)",
       "file": "assets/coins/coin_cur_hot_coal_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_mimic_mold_h",
@@ -7560,8 +7558,7 @@
       "source": "code",
       "desc": "따라쟁이 곰팡이(`CUR_mimic_mold`)",
       "file": "assets/coins/coin_cur_mimic_mold_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_mimic_mold_t",
@@ -7574,8 +7571,7 @@
       "source": "code",
       "desc": "따라쟁이 곰팡이(`CUR_mimic_mold`)",
       "file": "assets/coins/coin_cur_mimic_mold_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_sunspot_h",
@@ -7588,8 +7584,7 @@
       "source": "code",
       "desc": "흑점(`GLM_sunspot`)",
       "file": "assets/coins/coin_glm_sunspot_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_sunspot_t",
@@ -7602,8 +7597,7 @@
       "source": "code",
       "desc": "흑점(`GLM_sunspot`)",
       "file": "assets/coins/coin_glm_sunspot_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_rewrite_h",
@@ -7616,8 +7610,7 @@
       "source": "code",
       "desc": "고쳐 쓴 운세(`GLM_rewrite`)",
       "file": "assets/coins/coin_glm_rewrite_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_rewrite_t",
@@ -7630,8 +7623,7 @@
       "source": "code",
       "desc": "고쳐 쓴 운세(`GLM_rewrite`)",
       "file": "assets/coins/coin_glm_rewrite_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_omen_h",
@@ -7644,8 +7636,7 @@
       "source": "code",
       "desc": "징조(`GLM_omen`)",
       "file": "assets/coins/coin_glm_omen_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_omen_t",
@@ -7658,8 +7649,7 @@
       "source": "code",
       "desc": "징조(`GLM_omen`)",
       "file": "assets/coins/coin_glm_omen_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_shooting_star_h",
@@ -7672,8 +7662,7 @@
       "source": "code",
       "desc": "별똥별(`GLM_shooting_star`)",
       "file": "assets/coins/coin_glm_shooting_star_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_shooting_star_t",
@@ -7686,8 +7675,7 @@
       "source": "code",
       "desc": "별똥별(`GLM_shooting_star`)",
       "file": "assets/coins/coin_glm_shooting_star_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_eclipse_h",
@@ -7700,8 +7688,7 @@
       "source": "code",
       "desc": "일식(`GLM_eclipse`)",
       "file": "assets/coins/coin_glm_eclipse_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_eclipse_t",
@@ -7714,8 +7701,7 @@
       "source": "code",
       "desc": "일식(`GLM_eclipse`)",
       "file": "assets/coins/coin_glm_eclipse_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_twin_star_h",
@@ -7728,8 +7714,7 @@
       "source": "code",
       "desc": "짝별(`GLM_twin_star`)",
       "file": "assets/coins/coin_glm_twin_star_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_twin_star_t",
@@ -7742,8 +7727,7 @@
       "source": "code",
       "desc": "짝별(`GLM_twin_star`)",
       "file": "assets/coins/coin_glm_twin_star_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_halo_h",
@@ -7756,8 +7740,7 @@
       "source": "code",
       "desc": "후광(`GLM_halo`)",
       "file": "assets/coins/coin_glm_halo_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_halo_t",
@@ -7770,8 +7753,7 @@
       "source": "code",
       "desc": "후광(`GLM_halo`)",
       "file": "assets/coins/coin_glm_halo_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_comet_h",
@@ -7784,8 +7766,7 @@
       "source": "code",
       "desc": "혜성(`GLM_comet`)",
       "file": "assets/coins/coin_glm_comet_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_comet_t",
@@ -7798,8 +7779,7 @@
       "source": "code",
       "desc": "혜성(`GLM_comet`)",
       "file": "assets/coins/coin_glm_comet_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_ember_cap_h",
@@ -7812,8 +7792,7 @@
       "source": "code",
       "desc": "불씨 갓(`MOG_ember_cap`)",
       "file": "assets/coins/coin_mog_ember_cap_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_ember_cap_t",
@@ -7826,8 +7805,7 @@
       "source": "code",
       "desc": "불씨 갓(`MOG_ember_cap`)",
       "file": "assets/coins/coin_mog_ember_cap_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_slow_burn_h",
@@ -7840,8 +7818,7 @@
       "source": "code",
       "desc": "느린 불(`MOG_slow_burn`)",
       "file": "assets/coins/coin_mog_slow_burn_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_slow_burn_t",
@@ -7854,8 +7831,7 @@
       "source": "code",
       "desc": "느린 불(`MOG_slow_burn`)",
       "file": "assets/coins/coin_mog_slow_burn_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_puffball_h",
@@ -7868,8 +7844,7 @@
       "source": "code",
       "desc": "말불버섯(`MOG_puffball`)",
       "file": "assets/coins/coin_mog_puffball_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_puffball_t",
@@ -7882,8 +7857,7 @@
       "source": "code",
       "desc": "말불버섯(`MOG_puffball`)",
       "file": "assets/coins/coin_mog_puffball_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_compost_h",
@@ -7896,8 +7870,7 @@
       "source": "code",
       "desc": "퇴비 더미(`MOG_compost`)",
       "file": "assets/coins/coin_mog_compost_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_compost_t",
@@ -7910,8 +7883,7 @@
       "source": "code",
       "desc": "퇴비 더미(`MOG_compost`)",
       "file": "assets/coins/coin_mog_compost_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_fireworks_h",
@@ -7924,8 +7896,7 @@
       "source": "code",
       "desc": "포자 불꽃놀이(`MOG_fireworks`)",
       "file": "assets/coins/coin_mog_fireworks_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_fireworks_t",
@@ -7938,8 +7909,7 @@
       "source": "code",
       "desc": "포자 불꽃놀이(`MOG_fireworks`)",
       "file": "assets/coins/coin_mog_fireworks_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_sauna_h",
@@ -7952,8 +7922,7 @@
       "source": "code",
       "desc": "포자 사우나(`MOG_sauna`)",
       "file": "assets/coins/coin_mog_sauna_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_sauna_t",
@@ -7966,8 +7935,7 @@
       "source": "code",
       "desc": "포자 사우나(`MOG_sauna`)",
       "file": "assets/coins/coin_mog_sauna_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_hot_stone_h",
@@ -7980,8 +7948,7 @@
       "source": "code",
       "desc": "찜질 돌(`MOG_hot_stone`)",
       "file": "assets/coins/coin_mog_hot_stone_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_hot_stone_t",
@@ -7994,8 +7961,7 @@
       "source": "code",
       "desc": "찜질 돌(`MOG_hot_stone`)",
       "file": "assets/coins/coin_mog_hot_stone_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_spore_cloud_h",
@@ -8008,8 +7974,7 @@
       "source": "code",
       "desc": "포자 구름(`MOG_spore_cloud`)",
       "file": "assets/coins/coin_mog_spore_cloud_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_spore_cloud_t",
@@ -8022,8 +7987,7 @@
       "source": "code",
       "desc": "포자 구름(`MOG_spore_cloud`)",
       "file": "assets/coins/coin_mog_spore_cloud_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_molting_h",
@@ -8036,8 +8000,7 @@
       "source": "code",
       "desc": "탈피(`CAR_molting`)",
       "file": "assets/coins/coin_car_molting_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_molting_t",
@@ -8050,8 +8013,7 @@
       "source": "code",
       "desc": "탈피(`CAR_molting`)",
       "file": "assets/coins/coin_car_molting_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_shell_toss_h",
@@ -8064,8 +8026,7 @@
       "source": "code",
       "desc": "등껍질 투척(`CAR_shell_toss`)",
       "file": "assets/coins/coin_car_shell_toss_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_shell_toss_t",
@@ -8078,8 +8039,7 @@
       "source": "code",
       "desc": "등껍질 투척(`CAR_shell_toss`)",
       "file": "assets/coins/coin_car_shell_toss_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_barnacle_h",
@@ -8092,8 +8052,7 @@
       "source": "code",
       "desc": "따개비(`CAR_barnacle`)",
       "file": "assets/coins/coin_car_barnacle_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_barnacle_t",
@@ -8106,8 +8065,7 @@
       "source": "code",
       "desc": "따개비(`CAR_barnacle`)",
       "file": "assets/coins/coin_car_barnacle_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_hermit_h",
@@ -8120,8 +8078,7 @@
       "source": "code",
       "desc": "소라게 집(`CAR_hermit`)",
       "file": "assets/coins/coin_car_hermit_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_hermit_t",
@@ -8134,8 +8091,7 @@
       "source": "code",
       "desc": "소라게 집(`CAR_hermit`)",
       "file": "assets/coins/coin_car_hermit_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_breakwater_h",
@@ -8148,8 +8104,7 @@
       "source": "code",
       "desc": "방파제(`CAR_breakwater`)",
       "file": "assets/coins/coin_car_breakwater_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_breakwater_t",
@@ -8162,8 +8117,7 @@
       "source": "code",
       "desc": "방파제(`CAR_breakwater`)",
       "file": "assets/coins/coin_car_breakwater_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_rebound_h",
@@ -8176,8 +8130,7 @@
       "source": "code",
       "desc": "되튕김(`CAR_rebound`)",
       "file": "assets/coins/coin_car_rebound_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_rebound_t",
@@ -8190,8 +8143,7 @@
       "source": "code",
       "desc": "되튕김(`CAR_rebound`)",
       "file": "assets/coins/coin_car_rebound_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_pincer_twice_h",
@@ -8204,8 +8156,7 @@
       "source": "code",
       "desc": "집게 두 번(`CAR_pincer_twice`)",
       "file": "assets/coins/coin_car_pincer_twice_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_pincer_twice_t",
@@ -8218,8 +8169,7 @@
       "source": "code",
       "desc": "집게 두 번(`CAR_pincer_twice`)",
       "file": "assets/coins/coin_car_pincer_twice_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_shell_quake_h",
@@ -8232,8 +8182,7 @@
       "source": "code",
       "desc": "껍질 지진(`CAR_shell_quake`)",
       "file": "assets/coins/coin_car_shell_quake_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_shell_quake_t",
@@ -8246,8 +8195,7 @@
       "source": "code",
       "desc": "껍질 지진(`CAR_shell_quake`)",
       "file": "assets/coins/coin_car_shell_quake_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_static_h",
@@ -8260,8 +8208,7 @@
       "source": "code",
       "desc": "정전기(`ZIZ_static`)",
       "file": "assets/coins/coin_ziz_static_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_static_t",
@@ -8274,8 +8221,7 @@
       "source": "code",
       "desc": "정전기(`ZIZ_static`)",
       "file": "assets/coins/coin_ziz_static_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_tail_whip_h",
@@ -8288,8 +8234,7 @@
       "source": "code",
       "desc": "꼬리 채찍(`ZIZ_tail_whip`)",
       "file": "assets/coins/coin_ziz_tail_whip_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_tail_whip_t",
@@ -8302,8 +8247,7 @@
       "source": "code",
       "desc": "꼬리 채찍(`ZIZ_tail_whip`)",
       "file": "assets/coins/coin_ziz_tail_whip_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_rhythm_h",
@@ -8316,8 +8260,7 @@
       "source": "code",
       "desc": "박자 맞추기(`ZIZ_rhythm`)",
       "file": "assets/coins/coin_ziz_rhythm_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_rhythm_t",
@@ -8330,8 +8273,7 @@
       "source": "code",
       "desc": "박자 맞추기(`ZIZ_rhythm`)",
       "file": "assets/coins/coin_ziz_rhythm_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_eel_skin_h",
@@ -8344,8 +8286,7 @@
       "source": "code",
       "desc": "미끈 가죽(`ZIZ_eel_skin`)",
       "file": "assets/coins/coin_ziz_eel_skin_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_eel_skin_t",
@@ -8358,8 +8299,7 @@
       "source": "code",
       "desc": "미끈 가죽(`ZIZ_eel_skin`)",
       "file": "assets/coins/coin_ziz_eel_skin_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_thunderclap_h",
@@ -8372,8 +8312,7 @@
       "source": "code",
       "desc": "천둥 박수(`ZIZ_thunderclap`)",
       "file": "assets/coins/coin_ziz_thunderclap_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_thunderclap_t",
@@ -8386,8 +8325,7 @@
       "source": "code",
       "desc": "천둥 박수(`ZIZ_thunderclap`)",
       "file": "assets/coins/coin_ziz_thunderclap_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_relay_h",
@@ -8400,8 +8338,7 @@
       "source": "code",
       "desc": "릴레이(`ZIZ_relay`)",
       "file": "assets/coins/coin_ziz_relay_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_relay_t",
@@ -8414,8 +8351,7 @@
       "source": "code",
       "desc": "릴레이(`ZIZ_relay`)",
       "file": "assets/coins/coin_ziz_relay_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_zigzag_h",
@@ -8428,8 +8364,7 @@
       "source": "code",
       "desc": "지그재그 번개(`ZIZ_zigzag`)",
       "file": "assets/coins/coin_ziz_zigzag_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_zigzag_t",
@@ -8442,8 +8377,7 @@
       "source": "code",
       "desc": "지그재그 번개(`ZIZ_zigzag`)",
       "file": "assets/coins/coin_ziz_zigzag_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_overload_h",
@@ -8456,8 +8390,7 @@
       "source": "code",
       "desc": "과부하(`ZIZ_overload`)",
       "file": "assets/coins/coin_ziz_overload_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_overload_t",
@@ -8470,8 +8403,7 @@
       "source": "code",
       "desc": "과부하(`ZIZ_overload`)",
       "file": "assets/coins/coin_ziz_overload_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_moth_h",
@@ -8484,8 +8416,7 @@
       "source": "code",
       "desc": "그림자 나방(`NUL_moth`)",
       "file": "assets/coins/coin_nul_moth_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_moth_t",
@@ -8498,8 +8429,7 @@
       "source": "code",
       "desc": "그림자 나방(`NUL_moth`)",
       "file": "assets/coins/coin_nul_moth_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_lights_out_h",
@@ -8512,8 +8442,7 @@
       "source": "code",
       "desc": "소등(`NUL_lights_out`)",
       "file": "assets/coins/coin_nul_lights_out_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_lights_out_t",
@@ -8526,8 +8455,7 @@
       "source": "code",
       "desc": "소등(`NUL_lights_out`)",
       "file": "assets/coins/coin_nul_lights_out_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_black_cat_h",
@@ -8540,8 +8468,7 @@
       "source": "code",
       "desc": "검은 고양이(`NUL_black_cat`)",
       "file": "assets/coins/coin_nul_black_cat_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_black_cat_t",
@@ -8554,8 +8481,7 @@
       "source": "code",
       "desc": "검은 고양이(`NUL_black_cat`)",
       "file": "assets/coins/coin_nul_black_cat_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_hush_h",
@@ -8568,8 +8494,7 @@
       "source": "code",
       "desc": "쉿(`NUL_hush`)",
       "file": "assets/coins/coin_nul_hush_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_hush_t",
@@ -8582,8 +8507,7 @@
       "source": "code",
       "desc": "쉿(`NUL_hush`)",
       "file": "assets/coins/coin_nul_hush_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_coal_h",
@@ -8596,8 +8520,7 @@
       "source": "code",
       "desc": "식은 숯(`NUL_coal`)",
       "file": "assets/coins/coin_nul_coal_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_coal_t",
@@ -8610,8 +8533,7 @@
       "source": "code",
       "desc": "식은 숯(`NUL_coal`)",
       "file": "assets/coins/coin_nul_coal_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_umbra_h",
@@ -8624,8 +8546,7 @@
       "source": "code",
       "desc": "본그림자(`NUL_umbra`)",
       "file": "assets/coins/coin_nul_umbra_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_umbra_t",
@@ -8638,8 +8559,7 @@
       "source": "code",
       "desc": "본그림자(`NUL_umbra`)",
       "file": "assets/coins/coin_nul_umbra_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_puppet_h",
@@ -8652,8 +8572,7 @@
       "source": "code",
       "desc": "그림자 인형(`NUL_puppet`)",
       "file": "assets/coins/coin_nul_puppet_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_puppet_t",
@@ -8666,8 +8585,7 @@
       "source": "code",
       "desc": "그림자 인형(`NUL_puppet`)",
       "file": "assets/coins/coin_nul_puppet_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_midnight_h",
@@ -8680,8 +8598,7 @@
       "source": "code",
       "desc": "자정(`NUL_midnight`)",
       "file": "assets/coins/coin_nul_midnight_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_midnight_t",
@@ -8694,8 +8611,7 @@
       "source": "code",
       "desc": "자정(`NUL_midnight`)",
       "file": "assets/coins/coin_nul_midnight_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_chorus_h",
@@ -8708,8 +8624,7 @@
       "source": "code",
       "desc": "합창(`ECH_chorus`)",
       "file": "assets/coins/coin_ech_chorus_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_chorus_t",
@@ -8722,8 +8637,7 @@
       "source": "code",
       "desc": "합창(`ECH_chorus`)",
       "file": "assets/coins/coin_ech_chorus_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_drop_h",
@@ -8736,8 +8650,7 @@
       "source": "code",
       "desc": "젤리 방울(`ECH_jelly_drop`)",
       "file": "assets/coins/coin_ech_jelly_drop_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_drop_t",
@@ -8750,8 +8663,7 @@
       "source": "code",
       "desc": "젤리 방울(`ECH_jelly_drop`)",
       "file": "assets/coins/coin_ech_jelly_drop_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_cube_h",
@@ -8764,8 +8676,7 @@
       "source": "code",
       "desc": "젤리 큐브(`ECH_jelly_cube`)",
       "file": "assets/coins/coin_ech_jelly_cube_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_cube_t",
@@ -8778,8 +8689,7 @@
       "source": "code",
       "desc": "젤리 큐브(`ECH_jelly_cube`)",
       "file": "assets/coins/coin_ech_jelly_cube_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_mold_h",
@@ -8792,8 +8702,7 @@
       "source": "code",
       "desc": "젤리 틀(`ECH_jelly_mold`)",
       "file": "assets/coins/coin_ech_jelly_mold_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_mold_t",
@@ -8806,8 +8715,7 @@
       "source": "code",
       "desc": "젤리 틀(`ECH_jelly_mold`)",
       "file": "assets/coins/coin_ech_jelly_mold_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_stereo_h",
@@ -8820,8 +8728,7 @@
       "source": "code",
       "desc": "스테레오(`ECH_stereo`)",
       "file": "assets/coins/coin_ech_stereo_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_stereo_t",
@@ -8834,8 +8741,7 @@
       "source": "code",
       "desc": "스테레오(`ECH_stereo`)",
       "file": "assets/coins/coin_ech_stereo_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_round_h",
@@ -8848,8 +8754,7 @@
       "source": "code",
       "desc": "돌림노래(`ECH_round`)",
       "file": "assets/coins/coin_ech_round_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_round_t",
@@ -8862,8 +8767,7 @@
       "source": "code",
       "desc": "돌림노래(`ECH_round`)",
       "file": "assets/coins/coin_ech_round_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_crowd_h",
@@ -8876,8 +8780,7 @@
       "source": "code",
       "desc": "북적임(`ECH_crowd`)",
       "file": "assets/coins/coin_ech_crowd_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_crowd_t",
@@ -8890,8 +8793,7 @@
       "source": "code",
       "desc": "북적임(`ECH_crowd`)",
       "file": "assets/coins/coin_ech_crowd_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_feedback_h",
@@ -8904,8 +8806,7 @@
       "source": "code",
       "desc": "하울링(`ECH_feedback`)",
       "file": "assets/coins/coin_ech_feedback_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_feedback_t",
@@ -8918,8 +8819,7 @@
       "source": "code",
       "desc": "하울링(`ECH_feedback`)",
       "file": "assets/coins/coin_ech_feedback_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_match_box_h",
@@ -8932,8 +8832,7 @@
       "source": "code",
       "desc": "성냥갑(`COM_match_box`)",
       "file": "assets/coins/coin_com_match_box_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_match_box_t",
@@ -8946,8 +8845,7 @@
       "source": "code",
       "desc": "성냥갑(`COM_match_box`)",
       "file": "assets/coins/coin_com_match_box_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_snowball_h",
@@ -8960,8 +8858,7 @@
       "source": "code",
       "desc": "눈덩이(`COM_snowball`)",
       "file": "assets/coins/coin_com_snowball_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_snowball_t",
@@ -8974,8 +8871,7 @@
       "source": "code",
       "desc": "눈덩이(`COM_snowball`)",
       "file": "assets/coins/coin_com_snowball_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_tinderbox_h",
@@ -8988,8 +8884,7 @@
       "source": "code",
       "desc": "부싯깃 통(`COM_tinderbox`)",
       "file": "assets/coins/coin_com_tinderbox_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_tinderbox_t",
@@ -9002,8 +8897,7 @@
       "source": "code",
       "desc": "부싯깃 통(`COM_tinderbox`)",
       "file": "assets/coins/coin_com_tinderbox_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_salt_line_h",
@@ -9016,8 +8910,7 @@
       "source": "code",
       "desc": "소금 선(`COM_salt_line`)",
       "file": "assets/coins/coin_com_salt_line_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_salt_line_t",
@@ -9030,8 +8923,7 @@
       "source": "code",
       "desc": "소금 선(`COM_salt_line`)",
       "file": "assets/coins/coin_com_salt_line_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_pepper_bomb_h",
@@ -9044,8 +8936,7 @@
       "source": "code",
       "desc": "고춧가루 폭탄(`COM_pepper_bomb`)",
       "file": "assets/coins/coin_com_pepper_bomb_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_pepper_bomb_t",
@@ -9058,8 +8949,7 @@
       "source": "code",
       "desc": "고춧가루 폭탄(`COM_pepper_bomb`)",
       "file": "assets/coins/coin_com_pepper_bomb_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_fuse_h",
@@ -9072,8 +8962,7 @@
       "source": "code",
       "desc": "도화선(`COM_fuse`)",
       "file": "assets/coins/coin_com_fuse_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_fuse_t",
@@ -9086,8 +8975,7 @@
       "source": "code",
       "desc": "도화선(`COM_fuse`)",
       "file": "assets/coins/coin_com_fuse_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_rewind_tape_h",
@@ -9100,8 +8988,7 @@
       "source": "code",
       "desc": "되감기 테이프(`COM_rewind_tape`)",
       "file": "assets/coins/coin_com_rewind_tape_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_rewind_tape_t",
@@ -9114,8 +9001,7 @@
       "source": "code",
       "desc": "되감기 테이프(`COM_rewind_tape`)",
       "file": "assets/coins/coin_com_rewind_tape_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_paper_crane_h",
@@ -9128,8 +9014,7 @@
       "source": "code",
       "desc": "종이학(`COM_paper_crane`)",
       "file": "assets/coins/coin_com_paper_crane_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_paper_crane_t",
@@ -9142,8 +9027,7 @@
       "source": "code",
       "desc": "종이학(`COM_paper_crane`)",
       "file": "assets/coins/coin_com_paper_crane_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_kazoo_h",
@@ -9156,8 +9040,7 @@
       "source": "code",
       "desc": "카주(`COM_kazoo`)",
       "file": "assets/coins/coin_com_kazoo_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_kazoo_t",
@@ -9170,8 +9053,7 @@
       "source": "code",
       "desc": "카주(`COM_kazoo`)",
       "file": "assets/coins/coin_com_kazoo_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_side_bell_h",
@@ -9184,8 +9066,7 @@
       "source": "code",
       "desc": "옆구리 종(`COM_side_bell`)",
       "file": "assets/coins/coin_com_side_bell_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_side_bell_t",
@@ -9198,8 +9079,7 @@
       "source": "code",
       "desc": "옆구리 종(`COM_side_bell`)",
       "file": "assets/coins/coin_com_side_bell_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_kiln_h",
@@ -9212,8 +9092,7 @@
       "source": "code",
       "desc": "가마(`UNC_kiln`)",
       "file": "assets/coins/coin_unc_kiln_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_kiln_t",
@@ -9226,8 +9105,7 @@
       "source": "code",
       "desc": "가마(`UNC_kiln`)",
       "file": "assets/coins/coin_unc_kiln_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_thermostat_h",
@@ -9240,8 +9118,7 @@
       "source": "code",
       "desc": "온도 조절기(`UNC_thermostat`)",
       "file": "assets/coins/coin_unc_thermostat_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_thermostat_t",
@@ -9254,8 +9131,7 @@
       "source": "code",
       "desc": "온도 조절기(`UNC_thermostat`)",
       "file": "assets/coins/coin_unc_thermostat_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_tuning_fork_h",
@@ -9268,8 +9144,7 @@
       "source": "code",
       "desc": "소리굽쇠(`UNC_tuning_fork`)",
       "file": "assets/coins/coin_unc_tuning_fork_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_tuning_fork_t",
@@ -9282,8 +9157,7 @@
       "source": "code",
       "desc": "소리굽쇠(`UNC_tuning_fork`)",
       "file": "assets/coins/coin_unc_tuning_fork_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_porcupine_h",
@@ -9296,8 +9170,7 @@
       "source": "code",
       "desc": "호저(`UNC_porcupine`)",
       "file": "assets/coins/coin_unc_porcupine_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_porcupine_t",
@@ -9310,8 +9183,7 @@
       "source": "code",
       "desc": "호저(`UNC_porcupine`)",
       "file": "assets/coins/coin_unc_porcupine_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_venom_pin_h",
@@ -9324,8 +9196,7 @@
       "source": "code",
       "desc": "독침 핀(`UNC_venom_pin`)",
       "file": "assets/coins/coin_unc_venom_pin_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_venom_pin_t",
@@ -9338,8 +9209,7 @@
       "source": "code",
       "desc": "독침 핀(`UNC_venom_pin`)",
       "file": "assets/coins/coin_unc_venom_pin_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_juggler_h",
@@ -9352,8 +9222,7 @@
       "source": "code",
       "desc": "저글링 공(`UNC_juggler`)",
       "file": "assets/coins/coin_unc_juggler_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_juggler_t",
@@ -9366,8 +9235,7 @@
       "source": "code",
       "desc": "저글링 공(`UNC_juggler`)",
       "file": "assets/coins/coin_unc_juggler_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_hex_doll_h",
@@ -9380,8 +9248,7 @@
       "source": "code",
       "desc": "저주 인형(`UNC_hex_doll`)",
       "file": "assets/coins/coin_unc_hex_doll_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_hex_doll_t",
@@ -9394,8 +9261,7 @@
       "source": "code",
       "desc": "저주 인형(`UNC_hex_doll`)",
       "file": "assets/coins/coin_unc_hex_doll_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_two_faced_h",
@@ -9408,8 +9274,7 @@
       "source": "code",
       "desc": "두 얼굴 동전(`UNC_two_faced`)",
       "file": "assets/coins/coin_unc_two_faced_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_two_faced_t",
@@ -9422,8 +9287,7 @@
       "source": "code",
       "desc": "두 얼굴 동전(`UNC_two_faced`)",
       "file": "assets/coins/coin_unc_two_faced_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_supernova_h",
@@ -9436,8 +9300,7 @@
       "source": "code",
       "desc": "초신성(`RAR_supernova`)",
       "file": "assets/coins/coin_rar_supernova_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_supernova_t",
@@ -9450,8 +9313,7 @@
       "source": "code",
       "desc": "초신성(`RAR_supernova`)",
       "file": "assets/coins/coin_rar_supernova_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_hydra_h",
@@ -9464,8 +9326,7 @@
       "source": "code",
       "desc": "히드라 젤리(`RAR_hydra`)",
       "file": "assets/coins/coin_rar_hydra_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_hydra_t",
@@ -9478,8 +9339,7 @@
       "source": "code",
       "desc": "히드라 젤리(`RAR_hydra`)",
       "file": "assets/coins/coin_rar_hydra_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_cursed_crown_h",
@@ -9492,8 +9352,7 @@
       "source": "code",
       "desc": "저주 왕관(`RAR_cursed_crown`)",
       "file": "assets/coins/coin_rar_cursed_crown_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_cursed_crown_t",
@@ -9506,8 +9365,7 @@
       "source": "code",
       "desc": "저주 왕관(`RAR_cursed_crown`)",
       "file": "assets/coins/coin_rar_cursed_crown_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_glass_cannon_h",
@@ -9520,8 +9378,7 @@
       "source": "code",
       "desc": "유리 대포(`RAR_glass_cannon`)",
       "file": "assets/coins/coin_rar_glass_cannon_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_glass_cannon_t",
@@ -9534,8 +9391,7 @@
       "source": "code",
       "desc": "유리 대포(`RAR_glass_cannon`)",
       "file": "assets/coins/coin_rar_glass_cannon_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_moth_hole_h",
@@ -9548,8 +9404,7 @@
       "source": "code",
       "desc": "좀먹은 구멍(`CUR_moth_hole`)",
       "file": "assets/coins/coin_cur_moth_hole_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_moth_hole_t",
@@ -9562,8 +9417,7 @@
       "source": "code",
       "desc": "좀먹은 구멍(`CUR_moth_hole`)",
       "file": "assets/coins/coin_cur_moth_hole_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_tab_ledger_h",
@@ -9576,8 +9430,7 @@
       "source": "code",
       "desc": "외상 장부(`CUR_tab_ledger`)",
       "file": "assets/coins/coin_cur_tab_ledger_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_tab_ledger_t",
@@ -9590,8 +9443,7 @@
       "source": "code",
       "desc": "외상 장부(`CUR_tab_ledger`)",
       "file": "assets/coins/coin_cur_tab_ledger_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_late_fee_h",
@@ -9604,8 +9456,7 @@
       "source": "code",
       "desc": "연체 고지서(`CUR_late_fee`)",
       "file": "assets/coins/coin_cur_late_fee_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_late_fee_t",
@@ -9618,8 +9469,7 @@
       "source": "code",
       "desc": "연체 고지서(`CUR_late_fee`)",
       "file": "assets/coins/coin_cur_late_fee_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_leech_seal_h",
@@ -9632,8 +9482,7 @@
       "source": "code",
       "desc": "거머리 도장(`CUR_leech_seal`)",
       "file": "assets/coins/coin_cur_leech_seal_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_leech_seal_t",
@@ -9646,8 +9495,7 @@
       "source": "code",
       "desc": "거머리 도장(`CUR_leech_seal`)",
       "file": "assets/coins/coin_cur_leech_seal_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_mold_spread_h",
@@ -9660,8 +9508,7 @@
       "source": "code",
       "desc": "번지는 곰팡이(`CUR_mold_spread`)",
       "file": "assets/coins/coin_cur_mold_spread_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_mold_spread_t",
@@ -9674,8 +9521,7 @@
       "source": "code",
       "desc": "번지는 곰팡이(`CUR_mold_spread`)",
       "file": "assets/coins/coin_cur_mold_spread_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_gnaw_interest_h",
@@ -9688,8 +9534,7 @@
       "source": "code",
       "desc": "좀먹는 이자(`CUR_gnaw_interest`)",
       "file": "assets/coins/coin_cur_gnaw_interest_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_gnaw_interest_t",
@@ -9702,8 +9547,7 @@
       "source": "code",
       "desc": "좀먹는 이자(`CUR_gnaw_interest`)",
       "file": "assets/coins/coin_cur_gnaw_interest_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_ominous_clap_h",
@@ -9716,8 +9560,7 @@
       "source": "code",
       "desc": "불길한 박수(`CUR_ominous_clap`)",
       "file": "assets/coins/coin_cur_ominous_clap_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_ominous_clap_t",
@@ -9730,8 +9573,7 @@
       "source": "code",
       "desc": "불길한 박수(`CUR_ominous_clap`)",
       "file": "assets/coins/coin_cur_ominous_clap_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_ash_pile_h",
@@ -9744,8 +9586,7 @@
       "source": "code",
       "desc": "재 더미(`CUR_ash_pile`)",
       "file": "assets/coins/coin_cur_ash_pile_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_ash_pile_t",
@@ -9758,8 +9599,7 @@
       "source": "code",
       "desc": "재 더미(`CUR_ash_pile`)",
       "file": "assets/coins/coin_cur_ash_pile_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_salt_wound_h",
@@ -9772,8 +9612,7 @@
       "source": "code",
       "desc": "소금 뿌린 상처(`CUR_salt_wound`)",
       "file": "assets/coins/coin_cur_salt_wound_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_salt_wound_t",
@@ -9786,8 +9625,7 @@
       "source": "code",
       "desc": "소금 뿌린 상처(`CUR_salt_wound`)",
       "file": "assets/coins/coin_cur_salt_wound_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_double_bill_h",
@@ -9800,8 +9638,7 @@
       "source": "code",
       "desc": "이중 청구서(`CUR_double_bill`)",
       "file": "assets/coins/coin_cur_double_bill_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_double_bill_t",
@@ -9814,8 +9651,7 @@
       "source": "code",
       "desc": "이중 청구서(`CUR_double_bill`)",
       "file": "assets/coins/coin_cur_double_bill_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_rust_lock_h",
@@ -9828,8 +9664,7 @@
       "source": "code",
       "desc": "녹슨 자물쇠(`CUR_rust_lock`)",
       "file": "assets/coins/coin_cur_rust_lock_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_rust_lock_t",
@@ -9842,8 +9677,7 @@
       "source": "code",
       "desc": "녹슨 자물쇠(`CUR_rust_lock`)",
       "file": "assets/coins/coin_cur_rust_lock_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_wet_fuse_h",
@@ -9856,8 +9690,7 @@
       "source": "code",
       "desc": "젖은 도화선(`CUR_wet_fuse`)",
       "file": "assets/coins/coin_cur_wet_fuse_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_wet_fuse_t",
@@ -9870,8 +9703,7 @@
       "source": "code",
       "desc": "젖은 도화선(`CUR_wet_fuse`)",
       "file": "assets/coins/coin_cur_wet_fuse_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_staring_eye_h",
@@ -9884,8 +9716,7 @@
       "source": "code",
       "desc": "빤히 보는 눈(`CUR_staring_eye`)",
       "file": "assets/coins/coin_cur_staring_eye_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_staring_eye_t",
@@ -9898,8 +9729,7 @@
       "source": "code",
       "desc": "빤히 보는 눈(`CUR_staring_eye`)",
       "file": "assets/coins/coin_cur_staring_eye_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_shadow_debt_h",
@@ -9912,8 +9742,7 @@
       "source": "code",
       "desc": "그림자 빚(`CUR_shadow_debt`)",
       "file": "assets/coins/coin_cur_shadow_debt_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_cur_shadow_debt_t",
@@ -9926,8 +9755,7 @@
       "source": "code",
       "desc": "그림자 빚(`CUR_shadow_debt`)",
       "file": "assets/coins/coin_cur_shadow_debt_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_curse_candle_h",
@@ -9940,8 +9768,7 @@
       "source": "code",
       "desc": "저주 양초(`COM_curse_candle`)",
       "file": "assets/coins/coin_com_curse_candle_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_curse_candle_t",
@@ -9954,8 +9781,7 @@
       "source": "code",
       "desc": "저주 양초(`COM_curse_candle`)",
       "file": "assets/coins/coin_com_curse_candle_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_ash_broom_h",
@@ -9968,8 +9794,7 @@
       "source": "code",
       "desc": "재 빗자루(`COM_ash_broom`)",
       "file": "assets/coins/coin_com_ash_broom_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_ash_broom_t",
@@ -9982,8 +9807,7 @@
       "source": "code",
       "desc": "재 빗자루(`COM_ash_broom`)",
       "file": "assets/coins/coin_com_ash_broom_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_hex_mortar_h",
@@ -9996,8 +9820,7 @@
       "source": "code",
       "desc": "저주 절구(`UNC_hex_mortar`)",
       "file": "assets/coins/coin_unc_hex_mortar_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_hex_mortar_t",
@@ -10010,8 +9833,7 @@
       "source": "code",
       "desc": "저주 절구(`UNC_hex_mortar`)",
       "file": "assets/coins/coin_unc_hex_mortar_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_debt_bell_h",
@@ -10024,8 +9846,7 @@
       "source": "code",
       "desc": "빚 종(`UNC_debt_bell`)",
       "file": "assets/coins/coin_unc_debt_bell_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_debt_bell_t",
@@ -10038,8 +9859,7 @@
       "source": "code",
       "desc": "빚 종(`UNC_debt_bell`)",
       "file": "assets/coins/coin_unc_debt_bell_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_black_ledger_h",
@@ -10052,8 +9872,7 @@
       "source": "code",
       "desc": "검은 장부(`RAR_black_ledger`)",
       "file": "assets/coins/coin_rar_black_ledger_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_rar_black_ledger_t",
@@ -10066,8 +9885,7 @@
       "source": "code",
       "desc": "검은 장부(`RAR_black_ledger`)",
       "file": "assets/coins/coin_rar_black_ledger_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_cold_ashes_h",
@@ -10080,8 +9898,7 @@
       "source": "code",
       "desc": "식은 재(`COM_cold_ashes`)",
       "file": "assets/coins/coin_com_cold_ashes_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_com_cold_ashes_t",
@@ -10094,8 +9911,7 @@
       "source": "code",
       "desc": "식은 재(`COM_cold_ashes`)",
       "file": "assets/coins/coin_com_cold_ashes_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_scapegoat_h",
@@ -10108,8 +9924,7 @@
       "source": "code",
       "desc": "희생양 인형(`UNC_scapegoat`)",
       "file": "assets/coins/coin_unc_scapegoat_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_unc_scapegoat_t",
@@ -10122,8 +9937,7 @@
       "source": "code",
       "desc": "희생양 인형(`UNC_scapegoat`)",
       "file": "assets/coins/coin_unc_scapegoat_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_shadow_tab_h",
@@ -10136,8 +9950,7 @@
       "source": "code",
       "desc": "그림자 외상(`NUL_shadow_tab`)",
       "file": "assets/coins/coin_nul_shadow_tab_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_shadow_tab_t",
@@ -10150,8 +9963,7 @@
       "source": "code",
       "desc": "그림자 외상(`NUL_shadow_tab`)",
       "file": "assets/coins/coin_nul_shadow_tab_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_coal_bed_h",
@@ -10164,8 +9976,7 @@
       "source": "code",
       "desc": "숯불 자리(`MOG_coal_bed`)",
       "file": "assets/coins/coin_mog_coal_bed_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_coal_bed_t",
@@ -10178,8 +9989,7 @@
       "source": "code",
       "desc": "숯불 자리(`MOG_coal_bed`)",
       "file": "assets/coins/coin_mog_coal_bed_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_mold_twin_h",
@@ -10192,8 +10002,7 @@
       "source": "code",
       "desc": "곰팡이 쌍둥이(`ECH_mold_twin`)",
       "file": "assets/coins/coin_ech_mold_twin_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_mold_twin_t",
@@ -10206,8 +10015,7 @@
       "source": "code",
       "desc": "곰팡이 쌍둥이(`ECH_mold_twin`)",
       "file": "assets/coins/coin_ech_mold_twin_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "relic_curse_furnace",
@@ -10668,8 +10476,7 @@
       "source": "code",
       "desc": "곁눈질(`GLM_side_glance`)",
       "file": "assets/coins/coin_glm_side_glance_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_side_glance_t",
@@ -10682,8 +10489,7 @@
       "source": "code",
       "desc": "곁눈질(`GLM_side_glance`)",
       "file": "assets/coins/coin_glm_side_glance_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_star_string_h",
@@ -10696,8 +10502,7 @@
       "source": "code",
       "desc": "별 꿰기(`GLM_star_string`)",
       "file": "assets/coins/coin_glm_star_string_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_star_string_t",
@@ -10710,8 +10515,7 @@
       "source": "code",
       "desc": "별 꿰기(`GLM_star_string`)",
       "file": "assets/coins/coin_glm_star_string_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_fortune_top_h",
@@ -10724,8 +10528,7 @@
       "source": "code",
       "desc": "운세 팽이(`GLM_fortune_top`)",
       "file": "assets/coins/coin_glm_fortune_top_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_glm_fortune_top_t",
@@ -10738,8 +10541,7 @@
       "source": "code",
       "desc": "운세 팽이(`GLM_fortune_top`)",
       "file": "assets/coins/coin_glm_fortune_top_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_coal_glove_h",
@@ -10752,8 +10554,7 @@
       "source": "code",
       "desc": "숯 장갑(`MOG_coal_glove`)",
       "file": "assets/coins/coin_mog_coal_glove_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_mog_coal_glove_t",
@@ -10766,8 +10567,7 @@
       "source": "code",
       "desc": "숯 장갑(`MOG_coal_glove`)",
       "file": "assets/coins/coin_mog_coal_glove_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_venom_claw_h",
@@ -10780,8 +10580,7 @@
       "source": "code",
       "desc": "독 묻은 집게(`CAR_venom_claw`)",
       "file": "assets/coins/coin_car_venom_claw_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_venom_claw_t",
@@ -10794,8 +10593,7 @@
       "source": "code",
       "desc": "독 묻은 집게(`CAR_venom_claw`)",
       "file": "assets/coins/coin_car_venom_claw_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_spike_scatter_h",
@@ -10808,8 +10606,7 @@
       "source": "code",
       "desc": "가시 뿌리기(`CAR_spike_scatter`)",
       "file": "assets/coins/coin_car_spike_scatter_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_car_spike_scatter_t",
@@ -10822,8 +10619,7 @@
       "source": "code",
       "desc": "가시 뿌리기(`CAR_spike_scatter`)",
       "file": "assets/coins/coin_car_spike_scatter_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_spark_hands_h",
@@ -10836,8 +10632,7 @@
       "source": "code",
       "desc": "전기 손(`ZIZ_spark_hands`)",
       "file": "assets/coins/coin_ziz_spark_hands_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ziz_spark_hands_t",
@@ -10850,8 +10645,7 @@
       "source": "code",
       "desc": "전기 손(`ZIZ_spark_hands`)",
       "file": "assets/coins/coin_ziz_spark_hands_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_shadow_haggle_h",
@@ -10864,8 +10658,7 @@
       "source": "code",
       "desc": "그림자 흥정(`NUL_shadow_haggle`)",
       "file": "assets/coins/coin_nul_shadow_haggle_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_nul_shadow_haggle_t",
@@ -10878,8 +10671,7 @@
       "source": "code",
       "desc": "그림자 흥정(`NUL_shadow_haggle`)",
       "file": "assets/coins/coin_nul_shadow_haggle_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_dome_h",
@@ -10892,8 +10684,7 @@
       "source": "code",
       "desc": "젤리 지붕(`ECH_jelly_dome`)",
       "file": "assets/coins/coin_ech_jelly_dome_h.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     },
     {
       "id": "coin_ech_jelly_dome_t",
@@ -10906,8 +10697,7 @@
       "source": "code",
       "desc": "젤리 지붕(`ECH_jelly_dome`)",
       "file": "assets/coins/coin_ech_jelly_dome_t.png",
-      "status": "todo",
-      "pending": true
+      "status": "todo"
     }
   ]
 }

@@ -11,6 +11,9 @@ import { createOverlay } from '../overlay.js';
 import { createHandTable } from './handtable.js';
 import { DirectorV2 } from './director.js';
 import { FlightV2 } from './flight.js';
+import { cfgOf, createTempo, tossTier, skipsMotion } from './emphasis.js';
+import { ambienceFor } from './ambience.js';
+import { handBadges } from './bustbadge.js';
 import { attributeCausesV2 } from './cause.js';
 import { createTurnLog, summarizeEvents, settleLines, defeatCause, defeatTip, turnLine } from './turnlog.js';
 import { createCamera } from './fx.js';
@@ -38,6 +41,9 @@ export function createSessionV2(ctx, params = {}) {
   S.settings = () => ctx.state.settings || {};
   S.speed = () => { const s = S.settings(); return s.fastAnim ? (s.animSpeed || 1) : 1; };
   S.camera = createCamera({ reduceFx: S.reduce });
+  S.cfg = cfgOf(ctx.raw2); // FX25 연출 강약 상수(tuning.json emphasis)
+  S.tempo = createTempo(S.cfg); // 반복 압축 카운터(전투마다 새로)
+  S.enemyTempo = createTempo(S.cfg, S.cfg.enemyRepeat);
 
   // 코인 뷰 캐시(코인·강화 상태 기준)
   const viewCache = new Map();
@@ -74,8 +80,12 @@ export function createSessionV2(ctx, params = {}) {
     get previewMap() { return S.previewMap; },
     viewOf: S.viewOf, reduce: S.reduce, tick: () => S.tick, speed: () => S.speed(),
     heatBust: (h) => S.heatBust(h),
+    cfg: S.cfg, tempo: S.tempo, enemyTempo: S.enemyTempo,
     setSuspense: (until) => { S.suspenseUntil = Math.max(S.suspenseUntil, until); },
     clearSuspense: () => { S.suspenseUntil = 0; },
+    p2Block: () => !!(S.p2Block && S.p2Block()), // FX26: 튜토리얼·해설 카드가 떠 있나
+    noteCause: (rect, ticks) => { S.causeRect = rect; S.causeUntil = S.tick + ticks; },
+    slowmo: (n) => { if (!S.reduce()) S.slowLeft = Math.max(S.slowLeft || 0, n); }, // 보스 처치: 틱 하나 걸러 하나만 진행(FX25)
     hitStop: (n) => { if (!S.reduce()) S.freeze = Math.min(3, Math.max(S.freeze || 0, n)); },
     onPlayerTurn: () => { S.refreshInfo(); },
     onPending: () => {},
@@ -97,11 +107,16 @@ export function createSessionV2(ctx, params = {}) {
     if (boss) {
       const bi = bossIntro(ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses, boss.id);
       const first = bi && !cutsMuted(ctx) && !seenCut(S.settings(), bossKey(bi.id));
-      S.overlay.intro(boss.name, (bi && bi.scene) || (S.run.act >= 4 ? '최종 보스' : `${S.run.act}막 보스`), first ? 150 : 80);
+      // FX25: 보스 입장 = 화면 어두워짐 + 타이틀 카드 1.2초(대사 컷인은 그 위에 따로). 효과 줄이기에서도 같은 카드(암전만 정적).
+      S.overlay.intro(boss.name, (bi && bi.scene) || (S.run.act >= 4 ? '최종 보스' : `${S.run.act}막 보스`), 72, 'boss');
+      ctx.audio.playSfx('sfx_boss_phase', { semitones: -5 });
       if (first) {
         S.overlay.say({ name: bi.name, portrait: bi.portrait, text: bi.quote }, 150);
         try { ctx.state.patchSettings(seenCutPatch(S.settings(), bossKey(bi.id))); } catch { /* 저장 실패는 연출을 막지 않는다 */ }
       }
+    } else if (run0.battle.kind === 'elite') {
+      const el = S.disp.enemies.find((e) => e.kind === 'elite') || S.disp.enemies[0];
+      if (el) { S.overlay.intro(`정예 — ${el.name}`, null, 44, 'elite'); ctx.audio.playSfx('sfx_summon', { semitones: -4 }); }
     }
     for (const u of S.stage.units.values()) { u.actor.summon({}); }
   }
@@ -141,6 +156,16 @@ export function createSessionV2(ctx, params = {}) {
     return od;
   };
 
+  /** 손패 위험 배지(FX26): inst → { pct, kind, byFace }. 값은 oddsOf(드라이런)와 같다. */
+  S.badges = () => {
+    const target = S.alive().length >= 2 ? S.targetOrFirst() : null;
+    const key = `badges|${target || ''}`;
+    if (S.infoCache.has(key)) return S.infoCache.get(key);
+    const m = S.real ? handBadges(S.real.hand.map((c) => c.inst), S.oddsOf) : new Map();
+    S.infoCache.set(key, m);
+    return m;
+  };
+
   /** 선택(또는 호버)한 코인의 최종 열기 범위 { min, max } — 게이지 점선용. */
   S.nextHeat = (inst) => {
     const od = inst ? S.oddsOf(inst) : null;
@@ -169,7 +194,8 @@ export function createSessionV2(ctx, params = {}) {
 
   // ── 상태 흐름 ──
   S.locked = () => S.resolving || !!S.ending;
-  S.flightsIdle = () => { for (const f of S.flights.values()) if (f.visible) return false; return true; };
+  // 착지해서 판에 올라간 코인의 바운스 여운(≈0.13s)은 기다리지 않는다 — 정산을 누르면 그 비행은 바로 접는다(FX25)
+  S.flightsIdle = () => { for (const f of S.flights.values()) if (f.visible && !(f.applied && f.t >= f.land + f.w(8))) return false; return true; };
   S.canAct = () => !S.dir.busy && S.flightsIdle() && !S.overlay.melting && !S.ending && !S.resolving && !S.overlay.speaking;
   S.canThrow = () => {
     if (S.resolving || S.ending || S.disp.pending || (S.real && S.real.pending)) return false;
@@ -229,6 +255,7 @@ export function createSessionV2(ctx, params = {}) {
   };
 
   S.recover = () => {
+    S.slowLeft = 0;
     S.flights.clear();
     S.overlay.clear();
     S.ctx.fx.clear();
@@ -244,6 +271,7 @@ export function createSessionV2(ctx, params = {}) {
   };
 
   S.afterSkip = () => {
+    S.slowLeft = 0;
     for (const f of S.flights.values()) if (f.spin && f.spin.stop) f.spin.stop();
     S.flights.clear();
     S.overlay.clear();
@@ -310,13 +338,22 @@ export function createSessionV2(ctx, params = {}) {
     S.ht.leaveGhost(handFrom.x, handFrom.y);
     const bustEv = res.events.find((e) => e.t === 'bustCheck' && e.inst === inst) || null;
     const slot = tableSlot(ev.tableIndex);
-    const fl = new FlightV2({ ev, coin, view: S.viewOf(coin), from: from || handFrom, to: { x: slot.cx, y: slot.cy }, speed: S.speed(), reduceFx: S.reduce(), flick, bust: bustEv });
+    // FX25: 사건의 tier 로 연출 길이를 정한다 — 반복되는 약한 토스는 압축, 서스펜스·특별한 사건은 100%.
+    const maxHp = Math.max(1, S.disp.player.maxHp);
+    const tier = tossTier({ pBust: bustEv ? bustEv.pBust : 0, bust: !!(bustEv && bustEv.bust), jackpot: ev.face === 'J', heat: ev.heatAfter, hpPct: (S.disp.player.hp / maxHp) * 100 }, S.cfg);
+    const instant = skipsMotion(tier, S.speed());
+    let k = S.tempo.note('toss', tier);
+    if (tier === 2) k = Math.max(k, 0.7);
+    if (instant) k = 0.2;
+    const fl = new FlightV2({ ev, coin, view: S.viewOf(coin), from: from || handFrom, to: { x: slot.cx, y: slot.cy }, speed: S.speed(), reduceFx: S.reduce(), flick, bust: bustEv, k, noSuspense: instant });
     fl.bustEv = bustEv;
+    fl.tier = tier;
     fl.N = BLUR_TICKS[S.speed()] ?? 20;
     S.flights.set(inst, fl);
     S.lastTossStart = S.tick;
     S.lastLand = fl.land;
-    S.nextTossAt = nextTossStart(S.tick, fl.tl);
+    // 입력 잠금: 위험이 낮은 토스(tier ≤ 1)는 착지 전에 다음 코인을 던질 수 있다(결과는 이미 확정, 판정 공개만 늦다)
+    S.nextTossAt = tier <= 1 ? S.tick + Math.max(6, Math.round((fl.land - 1) * (S.cfg.releasePct / 100))) : nextTossStart(S.tick, fl.tl);
     S.dir.enqueue(res.job);
     S.sel = null;
     S.refreshPreview();
@@ -329,6 +366,7 @@ export function createSessionV2(ctx, params = {}) {
     S.cashoutOver = [...S.previewMap.values()].reduce((a, x) => a + (x.over ? x.wouldDamage : 0), 0);
     const res = S.act({ type: 'cashout' });
     if (!res) return false;
+    for (const [k, f] of S.flights) if (f.applied) { if (f.spin && f.spin.stop) f.spin.stop(); S.flights.delete(k); } // 바운스 여운 접기
     S.resolving = true;
     S.dir.enqueue(res.job);
     return true;
@@ -374,6 +412,15 @@ export function createSessionV2(ctx, params = {}) {
   };
 
   S.flickOf = (vy) => flickAmount(vy);
+  /** 배경 변형 기술자(FX25): 막 안의 층·엘리트/보스·보스 단계·열기. 입력이 같으면 같은 객체를 돌려준다. */
+  S.ambience = () => {
+    const node = S.run.map && S.run.nodeId ? S.run.map.nodes.find((n) => n.id === S.run.nodeId) : null;
+    const boss = S.disp.enemies.find((e) => e.kind === 'boss' && e.size === 'boss');
+    const heat = Math.round(S.heatShown);
+    const key = `${S.run.act}|${node ? node.row : 1}|${S.run.map ? S.run.map.rows : 8}|${S.real ? S.real.kind : 'combat'}|${boss ? boss.phase : 0}|${heat >= 9 ? 9 : heat >= 7 ? 7 : 0}`;
+    if (!S._amb || S._amb.key !== key) S._amb = { key, a: ambienceFor({ act: S.run.act, row: node ? node.row : 1, rows: S.run.map ? S.run.map.rows : 8, kind: S.real ? S.real.kind : 'combat', phase: boss ? boss.phase : 0, heat }) };
+    return S._amb.a;
+  };
   /** 배경 사이클·오라 단계: 현재 열기의 터질 확률(0..3). */
   S.heatStage = () => bustStage(S.heatBust(S.heatShown));
   S.handSlots = handSlots;

@@ -1,6 +1,8 @@
 // 전투 연출 v2의 순수 계산과 화면 효과: 서스펜스(슬로우·심장박동·가장자리 맥동), 결과 3감정 분류, 카메라(줌·흔들림).
 // 모든 판정은 순수 함수(단위 테스트), 그리기만 캔버스를 만진다. 효과 줄이기(reduceFx)에서는 슬로우만 남기고 맥동·점멸·줌·흔들림은 끈다.
 
+import { EMPHASIS, isBigCashout } from './emphasis.js';
+
 // ───────── 서스펜스(§8 토스 연출) ─────────
 export const SUSPENSE = Object.freeze({ minPct: 25, slowTicks: 20, factor: 3 }); // 착지 직전 20틱을 ×3 느리게 = 60틱(1.0초; 0.8~1.2초 범위)
 
@@ -57,16 +59,23 @@ export const OUTCOME = Object.freeze({
   normal: { banner: '정산', color: 'cyan', sfx: 'sfx_cashout', zoom: 1, shake: null, bannerScale: 2 },
   bust: { banner: '터짐!', color: 'magenta', sfx: 'sfx_bust', zoom: 1.1, shake: [3, 8], bannerScale: 3 },
 });
-export const BIG_MULT = 200;
+export const BIG_MULT = EMPHASIS.bigMult;
 
-/** 정산 이벤트 묶음 → 'big' | 'normal'. 대박 = 처치(death) 또는 배수 ≥ ×2.0 또는 잭팟 면 정산. 터짐은 classifyBust 가 따로 부른다. */
-export function classifyCashout(events) {
+/**
+ * 정산 이벤트 묶음 → 'big' | 'normal'. 조건 정본은 emphasis.isBigCashout(배수 ≥ ×2.2 · 엘리트/보스 처치 · 2마리 이상 처치 · 잭팟 면).
+ * kindOf(instId) = 적 종류('normal'|'elite'|'boss'), 없으면 normal. 일반 적 1마리 처치는 대박이 아니다. 터짐은 classifyBust 가 따로 부른다.
+ */
+export function classifyCashout(events, kindOf = null, cfg = EMPHASIS) {
   const start = events.find((e) => e.t === 'cashoutStart');
   if (!start) return 'normal';
-  if (start.mult >= BIG_MULT) return 'big';
-  if (events.some((e) => e.t === 'death' && e.target !== 'player')) return 'big';
-  if (events.some((e) => e.t === 'payout' && e.face === 'J')) return 'big';
-  return 'normal';
+  return isBigCashout(cashoutFacts(events, kindOf), cfg) ? 'big' : 'normal';
+}
+
+/** 정산 묶음에서 강약 계산에 필요한 사실만 뽑는다: { mult, heat, kills: [{kind}], jackpot }. */
+export function cashoutFacts(events, kindOf = null) {
+  const start = events.find((e) => e.t === 'cashoutStart') || {};
+  const kills = events.filter((e) => e.t === 'death' && e.target !== 'player').map((e) => ({ kind: (kindOf && kindOf(e.target)) || 'normal' }));
+  return { mult: start.mult || 0, heat: start.heat || 0, kills, jackpot: events.some((e) => e.t === 'payout' && e.face === 'J') };
 }
 
 /** 정산 결과 문구 한 줄(배너 아래): "×2.2 · 피해 38". */

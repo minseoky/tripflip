@@ -21,6 +21,7 @@ export function createOverlay({ reduceFx }) {
   let melt = null;
   let boostUntil = 0;
   let intro = null;
+  let wash = null; // 화면 번쩍(1회) { color, t, ticks }
   let speech = null; // 보스 대사 컷인 { name, portrait, text, t, ticks }
   let stripe = null; // D3: 정산 끝 저주 — 화면 하단 보라 줄무늬 { color, t, ticks }
 
@@ -34,6 +35,7 @@ export function createOverlay({ reduceFx }) {
       if (roll && ++roll.t >= roll.ticks + 14) roll = null;
       if (melt && ++melt.t >= melt.ticks + 8) melt = null;
       if (intro && ++intro.t >= intro.ticks) intro = null;
+      if (wash && ++wash.t >= wash.ticks) wash = null;
       if (speech && ++speech.t >= speech.ticks) speech = null;
       if (stripe && ++stripe.t >= stripe.ticks) stripe = null;
     },
@@ -46,9 +48,12 @@ export function createOverlay({ reduceFx }) {
     stripe(color = PAL[7], ticks = 40) { stripe = { color, t: 0, ticks }; },
     get stripeActive() { return !!stripe; },
     banner(text, color = C.yellow_3, tone = 'neon') { banner = { text, color, tone, t: 0, ticks: TURN_BANNER_TICKS + 20 }; },
-    intro(name, sub, ticks = 70) { intro = { name, sub, t: 0, ticks }; },
+    /** kind: 'plain'(기존 띠) | 'boss'(화면 어두워짐 + 타이틀 카드) | 'elite'(붉은 띠 스팅). */
+    intro(name, sub, ticks = 70, kind = 'plain') { intro = { name, sub, t: 0, ticks, kind }; },
     /** 보스 대사 컷인(초상화 + 한 줄). 입력은 막지 않고 짧게 떠 있다 — 탭/Esc 는 endSpeech. 효과 줄이기에서도 슬라이드 없이 같은 문구를 보여 준다. */
     say({ name, portrait, text }, ticks = 150) { speech = { name, portrait, text, t: 0, ticks }; },
+    /** 화면 전체 번쩍 1회(점멸 한도: 한 번에 하나, 효과 줄이기에서는 호출하지 않는다). */
+    screenFlash(color = PAL[31], ticks = 8) { if (!reduceFx()) wash = { color, t: 0, ticks }; },
     get speaking() { return !!speech; },
     endSpeech() { speech = null; intro = null; },
     tableFlash() { flash = 2; }, // 큐가 update 안에서 불리므로 2 → 화면에는 정확히 1프레임(점멸 한도 §11.1)
@@ -61,7 +66,7 @@ export function createOverlay({ reduceFx }) {
     get melting() { return !!melt && melt.t < melt.ticks; },
     get meltActive() { return !!melt; },
     clearMelt() { melt = null; },
-    clear() { texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; stripe = null; },
+    clear() { texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; stripe = null; wash = null; },
     isIdle: () => !texts.length && !banner && !roll && !melt,
 
     /** 테이블 아래 띠·플래시(점멸 없이 1틱 플래시 한 번만). */
@@ -111,6 +116,12 @@ export function createOverlay({ reduceFx }) {
     },
 
     draw(g) {
+      if (wash) {
+        g.globalAlpha = 0.45 * (1 - wash.t / wash.ticks);
+        g.fillStyle = wash.color;
+        g.fillRect(0, 0, 640, 360);
+        g.globalAlpha = 1;
+      }
       if (stripe) {
         const k = stripe.t / stripe.ticks;
         const rise = reduceFx() ? 1 : Math.min(1, stripe.t / 14);
@@ -156,16 +167,45 @@ export function createOverlay({ reduceFx }) {
         const word = settled ? rollVerdict(roll.bust) : '판정' + '.'.repeat(1 + (Math.floor(tick / 4) % 3));
         drawText(g, word, x, y + 5, { font: 'md', align: 'center', color: col, outline: PAL[0] });
       }
-      // 보스 등장·전투 시작 배너
+      // 입장 연출: 일반 < 정예 < 보스(FX25)
       if (intro) {
-        const k = Math.min(1, intro.t / 8) * Math.min(1, (intro.ticks - intro.t) / 10);
-        g.globalAlpha = k;
-        g.fillStyle = PAL[0];
-        g.fillRect(0, 118, 640, 52);
-        g.globalAlpha = 1;
-        const off = Math.round((1 - Math.min(1, intro.t / 8)) * 40);
-        drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 124, 2, { font: 'lg', color: C.yellow_3, outline: PAL[6] });
-        if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.mauve_2, maxWidth: 600 });
+        const inK = Math.min(1, intro.t / 8);
+        const k = inK * Math.min(1, (intro.ticks - intro.t) / 10);
+        const off = Math.round((1 - inK) * 40);
+        if (intro.kind === 'boss') {
+          const dimK = Math.min(1, intro.t / 12) * Math.min(1, (intro.ticks - intro.t) / 14);
+          g.globalAlpha = 0.62 * dimK;
+          g.fillStyle = PAL[0];
+          g.fillRect(0, 0, 640, 360);
+          g.globalAlpha = k;
+          g.fillRect(0, 108, 640, 74);
+          g.fillStyle = PAL[9];
+          g.fillRect(0, 108, 640, 2);
+          g.fillRect(0, 180, 640, 2);
+          g.globalAlpha = 1;
+          const w = measureText(intro.name, 'lg') * 3;
+          g.globalAlpha = k;
+          drawTextScaled(g, intro.name, 320 - (w >> 1) - off * 2, 118, 3, { font: 'lg', color: C.yellow_4, outline: PAL[6] });
+          if (intro.sub) drawText(g, intro.sub, 320, 168 - 2, { font: 'sm', align: 'center', color: C.violet_4, maxWidth: 600 });
+          g.globalAlpha = 1;
+        } else if (intro.kind === 'elite') {
+          g.globalAlpha = 0.55 * k;
+          g.fillStyle = PAL[6];
+          g.fillRect(0, 122, 640, 34);
+          g.fillStyle = PAL[23];
+          g.fillRect(0, 122, Math.round(640 * inK), 2);
+          g.fillRect(640 - Math.round(640 * inK), 154, Math.round(640 * inK), 2);
+          g.globalAlpha = k;
+          drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 130, 1, { font: 'lg', color: C.orange_4, outline: PAL[6] });
+          g.globalAlpha = 1;
+        } else {
+          g.globalAlpha = k;
+          g.fillStyle = PAL[0];
+          g.fillRect(0, 118, 640, 52);
+          g.globalAlpha = 1;
+          drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 124, 2, { font: 'lg', color: C.yellow_3, outline: PAL[6] });
+          if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.mauve_2, maxWidth: 600 });
+        }
       }
       // 보스 대사 컷인
       if (speech) {

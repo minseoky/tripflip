@@ -9,7 +9,7 @@ import { hintsOn } from '../tutorial/progress.js';
 export { resetProgress };
 
 const SCALES = [['auto', '자동'], [2, '2×'], [3, '3×'], [4, '4×']];
-const SPEEDS = [[1, '1×'], [1.5, '1.5×'], [2, '2×']];
+const SPEEDS = [[1, '1×'], [1.5, '1.5×'], [2, '2×'], [3, '즉시']];
 const P = { x: 70, y: 8, w: 500, h: 344 };
 
 export function createSettingsScene(ctx) {
@@ -58,7 +58,7 @@ export function createSettingsScene(ctx) {
       } });
       ui.toggle({ x: X, y: 104, label: '소리 끄기', value: ctx.audio.isMuted(), onChange: (v) => ctx.audio.mute(v) });
       ui.toggle({ x: 330, y: 104, label: '전체 화면', value: ctx.renderer.isFullscreen(), onChange: () => { ctx.renderer.toggleFullscreen(); } });
-      // 연출 속도 하나로 통합: 1× = 끔, 1.5×·2× = 빠른 연출(fastAnim) — 전투 HUD 의 속도 버튼과 같은 설정
+      // 연출 속도 하나로 통합: 1× = 끔, 1.5×·2×·즉시 = 빠른 연출(fastAnim; 즉시는 약한 사건의 모션을 생략) — 전투 HUD 의 속도 버튼과 같은 설정
       const curSpeed = s().fastAnim ? (s().animSpeed || 1) : 1;
       ui.tabs({ x: 170, y: 134, items: SPEEDS.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SPEEDS.findIndex(([v]) => v === curSpeed)), onChange: (id) => set({ animSpeed: id, fastAnim: id > 1 }) });
       const rf = ui.toggle({ x: X, y: 168, label: '효과 줄이기', value: s().reduceFx, onChange: (v) => set({ reduceFx: v }) });

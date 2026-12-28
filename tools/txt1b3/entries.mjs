@@ -1,0 +1,337 @@
+// TXT1b3(world 샤드) 판정 소스. 빌드: node tools/txt1b3/build.mjs → data/text_diet_new_TXT1b3_world.json
+// 범위: data/v2/enemies.json · data/bosses.json(v2 가 lines 를 읽음) · data/v2/bosses.json · data/lore.json · data/flavor.json ·
+//       data/v2/species.json · data/v2/items.json · data/v2/keywords.json · data/v2/{help,tips}.json · data/v2/achievements.json · data/v2/acts.json
+// 항목: { key, action, after, pattern[], reason, kind, supersedes?(TXT1a 판정을 보강할 때 'TXT1a <action>'), txt1aAfter?, manual?[{rule,verdict,reason}] }
+// before 는 빌드가 현재 데이터에서 읽어 넣는다(불일치면 빌드 실패).
+
+const E = (key, action, after, pattern, reason, kind, extra = {}) => ({ key, action, after, pattern, reason, kind, ...extra });
+const M = (rule, verdict, reason) => ({ rule, verdict, reason });
+
+export const ENEMIES = [
+  // ── flavor 추가 삭제안(TXT1a 후 −27% → ≥40%). TXT1a 판정 위에 얹는다(supersedes).
+  E('data/v2/enemies.json#EN_moon_snail.flavor', 'delete', null, ['portable', 'rule-dup'], '"껍질 안은 넓다"는 어느 달팽이든 성립. lore 도 삭제돼 quote 만 남김', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '달의 뒷면에서 왔다고 주장한다. 껍질 안은 의외로 넓다.' }),
+  E('data/v2/enemies.json#EN_neon_tadpole.flavor', 'delete', null, ['portable'], '"셋이 모이면 뭐라도 된다"는 조합 규칙의 비유일 뿐 올챙이 고유 정보 없음', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '셋이 모이면 뭐라도 된다고 믿는다. 아직 뭐가 되진 못했다.' }),
+  E('data/v2/enemies.json#EN_lantern_jelly.flavor', 'delete', null, ['name-repeat', 'anthropo'], 'S07 이름 되풀이("등불처럼 빛나는 해파리") + S29 처럼. 남는 문장이 의인화뿐', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '등불처럼 빛나는 해파리. 본인은 조명 담당이라 생각한다.' }),
+  E('data/v2/enemies.json#EN_kaleido_moth.flavor', 'rewrite', '날개 무늬를 오래 보면 터질 확률이 몇이었는지 헷갈린다.', ['punchline', 'S24'], 'TXT1a after 둘째 문장(관객 소문)이 35자 초과·일화 꼬리. 첫 문장만', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '날개 무늬를 오래 보고 있으면 터질 확률이 몇이었는지 헷갈린다. ‘한 번만 더’를 외치는 관객이 는 건 이 나방 탓이라는 얘기가 있다.' }),
+  E('data/v2/enemies.json#EN_pixel_monk.flavor', 'rewrite', '깨진 픽셀로 짠 가사를 입은 수도승.', ['rule-dup'], '"두 턴 동안 팔에 힘이 안 들어간다" = 약화 2(mechanic). 외형 한 줄만', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '깨진 픽셀로 짠 가사를 입은 수도승. 설교를 듣고 나면 두 턴 동안 팔에 힘이 안 들어간다.' }),
+  E('data/v2/enemies.json#EN_stained_ghost.flavor', 'trim', '깨진 스테인드글라스 사이에 끼어 사는 유령.', ['rule-dup'], '"두 장씩 뒤집어 눕힌다" = 징크스 2(mechanic·vibe)', 'flavor:enemy', { supersedes: 'TXT1a keep', manual: [M('S07', 'pass', '첫 문장은 이름·효과 밖의 새 정보(유리 사이에 산다). 둘째 문장만 효과 되풀이라 자른다')] }),
+  E('data/v2/enemies.json#EN_scanline_snake.flavor', 'rewrite', '브라운관 주사선이 뱀이 됐다.', ['rule-dup'], '"세 번 물고… 타들어 간다" = 5×3 + 용해 4(mechanic)', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '브라운관 주사선이 뱀이 됐다. 세 번 물고 가면 물린 자리가 턴마다 타들어 간다.' }),
+  E('data/v2/enemies.json#EN_bell_golem.flavor', 'rewrite', '성당 종탑이 걸어 나왔다.', ['portable'], '"귀를 막아도 체력은 깎인다"는 어느 공격에나 붙는 말', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '성당 종탑이 걸어 나왔다. 귀를 막아도 체력은 깎인다.' }),
+  E('data/v2/enemies.json#EN_chroma_wisp.flavor', 'rewrite', '색수차가 뭉쳐 불이 됐다. 본체는 종잇장이라 한 대만 제대로 맞으면 흩어진다.', ['S24', 'S29'], 'TXT1a after 둘째 문장 35자 초과 + "종잇장처럼" 직유 → 단정으로', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '색수차가 뭉쳐 불이 됐다. 불이 지나가는 동안 본체는 종잇장처럼 얇아서, 한 대만 제대로 맞으면 흩어진다.' }),
+  E('data/v2/enemies.json#EN_dune_worm.flavor', 'delete', null, ['portable', 'rule-dup'], '"끝낼 생각 없는 상대일수록 맛있다"는 장기전 규칙의 비유 — 어느 성장형 적이든', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '사막 밑에서 자란다. 끝낼 생각 없는 상대일수록 맛있다.', manual: [M('S14', 'violation', '사막 밑·맛있다 어디에도 이 벌레만의 외형·숫자가 없다')] }),
+  E('data/v2/enemies.json#EL_sand_sphinx.flavor', 'delete', null, ['rule-dup'], '수수께끼 규칙은 mechanic·vibe 에, 수수께끼 자체는 quote 에 있다', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '축복을 남긴 채 턴을 끝내면 수수께끼를 낸다. 답은 언제나 "징크스 1".' }),
+  E('data/v2/enemies.json#EL_kaleido_queen.flavor', 'delete', null, ['rule-dup'], '징크스 2·불씨 2 는 mechanic·vibe·lore(info-only)에 세 번째로 반복됨', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '날개 한 번에 징크스 2, 한 번에 불씨 2. 파티는 세 번째 토스부터 위험하다.' }),
+  E('data/v2/enemies.json#EL_dune_colossus.flavor', 'trim', '말수가 적고 패턴은 셋뿐이다.', ['rule-dup'], '"18, 20, 힘 +3"·"오래 끌면 진다"는 mechanic 그대로', 'flavor:enemy', { supersedes: 'TXT1a keep' }),
+  E('data/v2/enemies.json#EL_bishop_shadow.flavor', 'rewrite', '주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓴다.', ['S24'], 'TXT1a after 둘째 문장 36자 → 압축(읽는 쪽이 찡그린다 꼬리 삭제)', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓰여서 읽는 쪽이 눈을 찡그려야 한다.' }),
+  E('data/v2/enemies.json#EL_glitch_seraph.flavor', 'rewrite', '날개 여섯 중 셋이 깨진 세라핌.', ['rule-dup'], '징크스 3·불씨 1 은 mechanic·vibe·lore 에 있다', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '날개 여섯 중 셋이 깨진 세라핌. 징크스 3 에 불씨 1 을 한꺼번에 내린다.' }),
+  E('data/v2/enemies.json#EL_pit_boss.flavor', 'rewrite', '카지노 바닥의 관리자. 부추기는 것도 업무.', ['rule-dup', 'S09'], '"터짐을 보면 다음 턴 20" 은 mechanic. 3문장 반전 틀 해소', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '카지노 바닥의 관리자. 터짐을 보면 다음 턴 20 으로 회수한다. 부추기는 것도 업무.' }),
+  // ── quote(대사)
+  E('data/v2/enemies.json#EN_cap_dancer.quote', 'delete', null, ['philo'], '"운은 리듬이야" 명언형(VOICE §2). flavor 도 삭제돼 mechanic 만 남음 — 의도 표시로 충분', 'dialogue:enemy'),
+  E('data/v2/enemies.json#EN_prism_hawk.quote', 'rewrite', '네 앞면? 굴절시켜 버렸어.', ['stale-term'], 'v2 에 행운 수치가 없다(정보 오류). 효과(징크스=앞면 확률)로', 'dialogue:enemy'),
+  E('data/v2/enemies.json#EL_bishop_shadow.quote', 'delete', null, ['slogan-dup', 'S15'], '보스 주교 404 의 intro "운은 이단이다" 와 같은 슬로건(한 이미지 2회 한도)', 'dialogue:enemy'),
+  // ── mechanic(공략): VOICE §10 형식 "무엇을 한다(수치). 어떻게 대응한다." 문장당 ≤40자·2문장, 은유·개발 용어 없음. 수치는 moves 데이터와 대조함
+  E('data/v2/enemies.json#EN_slime_slot.mechanic', 'rewrite', '공격 7 과 방어 5 를 번갈아 한다. 공격 턴엔 방어, 방어 턴엔 피해를 몰아넣는다.', ['S24'], '첫 문장 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_moon_snail.mechanic', 'rewrite', '껍질(방어 8)과 6 피해를 번갈아 한다. 방어 턴엔 열기를 아끼고 공격 턴에 쓰거나 용해로 뚫는다.', ['metaphor'], '"용해가 빛나고" 비유 → 정보로', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_gloop_twins.mechanic', 'rewrite', '하나가 죽으면 남은 쪽 힘 +2. 모든 적 피해로 함께 보내거나 둘 다 반쯤 깎아 한 턴에 끝낸다.', ['S24'], '66자 한 문장 → 두 문장', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_cap_dancer.mechanic', 'rewrite', '현란한 스텝으로 약화 1 을 건다. 약화 턴엔 방어·조작 코인, 큰 피해는 풀린 다음 턴에.', ['S24', 'S23'], '40자 초과 + 약화 수치 누락(moves: weak 1)', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_drip_bat.mechanic', 'rewrite', '두 번 물기(3×2)라 가시가 두 번 되갚는다. 불운 초음파(징크스 1)는 다음 턴 앞면 −10%.', ['anthropo'], '"가시가 두 배로 일한다" 의인화 → 수치', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_puddle_mime.mechanic', 'rewrite', '보이지 않는 뒷면(징크스 1) 다음 턴에 따귀 7. 징크스 턴엔 뒷면이 좋은 코인(껍질 방패)을 던진다.', ['S24'], '첫 문장 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_lantern_jelly.mechanic', 'rewrite', '눈부신 빛(취약 1 + 4) 다음 턴은 방어 6. 취약 동안 다른 적의 공격이 1.5배라 방어를 먼저.', ['S24'], '3문장·40자 초과 → 수치 포함 2문장(moves: vulnerable 1 + 4 / block 6)', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_mirage_fox.mechanic', 'rewrite', '의도를 숨긴다. 모를 땐 14 가 온다고 보고 방어 14, 운 훔치기는 징크스 1.', ['dev-term'], '"(?)" 개발 표기(S25) 삭제(물음표는 린트가 문장 끝으로 세므로 문구에 쓰지 않음)', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_dune_worm.mechanic', 'rewrite', '방어 12·13·힘 +2 의 3턴 주기, 힘은 영구. 힘이 두 번 쌓이기 전에 끝내고, 방어 턴엔 용해를 건다.', ['S24', 'info'], '"턴마다 강해지는"은 부정확(비대는 3턴 주기) + 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_fractal_lizard.mechanic', 'rewrite', '삼중 꼬리(4×3)와 비늘(약화 1)을 번갈아 한다. 가시로 되갚고, 약화 턴엔 약화를 안 타는 용해·가시 피해로.', ['metaphor', 'S24'], '"가시의 최고 먹잇감" 은유(S22 어휘 밖) + 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_kaleido_moth.mechanic', 'rewrite', '인분(징크스 1)·날개 9·무늬(불씨 1) 순환. 불씨 다음 턴은 열기 1 로 시작하니 식히거나 일찍 정산.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_sand_dealer_jr.mechanic', 'rewrite', '패 조작(징크스 2) 다음 턴은 앞면 −20%, 뒷면 코인부터. 모래(불씨 1) 다음 턴은 열기 1 로 시작한다.', ['S24'], '첫 문장 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_pixel_monk.mechanic', 'rewrite', '좌선(방어 14)·죽비 13·설교(약화 2) 순환. 약화 턴엔 용해·가시·폭죽으로 때우고, 죽비 턴엔 방어.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_static_choir_boy.mechanic', 'rewrite', '둘이 함께 나와 잡음(징크스 1)이 겹치면 앞면 −20%. 비명 화음 6×2 는 가시로 되갚는다.', ['S24', 'metaphor'], '40자 초과 + "가시 먹이" 은유', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_stained_ghost.mechanic', 'rewrite', '유리 저주(징크스 2, 피해 8) 다음 턴에 통곡 14. 저주 턴엔 뒷면 코인, 통곡 턴엔 방어 14.', ['S24', 'metaphor'], '40자 초과 + "눌에겐 선물" 은유', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_error_gargoyle.mechanic', 'rewrite', '석화(방어 15)·내려찍기 17·오버플로(힘 +2) 순환. 힘이 쌓이기 전에 끝내거나 취약을 건다.', ['S24'], '40자 초과, 행동 순서를 수치로', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_scanline_snake.mechanic', 'rewrite', '용해 4 는 4+3+2+1 로 총 10 피해, 방어 무시. 해독제로 지우거나 빨리 죽이고, 5×3 은 가시로 되갚는다.', ['S24', 'metaphor'], '3문장 + "가시 먹이"', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_glitch_cherub.mechanic', 'rewrite', '행동이 무작위라 의도를 매 턴 읽는다. 불씨 다음은 열기 1 시작, 징크스엔 뒷면, 화살 10 엔 방어.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_404_acolyte.mechanic', 'rewrite', '찾을 수 없음(12, 취약 2) 다음 턴은 캐시 방벽(방어 10). 취약 턴엔 다른 적의 14 가 21 이 되니 방어를 두껍게.', ['S24'], '40자 초과(moves: 12 + vulnerable 2 / block 10)', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_chroma_wisp.mechanic', 'rewrite', '색수차(징크스 2) 다음 턴은 앞면 −20%, 그다음 11 이 두 턴. 체력이 낮으니 가장 먼저 죽인다.', ['S24'], '40자 초과·3문장', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_bell_golem.mechanic', 'rewrite', '태엽 감기는 숨김 의도라 다음 턴에 대종 22 가 온다. 숨김 의도가 보이면 그 턴에 죽이거나 방어 12 이상.', ['dev-term', 'S24'], '"(?)" 표기 + 40자 초과(의도 숨김은 화면의 ? 아이콘 — 문구엔 물음표를 쓰지 않음)', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_corrupted_jelly.mechanic', 'rewrite', '올챙이(12)를 소환하고, 올챙이가 있는 동안은 철퍽 9 만 한다. 젤리를 먼저 죽이면 소환이 멈춘다.', ['S24'], '3문장·40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_mush_shaman.mechanic', 'rewrite', '첫 턴에 징크스 1(앞면 −10%), 4턴 주기로 돌아온다. 축복으로 상쇄하거나 뒷면 코인으로 넘긴다.', ['S22', 'S24'], '행동 이름 "징크스 춤"의 춤이 S22 어휘(오탐이지만 이름 없이도 정보 동일) + 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_slot_golem.mechanic', 'rewrite', '터진 다음 턴에 잭팟 24 가 온다. 터질 확률이 낮을 때만 던지고 정산한다(기본 16·방어 12).', ['S24', 'metaphor'], '"열기 욕심은 사치" 은유 + 40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_gloop_mother.mechanic', 'rewrite', '분열 출산으로 자식(14)을 낳고, 자식이 죽으면 남은 자식 힘 +2. 어미만 치면 자식이 늘어나니 모든 적 피해로 한 턴에.', ['S24'], '3문장·40자 초과("최대 3마리"는 데이터에 없어 뺌)', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_mirror_knight.mechanic', 'rewrite', '가시 3·약화 2. 다단 공격은 타마다 3 씩 되돌아오니 큰 단타(포자 폭탄) 한 번.', ['S24'], '40자 초과(약화 효과는 키워드 사전)', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_sand_sphinx.mechanic', 'rewrite', '턴 끝에 축복이 남아 있으면 수수께끼(징크스 1). 축복은 턴 끝에 1 줄어드니 축복 2 이상으로 정산하지 않는다.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_kaleido_queen.mechanic', 'rewrite', '현기증(불씨 2) 다음 턴은 열기 2 로 시작하니 두 장만 던지고 정산. 베일(징크스 2)은 뒷면 코인으로 받는다.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_dune_colossus.mechanic', 'rewrite', '짓밟기 18·장벽(방어 20)·흡수(힘 +3)의 3턴 주기. 힘이 두 번 쌓이는 6턴 전에 끝낸다.', ['S24', 'S30'], '3문장·40자 초과·"18 / 방어 20 / 힘 +3" 3단 나열', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_bishop_shadow.mechanic', 'rewrite', '교리(징크스 1)·지팡이 16·심판(취약 2, 방어 15) 순환. 심판 다음 두 턴은 방어를 두껍게.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_choir_master.mechanic', 'rewrite', '둘이 한 턴 어긋나 징크스 1 씩 번갈아 건다. 둘을 같은 턴에 죽이면 징크스가 끝난다.', ['S24', 'metaphor'], '40자 초과 + "축복이 기본값이 되는 전투" 추상', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_glitch_seraph.mechanic', 'rewrite', '선고(징크스 3, 불씨 1) 다음 턴은 앞면 −30%, 열기 1 시작. 이어지는 여섯 날개 12×2 는 가시로 되갚는다.', ['S24', 'metaphor'], '40자 초과 + "가시의 먹이"', 'system:mechanic'),
+  E('data/v2/enemies.json#EL_pit_boss.mechanic', 'rewrite', '터진 다음 턴에 판돈 회수 20. 부추기기(불씨 1)가 와도 터지지 않는 것이 유일한 대응.', ['S24', 'metaphor'], '40자 초과 + "유혹"·"탐욕 점검" 어휘', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_hex_slug.mechanic', 'rewrite', '끈끈한 축원이 저주 코인 1장(이번 전투만)과 징크스 1 을 건다. 저주는 저절로 던져지니 쌓이기 전에 민달팽이부터 잡는다.', ['info'], '저주 코인은 시점(첫 토스·정산 끝·터짐)에 자동 토스된다(battle.js autoTossCurse) — "손에 두지 말고 일찍 던진다"는 안내가 규칙과 어긋남', 'system:mechanic'),
+  E('data/v2/enemies.json#EN_jinx_peddler.mechanic', 'rewrite', '저주 거래로 저주 코인 1장이 이번 전투 동안 주머니에 들어온다. 저주가 쌓이기 전에 상인부터 쓰러뜨린다.', ['S24', 'metaphor'], '40자 초과 + "훈수는 아프기만 하다"(행동 이름 농담)', 'system:mechanic'),
+];
+
+export const BOSSES = [
+  // v2/bosses.json flavor — 추가 삭제·보강(TXT1a 6건 위에)
+  E('data/v2/bosses.json#BOSS_mirage_twins.flavor', 'delete', null, ['rule-dup'], 'mechanic·lore 와 같은 규칙 문장만', 'flavor:boss'),
+  E('data/v2/bosses.json#BOSS_mirage_twins_l.flavor', 'delete', null, ['rule-dup', 'punchline'], '"그래서 더 아프다" = 실체 12 피해', 'flavor:boss'),
+  E('data/v2/bosses.json#BOSS_mirage_twins_r.flavor', 'trim', '쌍둥이 중 반쯤 투명한 쪽. 본인 주장으로는 전혀 안 느낀다.', ['rule-dup'], '"맞아도 절반만 느낀다" = 받는 피해 절반(mechanic)', 'flavor:boss'),
+  E('data/v2/bosses.json#BOSS_choir_static.flavor', 'delete', null, ['rule-dup'], 'mechanic 과 동일 + "동시에 쓰러뜨리는 게 답" 공략 복사', 'flavor:boss'),
+  E('data/v2/bosses.json#BOSS_choir_static_sop.flavor', 'delete', null, ['portable', 'punchline'], '"가장 높은 음, 가장 낮은 운" — 소프라노 적이면 어느 게임이든', 'flavor:boss', { manual: [M('S14', 'violation', '고유명·외형·숫자·행동 없음. 다른 로그라이크의 소프라노 적에 그대로 붙는다')] }),
+  E('data/v2/bosses.json#BOSS_choir_static_alto.flavor', 'trim', '셋 중 유일하게 음정이 맞는다.', ['punchline'], '"아무도 칭찬하지 않는다" 꼬리 삭제. 음정이 맞는다 = 간섭 없음(mechanic)과 연결', 'flavor:boss'),
+  E('data/v2/bosses.json#BOSS_choir_static_bass.flavor', 'delete', null, ['rule-dup', 'portable'], 'TXT1a 재작성 "저음이 불씨를 남긴다"도 vibe(불씨 1) 되풀이. 삭제가 우선', 'flavor:boss', { supersedes: 'TXT1a rewrite', txt1aAfter: '저음이 불씨를 남긴다. 본인은 그냥 노래하는 중.', manual: [M('S14', 'violation', '"본인은 그냥 노래하는 중"은 어느 노래하는 적에나 붙는다')] }),
+  E('data/v2/bosses.json#BOSS_moon_moth.flavor', 'rewrite', '달을 등불로 착각한 나방들의 여왕.', ['rule-dup'], 'TXT1a after 의 탈피 수치(방어 15·힘 +2)는 mechanic 에 있다. 전구 사실은 lore 가 맡는다', 'flavor:boss', { supersedes: 'TXT1a rewrite', txt1aAfter: '달을 등불로 착각한 나방들의 여왕. 탈피하면 방어 15 에 힘 +2 로 돌아온다.' }),
+  E('data/v2/bosses.json#BOSS_sand_dealer.flavor', 'rewrite', '모래시계 몸통의 딜러. 모래가 다 떨어지면 올인한다.', ['rule-dup', 'S24'], 'TXT1a after 의 올인(22) 충전 조건은 mechanic. 3문장 → 2문장', 'flavor:boss', { supersedes: 'TXT1a rewrite', txt1aAfter: '모래시계 몸통의 딜러. 체력이 절반이 되면 올인(22)을 충전한다. 모래가 떨어지기 전에 끝내야 한다.' }),
+  E('data/v2/bosses.json#BOSS_bishop_404.flavor', 'rewrite', '글리치 성당의 주교. 체력이 반이 되면 자기에게 패치를 적용한다.', ['rule-dup', 'S24'], 'TXT1a after 의 교리 조건·패치 수치는 mechanic. 행동 하나만 말로', 'flavor:boss', { supersedes: 'TXT1a rewrite', txt1aAfter: '글리치 성당의 주교. 열기 5 이상으로 턴을 끝내면 교리를 내린다. 체력이 반이 되면 패치(회복 25, 힘 +2)를 적용한다.' }),
+  E('data/v2/bosses.json#BOSS_the_house.flavor', 'rewrite', '공허 카지노의 주인. 3단계로 싸우고, 잭팟을 보면 5 피해로 화풀이한다.', ['rule-dup', 'S24', 'S15'], 'TXT1a after 3문장(터짐 벌·하우스 룰 조건)은 mechanic·vibe 와 중복', 'flavor:boss', { supersedes: 'TXT1a rewrite', txt1aAfter: '공허 카지노의 주인이고 3단계로 싸운다. 터짐에는 벌을 주고, 축복 3 이상으로 정산하면 하우스 룰을 꺼낸다. 잭팟을 보면 5 피해로 화풀이한다.' }),
+  // mechanic(보스 공략) — 문장당 ≤40자·2문장, 폐기어·개발 용어 없음
+  E('data/v2/bosses.json#BOSS_slime_croupier.mechanic', 'rewrite', '판 깔기(방어 8 + 징크스 1) 다음 턴은 뒷면 코인 턴. 체력 절반에 점액 슬롯을 소환하고 힘 +1, 모든 적 피해로 치운다.', ['S24'], '둘째 문장 40자 초과', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_moon_moth.mechanic', 'rewrite', '인분(징크스 1, 탈피 후 2) 다음 턴에 7×2 가 온다. 탈피(체력 절반, 방어 15·힘 +2) 직후 턴은 피해를 아낀다.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_mirage_twins.mechanic', 'rewrite', '허상(우)은 받는 피해 절반, 실체(좌)가 죽으면 허상 힘 +3. 실체를 먼저 치되 죽이는 턴에 허상도 끝낼 피해를 남긴다.', ['S24', 'dev-term'], '"실질 HP 140" 개발 용어(S25) + 40자 초과', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_sand_dealer.mechanic', 'rewrite', '시간 뒤집기(징크스 2·방어 10) 턴엔 뒷면 코인부터. 절반에 힘 +2·불씨 2, 충전 다음 턴 올인 22 는 방어 필수.', ['S24', 'dev-term'], '3문장·40자 초과·"?" 표기(충전은 숨김 의도)', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_bishop_404.mechanic', 'rewrite', '열기 5 이상으로 턴을 끝내면 교리(징크스 1)가 온다. 체력 절반에 패치(회복 25·힘 +2), 이후 9×3 은 가시·방어로.', ['S24'], '40자 초과. 설교(약화·취약)는 의도·키워드가 보여 준다', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_choir_static.mechanic', 'rewrite', '셋 중 하나가 쓰러지면 남은 둘이 힘 +2·방어 8. 모든 적 피해로 고르게 깎아 같은 턴에 둘 이상 보내거나 베이스부터.', ['S24'], '40자 초과', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_choir_static_sop.mechanic', 'rewrite', '소프라노 — 8 / 징크스 1 순환. 징크스 턴엔 뒷면 코인.', ['dev-term'], '"앞면 빌드의 천적" 개발 용어(빌드) + 은유(천적)', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_choir_static_bass.mechanic', 'rewrite', '베이스 — 불씨 1 / 12 / 모두 힘 +1 순환. 셋 다 강해지기 전에 먼저 처치, 불씨 다음 턴은 열기 1 시작.', ['S24'], '3문장', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_the_house.mechanic', 'rewrite', '터지면 다음 턴 9×3, 축복 3 이상 정산엔 하우스 룰(징크스 1). 조작된 동전(징크스 4) 턴은 뒷면 코인, 불씨 턴엔 두 장만.', ['S24'], '40자 초과. 잭팟 5 피해는 flavor·vibe 가 말한다', 'system:mechanic'),
+  E('data/v2/bosses.json#BOSS_the_house.vibe.text', 'rewrite', '내 앞면 확률 −40%p / 불씨 2 / 축복 3 이상 정산엔 하우스 룰', ['S24'], 'vibe 40자 초과(시스템). 수치는 그대로(tools/v2_text_check 대조 대상)', 'system:vibe'),
+  // lines — v2 전투는 data/bosses.json(v1) 의 lines 를 읽는다(session.js:98). 두 파일에 같은 판정
+  E('data/bosses.json#BOSS_moon_moth.lines.scene', 'trim', '달나방 여왕이 날개를 편다. 인분이 눈처럼 내린다.', ['S09'], '3문장·8자 반전 꼬리("앞면이 멀어진다")는 vibe 가 숫자로 말한다', 'dialogue:boss'),
+  E('data/v2/bosses.json#BOSS_moon_moth.lines.scene', 'trim', '달나방 여왕이 날개를 편다. 인분이 눈처럼 내린다.', ['S09'], '위와 같음(v2 파일 동기)', 'dialogue:boss'),
+];
+
+export const LORE = [
+  E('data/lore.json#species.SP_glim', 'rewrite', '글림은 코인이 떨어지기 전에 결과를 ‘설득’한다고 주장한다. 보는 게 아니란다.', ['S24'], 'TXT1a after 첫 문장 36자 → "별눈을 가진" 삭제(별눈은 species.subtitle 이 말함)', 'flavor:lore', { supersedes: 'TXT1a trim', txt1aAfter: '별눈을 가진 글림은 코인이 떨어지기 전에 결과를 ‘설득’한다고 주장한다. 본인 말로는 보는 게 아니란다.' }),
+  E('data/lore.json#species.SP_moog', 'rewrite', '무그는 터짐을 ‘조금 긴 낮잠’이라 부른다. 판을 다 잃고도 웃는 건 포자 때문이다.', ['S15'], 'TXT1a after 키워드 2종(버섯·포자) → 1종', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '버섯 외계인 무그는 터짐을 ‘조금 긴 낮잠’이라 부른다. 판을 다 잃고도 웃는 건 포자 때문이다.' }),
+  E('data/lore.json#species.SP_carapace', 'rewrite', '카라파스의 갑각에는 맞은 코인의 자국이 전부 남아 있다. 그는 그것을 ‘통계’라고 부른다.', ['S24'], 'TXT1a after 첫 문장 36자', 'flavor:lore', { supersedes: 'TXT1a trim', txt1aAfter: '카라파스의 갑각에는 지금까지 맞은 모든 코인의 자국이 남아 있다. 그는 그것을 ‘통계’라고 부른다.' }),
+  E('data/lore.json#species.SP_null', 'rewrite', '눌은 코인의 뒷면만 본다. 앞면은 하우스가 보여 주고 싶은 쪽이라서.', ['S15'], 'TXT1a after 키워드 2종(그림자·하우스) → 1종', 'flavor:lore', { supersedes: 'TXT1a trim', txt1aAfter: '그림자 외계인 눌은 코인의 뒷면만 본다. 앞면은 하우스가 보여 주고 싶은 쪽이라서.' }),
+  E('data/lore.json#species.SP_echo', 'rewrite', '에코는 원래 둘이었다. 한쪽은 하우스에 판돈으로 들어갔다. 남은 쪽은 코인을 복제하며 둘이 되는 연습을 한다.', ['S24'], 'TXT1a keep 의 둘째 문장 44자 → 세 문장', 'flavor:lore', { supersedes: 'TXT1a keep', manual: [M('S01', 'pass', '세계 사실(한쪽이 하우스 판돈)이라 지우면 정보가 준다')] }),
+  E('data/lore.json#enemies.EN_404_acolyte', 'rewrite', '주교 404를 모시는 복사. 찾을 수 없는 페이지를 찾으러 다닌다.', ['S09', 'punchline'], 'TXT1a after 3문장 반전 틀("아직 못 찾았다")', 'flavor:lore', { supersedes: 'TXT1a trim', txt1aAfter: '주교 404를 모시는 복사. 찾을 수 없는 페이지를 찾으러 다닌다. 아직 못 찾았다.' }),
+  E('data/lore.json#enemies.EL_mush_shaman', 'delete', null, ['rule-dup', 'S15'], 'TXT1a after 가 v2 flavor("버섯 달의 주술사…")와 같은 정보 + 키워드 2종', 'flavor:lore', { supersedes: 'TXT1a trim', txt1aAfter: '버섯 달의 주술사. 북을 치면 징크스가 내려앉고, 지팡이를 들면 방패가 솟는다.' }),
+  E('data/lore.json#enemies.EL_slot_golem', 'rewrite', '자판기와 슬롯머신 사이에서 태어난 골렘. 네가 터지면 레버가 내려가고 잭팟은 골렘 몫이다.', ['S09'], 'TXT1a after 3문장 반전 틀 → 2문장', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '자판기와 슬롯머신 사이에서 태어난 골렘. 네가 터지면 레버가 내려간다. 잭팟은 골렘 몫이다.' }),
+  E('data/lore.json#enemies.EL_moon_rabbit', 'delete', null, ['rule-dup', 'S32', 'S15'], 'TXT1a after 도 "어디로 가는지 아무도 모른다"(존재 선언) + v2 flavor 와 중복 + 키워드 3종', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '달에서 떡 대신 운을 찧는 토끼. 절구 한 번에 징크스 2. 찧은 운은 어디로 가는지 아무도 모른다.' }),
+  E('data/lore.json#enemies.EL_mirror_knight', 'rewrite', '거울 갑옷을 입은 사막의 기사. 선인장 결투에 나오는 그 기사다.', ['S09', 'rule-dup'], 'TXT1a after 의 "가시로 되받고 약화를 선고한다"는 mechanic. 이벤트 연결 사실만', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '거울 갑옷을 입은 사막의 기사. 가시로 되받고 약화를 선고한다. 선인장 결투의 그 기사다.' }),
+  E('data/lore.json#enemies.EL_sand_sphinx', 'delete', null, ['rule-dup', 'S09'], 'TXT1a after 가 mechanic·quote 와 같은 수수께끼 규칙', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '모래시계 모양의 스핑크스. 축복을 남긴 채 턴을 끝내면 수수께끼를 낸다. 답은 늘 징크스다.', manual: [M('S05', 'violation', '세 문장 중 하나를 빼도 장면이 무너지지 않는다(규칙 나열)')] }),
+  E('data/lore.json#bosses.BOSS_slime_croupier', 'rewrite', '하우스 직원 중 막내. 칩에 손님 이름을 찍는 일을 맡았다.', ['S15', 'rule-dup'], 'TXT1a after 키워드 3종(버섯·카지노·하우스)·분열 규칙 중복. 서사 사실(막내·칩 찍기)만 남김', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '버섯 달의 카지노를 혼자 운영하는 슬라임 딜러. 하우스 직원 중 막내라 칩에 손님 이름을 찍는 일을 맡았다. 체력이 반이 되면 분열해 직원을 늘린다.' }),
+  E('data/lore.json#bosses.BOSS_moon_moth', 'rewrite', '달을 등불로 착각한 나방들의 여왕. 그 달은 하우스가 켜 둔 전구고, 여왕만 모른다.', ['rule-dup'], 'TXT1a after 의 탈피 문장은 mechanic. 서사 사실(전구)만. S15 warn(달×2·하우스)은 보스 정체성이라 허용', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '달을 등불로 착각한 나방들의 여왕. 사실 그 달은 하우스가 켜 둔 전구고, 여왕만 모른다. 탈피하면 더 단단하고 더 세다.' }),
+  E('data/lore.json#bosses.BOSS_bishop_404', 'rewrite', '찾을 수 없는 주교. 성당은 하우스의 확률 계산실이고 주교는 그 오류 메시지다.', ['S24', 'rule-dup'], 'TXT1a after 교리 조건은 mechanic, 셋째 문장 36자', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '찾을 수 없는 주교. 열기 5 이상으로 턴을 끝내는 자에게 교리를 내린다. 성당은 하우스의 확률 계산실이고, 주교는 그 계산실이 내는 오류 메시지다.' }),
+  E('data/lore.json#bosses.BOSS_the_house', 'rewrite', '플립사이드의 모든 확률을 쥔 존재. 네 코인의 앞면 확률 50% 도 하우스 장부에서 빌린 값이다. 하우스는 항상 이긴다. 오늘까지는.', ['rule-dup', 'S24'], 'TXT1a after 의 "코인을 조작하고 판돈을 회수하고, 잭팟을 보면 화를 낸다"는 mechanic·flavor. S15 warn(확률·하우스)은 보스 본인 설명이라 허용', 'flavor:lore', { supersedes: 'TXT1a rewrite', txt1aAfter: '플립사이드의 모든 확률을 쥔 존재. 코인을 조작하고 판돈을 회수하고, 잭팟을 보면 화를 낸다. 네 코인의 앞면 확률 50% 도 하우스 장부에서 빌린 값이다. 하우스는 항상 이긴다. 오늘까지는.', manual: [M('S01', 'pass', '"하우스는 항상 이긴다. 오늘까지는."은 엔딩 lines[1]과 짝인 슬로건 1곳 — 지우면 엔딩 콜백이 끊긴다')] }),
+];
+
+export const FLAVOR = [
+  // 휴식(리뷰 큐 S01 판정 → 보강)
+  E('data/flavor.json#rest.heal[5]', 'trim', '꿈에서 뒷면만 나왔다. 깨어 보니 체력이 올라 있다.', ['philo', 'S09'], 'S01 기준 질문: "꿈은 정산이 없다"를 지워도 장면·규칙 정보가 줄지 않는다', 'flavor:screen', { supersedes: 'TXT1a keep', manual: [M('S01', 'violation', '마지막 문장은 보편 선언, 정보 0'), M('S05', 'pass', '꿈·체력 두 이미지는 인과로 이어진다')] }),
+  // 종족 승리
+  E('data/flavor.json#speciesVictory.SP_moog', 'trim', '무그가 하품한다. “긴 낮잠이었네.”', ['abstract'], '"포자가 승리의 색으로 핀다" — 승리의 색은 추상', 'flavor:narr', { manual: [M('S05', 'violation', '셋째 이미지를 빼도 장면이 서고, 오히려 명확해진다')] }),
+  E('data/flavor.json#speciesVictory.SP_carapace', 'trim', '카라파스의 갑각에 자국이 하나 더 생겼다. 맨 위에, 제일 크게.', ['punchline'], '"통계라고 부를 만하다" 꼬리 — lore 가 이미 ‘통계’를 말함(이미지 2회 한도)', 'flavor:narr', { manual: [M('S05', 'violation', '셋째 문장은 앞 문장을 되풀이')] }),
+  E('data/flavor.json#speciesVictory.SP_echo', 'trim', '에코가 둘이 된다. 판돈으로 들어갔던 한쪽이 칩 더미에서 걸어 나온다.', ['S09', 'punchline'], '3문장·13자 반전 꼬리("이번엔 둘 다 자기 뜻이다")', 'flavor:narr'),
+  // 엔딩
+  E('data/flavor.json#ending.victory.lines[0]', 'trim', '하우스가 쥐고 있던 확률이 손가락 사이로 빠져나간다. 코인들이 공중에서 멈춘다.', ['S09', 'punchline'], '"전부, 동시에." 반전 꼬리', 'flavor:narr'),
+  E('data/flavor.json#ending.victory.lines[2]', 'rewrite', '코인 하나가 천천히 떨어진다. 옆으로 선다.', ['neg-define', 'image-repeat'], '"앞면도 뒷면도 아니다"(S33 부정 정의) + "하우스가 제일 싫어하는 면"(VOICE §2 반복 이미지 명시)', 'flavor:narr', { manual: [M('S03', 'violation', '마지막 문장을 지우면 앞 문장이 더 명확해진다')] }),
+  E('data/flavor.json#ending.epilogues.dose_5.lines[0]', 'rewrite', '다섯 알째다. 룰렛 소리가 나도 이제 놀라지 않는다.', ['metaphor', 'stale-term'], '"트립은 사고라기보다 통근" 비유(S02) + 폐기어', 'flavor:narr'),
+  E('data/flavor.json#ending.epilogues.dose_5.lines[1]', 'delete', null, ['dead'], 'endingBeats 는 lines[0] 만 표시(TXT1a dead 정책과 동일) — 결정 §10.3 대기', 'flavor:narr'),
+  E('data/flavor.json#ending.epilogues.dose_10.lines[0]', 'rewrite', '열 알. 과다 복용. 하우스 체력 400 에 유물 봉인까지 하고도 졌다.', ['S24'], '셋째 문장 38자 → 29자', 'flavor:narr'),
+  E('data/flavor.json#ending.epilogues.dose_10.lines[1]', 'delete', null, ['dead'], '미표시 lines[1..] — TXT1a dead 정책', 'flavor:narr'),
+  E('data/flavor.json#ending.epilogues.dose_10.lines[2]', 'delete', null, ['dead', 'image-repeat'], '미표시 + 의자 이미지 4회째', 'flavor:narr'),
+  // 사망 카드
+  E('data/flavor.json#deathLines.byAct.ACT_1[0]', 'rewrite', '네가 서 있던 자리에 포자가 내려앉아 벌써 이름표를 달았다.', ['S15', 'S24'], '키워드 3종(버섯·달·포자)·둘째 문장 37자 → 포자 한 줄', 'flavor:narr'),
+  E('data/flavor.json#deathLines.byAct.ACT_2[0]', 'trim', '모래가 발자국을 지운다. 거울에는 아직 네가 비친다.', ['S09', 'punchline'], '"둘 중 하나는 가짜다" — TXT1a 가 actIntro.ACT_2 에서 걷어낸 같은 꼬리', 'flavor:narr', { manual: [M('S05', 'violation', '셋째 문장을 빼도 장면이 선다')] }),
+  E('data/flavor.json#deathLines.byAct.ACT_2[1]', 'trim', '신기루 상인이 네 주머니의 코인을 하나씩 센다. 반값에 쳐 준다는데 그 값도 신기루다.', ['S24'], '둘째 문장 37자', 'flavor:narr'),
+  E('data/flavor.json#deathLines.byAct.ACT_3[1]', 'trim', '스캔라인이 네 위를 천천히 지나간다. 지나간 줄마다 네 기록이 한 줄씩 사라진다.', ['S24', 'punchline'], '"저장 버튼은 처음부터 없었다" 꼬리·둘째 문장 40자', 'flavor:narr'),
+  E('data/flavor.json#deathLines.byAct.ACT_4[2]', 'delete', null, ['image-repeat'], '의자 이미지가 intro·ACT_4[0]·하우스 scene·dose_10 에 이미 있다(VOICE §2 한 이미지 2회)', 'flavor:narr', { manual: [M('S05', 'pass', '이미지는 이어지지만 반복 한도로 삭제')] }),
+  E('data/flavor.json#deathLines.bySpecies.SP_moog[0]', 'rewrite', '“천천히 하자. 서두를 일 없어.”', ['joke-explain', 'image-repeat'], '"무그는 느긋하다"는 대사 해설 + "다음 생에" 6회 반복(지지·에코에만 남김)', 'flavor:narr', { manual: [M('S05', 'pass', '대사 하나라 초현실 아님')] }),
+  E('data/flavor.json#deathLines.bySpecies.SP_zizi[1]', 'rewrite', '“한 번만 더!” 지지가 외치다가 고쳐 말한다. “다음 생에.”', ['S28'], '느낌표 2개 → 1개', 'flavor:narr', { manual: [M('S05', 'pass', '한 장면의 대사 교정')] }),
+  E('data/flavor.json#deathLines.bySpecies.SP_null[1]', 'rewrite', '말은 없다. 눌은 뒷면 위에 앉아 다음 판을 기다린다.', ['S24'], '둘째 문장 41자', 'flavor:narr'),
+  // 로어 팁(허브)
+  E('data/flavor.json#loreTips[0]', 'trim', '문어 딜러는 하우스에게 월급을 떼였다. 파는 값은 정직한 편인데 가끔 반올림을 한다.', ['S24'], '둘째 문장 41자', 'flavor:lore'),
+  E('data/flavor.json#loreTips[2]', 'rewrite', '배드 바이브는 하우스가 고용한 직원이다. 근무표는 막마다 바뀐다.', ['exist-declare', 'abstract'], '"퇴근 시간을 아무도 모른다"(S32 예시 문구) → 사실(막마다 적 구성이 바뀜)', 'flavor:lore'),
+  E('data/flavor.json#loreTips[4]', 'delete', null, ['slogan-dup'], 'lore.species.SP_echo·speciesVictory.SP_echo 와 같은 사실 3회째', 'flavor:lore', { manual: [M('S01', 'pass', '사실이지만 중복이라 삭제')] }),
+  // 막 제목(acts.json 과 짝)
+  E('data/v2/acts.json#ACT_4.subtitle', 'rewrite', '검은 벨벳과 네온 룰렛', ['S15', 'S29', 'S30'], '"별을 칩처럼 쌓은 테이블" — 키워드 2종·직유·3단 나열. actIntro.ACT_4.lines[0](TXT1a keep)과 중복', 'flavor:act'),
+];
+
+export const SPECIES = [
+  // 종족 flavor(S24 >35자)
+  E('data/v2/species.json#SP_glim.flavor', 'trim', '글림은 코인이 떠 있는 동안 눈을 깜빡이지 않는다. 착지하면 한꺼번에 세 번 깜빡인다.', ['S24'], '첫 문장 36자 → 28자(정보 동일)', 'flavor:species'),
+  E('data/v2/species.json#SP_moog.flavor', 'rewrite', '무그의 모자에서 포자가 날리면 방금 하려던 결정부터 잊는다.', ['S24'], 'TXT1a trim 뒤 한 문장이 42자', 'flavor:species', { supersedes: 'TXT1a trim', txt1aAfter: '무그의 모자에서 포자가 날리면 방금 무슨 결정을 하려던 참이었는지부터 잊는다.' }),
+  // 종족 소개(시스템: subtitle·pitch)
+  E('data/v2/species.json#SP_zizi.subtitle', 'rewrite', '전기 뱀장어 외계인 · 연속형', ['dev-term'], '"콤보" 개발 용어(S25)', 'system:species'),
+  E('data/v2/species.json#SP_glim.pitch', 'rewrite', '앞면이 잘 나오는 별눈: 축복으로 확률을 올려요', ['S12', 'praise'], '다른 다섯 종족 pitch 는 해요체인데 글림만 명사형("달인") — 한 화면 한 어투', 'system:species'),
+  // 직업군 소개 한 줄(시스템)
+  E('data/v2/species.json#SP_moog.jobClasses[0].line', 'rewrite', '열기를 끝까지 밀고 식히기와 불씨로 조절한다', ['S24'], '"손으로 조절한다" 군더더기', 'system:job'),
+  E('data/v2/species.json#SP_moog.jobClasses[1].line', 'rewrite', '저주 코인이 올리는 열기를 터짐 걱정 없이 쓴다', ['metaphor'], '"뜨거운 숯 같은… 공짜 연료" 직유·은유(시스템)', 'system:job'),
+  E('data/v2/species.json#SP_zizi.jobClasses[0].line', 'rewrite', '박자 맞추기로 면을 고정하고 끊긴 줄은 뒤집어 잇는다', ['S24'], '41자 → 30자("같은 면을 잇는다 —" 중복)', 'system:job'),
+  E('data/v2/species.json#SP_null.jobClasses[0].line', 'rewrite', '징크스로 뒷면을 고정하고 뒷면 수만큼 때린다', ['metaphor'], '"징크스를 연료로" 은유(시스템)', 'system:job'),
+  // 직업군 플레이버(feel) — D4 신규분, 삭제 우선(≥50%)
+  E('data/v2/species.json#SP_glim.jobClasses[0].feel', 'delete', null, ['portable'], '연속 보상이 있는 어느 게임이든("숫자가 커진다·식은땀")', 'flavor:job'),
+  E('data/v2/species.json#SP_glim.jobClasses[1].feel', 'delete', null, ['rule-dup'], '잭팟 키워드 설명 되풀이', 'flavor:job'),
+  E('data/v2/species.json#SP_moog.jobClasses[1].feel', 'trim', '남이 버리는 저주를 주워 불을 땐다.', ['rule-dup'], '"터짐 자해 0" 은 종족 desc·modifiers 가 말함', 'flavor:job'),
+  E('data/v2/species.json#SP_carapace.jobClasses[0].feel', 'delete', null, ['joke-explain', 'portable'], 'S06 "제일 좋다"(error) + 방어 빌드 일반론', 'flavor:job'),
+  E('data/v2/species.json#SP_carapace.jobClasses[1].feel', 'delete', null, ['portable'], '"적이 비틀거리면 다음 턴이 보인다" — 어느 디버프 빌드든', 'flavor:job'),
+  E('data/v2/species.json#SP_zizi.jobClasses[0].feel', 'delete', null, ['image-repeat'], 'lines[0] "같은 거 또!" 되풀이', 'flavor:job'),
+  E('data/v2/species.json#SP_zizi.jobClasses[1].feel', 'delete', null, ['portable', 'punchline'], '"그게 좋다" 꼬리, 손패 빌드 일반론', 'flavor:job'),
+  E('data/v2/species.json#SP_null.jobClasses[0].feel', 'delete', null, ['portable'], 'S14: 고유명·외형·숫자 없음', 'flavor:job', { manual: [M('S14', 'violation', '"남들이 싫어하는 면"은 뒷면의 완곡어일 뿐, 다른 게임의 뒷면 빌드에 그대로 붙는다')] }),
+  E('data/v2/species.json#SP_echo.jobClasses[1].feel', 'delete', null, ['rule-dup'], '"복제가 방어로 바뀐다" = line 과 동일', 'flavor:job'),
+];
+
+export const ITEMS = [
+  E('data/v2/items.json#ITM_trip_candy.flavor', 'delete', null, ['name-repeat', 'portable'], 'SLOP_RULES S07 나쁜 예 원문("이름을 지은 사람은 아직 안 돌아왔다")', 'flavor:item'),
+  E('data/v2/items.json#ITM_chill_mint.flavor', 'delete', null, ['portable', 'punchline'], '"던지는 손만" 꼬리. 어느 민트든', 'flavor:item'),
+  E('data/v2/items.json#ITM_clone_jelly.flavor', 'trim', '반으로 쪼개면 둘 다 자기가 원본이라고 우긴다.', ['paradox'], '"둘 다 맞다" 인위적 역설', 'flavor:item', { manual: [M('S03', 'violation', '마지막 문장을 지우면 앞 문장이 더 명확하다')] }),
+  E('data/v2/items.json#ITM_firecracker.flavor', 'delete', null, ['punchline', 'portable'], '"금지라 더 잘 팔린다" 반전 — 어느 가게 금지 품목이든', 'flavor:item'),
+  E('data/v2/items.json#ITM_bubble_wrap.flavor', 'delete', null, ['portable'], 'S14: 거품 포장 농담은 어느 게임이든', 'flavor:item', { manual: [M('S14', 'violation', '방어 12·코인·카지노 어느 것도 문장에 없다')] }),
+  E('data/v2/items.json#ITM_antidote.flavor', 'delete', null, ['name-repeat', 'rule-dup'], 'TXT1a trim 뒤에도 이름(해독제)+효과(나쁜 상태 제거) 되풀이뿐. "터짐에는 안 듣는다"는 text 가 이미 범위를 말함', 'flavor:item', { supersedes: 'TXT1a trim', txt1aAfter: '나쁜 기운 해독제. 터짐에는 안 듣는다.', manual: [M('S07', 'violation', '이름과 효과 문구를 가리면 새로 아는 것이 없다')] }),
+  E('data/v2/items.json#ITM_mirror_candy.text', 'rewrite', '판 위 코인 1장을 뒤집는다.', ['S23'], '수치 표기(VOICE §10 "코인 하나 뒤집기"를 아라비아 숫자로 — 린트 S23 통과)', 'system:item'),
+  E('data/v2/items.json#ITM_retoss_jelly.text', 'rewrite', '판 위 코인 1장을 뒤집는다.', ['S23'], '위와 같음(두 소모품이 같은 효과)', 'system:item'),
+];
+
+export const MISC = [
+  E('data/v2/keywords.json#bust.long', 'rewrite', '열기가 있을 때 던지면 터질 수 있어요. 터지면 판 위의 코인이 모두 사라지고 체력을 잃고 열기는 0이 돼요.', ['S24'], '둘째 문장 41자(시스템 40 초과)', 'system:keyword'),
+  E('data/v2/achievements.json#ACH_codex_coins.text', 'rewrite', '코인 도감을 전부 채운다.', ['stale-term', 'info'], '"90/90" 은 v1 코인 수. v2 코인은 186 — 숫자 대신 "전부"', 'system:achievement'),
+  E('data/v2/achievements.json#ACH_merge_3.text', 'rewrite', '코인을 1회 합성한다.', ['info'], '합성은 대장간 이벤트 말고도 휴식·상점에서 된다(stat merges ≥ 1). VOICE §10 업적 형식 "~을 n회 한다."', 'system:achievement'),
+];
+
+/** 린트가 못 잡거나 다른 규칙 ID 로 잡은 것·리뷰 큐 판정(변경하지 않는 항목 포함). key 는 text_diet 키. */
+export const QUEUE_VERDICTS = [
+  // S01
+  ['S01', 'data/flavor.json#badTrip[9]', 'dead', 'reward·badTrip 등 dead 배열(TXT1a 배열 통째 삭제)'],
+  ['S01', 'data/flavor.json#defeat[6]', 'dead', 'dead 배열'],
+  ['S01', 'data/flavor.json#loreTips[4]', 'pass', '사실 문장. 단 3회 중복이라 삭제(위 항목)'],
+  ['S01', 'data/flavor.json#rest.heal[1]', 'violation', 'TXT1a delete 유지'],
+  ['S01', 'data/flavor.json#rest.heal[3]', 'violation', 'TXT1a delete 유지'],
+  ['S01', 'data/flavor.json#rest.heal[5]', 'violation', '"꿈은 정산이 없다" → trim(위 항목)'],
+  ['S01', 'data/flavor.json#reward.coin[3]', 'violation', 'TXT1a delete 유지'],
+  ['S01', 'data/flavor.json#reward.item[3]', 'dead', 'dead 배열'],
+  ['S01', 'data/lore.json#bosses.BOSS_the_house', 'pass', '엔딩 콜백 슬로건 1곳'],
+  ['S01', 'data/lore.json#species.SP_echo', 'pass', '세계 사실'],
+  ['S01', 'data/v2/items.json#ITM_mojo_soda.flavor', 'violation', 'TXT1a delete 유지'],
+  ['S01', 'data/v2/species.json#SP_moog.flavor', 'violation', '"그래서 늘 첫 토스처럼 던진다" — TXT1a trim 이 이미 지움'],
+  // S02·S03
+  ['S02', 'data/flavor.json#reward.coin[4]', 'violation', 'TXT1a delete 유지'],
+  ['S03', 'data/flavor.json#deathLines.byBoss.BOSS_mirage_twins', 'pass', 'intro("둘 다 진짜야/아니거든")의 반복 농담을 닫는 보스 고유 대사'],
+  ['S03', 'data/flavor.json#ending.victory.lines[2]', 'violation', 'rewrite(위 항목)'],
+  ['S03', 'data/flavor.json#reward.coin[0]', 'violation', 'TXT1a delete 유지'],
+  ['S03', 'data/flavor.json#reward.coin[3]', 'violation', 'TXT1a delete 유지'],
+  ['S03', 'data/flavor.json#reward.relic[3]', 'dead', 'dead 배열'],
+  ['S03', 'data/flavor.json#shop.browse[1]', 'pass', '보존 모범(VOICE §5 일화) — "유물 탓은 아니야"는 반전이 아니라 일화의 결말'],
+  ['S03', 'data/v2/items.json#ITM_clone_jelly.flavor', 'violation', 'trim(위 항목)'],
+  // S05
+  ['S05', 'data/flavor.json#actIntro.ACT_2.lines[1]', 'violation', 'TXT1a rewrite(사실 문장으로 교체) 유지'],
+  ['S05', 'data/flavor.json#actIntro.ACT_4.lines[0]', 'pass', '보이는 사물 세 개의 목록(상태 목록형). S29 "칩처럼"은 구체 사물 직유라 허용'],
+  ['S05', 'data/flavor.json#deathLines.byAct.ACT_2[0]', 'violation', 'trim(위 항목)'],
+  ['S05', 'data/flavor.json#deathLines.byAct.ACT_4[0]', 'pass', '의자·자리로 이어지는 한 장면'],
+  ['S05', 'data/flavor.json#deathLines.byAct.ACT_4[2]', 'pass', '장면은 서지만 의자 이미지 반복으로 삭제'],
+  ['S05', 'data/flavor.json#deathLines.byBoss.BOSS_sand_dealer', 'pass', '보스 대사 한 줄'],
+  ['S05', 'data/flavor.json#deathLines.bySpecies.SP_glim[1]', 'pass', '대사'],
+  ['S05', 'data/flavor.json#deathLines.bySpecies.SP_moog[0]', 'pass', '대사(해설 꼬리만 삭제)'],
+  ['S05', 'data/flavor.json#deathLines.bySpecies.SP_zizi[1]', 'pass', '대사'],
+  ['S05', 'data/flavor.json#defeat[6]', 'dead', 'dead 배열'],
+  ['S05', 'data/flavor.json#defeat[7]', 'dead', 'dead 배열'],
+  ['S05', 'data/flavor.json#ending.epilogues.dose_1.lines[0]', 'pass', '집·코인 두 이미지가 인과(돌아왔다 → 세워진다)'],
+  ['S05', 'data/flavor.json#ending.epilogues.dose_1.lines[2]', 'dead', 'TXT1a dead'],
+  ['S05', 'data/flavor.json#ending.victory.lines[1]', 'pass', '대사'],
+  ['S05', 'data/flavor.json#loreTips[9]', 'pass', 'TXT1a rewrite(별빛 수프) 유지 — 식당·수프·이빨이 한 사건'],
+  ['S05', 'data/flavor.json#rest.enter[5]', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/flavor.json#rest.enter[6]', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/flavor.json#rest.enter[7]', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/flavor.json#rest.heal[1]', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/flavor.json#rest.heal[4]', 'pass', '양초가 굳는다 — 한 사물의 연속 동작'],
+  ['S05', 'data/flavor.json#rest.merge[0]', 'pass', 'TXT1a trim 뒤 2문장'],
+  ['S05', 'data/flavor.json#rest.upgrade[0]', 'pass', 'TXT1a trim 뒤 2문장'],
+  ['S05', 'data/flavor.json#reward.coin[1]', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/flavor.json#reward.coin[6]', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/flavor.json#reward.gold[1]', 'dead', 'dead 배열'],
+  ['S05', 'data/flavor.json#reward.item[0]', 'dead', 'dead 배열'],
+  ['S05', 'data/flavor.json#reward.item[7]', 'dead', 'dead 배열'],
+  ['S05', 'data/flavor.json#reward.relic[4]', 'dead', 'dead 배열'],
+  ['S05', 'data/flavor.json#speciesVictory.SP_carapace', 'violation', 'trim(위 항목)'],
+  ['S05', 'data/flavor.json#speciesVictory.SP_moog', 'violation', 'trim(위 항목)'],
+  ['S05', 'data/flavor.json#victory[5]', 'dead', 'dead 배열'],
+  ['S05', 'data/lore.json#bosses.BOSS_choir_static', 'violation', 'TXT1a trim(셋째 문장 삭제) 유지'],
+  ['S05', 'data/lore.json#enemies.EL_dune_colossus', 'violation', 'TXT1a trim 유지'],
+  ['S05', 'data/lore.json#enemies.EL_sand_sphinx', 'violation', 'delete(위 항목)'],
+  ['S05', 'data/lore.json#enemies.EN_chroma_wisp', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/lore.json#enemies.EN_glass_beetle', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/lore.json#enemies.EN_gloop_twins', 'pass', 'TXT1a trim 뒤 가족 설정 2문장'],
+  ['S05', 'data/lore.json#enemies.EN_lantern_jelly', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/lore.json#enemies.EN_mush_knight', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/lore.json#enemies.EN_spore_puff', 'violation', 'TXT1a delete 유지'],
+  ['S05', 'data/v2/enemies.json#EN_mirage_fox.flavor', 'pass', '꼬리 세기 → 의도 숨김 → 운 훔치기: 한 캐릭터의 행동 연쇄'],
+  // S07
+  ['S07', 'data/v2/enemies.json#EN_stained_ghost.flavor', 'pass', '첫 문장 새 정보. 둘째 문장만 trim'],
+  ['S07', 'data/v2/enemies.json#EN_fractal_lizard.flavor', 'violation', 'TXT1a delete 유지'],
+  ['S07', 'data/v2/enemies.json#EN_mirror_cactus.flavor', 'violation', 'TXT1a delete 유지'],
+  ['S07', 'data/v2/enemies.json#EN_hex_slug.flavor', 'pass', '보라색 얼룩에서 코인이 자란다 — 효과 밖의 장면'],
+  ['S07', 'data/v2/enemies.json#EN_error_gargoyle.flavor', 'pass', 'TXT1a trim 뒤 "오버플로" 외형 한 줄'],
+  ['S07', 'data/v2/enemies.json#EN_oasis_frog.flavor', 'pass', '오아시스를 통째로 마신다 — 외형·행동'],
+  ['S07', 'data/v2/enemies.json#EN_static_choir_boy.flavor', 'pass', 'TXT1a trim 뒤 보스 연결 사실'],
+  ['S07', 'data/v2/enemies.json#EN_corrupted_jelly.flavor', 'pass', 'TXT1a trim 뒤 "손상된 데이터" 한 줄'],
+  ['S07', 'data/v2/enemies.json#EL_choir_master_b.flavor', 'pass', '"둘 다 자기가 진짜" — 이름·효과 밖의 설정'],
+  ['S07', 'data/v2/species.json#SP_carapace.flavor', 'pass', '껍질 속 책상과 의자 — 새 정보'],
+  // S14
+  ['S14', 'data/v2/bosses.json#BOSS_choir_static_sop.flavor', 'violation', 'delete(위 항목)'],
+  ['S14', 'data/v2/bosses.json#BOSS_choir_static_bass.flavor', 'violation', 'delete(위 항목)'],
+  ['S14', 'data/v2/enemies.json#EN_drip_bat.flavor', 'pass', '점액 방울·불운 주파수 — 외형과 효과(징크스)의 연결'],
+  ['S14', 'data/v2/items.json#ITM_mirror_candy.flavor', 'violation', 'TXT1a delete 유지'],
+  ['S14', 'data/v2/items.json#ITM_mojo_soda.flavor', 'violation', 'TXT1a delete 유지'],
+  ['S14', 'data/v2/items.json#ITM_bubble_wrap.flavor', 'violation', 'delete(위 항목)'],
+  ['S14', 'data/v2/items.json#ITM_luck_drop.flavor', 'pass', '녹는 동안만(축복 지속)·안 씹는다 — 사탕의 행동이 효과와 묶임'],
+  ['S14', 'data/v2/species.json#SP_null.jobClasses[0].feel', 'violation', 'delete(위 항목)'],
+  // 적용 뒤 새로 큐에 오른 항목(짧아진 flavor 가 S07 사전 필터에 걸림) — 판정
+  ['S07', 'data/v2/items.json#ITM_antidote.flavor', 'violation', 'delete(위 항목)'],
+  ['S07', 'data/v2/enemies.json#EN_prism_hawk.flavor', 'pass', '관광객·카메라·포즈 — 이름·효과 밖의 장면'],
+  ['S07', 'data/v2/enemies.json#EN_pixel_monk.flavor', 'pass', '깨진 픽셀로 짠 가사 — 외형'],
+  ['S07', 'data/v2/enemies.json#EN_chroma_wisp.flavor', 'pass', '종잇장 본체 — 낮은 체력의 외형 표현'],
+  ['S07', 'data/v2/enemies.json#EL_glitch_seraph.flavor', 'pass', '날개 여섯 중 셋이 깨짐 — 외형'],
+  ['S07', 'data/v2/bosses.json#BOSS_sand_dealer.flavor', 'pass', '모래시계 몸통 — 외형, 올인은 phase2 대사와 연결'],
+  ['S14', 'data/v2/enemies.json#EN_dune_worm.flavor', 'violation', 'delete(위 항목)'],
+  ['S14', 'data/v2/enemies.json#EN_scanline_snake.flavor', 'pass', '브라운관 주사선 — 이 적만의 외형'],
+  ['S14', 'data/v2/enemies.json#EN_bell_golem.flavor', 'pass', '성당 종탑 — 3막 성당의 사물'],
+  ['S14', 'data/v2/enemies.json#EL_moon_rabbit.flavor', 'pass', '달 토끼 설화 비틀기 + 절구질=힘 증가'],
+  ['S14', 'data/v2/enemies.json#EL_pit_boss.flavor', 'pass', '카지노 핏 보스의 직무(부추기기=불씨 행동 이름)'],
+  ['S03', 'data/bosses.json#BOSS_mirage_twins.lines.win', 'pass', 'deathLines.byBoss 와 같은 문장(보스 고유 농담 마무리)'],
+];
+
+/** 변경 없이 두는 항목 중 린트 warn 이 남는 것(사유). TXT1c 가 baseline 사유로 쓴다. */
+export const ACCEPTED_WARNS = [
+  ['S15', 'data/v2/species.json#SP_glim.lines[2]', '"별"×2 — 글림 말버릇(별이 말했어)'],
+  ['S15', 'data/v2/species.json#SP_glim.lines[0]', '슬로건 1곳(S33 예외 목록)'],
+  ['S27', 'data/v2/species.json#SP_null.lines[1]', '"괜찮아"는 칭찬이 아니라 눌의 뒷면 긍정(거꾸로 서서 보면) — 오탐'],
+  ['S04', 'data/v2/bosses.json#BOSS_sand_dealer.quote', '"시간은 내 편" — 모래시계 보스 본인 대사(따옴표 안 warn)'],
+  ['S04', 'data/v2/enemies.json#EN_sand_scorp.flavor', '"시간을 주입한다"는 용해(턴마다 피해)의 구체 표현'],
+  ['S09', 'data/flavor.json#deathLines.byBoss.BOSS_the_house', '보스 본인 대사. "이자는 네 확률"은 lore(장부에서 빌린 50%)와 연결'],
+  ['S15', 'data/flavor.json#actIntro.ACT_4.lines[0]', 'TXT1a keep — 공허 카지노의 외형 목록'],
+  ['S15', 'data/v2/enemies.json#EL_bishop_shadow.flavor', '그림자×2 — 적 이름(주교의 그림자)에 든 키워드(이름 예외)'],
+  ['S29', 'data/bosses.json#BOSS_moon_moth.lines.scene', '"눈처럼 내린다"는 구체 사물 직유(S29 허용 조건)'],
+  ['S15', 'data/flavor.json#ending.victory.lines[0]', '하우스·확률 — 엔딩 첫 줄, 하우스에게서 확률을 되찾는 장면 그 자체'],
+  ['S15', 'data/lore.json#bosses.BOSS_bishop_404', '하우스·확률 — 서사 사실(성당 = 하우스 확률 계산실, TXT1a §8)'],
+  ['S15', 'data/lore.json#bosses.BOSS_moon_moth', '달×2·하우스 — 보스 정체성(달=전구)'],
+  ['S15', 'data/lore.json#bosses.BOSS_the_house', '확률·하우스 — 보스 본인 설명'],
+  ['S08', 'data/flavor.json#shop.remove[4]', '"하우스는 … 좋아하거든" — 주어는 캐릭터(하우스), 시스템 명사 아님(오탐)'],
+  ['S24', 'data/flavor.json#shop.browse[3]', 'TXT1a 가 길이 변주용으로 보존한 긴 독백(항목당 1문장 warn 허용)'],
+  ['S24', 'data/flavor.json#shop.buy[3]', '위와 같음'],
+  ['S24', 'data/flavor.json#shop.remove[0]', '위와 같음'],
+  ['S24', 'data/flavor.json#shop.upgrade[5]', '위와 같음'],
+  ['S24', 'data/v2/enemies.json#EN_slime_slot.flavor', 'TXT1a keep(모범) — 둘째 문장 40자, 항목당 1문장 허용'],
+  ['S24', 'data/v2/enemies.json#EN_hex_slug.flavor', 'TXT1a keep — 둘째 문장 39자, 항목당 1문장 허용'],
+  ['S30', 'data/bosses.json#BOSS_choir_static.lines.scene', '"소프라노, 알토, 베이스."는 세 성부의 이름 목록(선택지 이름 읽기와 같은 예외)'],
+  ['S04', 'data/flavor.json#actIntro.ACT_2.lines[2]', 'TXT1a rewrite — "시간을 맡겼다"는 2막 보스(모래시계)의 직무라는 사실'],
+  ['S04', 'data/v2/enemies.json#EN_sand_dealer_jr.flavor', '"시간은 못 뒤집는다" — 보스 행동 이름(시간 뒤집기)을 가리킴'],
+  ['S19', 'data/v2/enemies.json#EN_scanline_snake.flavor', '1문장 외형 줄이 앞 항목과 같은 길이 패턴 — 삭제로 생긴 연속, 다음 항목(glitch_cherub)이 2문장이라 3연속에서 끝'],
+  ['S09', 'data/v2/enemies.json#EN_jinx_peddler.flavor', 'TXT1a keep(모범) — 3문장이지만 마지막이 반전이 아니라 규칙의 결과'],
+];
+
+/** 스키마 밖 제안(TXT1c·결정). action 이 keep/trim/rewrite/delete/info-only 가 아니라 별도 목록. */
+export const PROPOSALS = [
+  { id: 'kw-curse', target: 'data/v2/keywords.json', kind: 'add', text: '키워드 "저주"(id curse, group coin) 추가 제안 — short "뽑히면 저절로 던져지는 코인", long "저주 코인은 첫 토스 뒤·정산 끝·터질 때 저절로 던져져요. 효과는 코인마다 달라요." + jinx.aliases 의 "저주" 제거(v1 hex 별칭이 D3 저주 코인과 충돌). 근거: src/shared/v2/battle.js flushCurses/fireCashoutEndCurses/fireBustCurses' },
+  { id: 'move-tilt', target: 'data/v2/bosses.json#BOSS_the_house.moves.tilt.name', kind: 'rename', text: '"틸트 유도" → "부추기기"(EL_pit_boss 의 같은 효과 행동 이름과 통일). 이름은 S25 예외지만 폐기 수치 이름이 행동 로그(enemyMove)에 노출될 수 있음' },
+  { id: 'move-glitch', target: 'data/v2/enemies.json#EN_glitch_cherub.moves.tilt.name', kind: 'rename', text: '"날개 글리치" → "날개 떨림"(불씨 1). 적 이름이 글리치 아기천사라 유지해도 됨 — 결정' },
+  { id: 'voice-shop', target: 'docs/VOICE.md §10 보상·상점', kind: 'doc', text: '"상점 서비스는 둘" → 넷(코인 제거·면 강화·합성·리포지). 주인님 결정: 코드의 실제 기능이 정본(TXT1a §10.5 해소). shop.merge[*]·reforge[*] 대사는 TXT1a 판정대로 보존' },
+  { id: 'greet3', target: 'data/flavor.json#shop.greet[3]', kind: 'verify', text: '"코인은 다섯, 유물은 둘, 캔디는 셋" — constants SHOP.coins [3,1,1]=5·items 3 은 일치. 유물 수는 shop.js 진열 수와 대조 필요(TXT1a 메모 유지)' },
+];
+
+export const LINT_GAPS = [
+  'corpus.mjs 가 놓치는 필드: data/v2/bosses.json lines(객체형 scene/intro/phase2/death/win), data/v2/species.json subtitle, data/v2/acts.json doses[].text, data/v2/achievements.json(필드가 desc 가 아니라 text 라 0행). TXT1c 일괄 검사 전에 추출기 보완 필요',
+  'S22 metaphor_in_system 에 공략문 은유 어휘 추가 제안: 먹이·먹잇감·천적·사치·선물·유혹·훈수·욕심·탐욕(현재 mechanic 9건이 린트 통과)',
+  'S23 이 "판 코인 하나를 뒤집는다"를 숫자 없음으로 잡음 — 한글 수사 "하나" 뒤에 조사(를/을)가 붙으면 인식 못 함',
+  'S27 praise "괜찮아"가 NPC 대사(눌 "거꾸로 서서 보면 괜찮아")에서 오탐. dialogue 종류는 "괜찮은 선택/괜찮아요" 꼴만 보게',
+  'S15 이름 예외가 lore 행(name=id)·act 제목에 적용되지 않아 "달나방 여왕"의 달, 막 제목 "용해하는 버섯 달"이 warn',
+  'VOICE §2 "한 이미지는 게임 전체에서 두 번 이하"에 대응하는 규칙이 없다 — 이미지 사전(의자·다음 생에·식는다·팔 여덟·영수증·먹물 통·하우스가 제일 싫어하는 면) 말뭉치 빈도 규칙(S34 제안). 실측: 의자 5(intro·ACT_4 사망 2·하우스 scene·dose_10), "다음 생에" 6, "식는다" 3',
+  'S12 (c) 화면 단위 혼재를 내지 않아 종족 선택 화면의 pitch(해요)·desc(-다)·job line(-다) 혼재를 못 본다 — desc·line 은 TXT1a 선례(-다 설명문)로 두되 결정 필요',
+];

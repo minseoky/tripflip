@@ -83,7 +83,7 @@ export function drawTopBar(g, v, hot) {
   const sh = v.hover && v.hover.kind === 'speed';
   const spd = v.speed || 1;
   drawPanel(g, 'ui_button', SPEED.x, SPEED.y + (sh ? -1 : 0), SPEED.w, SPEED.h, { frame: sh ? 1 : 0 });
-  drawText(g, `${spd}×`, SPEED.x + (SPEED.w >> 1), SPEED.y + 3 + (sh ? -1 : 0), { font: 'sm', align: 'center', color: spd > 1 ? C.yellow_3 : C.white, shadow: true });
+  drawText(g, spd >= 3 ? '즉시' : `${spd}×`, SPEED.x + (SPEED.w >> 1), SPEED.y + 3 + (sh ? -1 : 0), { font: 'sm', align: 'center', color: spd > 1 ? C.yellow_3 : C.white, shadow: true });
   hot.push({ ...touchRect({ ...SPEED, y: SPEED.y + 4 }), y: SPEED.y - 3, h: 24, kind: 'speed' });
   return row;
 }

@@ -84,7 +84,8 @@ export function createAssets(manifest, { baseUrl = '/', loadImage } = {}) {
     const missing = [];
     await Promise.all(
       targets.map(async (asset) => {
-        const ok = asset.file ? await loadOne(asset) : false;
+        // pending = 아트 미납(파일 없음): 요청하지 않고 곧바로 절차적 폴백 — 404 콘솔 오류를 만들지 않는다
+        const ok = asset.file && !asset.pending ? await loadOne(asset) : false;
         (ok ? loaded : missing).push(asset.id);
       }),
     );

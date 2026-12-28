@@ -321,7 +321,7 @@ export function createEventScene(ctx) {
         choices: () => (chBtns.length ? { x: Math.min(...chBtns.map((b) => b.x)) - 2, y: Math.min(...chBtns.map((b) => b.y)) - 2, w: Math.max(...chBtns.map((b) => b.x + b.w)) - Math.min(...chBtns.map((b) => b.x)) + 4, h: Math.max(...chBtns.map((b) => b.y + b.h)) - Math.min(...chBtns.map((b) => b.y)) + 4 } : null),
         result: { x: RIGHT.x, y: RIGHT.y, w: RIGHT.w, h: RIGHT.h },
         avoid: { x: LEFT.x, y: LEFT.y, w: LEFT.w, h: LEFT.h }, // 해설 카드가 이벤트 본문을 덮지 않게(DY-09)
-      }, { gate: () => phase === 'choose' && !pending.active && typed >= totalChars - 1 && !ui.hasModal() });
+      }, { gate: () => phase === 'choose' && !pending.active && typed >= totalChars - 1 && !ui.hasModal(), when: () => chBtns.some((b) => !b.c.enabled) });
     },
     onResume(res) { if (pending) { hud.snap(); pending.onResume(res); } },
     update() {

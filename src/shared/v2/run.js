@@ -14,6 +14,7 @@ import {
 } from '../events.js';
 import { coinBias, marksOf, pickBiased } from './jobbias.js';
 import { DEFAULT_CONSTANTS_V2 } from './constants.js';
+import { migrateRunSnapshot } from './legacy.js';
 import { RUN_VERSION_V2 as RUN_VERSION, BATTLE_VERSION_V2 as BATTLE_VERSION, RULES_VERSION, MODIFIER_DEFAULTS, RUN_STATS } from './constants.js';
 import { RUN_SCREENS, STREAMS } from '../constants.js';
 
@@ -892,7 +893,7 @@ export function restoreRun(content, data) {
   if (obj.rulesVersion !== RULES_VERSION) throw err('BAD_STATE', `restoreRun(v2): rulesVersion ${obj.rulesVersion}`);
   if (obj.v !== RUN_VERSION) throw err('BAD_STATE', `restoreRun: 지원하지 않는 버전 ${obj.v}`);
   for (const k of REQUIRED_KEYS) if (!(k in obj)) throw err('BAD_STATE', `restoreRun: 필수 키 누락 ${k}`);
-  const run = structuredClone(obj);
+  const run = migrateRunSnapshot(content, obj, { modifiersFor: (r) => expectedModifiers(content, r) }); // INT1: v7 세이브 호환(복사본을 돌려준다)
   const bad = (m) => err('BAD_STATE', `restoreRun: ${m}`);
   if (typeof run.seed !== 'string') throw bad('seed');
   if (!run.rng || typeof run.rng !== 'object' || Object.keys(run.rng).length !== STREAMS.length

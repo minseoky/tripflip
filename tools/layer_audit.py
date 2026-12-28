@@ -36,6 +36,10 @@ async ({v2, seed}) => {
 LOG_JS = "() => ({ log: window.__tf.layerLog ? window.__tf.layerLog() : [], tips: (window.__tf.tipDrawn || []).filter((t) => Date.now() - t.at < 250), targets: window.__tf.tipTargets ? window.__tf.tipTargets() : [] })"
 
 
+# FX26 정보 위계: 한 프레임에 그려진 P2(학습·맥락) 항목은 1개 이하 — src/client/gfx/infohier.js P2_LOG_IDS 와 같은 목록
+P2_IDS = {'tutorial', 'explain', 'tooltip', 'causeBubble', 'hintLine'}
+
+
 def inter(a, b):
     return min(a['x'] + a['w'], b['x'] + b['w']) - max(a['x'], b['x']) > 0 and min(a['y'] + a['h'], b['y'] + b['h']) - max(a['y'], b['y']) > 0
 
@@ -51,9 +55,13 @@ def check(state, d):
             if a['rect'] and b['rect'] and a['layer'] > b['layer'] and inter(a['rect'], b['rect']):
                 bad.append({'state': state, 'under': b['id'], 'over': a['id'], 'why': '높은 계층이 낮은 계층 아래'})
     tip = next((x for x in log if x['name'] == 'TOOLTIP'), None)
-    info = next((x for x in log if x['id'] == 'info'), None)
-    if tip and info and info['rect'] and tip['rect'] and inter(info['rect'], tip['rect']):
-        bad.append({'state': state, 'under': 'info', 'over': 'tooltip', 'why': '툴팁 아래 안내 줄이 겹쳐 그려짐(쉬어야 함)'})
+    for nm in ('info', 'hintLine'):
+        info = next((x for x in log if x['id'] == nm), None)
+        if tip and info and info['rect'] and tip['rect'] and inter(info['rect'], tip['rect']):
+            bad.append({'state': state, 'under': nm, 'over': 'tooltip', 'why': '툴팁 아래 안내 줄이 겹쳐 그려짐(쉬어야 함)'})
+    p2 = [x['id'] for x in log if x['id'] in P2_IDS and x['rect']]
+    if len(p2) > 1:
+        bad.append({'state': state, 'under': p2[0], 'over': p2[1], 'why': f'동시 P2 {len(p2)}개({", ".join(p2)}) — 학습·맥락 정보는 한 번에 1개'})
     return bad
 
 

@@ -8,6 +8,7 @@ import { REST_FRAME } from '../../tosscinema.js';
 import { rainbowIndex } from '../../palettecycle.js';
 import { tableSlot, TABLE_PANEL, handSlots, inRect } from '../geom.js';
 import { pxLine } from '../draw.js';
+import { drawBadge } from './bustbadge.js';
 import { curseChipOf, chipWidth, drawCurseChip, COMPACT_W } from '../../gfx/cursechip.js';
 
 const STREAK_COL = [PAL[14], PAL[14], PAL[14], PAL[18], PAL[28], PAL[10], PAL[31], PAL[31]];
@@ -269,6 +270,8 @@ export function createHandTable({ ctx, content, viewOf }) {
         const by = cy - 22 - lift + idle;
         drawCurseChip(g, chip, bx, by, { drawText, measure: measureText, compact: !full, pulse: chip.timing === 'endTurnHeld' && v.endTurnWarn && !v.reduceFx && Math.floor(v.t / 20) % 2 === 0 ? 1 : 0 });
       }
+      const bd = !dragging && v.badges && !v.locked && !v.pendingUi && v.showProb ? v.badges.get(c.inst) : null; // FX26: 이 코인을 던지면 터질 확률 배지
+      if (bd) drawBadge(g, bd, cx, cy - 31 - lift + idle, { dim: !!disabled, strong: sel });
       if (!dragging) { // 앞/뒤 두 줄 요약
         const lines = linesOf(c);
         const dim = !!disabled;

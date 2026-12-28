@@ -5,7 +5,7 @@ import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites
 import { drawText, measureText, wrapText, C, col } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
-import { isV2View, typeRingColor, tipParts, faceTipText, JACKPOT_TIP } from './coinfaces.js';
+import { isV2View, typeRingColor, tipParts, faceTipText, unfoldLines, JACKPOT_TIP } from './coinfaces.js';
 import { tagText } from '../tags.js';
 import { curseChipOf, drawCurseChip, synergyLine } from './cursechip.js';
 import { stratChips, stratTipText, jobTipText, MARK_TIP } from '../strat.js';
@@ -17,6 +17,7 @@ import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
+const TONE_COLOR = { safe: () => C.cyan_3, mid: () => C.white, risk: () => C.magenta_3, unfold: () => C.cream };
 const nowTick = () => (typeof performance !== 'undefined' ? Math.floor(performance.now() / 33) : 0);
 const reduceNow = () => reduceFxNow();
 
@@ -148,8 +149,8 @@ const INNER = TIP_W - 16;
  * 툴팁 레이아웃(순수). view = CoinView, opts.odds = { pH, pE } 현재 확률(행운 반영, 생략 시 코인 기본값),
  * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
  */
-export function coinTipModel(view, { odds = null, compact = false, counts = null } = {}) {
-  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts });
+export function coinTipModel(view, { odds = null, compact = false, counts = null, bust = null } = {}) {
+  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts, bust });
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
   const pct = faceOddsPct(pH, pE);
@@ -195,7 +196,7 @@ export function coinTipModel(view, { odds = null, compact = false, counts = null
 }
 
 /** v2 코인 툴팁: 제목 · 유형·희귀도 줄 · 확률(앞/뒤/잭팟) · 앞/뒤 두 줄(🔥 접두는 문구에 들어 있다) · 잭팟 한 줄 · 태그. 모조·트립은 없다. */
-function coinTipModelV2(view, { odds = null, compact = false, counts = null } = {}) {
+function coinTipModelV2(view, { odds = null, compact = false, counts = null, bust = null } = {}) {
   const tp = tipParts(view, { odds });
   const pct = faceOddsPct(tp.pH, tp.pJ);
   const rows = [];
@@ -217,6 +218,10 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null } = 
     rows.push({ y, kind: 'odds', pct, live: !!odds });
     y += 14;
   }
+  if (!compact && bust && bust.lines.length) { // FX26: 손패 코인 — 이 코인을 던지면 터질 확률(앞·뒤 분해)
+    for (const text of bust.lines) { rows.push({ y, kind: 'tags', text, tone: bust.kind }); y += 10; }
+    y += 3;
+  }
   for (const f of ['H', 'T']) {
     const fv = view.faces[f];
     const text = faceTipText(view, f);
@@ -230,7 +235,8 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null } = 
     rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: JACKPOT_TIP, dim: true });
     y += 10 * lines.length + 5;
     // KID(T1): 면 문구의 🔥n 이 무엇인지 모른다 → 불꽃이 있는 코인에만 한 줄로 알려 준다.
-    if (['H', 'T'].some((f) => view.faces[f] && (view.faces[f].heat || 0) > 0)) { rows.push({ y: y + 2, kind: 'tags', text: '🔥2 = 열기. 던지면 이만큼 올라요' }); y += 15; }
+    const unf = unfoldLines(view); // FX26: 압축 표기(🔥·N×M)를 구조로 풀어 쓴 한 줄씩
+    if (unf.length) { y += 2; for (const text of unf) { const ls = wrapText(text, INNER, 'sm'); rows.push({ y, kind: 'tags', text: ls.join('\n'), tone: 'unfold' }); y += 10 * ls.length; } y += 3; }
   }
   if (chip && !compact) {
     for (const text of wrapText(chip.tip, INNER, 'sm')) { rows.push({ y, kind: 'tags', text }); y += 10; }
@@ -286,7 +292,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       else drawMarkSpark(g, x + 9, ry + 1, { tick: nowTick(), reduceFx: reduceNow() });
       drawText(g, r.lines.join('\n'), x + 8 + 14, ry, { font: 'sm', color: r.mark === 'mark' ? C.lime_3 : C.cream, shadow: true });
     } else if (r.kind === 'chip') drawCurseChip(g, r.chip, x + 8, ry, { drawText, measure: measureText });
-    else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.warn ? C.magenta_4 : r.synergy ? C.lime_3 : C.violet_3 });
+    else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.warn ? C.magenta_4 : r.synergy ? C.lime_3 : TONE_COLOR[r.tone] ? TONE_COLOR[r.tone]() : C.violet_3 });
   }
   const rect = { x, y, w: m.w, h: m.h, texts: coinTipTexts(m) };
   if (opts.panel !== false) drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid });

@@ -26,7 +26,9 @@ function* strings(v, key = '') {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!SKIP_KEYS.has(k)) yield* strings(x, k);
 }
 
-const DATA_FILES = fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json') && f !== 'assets_manifest.json');
+// 플레이어에게 보이지 않는 도구 데이터: 슬롭 규칙집(폐기어 목록 자체)·베이스라인·문구 다이어트 작업표 (INT1)
+const TOOL_DATA = new Set(['slop_rules.json', 'slop_baseline.json', 'text_diet.json']);
+const DATA_FILES = fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json') && f !== 'assets_manifest.json' && !TOOL_DATA.has(f));
 
 test('data/*.json 문장에 폐기 용어가 없다', () => {
   const bad = [];

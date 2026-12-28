@@ -12,6 +12,7 @@ import { dimRect } from '../runscreens/cards.js';
 import { installDebugHooks } from '../runscreens/debug.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
+import { ladderModel, drawLadder } from '../runscreens/progress.js';
 import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
@@ -44,6 +45,7 @@ export function createRunMapScene(ctx) {
     const r = run();
     place = placeMap(r.map);
     reach = reachable(r.map, r.nodeId);
+    ladderKey = '';
     for (const b of listButtons) b.hidden = true;
     reach.forEach((id, i) => {
       const n = nodeById(id);
@@ -109,6 +111,32 @@ export function createRunMapScene(ctx) {
     return best;
   }
 
+  /** 지도 진행 모델(층 사다리). 장면 상태가 바뀔 때만 다시 만든다. */
+  let ladderKey = '';
+  let ladderCache = null;
+  function ladder() {
+    const r = run();
+    const key = `${r.act}|${r.nodeId}|${r.visitedNodes.length}`;
+    if (key !== ladderKey) { ladderKey = key; ladderCache = ladderModel(r.map, place.pos, r.nodeId, r.visitedNodes); }
+    return ladderCache;
+  }
+
+  /** 지금 층 띠(옅은 노란 띠) + 왼쪽 층 사다리: 올라온 층·남은 층이 한눈에 보인다. */
+  function drawProgress(g) {
+    const m = ladder();
+    const cur = m.rows.find((q) => q.state === 'current');
+    if (cur) {
+      g.fillStyle = C.yellow_3;
+      g.globalAlpha = 0.07;
+      g.fillRect(200, cur.y - 14, 236, 28);
+      g.globalAlpha = 0.22;
+      g.fillRect(200, cur.y - 14, 236, 1);
+      g.fillRect(200, cur.y + 13, 236, 1);
+      g.globalAlpha = 1;
+    }
+    drawLadder(g, m, { t, reduceFx: ctx.cycle.reduceFx, startY: Math.round(place.start.y) });
+  }
+
   function drawEdges(g) {
     const r = run();
     const phase = ctx.cycle.reduceFx ? 0 : Math.floor(t / 3);
@@ -121,7 +149,9 @@ export function createRunMapScene(ctx) {
       const taken = aDone && bDone;
       if (taken) {
         g.fillStyle = C.lime_3;
+        g.globalAlpha = 0.5; // 지나온 길은 흐리게(지금 갈 길이 더 눈에 띈다)
         for (const d of lineDots(a, b, 0, 3)) g.fillRect(d.x - 1, d.y - 1, 2, 2);
+        g.globalAlpha = 1;
       } else if (live) {
         for (const d of lineDots(a, b, phase, 6)) {
           g.fillStyle = (Math.floor(d.u * 10) + phase) % 3 === 0 ? C.yellow_4 : C.yellow_3;
@@ -166,7 +196,7 @@ export function createRunMapScene(ctx) {
         const near = n.row - (r.nodeId ? nodeById(r.nodeId).row : 0) <= 3;
         drawAsset(g, nodeIconId(n.type, 'available'), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: near ? 0.95 : 0.5 });
       } else {
-        drawAsset(g, nodeIconId(n.type, st), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1 });
+        drawAsset(g, nodeIconId(n.type, st), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: st === 'done' ? 0.6 : 1 });
       }
     }
   }
@@ -199,6 +229,8 @@ export function createRunMapScene(ctx) {
     const a = act();
     drawPanel(g, 'ui_frame_dark', 8, 38, 184, 66, { alpha: 0.92 });
     drawText(g, r.act === 4 ? '최종막' : `${r.act}막`, 18, 46, { font: 'lg', color: C.yellow_3, shadow: true });
+    const ld = ladder();
+    drawText(g, `${ld.current}/${ld.total}층${ld.remaining ? ` · 남은 ${ld.remaining}층` : ''}`, 184, 50, { font: 'sm', align: 'right', color: C.yellow_3, shadow: true });
     drawText(g, a.title, 18, 66, { font: 'md', color: C.white, shadow: true });
     drawText(g, clampText(a.subtitle, 168, 'sm', 2), 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 });
     // 보스
@@ -328,6 +360,7 @@ export function createRunMapScene(ctx) {
       dimRect(g, 0, 0, 640, 360, 0.22);
       drawLeftPanel(g);
       drawRightPanel(g);
+      drawProgress(g);
       drawEdges(g);
       if (!move) drawToken(g); // 서 있는 말은 노드 아래(다음 노드가 항상 위), 이동 중에는 노드 위
       drawNodes(g);

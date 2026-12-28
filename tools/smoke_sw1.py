@@ -146,7 +146,7 @@ def scenario_a(p, tag):
         time.sleep(0.5)
     q.shot('a_codex_tab')
     q.pop()
-    check(f'[{tag}] 콘솔 오류 0', not q.errors, str(q.errors[:3]))
+    check(f'[{tag}] 콘솔 오류 0', not q.errors, str(q.errors[:3]) + ' 404: ' + str(q.notfound[:6]))
     q.close()
 
 
@@ -207,7 +207,7 @@ def scenario_b(p, tag):
     q.page.evaluate("async () => { await window.__ua.node('combat', {}); }")
     time.sleep(2.0)
     check(f'[{tag}] 두 번째 v2 전투에는 모달 없음', '나중에' not in labels(q))
-    check(f'[{tag}] 콘솔 오류 0', not q.errors, str(q.errors[:3]))
+    check(f'[{tag}] 콘솔 오류 0', not q.errors, str(q.errors[:3]) + ' 404: ' + str(q.notfound[:6]))
     q.close()
 
 
@@ -225,7 +225,7 @@ def scenario_c(p, tag):
     q.shot('c_settings')
     check(f'[{tag}] 설정에 「새 규칙」 토글', '새 규칙' in ws, str(ws))
     q.page.evaluate("() => window.__tf.state.patchSettings({ rulesVersion: 2 })")
-    check(f'[{tag}] 콘솔 오류 0', not q.errors, str(q.errors[:3]))
+    check(f'[{tag}] 콘솔 오류 0', not q.errors, str(q.errors[:3]) + ' 404: ' + str(q.notfound[:6]))
     q.close()
 
 
@@ -258,7 +258,7 @@ def scenario_e(p):
     r = run_info(q)
     check('[port] 세로 오버레이를 넘긴 뒤 새 런 = v2', r is not None and r['v'] == 2, str(r))
     q.shot('e_port_map')
-    check('[port] 콘솔 오류 0', not q.errors, str(q.errors[:3]))
+    check('[port] 콘솔 오류 0', not q.errors, str(q.errors[:3]) + ' 404: ' + str(q.notfound[:6]))
     q.close()
 
 

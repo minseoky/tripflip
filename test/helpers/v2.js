@@ -431,7 +431,9 @@ export function checkEventOrder(action, events) {
   if (action.type === 'toss' && events[0] && events[0].t !== 'toss') errs.push(`toss 행동의 첫 이벤트가 ${events[0].t}`);
   const checks = all('bustCheck');
   if (action.type === 'toss' || action.type === 'choose') {
-    if (checks.length > 1) errs.push(`한 토스에 bustCheck ${checks.length}회`);
+    // 토스 1회당 판정 1회. choose 는 선택으로 멈춘 이전 토스의 판정을 마저 치르므로 한 번 더 허용(INT1).
+    const tosses = events.filter((e) => e.t === 'toss').length + (action.type === 'choose' ? 1 : 0);
+    if (checks.length > Math.max(1, tosses)) errs.push(`한 토스에 bustCheck ${checks.length}회`);
   }
   for (const bi of all('bust')) {
     if (!events.slice(0, bi).some((e) => e.t === 'bustCheck' && e.bust === true)) errs.push('bust 앞에 bustCheck{bust:true} 가 없다');

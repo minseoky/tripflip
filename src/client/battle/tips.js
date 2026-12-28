@@ -188,7 +188,7 @@ const reasonText = (r, noTrip = false) => (r ? `던질 수 없음 — ${cantToss
 export function drawTip(g, tip, anchor, prefer) {
   if (!tip) return;
   if (tip.coin) {
-    const r = drawCoinTip(g, tip.coin, anchor, { odds: tip.odds, counts: tip.counts ?? null, prefer: prefer === 'above' ? 'above' : undefined, panel: false });
+    const r = drawCoinTip(g, tip.coin, anchor, { odds: tip.odds, counts: tip.counts ?? null, bust: tip.bust ?? null, prefer: prefer === 'above' ? 'above' : undefined, panel: false });
     let extraRect = null;
     if (tip.extra) {
       const lines = [{ text: tip.extra, color: C.yellow_4 }];

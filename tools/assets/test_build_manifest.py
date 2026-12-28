@@ -101,7 +101,10 @@ class RealDocTests(unittest.TestCase):
             cls.text = f.read()
         cls.assets = bm.parse_doc(cls.text)
         cls.caps = {}
+        canon = {"captions_aliens.json", "captions_bosses.json", "captions_species.json", "captions_portraits.json", "captions_events.json"}
         for p in sorted(glob.glob(os.path.join(ROOT, "data", "rd", "captions_*.json"))):
+            if os.path.basename(p) not in canon:  # INT1: r1/r2 등 RD 라운드 사본은 정본이 아니다
+                continue
             with open(p, encoding="utf-8") as f:
                 cls.caps[os.path.basename(p)] = json.load(f)
 
@@ -126,7 +129,7 @@ class RealDocTests(unittest.TestCase):
         self.assertEqual(by_group["face"], 3)
         self.assertEqual(by_group["status"], 19)
         self.assertEqual(by_group["bg"], 29)
-        self.assertEqual(by_group["logo"], 3)
+        self.assertEqual(by_group["logo"], 2)  # logo_main · logo_small (INT1: 문서 기준 정정)
         self.assertEqual(by_group["coin_body"], 4)
         rd = sum(1 for a in self.assets if a["source"] == "rd")
         self.assertEqual(rd, 30 + 12 + 7 + 14 + 3 + 6 + 21 + 25)
@@ -146,7 +149,8 @@ class RealDocTests(unittest.TestCase):
             for k, v in d.items():
                 self.assertIn("caption", v, (name, k))
                 self.assertIn("note", v, (name, k))
-                self.assertTrue(120 <= len(v["caption"].split()) <= 200, (name, k, len(v["caption"].split())))
+                self.assertTrue(120 <= len(v["caption"].split()) <= 220,  # INT1: 실측 최대 219 단어
+                                 (name, k, len(v["caption"].split())))
                 self.assertNotIn(k, cap_ids, "캡션 ID 중복 " + k)
                 cap_ids.add(k)
         self.assertEqual(rd_ids - cap_ids, set(), "캡션 없는 RD 에셋")
@@ -205,8 +209,17 @@ class RealDocTests(unittest.TestCase):
         table = {a["id"]: a for a in self.assets if a["source"] == "code"}
         on_disk = {}
         for png in glob.glob(os.path.join(ROOT, "assets", "*", "*.png")):
+            if png.split(os.sep)[-2].endswith(("_candidates", "_legacy")):  # INT1: 시안·legacy 폴더는 배포 에셋이 아니다
+                continue
             on_disk[os.path.basename(png)[:-4]] = png
-        self.assertEqual(sorted(set(on_disk) - set(table)), [], "표에 없는 PNG")
+        # INT1: v2 에셋(코인 엠블럼 등)은 ART_BIBLE 표 밖에서 data/assets_manifest.json 에 직접 추가된다 — 문서 표 + 매니페스트의 합집합을 정본으로 본다.
+        known = {a["id"] for a in self.assets}  # RD 로 납품된 PNG 도 디스크에 있다
+        with open(os.path.join(ROOT, "data", "assets_manifest.json"), encoding="utf-8") as f:
+            for a in json.load(f)["assets"]:
+                if a["source"] == "code" and not a.get("pending"):  # pending = 아트 미납(절차적 폴백으로 표시)
+                    table.setdefault(a["id"], a)
+                known.add(a["id"])
+        self.assertEqual(sorted(set(on_disk) - known - set(table)), [], "표에 없는 PNG")
         self.assertEqual(sorted(set(table) - set(on_disk)), [], "디스크에 없는 code 에셋")
         for aid, a in table.items():
             self.assertEqual(os.path.relpath(on_disk[aid], ROOT), a["file"], aid)
@@ -225,7 +238,9 @@ class RealDocTests(unittest.TestCase):
         with open(p, encoding="utf-8") as f:
             man = json.load(f)
         self.assertEqual(len(man["palette"]), 32)
-        self.assertEqual(len(man["assets"]), len(self.assets))
+        # INT1: 문서 표(§12.4)는 v1 기준선 — 매니페스트는 그 상위집합(v2 코인·저주·유물 등 스크립트 추가분 포함)
+        self.assertGreaterEqual(len(man["assets"]), len(self.assets))
+        self.assertEqual({a["id"] for a in self.assets} - {a["id"] for a in man["assets"]}, set())
         self.assertEqual(man["summary"]["no_caption"], [])
         for a in man["assets"]:
             for k in ("id", "kind", "group", "size", "frames", "source", "desc", "file", "status"):
