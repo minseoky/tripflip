@@ -9,6 +9,7 @@ import {
   RUN_STATS as V1_RUN_STATS, ACCOUNT_STATS, CUSTOM_CONDS, COND_OPS,
 } from '../constants.js';
 import { applyTuning } from './tuning.js';
+import { jackpotLine } from './migrate.js';
 
 export { DEFAULT_CONSTANTS_V2 };
 
@@ -776,6 +777,7 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
       jobClass: coin.jobClass ?? null,
       jobInfo: coin.job === true ? jobInfoOf(coin) : null,
       faces,
+      jackpotText: jackpotLine({ faces }), // FX44: 잭팟 분기가 있는 코인만 — 엔진이 잭팟 때 하는 일(강화·면 교환 반영), 없으면 ''
     };
   }
 

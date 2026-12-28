@@ -249,6 +249,15 @@
    ]
   },
   {
+   "id": "consume",
+   "stage": "demand",
+   "trigger": "manual",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
    "id": "cool",
    "stage": "occurrence",
    "trigger": "cool",

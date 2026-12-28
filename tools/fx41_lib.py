@@ -16,7 +16,7 @@ class S:
 
     def boot(self):
         p = self.page
-        p.goto(f'{self.base}/?debug=1')
+        p.goto(f'{self.base}/?debug=1' + (f"&tipsize={os.environ['TIPSIZE']}" if os.environ.get('TIPSIZE') else ''))  # FX36: 툴팁 글자 크기 QA 덮어쓰기
         p.wait_for_function('() => window.__tfReady === true', timeout=30000)
         time.sleep(0.8)
         p.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")

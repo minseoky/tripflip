@@ -76,6 +76,8 @@ export function placePanel(size, anchor, { screen = SCREEN, margin = PANEL.margi
   const ys = [margin, (screen.h - size.h) / 2, screen.h - margin - size.h];
   const fixed = [];
   for (const y of ys) for (const x of xs) fixed.push({ x, y, side: 'fixed' });
+  const dist = (c) => Math.hypot(c.x + size.w / 2 - (anchor.x + anchor.w / 2), c.y + size.h / 2 - (anchor.y + anchor.h / 2));
+  fixed.sort((a, b) => dist(a) - dist(b)); // FX43: 앵커에서 먼 좌상단부터 고르면 도감처럼 우측 카드가 화면 왼쪽 구석으로 날아간다 — 가까운 자리부터
   let best = null;
   for (const c of fixed) {
     const r = rectOf(c);

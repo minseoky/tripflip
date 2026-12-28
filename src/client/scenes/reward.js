@@ -159,29 +159,13 @@ export function createRewardScene(ctx) {
     if (res) { ctx.audio.playSfx('sfx_relic_get'); hud.snap(); if (!pending.check()) refresh(); }
   }
 
-  function askSkipRelic() {
-    const gold = relicSkipGold();
-    ui.modal({ title: '유물을 받지 않을까요?', body: `받지 않으면 사라져요.${gold > 0 ? ` 별빛 조각 ${gold}만 받아요.` : ''}`, buttons: [{ label: '받지 않기', onClick: () => {
-      const res = runAct(ctx, { type: 'skipRelic' });
-      if (res) { if (relicSkipGold() > 0) ctx.audio.playSfx('sfx_gold'); relicPicker.close(); hud.snap(); refresh(); }
-    } }, { label: '돌아가기' }] });
-  }
-
   function proceed() {
     const r = rw();
-    const leftovers = [];
-    if (!r.taken.coins && r.coins.length) leftovers.push('코인');
-    if (!r.taken.relic && (r.relics.length || (r.release ?? []).length)) leftovers.push('유물');
-    if (!r.taken.item && r.item) leftovers.push('소모품');
-    const go = () => {
-      const res = runAct(ctx, { type: 'proceed' });
-      if (!res) return;
-      leaving = true;
-      routeRun(ctx, res.run);
-    };
-    if (leftovers.length) {
-      ui.modal({ title: '정말 계속할까요?', body: `${josa(leftovers.join('·'), '을/를')} 아직 받지 않았어요. 계속하면 사라져요.`, buttons: [{ label: '계속', onClick: go }, { label: '돌아가기' }] });
-    } else go();
+    // 주인님 결정(2026-12-29): 받지 않은 코인·유물·소모품은 묻지 않고 그대로 사라진다(확인 모달 없음).
+    const res = runAct(ctx, { type: 'proceed' });
+    if (!res) return;
+    leaving = true;
+    routeRun(ctx, res.run);
   }
 
   function drawAutoRelic(g, rc) {
@@ -225,15 +209,10 @@ export function createRewardScene(ctx) {
       itemPicker = createPicker(ctx, ui, L.item || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH });
       pending = createPendingFlow(ctx, { ui, refresh, onSettled: () => refresh() });
       skipBtn = ui.button({ ...L.skip, label: '건너뛰기', font: 'sm', onClick: () => {
-        const bonus = ctx.content.constants.SKIP_GOLD + run().modifiers.skipGoldBonus;
-        ui.modal({ title: '코인을 건너뛸까요?', body: `고르지 않고 별빛 조각 ${bonus}만 받아요. 되돌릴 수 없어요.`, buttons: [{ label: '건너뛰기', onClick: () => {
-          const res = runAct(ctx, { type: 'skipCoins' });
-          if (res) { ctx.audio.playSfx('sfx_gold'); hud.snap(); refresh(); }
-        } }, { label: '돌아가기' }] });
+        const res = runAct(ctx, { type: 'skipCoins' }); // 주인님 결정: 다시 묻지 않는다
+        if (res) { ctx.audio.playSfx('sfx_gold'); hud.snap(); refresh(); }
       } });
-      if (L.relicSkip) {
-        relicSkipBtn = ui.button({ ...L.relicSkip, label: relicSkipLabel(), font: 'sm', onClick: askSkipRelic });
-      } else relicSkipBtn = { hidden: true };
+      relicSkipBtn = { hidden: true }; // 주인님 결정: 유물은 「계속」을 누르면 받지 않고 넘어간다 — 별도 버튼 없음
       goBtn = ui.button({ ...L.go, label: '계속', variant: 'normal', hotkey: 'c', onClick: proceed });
       goldPop = r.gold > 0 ? { n: r.gold, shown: 0, hold: 0 } : null;
       refresh();

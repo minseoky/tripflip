@@ -272,6 +272,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       }
       const bd = !dragging && v.badges && !v.locked && !v.pendingUi && v.showProb ? v.badges.get(c.inst) : null; // FX26: 이 코인을 던지면 터질 확률 배지
       if (bd) drawBadge(g, bd, cx, cy - 31 - lift + idle, { dim: !!disabled, strong: sel });
+      if (!dragging && view.jackpotText) drawText(g, '★', cx + 11, cy - 17 - lift + idle, { font: 'sm', color: C.yellow_4, shadow: true }); // FX44: 잭팟 줄이 있는 코인(툴팁에 내용)
       if (!dragging) { // 앞/뒤 두 줄 요약
         const lines = linesOf(c);
         const dim = !!disabled;

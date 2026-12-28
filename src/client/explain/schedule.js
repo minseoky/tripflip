@@ -3,12 +3,13 @@
 export const STAGES = Object.freeze(['core', 'occurrence', 'demand']);
 
 // 본 기록: settings.tutorialSeen 은 키 64개 한도라 개념마다 키를 쓰면 모자란다 → 비트마스크 키 하나('hn' + 16진수)에 모은다.
-// HINT_BITS 는 추가만 한다(순서 = 비트 자리). 스케줄 개념 40개 + 진행 표지 2개(첫·둘째 전투를 마쳤나).
+// HINT_BITS 는 추가만 한다(순서 = 비트 자리). 스케줄 개념 41개 + 진행 표지 2개(첫·둘째 전투를 마쳤나).
 export const HINT_BITS = Object.freeze([
   'coin', 'face', 'jackpot', 'toss', 'table', 'heat', 'mult', 'bust', 'cashout', 'draw', 'hp', 'block', 'damage', 'strength', 'weak', 'vulnerable', 'melt', 'spikes',
   'blessed', 'jinx', 'ember', 'flip', 'clone', 'streak', 'oneshot', 'cool', 'intent_attack', 'intent_defend', 'intent_buff', 'intent_hinder', 'intent_summon',
   'shard', 'relic', 'item', 'elite', 'boss', 'ui_bust_badge', 'ui_symbol_guide', 'ui_streak_label', 'ui_next_goal', 'firstBattle', 'secondBattle',
   'ui_tip_detail', 'ui_double_tap', // FX41: 상세 툴팁(Shift·길게 누르기)·더블탭 선택 안내(한 번만)
+  'consume', // FX32: 키워드 소진(맨 끝에 추가 — 기존 비트 자리는 그대로)
 ]);
 const MASK_KEY = /^hn[0-9a-f]{1,12}$/;
 const seenObj = (settings) => (settings && settings.tutorialSeen) || {};

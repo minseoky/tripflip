@@ -191,16 +191,16 @@ describe('도움말·팁·허브 가이드·키워드 사전(v2)', () => {
     assert.equal(isKwSeen({ tutorialSeen: p.tutorialSeen }, 'jinx'), false);
     assert.equal(kwSeenPatch({ tutorialSeen: p.tutorialSeen }, ['heat']), null);
     assert.equal(kwSeenPatch(null, ['coin']).tutorialSeen.kwcoin, true);
-    // 개념 키(최대 64)와 합쳐도 넘치지 않는다: v1 개념 ~16 + v2 해설 4 + 키워드 36
+    // 개념 키(최대 64)와 합쳐도 넘치지 않는다: v1 개념 ~16 + v2 해설 4 + 키워드 37
     assert.ok(16 + 4 + ids.length <= 64);
   });
 
-  test('용어 사전 v2: 그룹 필터 5개 + 전체, 36개가 그룹으로 빠짐없이 나뉜다', () => {
+  test('용어 사전 v2: 그룹 필터 5개 + 전체, 37개가 그룹으로 빠짐없이 나뉜다', () => {
     const list = json('data/v2/keywords.json').keywords;
-    assert.equal(list.length, 36);
+    assert.equal(list.length, 37);
     assert.deepEqual(FILTERS_V2.map((f) => f.id), ['all', ...Object.keys(GROUP_LABEL_V2)]);
     const total = Object.keys(GROUP_LABEL_V2).reduce((n, g) => n + glossaryRows(list, g, true).length, 0);
-    assert.equal(total, 36);
-    assert.equal(glossaryRows(list, 'all', true).length, 36);
+    assert.equal(total, 37);
+    assert.equal(glossaryRows(list, 'all', true).length, 37);
   });
 });

@@ -3,31 +3,35 @@ import { cantTossLine } from './cant_toss.js';
 import { relicTitle } from '../gfx/relicrarity.js';
 import { relicUseState, useTipLines } from '../gfx/relicfx.js';
 import { drawPanel } from '../gfx/sprites.js';
-import { drawCoinTip } from '../gfx/coins.js';
+import { drawCoinTip, coinTipModel, tipKeywordTexts } from '../gfx/coins.js';
+import { planCached } from './v2/tipplan.js';
 import { drawText, measureText, wrapText, C } from '../text.js';
 import { placePanel, noteTipRect } from '../tooltip.js';
 import { STATUS_INFO, describeEffects, intentIcons } from './model.js';
-import { kwIndex } from '../keywords/index.js';
-import { keywordLines } from '../keywords/layout.js';
+import { kwIndex, kwEpoch } from '../keywords/index.js';
+import { keywordLines, panelModel } from '../keywords/layout.js';
 import { drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { statusNowLine } from '../keywords/status_tip.js';
 import { mojoLines, recentChangeLines, resonanceLines, resonanceTiers } from './res_tips.js';
+import { tipFonts, tipLh, tipW } from '../gfx/tipfont.js';
 import { bustTipLines, bustRunLine, liveBustStats, rollDetailLine } from './bust_text.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
+kwSpans.epoch = kwEpoch;
 
-const W = 170;
 
 /** 텍스트 줄 목록 → 패널. lines = [{text, color?, font?}]. 반환 크기. */
 export function measureLines(lines) {
+  const F = tipFonts(); // FX36: 제목(font:'md' 로 표시된 줄) = title, 나머지 = body — 설정 글자 크기를 따른다
+  const W = tipW();
   let h = 8;
   const out = [];
   for (const l of lines) {
-    const font = l.font || 'sm';
-    const kl = font === 'sm' && l.kw !== false ? keywordLines(l.text, W - 16, font, kwSpans) : null;
+    const font = l.font ? F.title : F.body;
+    const kl = !l.font && l.kw !== false ? keywordLines(l.text, W - 16, font, kwSpans) : null;
     const wrapped = kl ? kl.lines : wrapText(l.text, W - 16, font);
     out.push({ ...l, font, wrapped, kl, y: h });
-    h += wrapped.length * (font === 'md' ? 13 : 11) + (l.gap || 0);
+    h += wrapped.length * tipLh(font) + (l.gap || 0);
   }
   const w = Math.max(60, Math.min(W, Math.max(...out.map((o) => Math.max(...o.wrapped.map((s) => measureText(s, o.font)))), 40) + 16));
   return { w, h: h + 4, rows: out };
@@ -41,7 +45,7 @@ export function drawLinesTip(g, lines, anchor, prefer = 'right', opts = {}) {
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
   noteTipRect('lines', { x: p.x, y: p.y, w: m.w, h: m.h });
   for (const r of m.rows) {
-    const o = { font: r.font, color: r.color || C.white, lineHeight: r.font === 'md' ? 13 : 11 };
+    const o = { font: r.font, color: r.color || C.white, lineHeight: tipLh(r.font) };
     if (r.kl && r.kl.n) drawKeywordLayout(g, r.kl, p.x + 8, p.y + r.y, o);
     else drawText(g, r.wrapped.join('\n'), p.x + 8, p.y + r.y, o);
   }
@@ -184,12 +188,57 @@ function tipForRaw(v, h) {
 
 const reasonText = (r, noTrip = false) => (r ? `던질 수 없음 — ${cantTossLine(r, { noTrip })}` : null);
 
+/** 키워드 패널 크기 사다리(FX34): 상세 전부 → 압축 전부 → 압축 항목 줄이기. */
+function kwLadder(entries) {
+  if (!entries.length) return null;
+  const out = [];
+  const add = (n, detail) => { const m = panelModel(entries.slice(0, n), { detail }); out.push({ w: m.w, h: m.h, n, detail }); };
+  add(entries.length, true);
+  if (entries.some((e) => e.category === 'coinref')) add(entries.length, 'coin'); // FX32: 코인 카드만 상세 — 키워드 설명이 길어 못 붙을 때 카드는 살린다
+  for (let n = entries.length; n >= 1; n--) add(n, false);
+  return out;
+}
+
+/**
+ * 코인 상세 툴팁 한 덩어리(FX34). 세 조각(코인 툴팁·공식 상자·키워드 패널)의 크기를 먼저 재고, tipplan 이 서로 닿되 겹치지 않으며
+ * 핵심 정보(plan.hard)를 덮지 않는 자리에 한꺼번에 놓는다. 키워드 패널은 부모(코인 툴팁/상자)에 붙어 같은 순간에 같이 나타나고 같이 사라진다.
+ * plan = { hard:[rect], soft:[rect] }.
+ */
+function drawCoinLump(g, tip, anchor, plan) {
+  // 전체 상세로 hard 를 안 덮는 자리가 없으면 면 설명만(compact)으로 줄여 다시 찾는다 — 그래도 없으면 덜 덮는 쪽.
+  let pick = null;
+  for (const compact of [false, true]) {
+    const copts = { level: 'detail', odds: tip.odds, counts: tip.counts ?? null, bust: tip.bust ?? null, compact };
+    const cm = coinTipModel(tip.coin, copts);
+    const entries = keywordsFor(tipKeywordTexts('detail', cm));
+    const em = tip.extra ? measureLines([{ text: tip.extra, color: C.yellow_4 }]) : null;
+    const kw = kwLadder(entries);
+    const pl = planCached({ coin: { w: cm.w, h: cm.h }, extra: em ? { w: Math.max(cm.w, em.w), h: em.h } : null, kw }, { hard: plan.hard, soft: plan.soft || [], anchor });
+    if (!pick || pl.hard < pick.pl.hard) pick = { copts, cm, entries, em, kw, pl };
+    if (pl.hard === 0 && (!kw || pl.kw)) break;
+  }
+  const { copts, cm, entries, em, kw, pl } = pick;
+  if (globalThis.__tf) globalThis.__tf.lumpLast = { compact: !!copts.compact, hard: pl.hard, kwOpt: pl.kwOpt, kwN: kw && pl.kwOpt >= 0 ? kw[pl.kwOpt].n : 0, kwAll: entries.length, at: Date.now() }; // 디버그 훅(?debug=1): FX34 검수
+  const r = drawCoinTip(g, tip.coin, anchor, { ...copts, at: { x: pl.coin.x, y: pl.coin.y }, panel: false });
+  if (em && pl.extra) {
+    drawPanel(g, 'ui_frame_tooltip', pl.extra.x, pl.extra.y, pl.extra.w, pl.extra.h);
+    noteTipRect('extra', pl.extra);
+    drawText(g, em.rows[0].wrapped.join('\n'), pl.extra.x + 8, pl.extra.y + 6, { font: em.rows[0].font, color: C.yellow_4, lineHeight: tipLh(em.rows[0].font) });
+  }
+  if (kw && pl.kw && pl.kwOpt >= 0) {
+    const o = kw[pl.kwOpt];
+    drawKeywordPanel(g, entries.slice(0, o.n), r, anchor, { detail: o.detail, at: { x: pl.kw.x, y: pl.kw.y, w: o.w } });
+  }
+  return r;
+}
+
 /** 툴팁 그리기. anchor = 핫 영역. 코인은 gfx/coins.drawCoinTip, 나머지는 줄 목록 패널. 키워드 패널은 툴팁(과 코인의 보조 상자) 옆에 붙는다. */
 export function drawTip(g, tip, anchor, prefer, place = null) {
   if (!tip) return;
   if (tip.coin && tip.level === 'basic') { // FX41: 기본 툴팁 — 키워드 패널·보조 상자 없이 한 장. place = { avoid, spots }
     return drawCoinTip(g, tip.coin, anchor, { level: 'basic', normal: tip.normal, avoid: place && place.avoid, spots: place && place.spots, prefer: prefer === 'above' ? 'above' : undefined });
   }
+  if (tip.coin && place && place.plan) return drawCoinLump(g, tip, anchor, place.plan); // FX34: 상세 = 코인 툴팁 + 공식 상자 + 키워드 패널 한 덩어리
   if (tip.coin) {
     const r = drawCoinTip(g, tip.coin, anchor, { level: 'detail', odds: tip.odds, counts: tip.counts ?? null, bust: tip.bust ?? null, prefer: prefer === 'above' ? 'above' : undefined, panel: false, avoid: place && place.avoid, spots: place && place.spots });
     let extraRect = null;
@@ -198,7 +247,7 @@ export function drawTip(g, tip, anchor, prefer, place = null) {
       const m = measureLines(lines);
       const y = r.y + r.h + 2 + m.h <= 356 ? r.y + r.h + 2 : r.y - m.h - 2;
       drawPanel(g, 'ui_frame_tooltip', r.x, y, r.w, m.h);
-      drawText(g, m.rows[0].wrapped.join('\n'), r.x + 8, y + 6, { font: 'sm', color: C.yellow_4, lineHeight: 11 });
+      drawText(g, m.rows[0].wrapped.join('\n'), r.x + 8, y + 6, { font: m.rows[0].font, color: C.yellow_4, lineHeight: tipLh(m.rows[0].font) });
       extraRect = { x: r.x, y, w: r.w, h: m.h };
     }
     const box = extraRect ? { x: r.x, y: Math.min(r.y, extraRect.y), w: r.w, h: Math.max(r.y + r.h, extraRect.y + extraRect.h) - Math.min(r.y, extraRect.y) } : r;

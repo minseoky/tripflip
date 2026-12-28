@@ -128,12 +128,13 @@ export function createCoinDetailScene(ctx) {
       for (const f of ['H', 'T', 'E']) {
         const fv = view.faces[f];
         const isDefault = f === 'E' && !fv;
-        const kl = layoutKeywordText(isDefault ? (isV2View(view) ? '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)' : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : readRepeat(fv.text) || '효과 없음', 290, 'md');
+        const jt = f === 'E' && isV2View(view) && view.jackpotText ? `★ ${view.jackpotText}` : ''; // FX44: 잭팟 분기 코인은 E 칸에 자동 생성 문구
+        const kl = layoutKeywordText(jt || (isDefault ? (isV2View(view) ? '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)' : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : readRepeat(fv.text) || '효과 없음'), 290, 'md');
         const lines = kl.lines;
         if (!isDefault && fv) kwTexts.push(fv.text);
         drawPanel(g, f === 'H' ? 'ui_frame_warm' : f === 'T' ? 'ui_frame_cool' : 'ui_frame_neon', X, y, 340, Math.max(26, lines.length * 13 + 12));
         drawIcon(g, `icon_face_${f.toLowerCase()}`, X + 8, y + 7);
-        drawKeywordLayout(g, kl, X + 26, y + 7, { font: 'md', color: isDefault ? C.mauve_2 : C.white, shadow: true, lineHeight: 13 });
+        drawKeywordLayout(g, kl, X + 26, y + 7, { font: 'md', color: jt ? C.yellow_4 : isDefault ? C.mauve_2 : C.white, shadow: true, lineHeight: 13 });
         if (fv && fv.up) drawText(g, '▲ 강화', X + 332, y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
         y += Math.max(26, lines.length * 13 + 12) + 4;
       }

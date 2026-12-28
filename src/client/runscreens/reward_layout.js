@@ -2,6 +2,7 @@
 // 코인 설명 텍스트는 자기 열 안에서 줄바꿈하고, 카드 아래 영역(bottom)을 넘으면 줄 수를 줄여 …으로 끝낸다(전체는 툴팁).
 // 회귀 테스트: test/client/reward_layout.test.js — 설명 상자와 오른쪽 패널이 절대 교차하지 않는다.
 import { wrapText, measureText } from '../text.js';
+import { breakFaceText } from '../gfx/facetone.js';
 
 export const CARD_W = 48;
 export const CARD_H = 64;
@@ -39,7 +40,7 @@ export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'], ext
   for (const f of faces) {
     const fv = view.faces && view.faces[f];
     if (!fv) continue;
-    rows.push({ face: f, all: wrapText(fv.text || '효과 없음', wrapW, 'sm'), up: !!fv.up });
+    rows.push({ face: f, all: wrapText(breakFaceText(fv.text || '효과 없음'), wrapW, 'sm'), up: !!fv.up });
   }
   const avail = Math.max(0, bottom - top);
   const used = () => rows.reduce((s, r) => s + Math.max(12, (r.n ?? r.all.length) * LINE_H) + FACE_GAP, 0);

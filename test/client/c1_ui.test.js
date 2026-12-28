@@ -92,10 +92,8 @@ describe('코인 표시 어댑터(gfx/coinfaces)', () => {
     // D4: 전략 태그 행(strat)이 부제 아래에 끼므로 기존 행 번호 검사는 그 행을 뺀 모델로 한다
     assert.deepEqual(m0.rows.map((r) => r.kind).slice(0, 3), ['title', 'sub', 'strat']);
     const m = { ...m0, rows: m0.rows.filter((r) => r.kind !== 'strat') };
-    // T1: 불꽃(열기)이 있는 코인은 잭팟 줄 아래에 「🔥 = 열기」 설명 한 줄이 더 붙는다(KID: 🔥 가 뭔지 모름).
-    // FX26: 그 설명 한 줄은 앞·뒤 면을 풀어쓴 두 줄("앞면(해): 열기 +2, …")로 바뀌었다.
-    assert.deepEqual(m.rows.map((r) => r.kind), ['title', 'sub', 'odds', 'face', 'face', 'face', 'tags', 'tags', 'tags']);
-    assert.ok(m.rows[6].text.includes('열기') && m.rows[6].text.startsWith('앞면(해)'));
+    // FX43: 앞·뒤 면을 풀어쓴 노란 줄("앞면(해): 열기 +2, …")은 삭제 — 불꽃 설명은 키워드 패널이 맡는다.
+    assert.deepEqual(m.rows.map((r) => r.kind), ['title', 'sub', 'odds', 'face', 'face', 'face', 'tags']);
     assert.equal(m.rows[0].cost, null);
     assert.ok(m.rows[1].flags.startsWith('도박형'));
     assert.deepEqual(m.rows[2].pct, { H: 49, T: 49, E: 2 });

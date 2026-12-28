@@ -8,6 +8,7 @@ import { glossaryRows, chipRects, FILTERS, GL } from '../../src/client/keywords/
 import { createKeywordIndex } from '../../src/shared/keywords.js';
 import { STATUS_INFO } from '../../src/client/battle/model.js';
 import { wrapText } from '../../src/client/text.js';
+import { kwW } from '../../src/client/gfx/tipfont.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../data/keywords.json', import.meta.url), 'utf8'));
 const kw = createKeywordIndex(raw);
@@ -53,7 +54,7 @@ test('panelModel: 압축 < 상세 높이, 항목마다 행, 줄이 폭 안에 �
   const d = panelModel(ents, { detail: true });
   assert.equal(c.rows.length, 4);
   assert.ok(d.h > c.h);
-  assert.equal(c.w, PANEL_W);
+  assert.equal(c.w, kwW());
   assert.ok(c.h <= 5 * 36 + 8, `압축 높이 ${c.h}`);
   for (const r of c.rows) assert.ok(r.lines[0].startsWith(r.k.name), r.k.id);
   assert.ok(panelModel(ents.concat([kw.get('streak')]), { detail: true }).h < SCREEN.h - 8, '상세 5개도 화면 높이 안');

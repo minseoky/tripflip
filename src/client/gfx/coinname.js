@@ -48,19 +48,19 @@ export function drawCoinBadge(g, view, x, y, size, alpha = 1) {
   g.globalAlpha = prev * alpha;
   if (d.suffix) {
     const n = d.suffix.length;
-    const bw = n * 4 + 1;
+    const bw = n * 6 + 1;
     const bx = x + size - bw - 1;
     g.fillStyle = C.ink;
-    g.fillRect(bx, y, bw, 5);
+    g.fillRect(bx, y, bw, 7);
     g.fillStyle = C.lime_3;
-    for (let i = 0; i < n; i++) { const px = bx + 1 + i * 4; g.fillRect(px, y + 2, 3, 1); g.fillRect(px + 1, y + 1, 1, 3); }
+    for (let i = 0; i < n; i++) { const px = bx + 1 + i * 6; g.fillRect(px, y + 3, 5, 1); g.fillRect(px + 2, y + 1, 1, 5); }
   }
   if (d.merged) {
     const bx = x + 1;
-    const by = y + size - 7;
+    const by = y + size - 9;
     g.fillStyle = C.ink;
-    g.fillRect(bx, by, 7, 7);
-    drawMergeMark(g, bx + 1, by + 1, 5);
+    g.fillRect(bx, by, 9, 9);
+    drawMergeMark(g, bx + 1, by + 1, 7);
   }
   g.globalAlpha = prev;
 }

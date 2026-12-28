@@ -1,22 +1,26 @@
 // 키워드 패널·강조 텍스트의 순수 레이아웃(640×360 논리 좌표, DOM 없음; Node 테스트가 import 한다).
 import { wrapText, measureText } from '../text.js';
 import { segmentLine } from '../../shared/keywords.js';
+import { bracketCoinSpans } from '../../shared/coinrefs.js';
 import { avoidRects } from '../tooltip.js';
+import { tipFonts, tipLh, kwW, MAX_H_RATIO } from '../gfx/tipfont.js';
 
 export const PANEL_W = 190;
 const PAD_X = 6;
 const ICON_W = 14;
+export const COIN_PAD = 4; // 코인 카드 행: 미니 코인(16px)이 아이콘 칸(14px)보다 커서 글자를 조금 더 민다
 const SCREEN = Object.freeze({ w: 640, h: 360 });
 
 /** 본문(text)을 maxWidth 로 줄바꿈하고 키워드 구간을 나눈다. 반환 { lines, segs, n } (segs[줄] = [[문자열, 강조], …]). 결과 캐시. */
 const textCache = new Map();
 export function keywordLines(text, maxWidth, font, spansOf) {
-  const key = `${font}|${maxWidth}|${text}`;
+  const key = `${spansOf && spansOf.epoch ? spansOf.epoch() : 0}|${font}|${maxWidth}|${text}`;
   const hit = textCache.get(key);
   if (hit && hit.spansOf === spansOf) return hit.v;
-  const lines = wrapText(text, maxWidth, font);
-  const spans = spansOf ? spansOf(text) : [];
-  const segs = spans.length ? segmentLine(lines, text, spans) : lines.map((l) => [[l, false]]);
+  // FX32: 코인 이름은 「」 로 감싸 보여 준다(표시용 — 데이터 문구는 그대로). 줄바꿈·구간은 감싼 문구 기준.
+  const { text: shown, spans } = bracketCoinSpans(text, spansOf ? spansOf(text) : []);
+  const lines = wrapText(shown, maxWidth, font);
+  const segs = spans.length ? segmentLine(lines, shown, spans) : lines.map((l) => [[l, false]]);
   const v = { lines, segs, n: spans.length };
   if (textCache.size > 600) textCache.clear();
   textCache.set(key, { spansOf, v });
@@ -24,21 +28,25 @@ export function keywordLines(text, maxWidth, font, spansOf) {
 }
 
 /**
- * 패널 크기·행 계산. entries = 사전 항목[]. 압축: "이름 — short"(줄바꿈), 상세: 이름 + long.
+ * 패널 크기·행 계산. entries = 사전 항목[]. 압축: "이름 — short"(줄바꿈), 상세: 이름 + long. detail = 'coin' 이면 코인 카드(FX32)만 상세, 키워드는 압축.
  * 반환 { w, h, rows:[{ k, y, h, lines, nameLen }] }.
  */
-export function panelModel(entries, { detail = false, w = PANEL_W } = {}) {
-  const inner = w - PAD_X * 2 - ICON_W;
+export function panelModel(entries, { detail = false, w = kwW(), lv } = {}) {
+  const font = tipFonts(lv).body; // FX36: 패널 본문도 설정 글자 크기를 따른다
+  const lh = tipLh(font);
   const rows = [];
   let y = 5;
   for (const k of entries) {
-    const text = detail ? `${k.name}\n${k.long}` : `${k.name} — ${k.short}`;
-    const lines = wrapText(text, inner, 'sm');
-    const h = Math.max(12, lines.length * 10) + 4;
-    rows.push({ k, y, h, lines, nameLen: [...k.name].length });
+    const coin = k.category === 'coinref';
+    const text = detail === true || (detail === 'coin' && coin) ? `${k.name}\n${k.long}` : `${k.name} — ${k.short}`;
+    const lines = wrapText(text, w - PAD_X * 2 - ICON_W - (coin ? COIN_PAD : 0), font);
+    const h = Math.max(k.category === 'coinref' ? 16 : 12, lines.length * lh) + 4; // 코인 카드 행은 미니 코인(16px)이 들어간다
+    // 패널 높이 합이 화면의 70% 를 넘으면 뒤 항목부터 접는다(첫 항목은 남긴다)
+    if (rows.length && y + h + 3 > MAX_H_RATIO * SCREEN.h) break;
+    rows.push({ k, y, h, lines, nameLen: [...k.name].length, font, lh });
     y += h;
   }
-  return { w, h: y + 3, rows };
+  return { w, h: y + 3, rows, font, lh };
 }
 
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

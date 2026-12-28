@@ -1,6 +1,7 @@
 // 종족 선택: 카드 6(전신 idle) · 선택 종족의 시작 주머니 10코인(툴팁) · 시작 유물 · 패시브 · 도즈 · 출발.
 import { createBackdrop } from './common.js';
 import { createUi } from '../gfx/widgets.js';
+import { avoidRects } from '../tooltip.js';
 import { drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
@@ -81,7 +82,7 @@ export function createSpeciesSelectScene(ctx) {
     ui.clearTips();
     coinViews.forEach((v, k) => {
       const r = { x: 184 + k * 38, y: 244 + SH(), w: 34, h: 34 };
-      ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`, { coin: true });
+      ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above', avoid: [...avoidRects(), ...list.map((_, i) => cardRect(i))] }), `coin${k}`, { coin: true }); // FX34: 종족 카드(눌러 고르는 것)는 상세 툴팁·키워드 패널도 덮지 않는다
     });
     const relic = cont().getRelic(s.relic);
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');

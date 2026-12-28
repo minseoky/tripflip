@@ -80,7 +80,7 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
       assert.equal(T(0, { instant: [{ op: 'apply', status: 'blessed', n: 2 }] }), '축복 2');
       assert.equal(T(0, { instant: [{ op: 'apply', status: 'spikes', n: 2, target: 'self' }] }), '가시 2');
       assert.equal(T(0, { instant: [{ op: 'heat', n: 2 }] }), '열기 +2');
-      assert.equal(T(1, { instant: [{ op: 'clone', target: 'last' }], payout: [d1(3)] }), '🔥1 자신 복제 · 피해 3');
+      assert.equal(T(1, { instant: [{ op: 'clone', target: 'last' }], payout: [d1(3)] }), '🔥1 이 코인 복제 · 피해 3');
       assert.equal(T(0, { payout: [{ op: 'heal', n: 4 }] }), '회복 4');
       assert.equal(T(0, {}), '없음');
       assert.equal(T(1, {}), '🔥1 없음');

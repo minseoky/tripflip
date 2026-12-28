@@ -186,7 +186,7 @@ function effectSegs(e, names, side = null) {
     case 'vanishCoin':
       if (e.tag === 'curse') return one(`${TERM.inHand} 저주 코인 ${e.n ?? 1}장 소멸`);
       if (e.from === 'hand' && e.select === 'random') return one(`${TERM.hand}에서 코인 ${e.n ?? 1}장 소멸`);
-      return one(e.from === 'self' || !e.from ? '소멸' : `코인 소멸 ${e.n ?? 1}`);
+      return one(e.from === 'self' || !e.from ? `${TERM.thisCoin} 소멸` : `코인 소멸 ${e.n ?? 1}`);
     case 'addCoin': return one(`${(names && names[e.coin]) || '코인'} 추가${e.n > 1 ? ` ${e.n}` : ''}`);
     case 'summon': return one('소환');
     case 'if': {
@@ -237,11 +237,43 @@ export function faceText(face, { names = {}, curse = null } = {}) {
   if (curse && curse.mode === 'fixed') return [seg('text', curseLine(curse, names))];
   const segs = [];
   if (f.heat > 0) segs.push(seg('heat', `🔥${f.heat} `));
-  segs.push(...listSegs([...(f.instant || []), ...(f.payout || [])], names));
+  // FX44: 잭팟 분기(if face==잭팟)는 면 문구에서 빼고(일반 결과만) 잭팟 줄(jackpotSegs)이 따로 말한다.
+  segs.push(...listSegs(resolveJackpot([...(f.instant || []), ...(f.payout || [])], false), names));
   const lines = faceLines(joinSegs(segs));
   const long = lines.some((l) => [...l].length > FACE_LINE_MAX);
   return long ? segs.map((x) => ({ ...x, s: x.s.replaceAll('모든 적 ', '전체 ') })) : segs;
 }
+// FX44: 잭팟 분기 = 조건이 정확히 face==잭팟(3)인 if. 엔진은 잭팟(face J)일 때 H·T 두 면의 효과를 다 실행하고 이 분기는 then 쪽이 된다.
+const isJackpotIf = (e) => !!e && e.op === 'if' && !!e.cond && e.cond.var === 'face' && e.cond.op === '==' && e.cond.value === 3;
+/** 효과 리스트에서 잭팟 분기를 풀어 낸다: jackpot=true 면 then 을 채택, false 면 else(없으면 제거). 순수. */
+function resolveJackpot(list, jackpot) {
+  const out = [];
+  for (const e of list || []) {
+    if (isJackpotIf(e)) out.push(...resolveJackpot(jackpot ? e.then : e.else, jackpot));
+    else out.push(e);
+  }
+  return out;
+}
+// 엔진 faceLists(battle.js)와 같은 순서: 즉시(H·T) → 정산(H·T).
+const jackpotLists = (coin) => {
+  const H = (coin && coin.faces && coin.faces.H) || {};
+  const T = (coin && coin.faces && coin.faces.T) || {};
+  return [...(H.instant || []), ...(T.instant || []), ...(H.payout || []), ...(T.payout || [])];
+};
+/** 잭팟 분기가 있는 코인인가(= 잭팟 줄을 가지는 코인). coin 은 {faces:{H,T}} 모양이면 된다(데이터·coinView 둘 다). */
+export function hasJackpotBranch(coin) {
+  return jackpotLists(coin).some(isJackpotIf);
+}
+/** 잭팟 줄 세그먼트: 엔진이 잭팟 때 실제로 하는 일(분기는 then 채택, 열기 0). 분기가 없으면 []. */
+export function jackpotSegs(coin, { names = {} } = {}) {
+  if (!hasJackpotBranch(coin)) return [];
+  return listSegs(resolveJackpot(jackpotLists(coin), true), names); // 화면이 줄바꿈하므로 24자 줄임("전체")은 쓰지 않는다
+}
+/** 잭팟 줄 문구(없으면 ''). */
+export function jackpotLine(coin, opts) {
+  return joinSegs(jackpotSegs(coin, opts));
+}
+
 /** faceText 의 문자열 형태(데이터 text 정본·v1 호환·테스트). */
 export function faceTextPlain(face, opts) {
   return joinSegs(faceText(face, opts));

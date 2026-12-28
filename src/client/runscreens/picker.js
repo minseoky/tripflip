@@ -223,7 +223,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const L = coinDescLayout(v, c, { bottom: rect.y + rect.h, extraTop: hasChips ? 12 : 0 });
     for (const r of L.rows) {
       drawIcon(g, `icon_face_${r.face.toLowerCase()}`, r.x, r.y - 1 + dy);
-      drawText(g, r.lines.join('\n'), r.textX, r.y + dy, { font: 'sm', color: r.up ? C.lime_3 : C.white, shadow: true });
+      drawKeywordLayout(g, { lines: r.lines, segs: r.lines.map((l) => [[l, false]]), n: 0 }, r.textX, r.y + dy, { font: 'sm', color: r.up ? C.lime_3 : C.white, shadow: true, tone: true }); // FX33: 조건 문구 구간 색
     }
     g.globalAlpha = 1;
   }
@@ -244,7 +244,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const art = e.kind === 'relic' ? v.rel.art : v.item.art;
     const name = e.kind === 'relic' ? v.rel.name : v.item.name;
     const bob = hot && !ctx.cycle.reduceFx ? Math.round(Math.sin(tick / 8) * 2) : 0;
-    if (e.kind === 'relic' && !dis) drawRelicAura(g, v.rel, c.x + dx + 34, c.y + (c.h >> 1) + bob, 48, { reduceFx: ctx.cycle.reduceFx, hover: hot, alpha, particles: false, clip: { x: -30, y: -(c.h >> 1) + 1, w: 60, h: c.h - 2 } });
+    if (e.kind === 'relic' && !dis) drawRelicAura(g, v.rel, c.x + dx + 34, c.y + (c.h >> 1) + bob, Math.min(48, c.h - 8), { reduceFx: ctx.cycle.reduceFx, hover: hot, alpha, particles: false, clip: { x: -30, y: -(c.h >> 1) + 1, w: 60, h: c.h - 2 } });
     const compact = c.h < 52; // 한 화면에 5줄 이상일 때: 아이콘 1배·설명은 한 줄만
     if (compact) drawIcon(g, art, c.x + dx + 8, c.y + ((c.h - 24) >> 1) + bob, { scale: 1, recolor: dis ? 'mauve' : undefined });
     else drawIcon(g, art, c.x + dx + 10, c.y + ((c.h - 48) >> 1) + bob, { scale: 2, recolor: dis ? 'mauve' : undefined });

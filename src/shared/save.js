@@ -35,9 +35,10 @@ const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'sho
 //  diagLog       = 오류 진단 로그 서버 전송(없으면 true; 설정 「오류 진단 로그 보내기」 끄기 = false)
 //  rulesVersion  = 새 런의 규칙 버전 1|2(없으면 기본 규칙 = 2 — 설정 「새 규칙」 끄기 = 1; 진행 중인 런의 규칙은 런 스냅샷의 rulesVersion 이 정한다, API_CONTRACT_V2 §13.2)
 //  tutorialV2Seen = 새 규칙(v2) 튜토리얼 안내를 이미 봄/답함(없으면 false → v1 튜토리얼을 본 사용자에게 첫 v2 전투 직전 한 번 묻는다)
+//  tipSize       = 툴팁 글자 크기 'normal'(보통, 없으면 이것)|'large'(크게) — FX36
 //  tutorialSeen  = 상황 해설(개념 ID)·화면 해설을 본 기록 { bust:true, map:true, … }(값은 true 만, 키 ≤ 64개; 옛 화면 키 map·reward·shop·rest·event 를 그대로 재사용)
 const OPTIONAL_SETTING_BOOLS = ['tutorialDone', 'tutorialHints', 'diagLog', 'tutorialV2Seen'];
-const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen', 'rulesVersion'];
+const OPTIONAL_SETTING_KEYS = [...OPTIONAL_SETTING_BOOLS, 'tutorialSeen', 'rulesVersion', 'tipSize'];
 const SEEN_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
 const SEEN_MAX = 64;
 const validSeen = (v) => isObj(v) && Object.keys(v).length <= SEEN_MAX && Object.entries(v).every(([k, x]) => SEEN_KEY_RE.test(k) && x === true);
@@ -196,6 +197,7 @@ export function validateSave(blob) {
       for (const k of OPTIONAL_SETTING_BOOLS) if (k in s && typeof s[k] !== 'boolean') add(`settings.${k}`, 'BAD_VALUE');
       if ('tutorialSeen' in s && !validSeen(s.tutorialSeen)) add('settings.tutorialSeen', 'BAD_VALUE');
       if ('rulesVersion' in s && s.rulesVersion !== 1 && s.rulesVersion !== 2) add('settings.rulesVersion', 'BAD_VALUE');
+      if ('tipSize' in s && s.tipSize !== 'normal' && s.tipSize !== 'large') add('settings.tipSize', 'BAD_VALUE');
       for (const k of ['bgm', 'sfx']) {
         if (k in s && !(typeof s[k] === 'number' && s[k] >= 0 && s[k] <= 1)) add(`settings.${k}`, 'BAD_VALUE');
       }
@@ -344,6 +346,7 @@ export function setSettings(save, patch, now) {
   for (const k of Object.keys(patch)) if (!(k in DEFAULT_SETTINGS) && !OPTIONAL_SETTING_KEYS.includes(k)) throw err('BAD_ARG', `setSettings: 알 수 없는 키 ${k}`);
   if ('tutorialSeen' in patch && !validSeen(patch.tutorialSeen)) throw err('BAD_ARG', 'setSettings: tutorialSeen 은 { 이름: true } 객체(최대 64개)');
   if ('rulesVersion' in patch && patch.rulesVersion !== 1 && patch.rulesVersion !== 2) throw err('BAD_ARG', 'setSettings: rulesVersion 은 1 또는 2');
+  if ('tipSize' in patch && patch.tipSize !== 'normal' && patch.tipSize !== 'large') throw err('BAD_ARG', 'setSettings: tipSize 는 normal 또는 large');
   const out = clone(save);
   out.settings = { ...out.settings, ...patch };
   out.updatedAt = now;

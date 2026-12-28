@@ -60,11 +60,18 @@ export function parseFaceText(text) {
   return out;
 }
 
-/** "조건 ▶ 성공 or 실패" 면 문구를 두 줄(조건 / 성공 or 실패)로 — 실패 쪽이 있을 때만(없으면 감기는 대로). */
+/**
+ * "조건 ▶ 성공 or 실패" 면 문구를 줄로 나눈다: 조건 / "▶ 성공 or 실패" (▶ 는 결과 줄 맨 앞 — 조건 줄이 꽉 차도 화살표만 덩그러니 남지 않는다).
+ * 성공 or 실패 가 한 줄(17자)을 넘으면 세 줄(조건 / ▶ 성공 / or 실패) — 감기다 or 가 줄 끝에 매달리지 않게. 짧은 조건 문구(전체 16자 이하)는 그대로.
+ */
 export const breakFaceText = (text) => {
   const t = String(text || '');
-  return t.includes(' ▶ ') && / or /.test(t) ? t.replace(' ▶ ', ' ▶\n') : t;
+  if (!t.includes(' ▶ ') || [...t].length <= SHORT_FACE) return t;
+  const [cond, out] = t.split(' ▶ ');
+  return `${cond}\n▶ ${[...out].length > OR_LINE_MAX && out.includes(' or ') ? out.replace(' or ', '\nor ') : out}`;
 };
+const OR_LINE_MAX = 17;
+const SHORT_FACE = 16;
 
 /** 열기 접두·조건·성공·실패로 쪼갠다: { heat, pre, cond, good, els } — 조건이 없으면 cond=null. */
 export function splitFace(text) {
@@ -111,25 +118,54 @@ const doing = (e, only) => (/^뽑기 \d+$/.test(e) ? `코인 ${e.slice(3)}장${o
   : /^식히기 \d+$/.test(e) ? `열기를 ${e.slice(4)}${only ? '만' : ''} 식혀요` : `${listPhrase(e)} 효과${only ? '만' : ''} 나와요`);
 
 /**
+ * FX32: "(소진)" 이 어떤 값을 0으로 만드는지 한 문장으로(엔진: 그 효과의 수치를 계산하는 즉시 0 — battle.js amountOf → doConsume). 없으면 ''.
+ * 정산 배수는 정산을 시작할 때 이미 정해져 있어 영향 없고, 같은 정산에서 뒤에 오는 코인만 0을 읽는다.
+ */
+const STATUS_JOSA = { 용해: ['를', '가'], 취약: ['을', '이'], 약화: ['를', '가'], 힘: ['을', '이'], 가시: ['를', '가'] }; // [목적격, 주격]
+export function consumeSentence(text) {
+  if (!/\(소진\)/.test(text)) return '';
+  const out = [];
+  if (/열기(?:[×÷]\d+)*\(소진\)/.test(text)) out.push('피해를 계산하고 나면 열기가 0이 돼요(소진). 정산 중 뒤에 오는 코인은 0으로 읽어요.');
+  if (/\+방어(?:[×÷]\d+)*\(소진\)/.test(text)) out.push('피해를 계산하고 나면 내 방어가 0이 돼요(소진).');
+  const st = /적 (용해|취약|약화|힘|가시)(?:[×÷]\d+)*\(소진\)/.exec(text);
+  if (st) out.push(`피해를 계산하고 나면 적의 ${st[1]}${STATUS_JOSA[st[1]][1]} 사라져요(소진).`);
+  return out.join(' ');
+}
+
+/**
  * 툴팁 풀어쓰기 한 문장(조건·실패·소멸·복제). 구조가 없는 면(조건도 복제도 없음)이면 ''.
  * 예) "뒷면이 3번 연속이면 모든 적에게 피해 12, 아니면 적 하나에게 피해 4."
  */
-export function faceSentence(text) {
+export function faceSentence(text, face = null) {
   const f = splitFace(text);
   const parts = [];
+  // 정의가 있으면(코인 뷰 면) 추가 코인의 자리·기한을 정의에서 읽는다(addCoin: 기본 temp — 이번 전투 동안만, to = 손(기본)·버린 더미·뽑을 더미)
+  const adds = [];
+  const scan = (list) => { for (const e of list || []) { if (e.op === 'addCoin') adds.push(e); if (e.op === 'if') { scan(e.then); scan(e.else); } if (e.op === 'repeat') scan(e.effects); } };
+  if (face) { scan(face.instant); scan(face.payout); }
   if (f.cond) {
     const vm = VANISH_COST.exec(f.cond);
     if (vm) {
-      parts.push(`손에 저주 코인이 있으면 그중 ${vm[1]}장을 이번 전투 동안 없애고 ${doing(f.good, false)}.`);
+      parts.push(`손에 저주 코인이 있으면 그중 무작위 ${vm[1]}장을 이번 전투 동안 없애고 ${doing(f.good, false)}.`);
       if (f.els) parts.push(`없으면 ${doing(f.els, true)}.`);
     } else {
       parts.push(`${f.pre ? `${listPhrase(f.pre)}. ` : ''}${condPhrase(f.cond)} ${listPhrase(f.good)}${f.els ? `, 아니면 ${listPhrase(f.els)}` : ''}.`);
     }
   }
   const body = `${f.pre} ${f.good} ${f.els || ''}`;
+  if (!f.cond && /(^| · )이 코인 소멸/.test(String(text))) parts.push('이 코인은 이번 전투 동안만 사라져요. 다음 전투에는 주머니에 돌아와 있어요.');
+  const hv = /손에서 코인 (\d+)장 소멸/.exec(String(text));
+  if (hv) parts.push(`손에서 무작위 코인 ${hv[1]}장이 이번 전투 동안만 사라져요. 다음 전투에는 주머니에 돌아와 있어요.`);
   if (/이 코인 복제|직전 코인 복제/.test(body)) {
     const who = /직전 코인 복제/.test(body) ? '직전 코인' : '이 코인';
     parts.push(`복제: ${who}과 같은 면의 복제 코인이 이번 전투 동안 판 위에 한 장 더 놓여요. 열기는 오르지 않고, 정산하면 사라져요.`);
+  }
+  const cs = consumeSentence(String(text));
+  if (cs) parts.push(cs);
+  if (adds.length) {
+    const e = adds[0];
+    const where = e.to === 'discard' ? '버린 더미에' : e.to === 'draw' ? '뽑을 더미에' : '손에';
+    parts.push(e.temp === false ? `추가한 코인은 ${where} 들어오고 주머니에도 남아요.` : `추가한 코인은 이번 전투 동안만 ${where} 들어와요. 다음 전투에는 없어요.`);
   }
   return parts.join(' ');
 }

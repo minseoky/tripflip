@@ -24,3 +24,15 @@ describe('풀어쓰기 줄 삭제 (FX43)', () => {
     for (const k of ['unfoldFace', 'unfoldLines', 'statusGrantLines', 'FACE_NAME']) assert.equal(faces[k], undefined, k);
   });
 });
+
+describe('placePanel 고정 자리 폴백 (FX43)', () => {
+  test('모든 후보가 금지 영역에 막혀도 화면 안에 둔다', async () => {
+    const { placePanel } = await import('../../src/client/tooltip.js');
+    const anchor = { x: 520, y: 200, w: 0, h: 0 };
+    const avoid = [{ x: 380, y: 60, w: 250, h: 40 }, { x: 380, y: 100, w: 250, h: 250 }];
+    const p = placePanel({ w: 168, h: 190 }, anchor, { avoid });
+    assert.ok(p.x >= 4 && p.y >= 4 && p.x + 168 <= 636 && p.y + 190 <= 356, JSON.stringify(p));
+    const all = placePanel({ w: 168, h: 190 }, anchor, { avoid: [{ x: 0, y: 0, w: 640, h: 360 }] });
+    assert.ok(all.x >= 4 && all.y >= 4 && all.x + 168 <= 636 && all.y + 190 <= 356, JSON.stringify(all));
+  });
+});

@@ -2,6 +2,7 @@
 // 그리는 쪽(gfx/coins.js drawCoinTip · 주머니 미리보기 카드 · 이벤트 결과 칩)은 이 모델의 필드를 그대로 쓴다.
 import { faceOddsPct } from '../shared/toss.js';
 import { tipParts, faceTipText, JACKPOT_TIP } from './gfx/coinfaces.js';
+import { faceSentence } from './gfx/facetone.js';
 import { stratChips, stratTipText, jobTipText } from './strat.js';
 import { curseChipOf } from './gfx/cursechip.js';
 import { tagText } from './tags.js';
@@ -30,7 +31,7 @@ export function diffParts(from, to) {
 export const oddsLine = (pct) => `앞 ${pct.H}% · 뒤 ${pct.T}% · 잭팟 ${pct.E}%`;
 
 /** 기본 툴팁이 가진 필드(FX41) — 이 밖의 것(태그·상세 풀이·키워드)은 상세에서만. */
-export const BASIC_FIELDS = Object.freeze(['id', 'level', 'name', 'odds', 'oddsText', 'curse', 'faces']);
+export const BASIC_FIELDS = Object.freeze(['id', 'level', 'name', 'nameText', 'display', 'odds', 'oddsText', 'jackpotText', 'curse', 'faces']);
 
 /**
  * 코인 툴팁/상세 모델. opts.level = 'basic'(기본: 이름·확률·저주 발동 조건·앞/뒤 불꽃+효과 한 줄) | 'detail'(기본 + 태그·면 상세·키워드). view = content.coinView(card)(강화 반영), before = 강화 전 view(선택, 강화 차이 표시용).
@@ -50,7 +51,7 @@ export function coinTooltipModel(view, { before = null, face = null, level = 'de
     const bf = before && before.faces[f] ? faceTipText(before, f) : null;
     const up = !!(fv && fv.up);
     if (up) upgraded.push(f);
-    faces[f] = { label: FACE_LABEL[f], text, heat: heatM ? Number(heatM[1]) : null, up, diff: up && bf && bf !== text ? { from: bf, to: text, parts: diffParts(bf, text) } : null, focus: face === f };
+    faces[f] = { label: FACE_LABEL[f], text, heat: heatM ? Number(heatM[1]) : null, up, diff: up && bf && bf !== text ? { from: bf, to: text, parts: diffParts(bf, text) } : null, focus: face === f, sentence: faceSentence(fv ? fv.text || '' : '', fv) };
   }
   const chips = [];
   for (const c of stratChips(view)) chips.push({ kind: 'tag', text: stratTipText({ strat: [c.tag] }).replace(/^전략: /, ''), tag: c.tag, primary: c.primary });
@@ -62,7 +63,7 @@ export function coinTooltipModel(view, { before = null, face = null, level = 'de
   if (level === 'basic') {
     const bf = {};
     for (const f of ['H', 'T']) { const { label, text, heat, up, diff } = faces[f]; bf[f] = { label, text, heat, up, diff }; }
-    return { id: view.id, level: 'basic', name: view.name, nameText: coinNameText(view), display: coinDisplayName(view), odds, oddsText: odds ? oddsLine(odds) : '', curse, faces: bf };
+    return { id: view.id, level: 'basic', name: view.name, nameText: coinNameText(view), display: coinDisplayName(view), odds, oddsText: odds ? oddsLine(odds) : '', jackpotText: view.jackpotText || '', curse, faces: bf };
   }
   return {
     level: 'detail',
@@ -78,6 +79,7 @@ export function coinTooltipModel(view, { before = null, face = null, level = 'de
     faces,
     odds,
     jackpotTip: JACKPOT_TIP,
+    jackpotText: view.jackpotText || '', // FX44: 잭팟 분기 코인의 잭팟 줄(없으면 '')
     curse,
     upgraded,
     tagLine: view.tags && view.tags.length ? tagText(view.tags) : '',

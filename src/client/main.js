@@ -1,5 +1,6 @@
 // 부트스트랩: 폰트 → 매니페스트·팔레트 → 렌더러·입력·오디오·씬 → 콘텐츠·우선 에셋 → 세이브 → 타이틀.
 import { setRelicFxReduce } from './gfx/relicfx.js';
+import { setTipSize } from './gfx/tipfont.js';
 import { createExplain } from './explain/index.js';
 import { avoidRects } from './tooltip.js';
 import { createRenderer } from './renderer.js';
@@ -25,8 +26,9 @@ import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
 import { auraTick, auraBeginFrame } from './gfx/aura.js';
-import { setKeywords } from './keywords/index.js';
+import { setKeywords, setCoinRefs } from './keywords/index.js';
 import { setKeywordShownHook } from './keywords/draw.js';
+const QA_TIPSIZE = (/[?&]tipsize=(normal|large)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || null;
 import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords', 'help'];
@@ -208,6 +210,7 @@ export async function start() {
     onSettings: (s) => {
       cycle.reduceFx = !!s.reduceFx;
       setRelicFxReduce(cycle.reduceFx);
+      setTipSize(QA_TIPSIZE || s.tipSize); // FX36: 툴팁 글자 크기(보통/크게). ?tipsize=large 는 QA 용 덮어쓰기
       audio.setVolume({ bgm: s.bgm, sfx: s.sfx });
       renderer.setScale(s.scale === 2 || s.scale === 3 || s.scale === 4 ? s.scale : null);
     },
@@ -353,7 +356,12 @@ export async function start() {
         const v = contentV2 && run && run.rulesVersion === 2 ? 2 : 1;
         // 키워드 사전은 런이 없을 때(허브·종족 선택·튜토리얼·도움말) 새 런이 따를 규칙을 따른다.
         const kv = run ? v : (contentV2 && pickRulesVersion(ctx) === 2 ? 2 : 1);
-        if (kv !== kwVer) { kwVer = kv; setKeywords(kv === 2 && raw2Keywords() ? raw2Keywords() : raw.keywords); }
+        if (kv !== kwVer) {
+          kwVer = kv;
+          setKeywords(kv === 2 && raw2Keywords() ? raw2Keywords() : raw.keywords);
+          // FX32: v2 규칙에서는 문구 속 코인 이름이 코인 카드 참조가 된다(v1 은 끈다)
+          setCoinRefs(kv === 2 && contentV2 ? contentV2.listCoins() : null, (id) => contentV2.coinView({ id, up: { H: 0, T: 0 }, merged: false }));
+        }
         return v === 2 ? contentV2 : contentV1;
       },
     });

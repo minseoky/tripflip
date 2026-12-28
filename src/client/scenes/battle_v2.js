@@ -32,7 +32,7 @@ import { COPY_V2 } from '../tutorial/v2/copy.js';
 import { needsV2Prompt, tutorialSuppressed } from '../tutorial/progress.js';
 import { createP2Arbiter, holdsP2, pickHintRow } from '../gfx/infohier.js';
 import { hintSeen } from '../explain/schedule.js';
-import { createTipPolicy, coreAvoidRects, coinTipSpots } from '../battle/v2/tipmode.js';
+import { createTipPolicy, coreAvoidRects, coinTipSpots, lumpAvoidSets } from '../battle/v2/tipmode.js';
 import { createCardTap, isTouchLike } from '../tapgate.js';
 import { tipState } from '../tipstate.js';
 import { tipCoachOnce } from '../tipcoach.js';
@@ -728,7 +728,8 @@ export function createBattleSceneV2(baseCtx, self = null) {
         const anchor = overTable ? TABLE_PANEL : (target.rect || target);
         const isCoinTip = !!tip.coin && (target.kind === 'handCoin' || target.kind === 'tableCoin');
         // 일반은 판까지 포함한 핵심 영역을 피하고, 상세는 판(비었을 때 자주 덮는다)만 허용한다 — 체력·적 의도·정산 줄·다른 손패는 상세도 피한다
-        const place = isCoinTip ? { avoid: coreAvoidRects({ hot, handRects: S.disp.hand.map((c, i) => handRect(i)).filter((_, i) => !(target.kind === 'handCoin' && i === target.index)), table: tip.level === 'basic' ? TABLE_PANEL : null, extra: [MENU, ...(oddsRect ? [oddsRect] : [])] }), spots: coinTipSpots(anchor) } : null;
+        const place = isCoinTip ? { avoid: coreAvoidRects({ hot, handRects: S.disp.hand.map((c, i) => handRect(i)).filter((_, i) => !(target.kind === 'handCoin' && i === target.index)), table: tip.level === 'basic' ? TABLE_PANEL : null, extra: [MENU, ...(oddsRect ? [oddsRect] : [])] }), spots: coinTipSpots(anchor), // FX34: 상세는 코인 툴팁·공식 상자·키워드 패널을 한 덩어리로 놓는다 — 다른 판 위 코인·손패·핵심 정보는 hard
+          ...(tip.level === 'basic' ? {} : { plan: lumpAvoidSets({ hot, handRects: S.disp.hand.map((c, i) => handRect(i)).filter((_, i) => !(target.kind === 'handCoin' && i === target.index)), tableRects: S.disp.table.map((e, i) => ({ ...tableSlot(i), w: 32, h: 32 })).filter((_, i) => !(target.kind === 'tableCoin' && i === target.index)), table: TABLE_PANEL, extra: [MENU, THROW_BTN, CASHOUT_BTN, ...(oddsRect ? [oddsRect] : [])], anchor }) }) } : null;
         layers.add(Z.TOOLTIP, (gg) => drawTip(gg, tip, anchor, overTable || hs.touch || tapT ? 'above' : 'right', place), { id: 'tooltip' });
         if (ctx.explain) ctx.explain.noteTip(tip);
       }

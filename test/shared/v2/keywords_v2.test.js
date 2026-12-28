@@ -17,7 +17,7 @@ describe('Rules v2 · keywords(36·폐기어)', () => {
   const GROUPS = {
     core: ['코인', '면', '잭팟', '던지기', '판', '열기', '배수', '터짐', '정산', '뽑기', '체력', '방어', '피해'],
     status: ['힘', '약화', '취약', '용해', '가시', '축복', '징크스', '불씨'],
-    coin: ['뒤집기', '복제', '연속', '일회용', '식히기'],
+    coin: ['뒤집기', '복제', '연속', '일회용', '소진', '식히기'],
     intent: ['공격', '방어', '강화 예고', '방해', '소환'], // FX27: '강화' 는 코인 강화(업그레이드)와 같은 낱말이라 의도 쪽을 '강화 예고' 로
     run: ['별빛 조각', '유물', '소모품', '정예', '보스'],
   };
@@ -28,16 +28,16 @@ describe('Rules v2 · keywords(36·폐기어)', () => {
     return RETIRED.filter((w) => new RegExp(`(^|[^가-힣])${w}($|[^가-힣]|[은는이가을를의도만과와로으])`).test(text));
   }
 
-  describe('§16 KEYWORDS_V2 — 36개', () => {
-    test('36 항목, id 유일, 그룹별 13·8·5·5·5, 용어 순서 = REDESIGN §5.2', () => {
-      assert.equal(V.KEYWORDS_V2.length, 36);
-      assert.equal(new Set(V.KEYWORDS_V2.map((k) => k.id)).size, 36);
+  describe('§16 KEYWORDS_V2 — 37개', () => {
+    test('37 항목, id 유일, 그룹별 13·8·6·5·5, 용어 순서 = REDESIGN §5.2', () => {
+      assert.equal(V.KEYWORDS_V2.length, 37);
+      assert.equal(new Set(V.KEYWORDS_V2.map((k) => k.id)).size, 37);
       for (const [g, terms] of Object.entries(GROUPS)) {
         assert.deepEqual(V.KEYWORDS_V2.filter((k) => k.group === g).map((k) => k.term), terms, g);
       }
     });
-    test('고유 용어 35개(방어는 핵심·의도에 각각, D14)', () => {
-      assert.equal(new Set(V.KEYWORDS_V2.map((k) => k.term)).size, 35);
+    test('고유 용어 36개(방어는 핵심·의도에 각각, D14)', () => {
+      assert.equal(new Set(V.KEYWORDS_V2.map((k) => k.term)).size, 36);
     });
     test('키워드 용어에 폐기어가 없다', () => {
       for (const k of V.KEYWORDS_V2) assert.deepEqual(retiredIn(k.term), [], k.term);

@@ -1,7 +1,8 @@
 // 런 화면 공용 그리기: 코인 카드(48×64 프레임 + 엔진이 얹는 이름·면 요약)·면 효과 줄·유물/소모품 아이콘 슬롯.
 import { plainText } from '../plain_v2.js';
+import { breakFaceText } from '../gfx/facetone.js';
 import { drawAsset, drawIcon, drawNumber, drawPanel } from '../gfx/sprites.js';
-import { drawCoin, RARITY_COLOR, RARITY_LABEL } from '../gfx/coins.js';
+import { drawCoin, RARITY_COLOR, RARITY_LABEL, jackpotRowText } from '../gfx/coins.js';
 import { drawAura, auraTier, seedOf, coinFlicker } from '../gfx/aura.js';
 import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
 import { rainbowIndex } from '../palettecycle.js';
@@ -91,14 +92,15 @@ export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font 
   let cy = y;
   const lh = font === 'sm' ? 10 : 12;
   for (const f of faces) {
-    const fv = view.faces[f];
+    const jt = f === 'E' ? jackpotRowText(view) : ''; // FX44: 잭팟 분기 코인만 ★ 잭팟 줄(금색)
+    const fv = jt ? { text: jt } : view.faces[f];
     if (!fv) continue;
-    const kl = layoutKeywordText(plainText(fv.text || '효과 없음'), w - 15, font);
+    const kl = layoutKeywordText(breakFaceText(plainText(fv.text || '효과 없음')), w - 15, font);
     const lines = kl.lines;
     const bd = badgePad(fv.text); // 열기 배지(15px)가 윗줄·아랫줄을 먹지 않게 위아래 2px 여유
     cy += bd;
     drawIcon(g, `icon_face_${f.toLowerCase()}`, x, cy - 1);
-    drawKeywordLayout(g, kl, x + 15, cy, { font, color: color || (fv.up ? C.lime_3 : C.white), shadow: true, lineHeight: lh });
+    drawKeywordLayout(g, kl, x + 15, cy, { font, color: jt ? C.yellow_4 : color || (fv.up ? C.lime_3 : C.white), shadow: true, lineHeight: lh, tone: !jt });
     cy += Math.max(12, lines.length * lh) + gap + bd;
   }
   return cy - y;
@@ -109,9 +111,10 @@ export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm',
   const lh = font === 'sm' ? 10 : 12;
   let h = 0;
   for (const f of faces) {
-    const fv = view.faces[f];
+    const jt = f === 'E' ? jackpotRowText(view) : '';
+    const fv = jt ? { text: jt } : view.faces[f];
     if (!fv) continue;
-    h += Math.max(12, wrapText(plainText(fv.text || '효과 없음'), w - 15, font).length * lh) + gap + badgePad(fv.text) * 2;
+    h += Math.max(12, wrapText(breakFaceText(plainText(fv.text || '효과 없음')), w - 15, font).length * lh) + gap + badgePad(fv.text) * 2;
   }
   return h;
 }

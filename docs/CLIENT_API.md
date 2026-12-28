@@ -351,7 +351,7 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - **점진적 공개**: `data/v2/concepts_schedule.json`(개념 40 = 키워드 36 + UI 4; 직접 편집 금지 — `tools/fx26_gen_schedule.mjs`)가 개념마다 stage(`core` 첫 전투부터 · `occurrence` 처음 일어날 때 1회 한 줄 · `demand` 해당 화면 첫 방문)·trigger·maxShows·manual(다시 읽는 곳)을 정한다. `explain/schedule.js`(`createSchedule`·`triggersFromEvents`·`hintSeen`/`hintSeenPatch`), 큐는 `battle/v2/hints.js`. 본 기록은 `settings.tutorialSeen` 의 **비트마스크 키 하나**(`hn<hex>`, 순서 `HINT_BITS`는 추가만) — 키 64개 한도를 먹지 않는다. 전투 순번은 `firstBattle`·`secondBattle` 비트(전투를 떠날 때 기록). 첫 전투: 키워드 설명 패널은 core 만(`keywords/draw.js setKeywordGate`), 연속 표시·다음 목표 줄 숨김. 힌트 문구는 키워드 사전의 `「이름」 요약`(새 문구 없음).
 - **화면 첫 방문 안내**: `tutorial/progress.js AUTO_COACH_KEYS = ['event']` — 이벤트에 잠긴 선택지가 있을 때만 자동 카드(`startCoach(…, { when })`). 지도·보상·상점·휴식은 자동 안내 0(`ctx.explain.force` 수동 해설은 유지).
 - **손패 위험 배지(`battle/v2/bustbadge.js`)**: 손패 코인마다 `S.badges()`(= `tossOdds.bustTotal`, 던지기 직전 막대 합계와 같은 값)를 코인 위에 그린다. 손패 최솟값 = 안전(시안 ●), 최댓값 = 위험(마젠타 ▲), 나머지 보통(■); 전부 같으면 모두 보통. 코인 툴팁에 "이 코인을 던지면 터질 확률 N%" + "앞면이면 a% · 뒷면이면 b%"(`tip.bust`), 열기 게이지 툴팁에 "한 칸 더 오르면 터질 확률 a% → b%". `settings.showProb=false` 면 배지·툴팁 줄 모두 숨김.
-- **압축 표기**: `gfx/coinfaces.js` `unfoldFace`/`unfoldLines`("앞면(해): 열기 +2, 피해 4씩 3번")를 코인 툴팁에 두 줄로(🔥·N×M 이 있는 코인만), `readRepeat`("피해 4×3" → "4×3회")를 툴팁·코인 상세 면 문구에, `SYMBOL_GUIDE` 5줄을 코인 상세 「기호 해설」 접이식(첫 방문에만 펼침, 열려 있으면 키워드 패널은 쉰다)에.
+- **압축 표기**: `gfx/coinfaces.js` `readRepeat`("피해 4×3" → "4×3회")를 툴팁·코인 상세 면 문구에, `SYMBOL_GUIDE` 5줄을 코인 상세 「기호 해설」 접이식(첫 방문에만 펼침, 열려 있으면 키워드 패널은 쉰다)에.
 - 디버그 훅 `window.__tf.fx26 = { state(), offer(events) }`(전투 v2).
 
 ## 21. 연출 강약·템포·공간적 진행감 (FX25)
@@ -392,3 +392,31 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - 검수: `bash tools/fx41_srv.sh start`(8318) → `tools/smoke_fx41.py [BASE] pc|touch`(보상·전투·상점·주머니) · `tools/fx41_shots.py`(도움말·이벤트 칩) · `tools/tooltip_audit.py BASE --fx41`(`reward_coin_pick_venom_pin_{left,mid,right}` × 기본/상세 × PC·터치, 0.2/1/2.5/4/8초 시간 경과) · 단위 `test/client/fx41.test.js`.
 
 - **키워드 패널 단계(FX42)**: `drawKeywordPanel` 의 `det` 는 `opts.detail` 이 없으면 `tipstate.currentTipLevel()==='detail'`(Shift·롱프레스)일 때만 참 — 기본은 `short` 한 줄, 상세는 `long`. `DETAIL_MS`·`dwellMs` 삭제, `test/client/no_dwell_detail.test.js` 가 재도입을 막는다.
+
+## 24. 코인 이름 표기 (FX35)
+`src/client/coinname.js`(순수): `coinDisplayName(view)` → `{base, suffix:''|'+'|'++', merged, faces, state}`, `coinNameText(view)` → `◆ 이름++`, `fitCoinName(view, maxW, measure, markW)`(접미·마크 보존, 이름만 …). `gfx/coinname.js`: `drawCoinName(g, view, x, y, {font, align, color, maxWidth, dim})`, `coinNameWidth`, `drawCoinBadge`(drawCoin 이 프레임 0/6 에서 모서리 표식, `opts.enhBadge=false` 로 끔). `summarizeEvents(events, content, pouch?)`. 툴팁 모델에 `nameText`·`display`.
+
+## FX33 — 면 문구 구간·풀어쓰기 (`src/client/gfx/facetone.js`)
+순수 모듈(DOM 없음). 코인 면 문구 `조건 ▶ 성공 or 실패`·`+가산항`·`(소진)` 의 구간을 다룬다.
+- `TONE`(구간→trip32 인덱스)·`toneColor(t)`·`contrast(a,b)`: 구간 색. FX31(상태 문구 색)도 이 팔레트 표를 확장해 쓴다.
+- `toneMap(full)` → 글자별 구간 배열(`heat|text|cond|arrow|good|or|else|add|consume`), `parseFaceText(text)` → `[{t,s}]`(엔진 `faceText` 세그먼트와 같은 어휘).
+- `breakFaceText(text)`: 조건 문구를 `조건` / `▶ 성공 or 실패`(길면 `or 실패` 를 셋째 줄로)로 나눈다. 렌더러가 줄바꿈 전에 적용(툴팁 면 줄·보상 카드·`runscreens/cards.js drawFaceLines`).
+- `splitFace(text)` → `{heat, pre, cond, good, els}`, `faceSentence(text, face?)` → 풀어쓰기 문장(조건·소멸·복제·추가 코인; `face` 에 정의가 있으면 `addCoin` 의 `to`·`temp` 를 읽는다).
+- `keywords/draw.js drawKeywordLayout(g, kl, x, y, { tone: true })`: 줄 안의 구간마다 색(키워드 강조가 우선). `drawKeywordText` 는 문구에 ` ▶ ` 가 있으면 자동.
+- `coininfo.js coinTooltipModel` 상세 `faces[f].sentence` 추가(기본 `level:'basic'` 에는 없음). `gfx/coinfaces.js mainClause` 는 `▶`·`or` 기준 성공 쪽 절.
+엔진 쪽(`src/shared/v2/migrate.js`): `faceText(face,{names,curse})` → 세그먼트 배열, `faceTextPlain` → 문자열(데이터 `text` 정본), `faceLines(text)` → `["조건 ▶","성공 or 실패"]`, `FACE_LINE_MAX`(줄당 24자). 재생성 `node tools/fx33_apply.mjs`.
+
+## FX43 — 도감 카드 위치·노란 풀어쓰기 줄 삭제
+- `unfoldFace`·`unfoldLines`·`statusGrantLines`·`FACE_NAME`(노란 "앞면(해): …·뒷면(달): …"·상태 부여 풀이 줄)을 삭제. 면 아이콘·면 문구·열기 배지는 그대로, 상태 겹당 수치는 키워드 패널(`축복` 등 `long`)과 `statusExplainer` 로만 본다.
+- `drawCoinTip(..., { at: {x,y} })`: 배치기를 쓰지 않고 그 자리에 그린다(아래가 모자라면 y 만 화면 안으로 올림). 도감 상세 카드가 쓴다.
+- `placePanel` 고정 자리 폴백은 앵커에서 가까운 자리부터 고른다(좌상단 우선 → 화면 왼쪽 구석으로 날아가던 문제).
+- 감사: `tools/codex_tip_audit.py`(도감 코인 전부 × PC 2·터치), 가드 테스트 `test/client/no_unfold_labels.test.js`.
+
+## 24. 툴팁 한 덩어리 배치 (FX34 — `battle/v2/tipplan.js`)
+- **규칙**: ① 한 코인의 상세 툴팁은 **세 조각 = 코인 툴팁 + 공식 상자(`tip.extra`) + 키워드 패널**이며 서로 **맞닿되(2px) 겹치지 않는다**(키워드 패널은 부모 사각형에 붙는다) ② 지연 등장 패널도 등장 순간 **이미 떠 있는 모든 조각 + hard 영역**(체력·적 이름/예고·열기 게이지·정산 줄·막대·상태·조작 버튼(던지기/정산/메뉴/주머니/속도/소모품/유물)·판 위/손패의 다른 코인·호버한 코인)을 피해 계산한다 — soft(적·플레이어 그림, 판 틀, 금화·층 표시)는 가능하면 ③ 들어갈 자리가 없으면 키워드 패널을 상세 → 압축 → 항목 줄이기, 그래도 없으면 코인 툴팁을 `compact`(면 설명만)로 줄여 다시 찾는다 ④ 같은 대상·크기면 `planCached` 가 **이미 보이는 자리를 고정**한다(핵심 영역이 조금 움직여도 지금 자리가 안 가려지면 그대로 — 깜빡임·이동 없음) ⑤ 같이 나타나고 같이 사라진다(한 프레임에 세 조각을 같이 그림).
+- API: `planLump({coin,extra,kw:[옵션 사다리]}, {hard, soft, anchor})` → `{coin, extra, kw, kwOpt, hard}`(순수) · `planCached`(대상·크기별 캐시, 최대 16) · `resetPlanCache()`. `tipmode.js lumpAvoidSets({hot, handRects, tableRects, table, extra, anchor})` → `{hard, soft}`. 전투 v2 가 상세 코인 툴팁에 `place.plan` 을 넘기면 `battle/tips.js drawTip` 이 `drawCoinLump` 로 그린다(`place.plan` 없으면 기존 경로 — 도감·상점 등 다른 화면은 `drawCoinTip` 의 `avoid` 로 같은 규칙).
+- 디버그(`?debug=1`): 공식 상자도 `tipDrawn` 에 `kind:'extra'` 로 기록, `window.__tf.lumpLast = {compact, hard, kwOpt, kwN, kwAll}`. 종족 선택은 종족 카드 사각형을 코인 툴팁 `avoid` 에 넣는다.
+- 검수: `tools/smoke_fx34.py [pc|touch] [--screens]` + `tools/tooltip_audit.py --fx34`(시간 경과 0.2/1/2.5/4초 · 툴팁끼리·버튼·핵심 정보·화면 밖 교차 검사, 서버 `tools/fx34_srv.sh` 포트 8310) · `layer_audit.py`(툴팁 rect 쌍 교차).
+
+### FX44 — 잭팟 줄
+`content.coinView(inst).jackpotText`(문자열; 잭팟 분기가 없는 코인은 `''`) = 엔진 `jackpotLine({faces})`(`migrate.js`, `V.jackpotLine`·`V.jackpotSegs`·`V.hasJackpotBranch` 로도 노출). 강화·면 교환 반영. 화면: `gfx/coins.js jackpotRowText(view)`(`★ ` 접두)·`wrapDots`(효과 사이에서만 줄바꿈)이 툴팁(기본·상세) 행 `{kind:'face', face:'E', jackpot:true}` 으로, `runscreens/cards.js drawFaceLines` 가 `faces` 에 `'E'` 가 있을 때 금색 줄로, `scenes/coindetail.js` 가 E 칸으로, `battle/v2/handtable.js` 가 손패 `★` 배지로 그린다. `coinTooltipModel` 은 `jackpotText` 필드를 낸다(`BASIC_FIELDS` 포함).

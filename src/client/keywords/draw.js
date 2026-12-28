@@ -3,8 +3,11 @@ import { drawText, measureText, C } from '../text.js';
 import { drawHeatBadge } from '../gfx/heaticon.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { STATUS_INFO } from '../battle/model.js';
-import { kwIndex } from './index.js';
-import { keywordLines, panelModel, placeBeside } from './layout.js';
+import { kwIndex, kwEpoch } from './index.js';
+import { coinRefEntry } from './coinref.js';
+import { drawCurseChip } from '../gfx/cursechip.js';
+import { isCoinRefId } from '../../shared/coinrefs.js';
+import { keywordLines, panelModel, placeBeside, COIN_PAD } from './layout.js';
 import { currentTipLevel } from '../tipstate.js';
 import { PANEL_MAX, rankKeywords, segmentLine } from '../../shared/keywords.js';
 import { noteTipRect } from '../tooltip.js';
@@ -22,11 +25,15 @@ function toneRuns(s, tmap, at) {
 }
 
 const spansOf = (t) => kwIndex().spans(t);
-const LH = { sm: 10, md: 12 };
+spansOf.epoch = kwEpoch; // 사전·코인 이름 목록이 바뀌면 줄바꿈 캐시를 버린다
+const LH = { sm: 10, md: 12, lg: 18 };
 
 /** 본문 키워드 강조색. */
 export const KW_COLOR = C.cyan_3;
 const KW_LINE = C.cyan_2;
+/** FX32: 코인 이름 참조 — 보라 계열 + 이어진 밑줄(키워드의 청록 점선과 구분). */
+export const COIN_REF_COLOR = C.violet_4;
+const COIN_REF_LINE = C.violet_3;
 
 /** 텍스트 → 줄바꿈 + 키워드 구간(캐시). */
 export const layoutKeywordText = (text, maxWidth, font = 'sm') => keywordLines(text, maxWidth, font, spansOf);
@@ -47,14 +54,16 @@ export function drawKeywordLayout(g, kl, x, y, { font = 'sm', color = C.white, h
       const runs = tmap && !on ? toneRuns(s, tmap, at) : [[s, null]];
       const w = measureText(s, font);
       for (const [rs, t] of runs) {
-        drawText(g, rs, lx, ly, { font, color: on ? hi : (t && toneColor(t)) || color, shadow });
+        drawText(g, rs, lx, ly, { font, color: on === 'coin' ? COIN_REF_COLOR : on ? hi : (t && toneColor(t)) || color, shadow });
         lx += measureText(rs, font);
       }
       at += s.length;
       if (on) {
-        g.fillStyle = KW_LINE;
-        const uy = ly + (font === 'md' ? 12 : 10);
-        for (let px = 0; px < w; px += 2) g.fillRect(lx - w + px, uy, 1, 1);
+        const uy = ly + (font === 'lg' ? 16 : font === 'md' ? 12 : 10);
+        if (on === 'coin') { g.fillStyle = COIN_REF_LINE; g.fillRect(lx - w, uy, w, 1); } else {
+          g.fillStyle = KW_LINE;
+          for (let px = 0; px < w; px += 2) g.fillRect(lx - w + px, uy, 1, 1);
+        }
       }
     }
   });
@@ -71,7 +80,7 @@ export function drawKeywordLines(g, lines, fullText, x, y, { font = 'md', color 
 /** 한 번에: 줄바꿈 + 그리기. */
 export function drawKeywordText(g, text, x, y, { maxWidth = 160, font = 'sm', maxLines = 0, ...o } = {}) {
   const kl = layoutKeywordText(text, maxWidth, font);
-  return drawKeywordLayout(g, maxLines ? clampKeywordLayout(kl, maxLines, maxWidth, font) : kl, x, y, { font, ...o });
+  return drawKeywordLayout(g, maxLines ? clampKeywordLayout(kl, maxLines, maxWidth, font) : kl, x, y, { font, tone: text.includes(' ▶ '), ...o }); // FX33: 조건 문구는 구간 색
 }
 
 /** 줄 수 제한(말줄임 …): maxLines 를 넘으면 뒤를 자르고 마지막 줄 끝에 …(폭 안에 들어오게 글자를 덜어 낸다). */
@@ -97,7 +106,12 @@ let onShown = null;
 /** 패널이 화면에 떴을 때 그 키워드 id 들을 받는 훅(도움말 「키워드」 탭의 "만난 것만 밝힘" 기록용). */
 export const setKeywordShownHook = (fn) => { onShown = fn; };
 const CAT_COLOR = { term: C.cyan_3, tag: C.violet_3, intent: C.orange_3 };
-const headColor = (k) => (k.category === 'status' ? ((STATUS_INFO[k.statusKey] || {}).kind === 'buff' ? C.lime_3 : (STATUS_INFO[k.statusKey] || {}).kind === 'debuff' ? C.magenta_3 : C.cyan_3) : CAT_COLOR[k.category] || C.cyan_3);
+const COIN_RARITY_COLOR = { basic: () => C.cream, common: () => C.white, uncommon: () => C.cyan_3, rare: () => C.yellow_4, curse: () => C.magenta_3 };
+const headColor = (k) => k.category === 'coinref' ? (COIN_RARITY_COLOR[k.rarity] || (() => C.white))() : (k.category === 'status' ? ((STATUS_INFO[k.statusKey] || {}).kind === 'buff' ? C.lime_3 : (STATUS_INFO[k.statusKey] || {}).kind === 'debuff' ? C.magenta_3 : C.cyan_3) : CAT_COLOR[k.category] || C.cyan_3);
+
+let coinIcon = null;
+/** 코인 카드 행의 미니 코인 그리기(gfx/coins.js 가 등록 — draw.js 가 coins.js 를 직접 import 하면 순환). (g, view, x, y) => void */
+export const setCoinIconDrawer = (fn) => { coinIcon = fn; };
 
 let kwGate = null;
 /** 패널에 보여도 되는 키워드만 통과시키는 필터(FX26 점진적 공개: 첫 전투에서는 핵심 개념만). null 이면 전부. */
@@ -112,10 +126,16 @@ export function keywordsFor(texts, { max = PANEL_MAX, exclude = [], extraIds = [
   const seen = new Set(exclude);
   for (const t of list) for (const h of idx.hits(t)) if (!seen.has(h.id)) { seen.add(h.id); hits.push(h); }
   for (const id of extraIds) if (!seen.has(id)) { seen.add(id); hits.unshift({ id, start: 0, end: 0 }); }
-  if (kwGate) hits.splice(0, hits.length, ...hits.filter((h) => kwGate(h.id)));
-  if (!tags) { const k = (h) => idx.get(h.id); hits.splice(0, hits.length, ...hits.filter((h) => !k(h) || k(h).category !== 'tag')); }
-  return rankKeywords(hits, idx.list, max);
+  // FX32: 코인 이름 참조는 키워드와 따로 모아(점진 공개 게이트 대상 아님) 패널 맨 위에 최대 COIN_REF_MAX 장
+  const coinEntries = [];
+  for (const h of hits.filter((x) => isCoinRefId(x.id))) { const e = coinEntries.length < COIN_REF_MAX ? coinRefEntry(h.id) : null; if (e) coinEntries.push(e); }
+  const kw = hits.filter((h) => !isCoinRefId(h.id));
+  if (kwGate) kw.splice(0, kw.length, ...kw.filter((h) => kwGate(h.id)));
+  if (!tags) { const k = (h) => idx.get(h.id); kw.splice(0, kw.length, ...kw.filter((h) => !k(h) || k(h).category !== 'tag')); }
+  return [...coinEntries, ...rankKeywords(kw, idx.list, Math.max(1, max - coinEntries.length))];
 }
+/** 한 패널에 띄울 코인 카드 수 상한(키워드 패널은 한 번에 하나 — 카드는 그 안의 행이다). */
+export const COIN_REF_MAX = 2;
 
 /**
  * 메인 툴팁(main = {x,y,w,h}) 옆에 키워드 패널을 그린다. entries 가 비면 아무것도 안 그린다.
@@ -124,7 +144,8 @@ export function keywordsFor(texts, { max = PANEL_MAX, exclude = [], extraIds = [
 export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), detail, avoid, at } = {}) {
   if (!entries || !entries.length) return null;
   if (globalThis.__tf) globalThis.__tf.kwPanel = { ids: entries.map((k) => k.id), at: Date.now() }; // 디버그 훅(?debug=1): 스모크가 "어떤 키워드 패널이 떴나"를 읽는다
-  const det = detail !== undefined ? detail : currentTipLevel() === 'detail'; // FX42: 상세는 Shift·길게 누르기만(시간으로 커지지 않는다)
+  const det0 = detail !== undefined ? detail : currentTipLevel() === 'detail'; // FX42: 상세는 Shift·길게 누르기만(시간으로 커지지 않는다)
+  const det = det0 || (detail === undefined && entries.some((e) => e.category === 'coinref') ? 'coin' : false); // FX32: 호출부가 단계를 안 정했으면 코인 카드는 상세(타이밍 설명·확률), 키워드는 압축 그대로. 명시한 단계(배치 사다리)는 그대로 따른다
   let m = panelModel(entries, { detail: det, w: at ? at.w : undefined });
   if (at && at.maxH) {
     // 붙박이 자리(at)에 높이가 모자라면 상세 → 압축 → 항목 줄이기 순으로 줄인다.
@@ -158,25 +179,27 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
   }
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
   noteTipRect('kw', { x: p.x, y: p.y, w: m.w, h: m.h });
-  if (onShown) onShown(m.rows.map((r) => r.k.id));
+  if (onShown) onShown(m.rows.filter((r) => r.k.category !== 'coinref').map((r) => r.k.id));
   for (const r of m.rows) {
     const ry = p.y + r.y;
     const ix = p.x + 6;
-    if (r.k.id === 'heat') drawHeatBadge(g, ix - 1, ry - 2, 'sm', 5, { reduce: true }); // 열기 항목은 본문과 같은 불꽃 배지
+    if (r.k.category === 'coinref') { if (coinIcon) coinIcon(g, r.k.view, ix - 1, ry - 1); } // FX32: 코인 카드 행 — 미니 코인(16×16)
+    else if (r.k.id === 'heat') drawHeatBadge(g, ix - 1, ry - 2, 'sm', 5, { reduce: true }); // 열기 항목은 본문과 같은 불꽃 배지
     else if (r.k.icon) drawIcon(g, r.k.icon, ix, ry);
     else { g.fillStyle = headColor(r.k); g.fillRect(ix + 4, ry + 4, 4, 4); }
-    const tx = ix + 14;
+    const tx = ix + 14 + (r.k.category === 'coinref' ? COIN_PAD : 0);
     r.lines.forEach((ln, i) => {
-      const y = ry + 1 + i * 10;
+      const y = ry + 1 + i * m.lh;
       if (i === 0) {
         const nm = [...ln].slice(0, r.nameLen).join('');
-        drawText(g, nm, tx, y, { font: 'sm', color: headColor(r.k), shadow: true });
+        drawText(g, nm, tx, y, { font: m.font, color: headColor(r.k), shadow: true });
         const rest = [...ln].slice(r.nameLen).join('');
-        if (rest) drawText(g, rest, tx + measureText(nm, 'sm'), y, { font: 'sm', color: C.mauve_2 });
-      } else drawText(g, ln, tx, y, { font: 'sm', color: C.white });
+        if (rest) drawText(g, rest, tx + measureText(nm, m.font), y, { font: m.font, color: C.mauve_2 });
+        else if (r.k.chip) drawCurseChip(g, r.k.chip, tx + measureText(nm, m.font) + 5, y - 1, { drawText, measure: measureText }); // 저주 타이밍 칩(이름 옆)
+      } else drawText(g, ln, tx, y, { font: m.font, color: C.white });
     });
   }
-  return { x: p.x, y: p.y, w: m.w, h: m.h, side: p.side, detail: det };
+  return { x: p.x, y: p.y, w: m.w, h: m.h, side: p.side, detail: !!det0 };
 }
 
 /** 텍스트(들)에 패널로 띄울 키워드가 있는가(tipRegion 등록 여부 판단). */

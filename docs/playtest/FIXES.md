@@ -451,3 +451,102 @@ FX40 | 고침 | reward.js·reward_layout.js·RULES_V2.md·smoke_fx40.py | 유물
 | 던지기·정산 버튼 툴팁 재노출 | battle/v2/tipmode.js·scenes/battle_v2.js | 3번 뒤 900ms(`BUTTON_HOLD_MS`) 길게 호버 | 횟수 정책 유지, 재노출은 Shift·롱프레스. `heldMs`·`observe` 시간 집계 삭제 |
 | 호버 활성 지연(hoverMs/holdMs) | tooltip.js | 120~350ms | 유지(상세 승격 아님, 확인함) |
 검증: test/client/no_dwell_detail.test.js(정적 가드)·fx29a·fx41 갱신. 스모크(8319)는 미실행. c1_ui 코인 툴팁 'tags' 테스트 1건 실패는 FX41 진행분(coins.js)이라 이 변경과 무관.
+
+## FX35 — 강화(+/++)·합성(◆) 이름 표기
+규칙: 이름 뒤 접미 — 강화 0면 없음 / 한 면 `+` / 두 면 `++`(어느 면인지는 면 줄 `▲`). 합성은 이름 **앞** ◆(보라 다이아몬드, 모양 구분)로 접미와 별개. 엔진상 합성은 `up={H:1,T:1}` 를 같이 걸고 합성 코인은 면 강화 불가(`upgradableFaces` 제외) → 합성 코인은 항상 `◆ 이름++`. 이름 문자열·ID 는 그대로, 표시 계층에서만 붙인다. 정본 `src/client/coinname.js`(`coinDisplayName`·`coinNameText`·`fitCoinName`), 그리기 `src/client/gfx/coinname.js`(`drawCoinName`·`drawCoinBadge`).
+| 표시 지점 | 파일 | 적용 |
+|---|---|---|
+| 코인 아이콘(손패·판·주머니 격자·상점·이벤트 칩·보상) 모서리 표식 | gfx/coins.js `drawCoin`(우상단 +/++, 좌하단 ◆) | 적용 |
+| 툴팁 제목(상세·기본) | gfx/coins.js title 행 | 적용(폭 모자라면 이름만 줄임) |
+| 툴팁 부제(강화 앞면/강화 뒷면/양면 강화/합성 · 양면 강화) | gfx/coinfaces.js·gfx/coins.js | 적용 |
+| 코인 카드 이름(보상·상점·휴식·강화 선택) | runscreens/cards.js | 적용(접미 보존, lime 은 접미만) |
+| 선택 목록 이름(picker) | runscreens/picker.js | 적용 |
+| 주머니 하단 정보줄·강화 선택 상세·안내 문장 | scenes/pouchview.js | 적용 |
+| 상점 코인 칸 이름·선택 정보줄·토스트 | scenes/shop.js | 적용(상점 판매품은 강화 0) |
+| 코인 상세 화면 제목 | scenes/coindetail.js | 적용 |
+| 휴식 결과 문구 | scenes/rest.js | 적용 |
+| 이벤트 결과 칩(획득·강화·합성·변환) | runscreens/model.js `summarizeEvents(events, content, pouch)` | 적용(주머니 전달 시) |
+| 합성 미리보기 문구 | runscreens/model.js `mergeSummary` | 적용 |
+| 툴팁 모델 필드 `nameText`·`display` | coininfo.js | 적용 |
+| 보상 "주머니에 넣었어요" 문장 | scenes/reward.js | 해당 없음(보상 코인은 항상 강화 0) |
+| 도감 코인 이름 | scenes/codex.js | 해당 없음(도감은 기본 모습) |
+| 전투 정산 로그·cause 문구(`「코인」`) | battle/v2/cause.js·turnlog.js | 보류(이름만 ID 로 조회 — 인스턴스 강화 상태를 로그가 갖지 않음) |
+키워드 `코인`(`keywords.json`·내장 복사본) long 에 표기 규칙 한 줄 추가(`강화(코인)` 신규 항목은 만들지 않음: 키워드 36개 고정 테스트·적 상태 `강화` 충돌). 휴식 강화 카드 설명에 "이름 뒤에 +". 검증: test/client/fx35.test.js, tools/smoke_fx35.py(8311, PC·터치 캡처 out/fx35).
+
+## FX33 — 조건 면 `조건 ▶ 성공 or 실패`·구간 색·범위(소멸/복제) 문구
+**표기 규칙**(`docs/COIN_POOL_V2.md` §FX33): ① 두 효과를 `/` 로 가르지 않는다 ② else 도 효과 종류·대상을 생략하지 않는다(성공이 전체 공격이면 실패 단일 피해는 `적 하나 피해 4`) ③ else 가 없으면 `or` 없이 `조건 ▶ 효과` ④ 면 칩은 `or`(회색), 풀어쓰기는 "…이면 …, 아니면 …" ⑤ 24자는 **줄마다**(조건 줄 / 결과 줄), 툴팁·카드는 두 줄·길면 세 줄(`조건` / `▶ 성공` / `or 실패`).
+| ID | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| FX33-1 `if/else` 면 18개(기본 면; 강화 포함 36문구) 표기 | 고침 | `shared/v2/migrate.js`(`faceText`=세그먼트 배열 · `faceTextPlain`=문자열 · `faceLines`), `data/v2/coins.json`·spec 3종(`tools/fx33_apply.mjs`, 멱등) | `test/client/fx33.test.js`(18개·슬래시 0·else 종류·전체/단일) · `v2_content_check`(슬래시/`or` 규칙·줄별 24자) · `coin_pool` |
+| FX33-2 구간 색(조건 청록·성공 연두·`or` 회색·실패 연한 주황·가산항 금색·소진 주황) | 고침 | `client/gfx/facetone.js`(`toneMap`·`parseFaceText`·`breakFaceText`·`contrast`), `keywords/draw.js`(`drawKeywordLayout{tone}`), `gfx/coins.js`·`runscreens/{cards,picker,reward_layout}.js` | 색 대비 ≥ 4.5:1(패널 3색) 테스트 · `tools/smoke_fx33.py`(PC·터치 844×390) 캡처 `out/fx33/fx33_{pc,touch}_*.png` |
+| FX33-3 색약 대응 | 고침 | 같은 파일 | 색 없이도 `▶`·`or`·`+`·`(소진)` 글자가 구간을 가름(테스트 "색만으로 구분하지 않는다") |
+| FX33-4 면 줄 풀어쓰기(상세 툴팁 `앞면:/뒷면:` 문장) | 추가 | `gfx/facetone.js faceSentence`, `gfx/coins.js`(detail 행), `coininfo.js`(`faces[f].sentence`; 기본 툴팁엔 없음) | "뒷면이 3번 연속이면 모든 적에게 피해 12, 아니면 적 하나에게 피해 4." 테스트 |
+| FX33-5 손 요약(`mainClause`) | 고침 | `gfx/coinfaces.js` | `▶`·`or` 기준으로 성공 쪽 절 |
+| FX33-6 `저주 소멸:` 3개 면(재 빗자루 H·저주 절구 T·희생양 인형 H) | 고침 | `migrate.js effectSegs`, 데이터 | `손의 저주 코인 1장 소멸 ▶ 뽑기 2 or 뽑기 1` — 비용(소멸)이 조건 칸에. 풀이: "손에 저주 코인이 있으면 그중 무작위 1장을 이번 전투 동안 없애고 코인 2장을 뽑아요. 없으면 코인 1장만 뽑아요." 엔진 `vanishCoin from:hand tag:curse select:random n:1`(조건 `cursesInHand>=1`)과 일치 테스트 |
+| FX33-7 `자신 복제` → `이 코인 복제`(24문구), `소멸` → `이 코인 소멸`(2문구) | 고침 | `migrate.js`·`terms.js` 상수, `keywords.json` clone(short `이번 전투 · 판 위에 한 장 더`)·내장 복사본·`glossary.json` forms | 복제 면 전부 풀이에 "이번 전투"·"사라져요"·"열기는 오르지 않" · 엔진 `opClone`(`temp:true`·`heatAdded:0`) 정적 검사 |
+| FX33-8 추가 코인(`addCoin`) 자리·기한 | 추가 | `facetone.js`(정의의 `to`·`temp` 를 읽어 풀이) | 납 조각 = 손·이번 전투 동안만 / 번지는 곰팡이 = 버린 더미 테스트 |
+| 수동 확인 | — | 보상 선택창 3장 호버/Shift/롱프레스 | `tooltip_audit`·`layer_audit`·`ui_audit`·smoke_sw1·c1·t1 결과는 아래 |
+
+### 조사 1 — 조건 면(18개, 강화 36문구)
+| 코인 | 이전 → 이후(기본 면) |
+|---|---|
+| 먹통 북 T | `🔥3 뒷면 3연속: 전체 피해 12 / 4` → `🔥3 뒷면 3연속 ▶ 모든 적 피해 12 or 적 하나 피해 4` |
+| 천둥 박수 H · 과부하 H | `…: 전체 피해 12 / 4`·`20 / 6` → `… ▶ 모든 적 피해 12 or 적 하나 피해 4` 꼴 |
+| 포자 사우나 H · 찜질 돌 H · 전기 펄스 H · 정전기 H · 꼬리 채찍 T · 지그재그 번개 H/T · 뜨거운 연속 H · 온도 조절기 H · 그림자 흥정 T | `A: 효과 / 효과` → `A ▶ 효과 or 효과`(온도 조절기: `열기 6 이상 ▶ 식히기 3 or 열기 +2`) |
+| 재 빗자루 H · 저주 절구 T · 희생양 인형 H | `저주 소멸: A / B` → `손의 저주 코인 1장 소멸 ▶ A or B` |
+| 식은 재 H(`판에 저주`) · 운세 팽이 T(`잭팟`) | `판에 저주 ▶ 식히기 3 or 식히기 1` · `잭팟 ▶ 모든 적 피해 10 or 방어 4` |
+else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 T·카주 T)은 `or` 없이 `▶` 만: 5면(강화 포함 10문구), 혜성은 앞 효과가 무조건이라 `뽑기 1 · 잭팟 ▶ …`(조건 앞의 `·` 앞은 조건이 아님 — 색도 `text`).
+
+### 조사 2 — 수치 구간(한 수치가 어디까지인지)
+| 형태 | 건수(코인 면 문구) | 대표 | 처리 |
+|---|---|---|---|
+| 가산항 `기본+원천×배` | 104 | `피해 2+연속×3`·`피해 1+판 위 코인 수×2` | 세그먼트 `base`/`add`(금색) — `+` 가 있어 색 없이도 구분 |
+| 소진 `(소진)` | 14 | `피해 4+열기×3(소진)`·`피해 1+방어(소진)` | `consume`(주황) |
+| 반복 `N×M` | 12 | `피해 3×3` | `readRepeat` 의 `3×3회`(FX26)가 이미 풀어 씀 → 보류(변경 없음) |
+| 열기 `열기 +n`(효과) | 22 | `열기 +2` | 가산항 아님(`+` 뒤가 숫자) — 색 없음, 테스트로 보증 |
+
+### 조사 3 — 범위가 있는 연산(`migrate.js` 가 내는 문구) 점검표(건수 = 기본+강화 문구, `node tools/fx33_scope.mjs`)
+범위 어휘: **즉시(한 번) / 이번 턴 / 이번 전투 / 이번 런(영구)**, 대상: **이 코인 / 직전 코인 / 손 / 판 위 / 주머니**(`docs/TERMS.md` §6).
+| 연산 | 건수 | 이전 문구가 범위를 말하나 | 처리 |
+|---|---|---|---|
+| `clone`(last/prev) | 49 | 아니오(자신/앞 불명·기한 없음) | 면 `이 코인 복제`/`직전 코인 복제`, 풀이·키워드에 "이번 전투 동안 판 위에 한 장 더 · 열기 안 오름 · 정산하면 사라져요 · 던질 때 효과는 다시 안 냄" |
+| `vanishCoin` self | 2 | 아니오 | `이 코인 소멸` + 풀이 "이번 전투 동안만 · 다음 전투엔 돌아와요" |
+| `vanishCoin` hand(무작위) | 1 | 어디서·몇 장은 말함, 기한 없음 | 풀이에 "이번 전투 동안만" |
+| `vanishCoin` hand curse(조건 칸) | 6 | 아니오(`저주 소멸`) | 위 FX33-6 |
+| `addCoin` hand/discard(temp 기본) | 19 | 아니오 | 풀이에 자리·"이번 전투 동안만"(정의에서 읽음). 영구 추가(`temp:false`)는 현재 데이터에 0건 — 있으면 "주머니에도 남아요" |
+| `flip` last/prev/choose/all* | 43 | 대상은 말함(이 코인/직전 코인/코인 하나/전부) | 즉시·이번 전투 한정 → 변경 없음 |
+| `apply`·`cleanse`(상태) | — | 지속은 상태 키워드 패널이 말함 | 변경 없음 |
+| `draw`·`heat`·`cool` | 225 | 즉시 | 변경 없음 |
+| `removeCoin`·`upgradeFace`·`transformCoin`·`mergeCoin`·`modifier`(유물·이벤트 전용 op) | 코인 면 0 | — | 면 문구 없음. 이벤트·휴식 문구는 FX35/TXT 소관(이번 런 영구는 이미 "주머니에서 영구히 제거해요") |
+`migrate.js` 가 `소멸`·`제거` 를 만드는 문구 전수: `이 코인 소멸`(2) · `손에서 코인 n장 소멸`(1) · `손의 저주 코인 n장 소멸`(6) · `나쁜 상태 제거`/`징크스 제거`(상태 지우기 — 즉시, 코인 아님). 이전의 `저주 소멸`·맨 `소멸`·`자신 복제` 는 0.
+확인: 복제 코인은 `fire('cloned')`·연속 재계산만 하고 던질 때 효과(`instant`)는 다시 안 낸다 — 정산 효과(`payout`)만 한 번 더(복제가 복제를 낳는 무한 증식 없음). 판이 가득이면 `fizzle tableFull`.
+**한계·결정 필요**: ① `or` 는 글자 크기를 줄이지 못했다(픽셀 폰트 최소 크기가 `sm`) — 회색으로만 낮췄다. ② 도감 목록·상점 칸 등 `drawText` 로 면 문구를 직접 그리는 작은 자리(손 요약 제외)는 색을 안 입혔다 — 카드·툴팁·상세에 적용. ③ before 캡처는 작업 트리를 되돌릴 수 없어 문구 표(위)로 대신한다.
+
+## FX34
+**재현(before, `out/fx34/before_*.png`·`before_pc.log`)** — 기본 단계는 FX41 이후 코인 툴팁 1개뿐이라 겹침 0(시나리오 36건 통과). **상세(Shift·롱프레스)에서 37건 실패**: 코인 툴팁 + 지연 없이 같이 뜨는 키워드 패널·공식 상자가 서로 붙은 채 아래 대상을 덮었다.
+| 호버 대상 | 면 상태 | 덮인 것 |
+|---|---|---|
+| 판 위 코인(맨 왼쪽, 판 위 2·4·5장) | 앞/뒤 | 같은 줄 오른쪽의 **다른 판 위 코인 전부**(툴팁이 판 위쪽 하늘에 놓이다 아래로 내려옴) |
+| 판 위 코인(가운데·오른쪽, 4·5장) | 뒤·앞, 키워드(축복·잭팟) | 적 **이름·체력 줄·행동 예고**, 키워드 패널이 "공격 대상" 표시 |
+| 판 위 코인(툴팁이 큰 코인: 혜성 등 높이 190) | 앞, 키워드 2개 | **정산 줄**(`지금 정산하면…`)·상태 칩·왼쪽 판 위 코인, 키워드 패널이 **주머니 버튼** 가장자리 |
+| 손패 코인(손패 1~3장) | 앞/뒤 + 축복 상태 | **판 위 코인 줄** |
+| 종족 선택 시작 주머니 코인 | — | **종족 카드 5장**(눌러 고르는 버튼) + 키워드 패널이 카드 3장 |
+터치(844×390)도 같은 좌표계라 같은 조건. 화면은 보상·상점·주머니·도감·이벤트·코인 상세 모두 0건(보상 독침 핀 left/mid/right 기본·상세 PC·터치 교차 0 — FX41-5 확인).
+**감사가 놓친 이유**: `layer_audit` 는 layerLog 의 메인 `tooltip` 사각형 1개만 보고 키워드 패널·공식 상자는 기록이 없었고(공식 상자는 `tipDrawn` 에도 없었다), 호버 후 0.45초에 한 번만 봤으며 Shift/롱프레스 상세는 건드리지 않았다. `tooltip_audit` 는 툴팁↔버튼·금지영역만 비교하고 툴팁끼리·핵심 정보(판 위 코인·적 예고·정산 줄)는 안 봤고, 0.2~0.5초 안에만 찍어 늦게 뜨는 패널(예전 머무름 승격 1.2초·상세 전환)을 못 봤다.
+| ID | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| FX34-1 한 덩어리 규칙(코인 툴팁+공식 상자+키워드 패널 맞닿되 겹침 0, hard 회피, 자리 없으면 사다리, 보이는 패널 고정) | 고침 | `battle/v2/tipplan.js`(신규), `battle/v2/tipmode.js`(`lumpAvoidSets`), `battle/tips.js`(`drawCoinLump`·`kwLadder`, 공식 상자 `noteTipRect('extra')`), `scenes/battle_v2.js`(상세에 `place.plan`) | `fx34.test.js` 8건, `smoke_fx34.py` PC·터치 각 72시점 0 실패(before 37 실패) |
+| FX34-2 종족 선택 코인 상세가 종족 카드를 가림 | 고침 | `scenes/speciesselect.js`(카드 사각형을 `avoid`) | `smoke_fx34.py --screens` 176시점 0 실패 |
+| FX34-3 시간 경과 자동 검출 | 추가 | `tools/fx34_lib.py`·`smoke_fx34.py`·`fx34_srv.sh`·`tooltip_audit.py --fx34`(호버 0.2/1/2.5/4초 × 판 위 1~5장 × 앞/뒤/강화/저주/키워드 면 × 손패·판·정산 중 × PC·터치) | 위 |
+| FX34-4 layer_audit 규칙 "지연 등장 패널은 부모 rect 회피" | 추가 | `tools/layer_audit.py`(툴팁 rect 쌍 교차), `docs/UI_AUDIT.md` | `layer_audit` 72상태 0건 |
+한계: 판 위 코인은 손패 장수(5)까지만 재현(10장은 손패가 5라 불가). 상세가 `compact`(면 설명만)·키워드 줄이기로 내려가는 비율은 PC 9건 중 3·4건(`window.__tf.lumpLast`) — 코인 툴팁 본문이 매우 높을 때(저주·전략·문장 풀이 전부) 핵심 정보를 가리지 않으려고 줄인다. 결정 필요: 그 경우 풍부한 상세를 우선해 핵심 정보 일부를 덮는 편이 나은지.
+
+## FX43
+- FX43-1 도감 상세 카드가 화면 왼쪽 구석으로 날아가던 문제 | 고침 | 원인: 상태 부여 풀이(노란 줄)로 카드가 커진 코인(집게·따라쟁이 곰팡이)에서 `placePanel` 후보가 모두 버튼 금지 영역에 막히자 고정 자리를 좌상단부터 골랐다. `drawCoinTip` 에 `at`(제자리·화면 안 클램프) 추가, 도감 카드는 오른쪽 정렬(키 큰 카드는 코인 그림 1배·키워드 패널은 남은 높이만큼), `placePanel` 고정 폴백은 앵커 가까운 순 | `gfx/coins.js`·`scenes/codex.js`·`tooltip.js` | `tools/codex_tip_audit.py`: 코인 186 × (PC 1280·1366·터치 844) 위반 0, `after_*.png`, `no_unfold_labels.test.js`(placePanel 폴백). 수정 전 재측정은 풀이 줄 삭제 뒤라 위반 0이어서 문제 코인 전체 수는 못 셌다.
+- FX43-2 노란 "앞면(해)/뒷면(달)" 풀어쓰기 줄·상태 부여 풀이 줄 삭제 | 고침 | `unfoldFace`·`unfoldLines`·`statusGrantLines`·`FACE_NAME` 삭제, 툴팁 모델 `tone:'unfold'` 행 삭제. 상태 겹당 수치는 키워드 패널(long)·`statusExplainer` 로 계속 열람 | `gfx/coinfaces.js`·`gfx/coins.js` | 가드 `no_unfold_labels.test.js`(전 코인 × 기본/상세 0), fx26·fx31·c1_ui 테스트 갱신, `npm test` 통과
+- 참고: FX33 이 추가한 "앞면: …" 문장 줄(`tone:'sentence'`)은 별개라 건드리지 않았다 — 같은 성격이라 결정 필요(삭제 여부).
+- 검증: layer_audit 위반 0, tooltip_audit(codex·reward·shop)·ui_audit(codex) 위반 0, `npm test` 통과. smoke_sw1(고정 포트 8236)·c1·t1·resume_audit·전체 tooltip/ui_audit(시간 초과)는 못 돌림.
+
+## FX44
+- FX44-1 뒷면 문구의 "잭팟이면"/`잭팟 ▶ … or …` 제거, 잭팟 전용 내용을 "★ 잭팟" 줄 하나로 | 고침 | `src/shared/v2/migrate.js`(resolveJackpot·jackpotLine·jackpotSegs·hasJackpotBranch)·`content.js`(coinView.jackpotText)·`data/v2/{coins,coin_pool_spec,job_spec}.json` 면 text 재생성(`tools/fx33_apply.mjs`)·`gfx/coins.js`·`runscreens/cards.js`·`scenes/coindetail.js`·`battle/v2/handtable.js`·`coininfo.js`·키워드 `잭팟` 설명 | `test/shared/v2/jackpot_line.test.js`(엔진 시뮬레이션 대조·가드), fx33 테스트 17개로 갱신, `tools/smoke_fx44.py`·`smoke_fx44_battle.py` 캡처 `out/fx44/`
+- 잭팟 줄을 가지는 코인 2개(운세 팽이·혜성). 데이터 `jackpotText` 필드 대신 coinView 가 실행 시 계산(강화·교환 자동 반영). 표: docs/COIN_POOL_V2.md "FX44".

@@ -171,11 +171,12 @@ export function createCodexScene(ctx) {
     if (tab === 'coins') {
       const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
       const spin = spinOpts(t, ctx.cycle.reduceFx, 6);
-      drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
-      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false, level: 'detail' });
-      drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: 66 } });
+      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false, level: 'detail', at: { x: DET.x + DET.w - 168 - 6, y: DET.y + 76 } }); // 오른쪽 정렬 — 키 큰 카드가 위로 올라와도 왼쪽 코인 그림은 가리지 않는다
+      const tall = tip.y < DET.y + 76; // 카드가 화면 아래에 걸려 위로 올라왔다: 코인 그림은 한 배로, 키워드 패널은 남은 높이만큼만
+      drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: tall ? 1 : 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
+      drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: Math.min(66, tip.y - (DET.y + 6) - 2) } });
       const yy = DET.y + 232;
-      if (r.flavor) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.violet_4, shadow: true, lineHeight: 10 });
+      if (r.flavor && tip.y + tip.h <= yy) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.violet_4, shadow: true, lineHeight: 10 });
     } else if (tab === 'relics' || tab === 'items') {
       if (tab === 'relics') drawRelicAura(g, r, DET.x + 38, DET.y + 38, 48, { reduceFx: ctx.cycle.reduceFx, clip: { x: -34, y: -34, w: 68, h: 68 } });
       drawAsset(g, tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', DET.x + 12, DET.y + 12, { scale: 2, frame: 0 });

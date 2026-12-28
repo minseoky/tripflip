@@ -1,4 +1,4 @@
-// Rules v2 키워드 36개(REDESIGN §5.2)와 폐기어(API_CONTRACT_V2 §16). 설명문은 3단계 data/v2/keywords.json 몫 — 여기는 용어 목록만.
+// Rules v2 키워드 37개(REDESIGN §5.2)와 폐기어(API_CONTRACT_V2 §16). 설명문은 3단계 data/v2/keywords.json 몫 — 여기는 용어 목록만.
 const F = Object.freeze;
 const k = (id, term, group) => F({ id, term, group });
 
@@ -10,8 +10,8 @@ export const KEYWORDS_V2 = F([
   // 상태 8
   k('strength', '힘', 'status'), k('weak', '약화', 'status'), k('vulnerable', '취약', 'status'), k('melt', '용해', 'status'),
   k('spikes', '가시', 'status'), k('blessed', '축복', 'status'), k('jinx', '징크스', 'status'), k('ember', '불씨', 'status'),
-  // 코인 5
-  k('flip', '뒤집기', 'coin'), k('clone', '복제', 'coin'), k('streak', '연속', 'coin'), k('vanish', '일회용', 'coin'), k('cool', '식히기', 'coin'),
+  // 코인 6
+  k('flip', '뒤집기', 'coin'), k('clone', '복제', 'coin'), k('streak', '연속', 'coin'), k('vanish', '일회용', 'coin'), k('consume', '소진', 'coin'), k('cool', '식히기', 'coin'),
   // 의도 5
   k('intent_attack', '공격', 'intent'), k('intent_defend', '방어', 'intent'), k('intent_buff', '강화 예고', 'intent'),
   k('intent_hinder', '방해', 'intent'), k('intent_summon', '소환', 'intent'),
@@ -27,7 +27,7 @@ export const RETIRED_TERMS = F([
 
 // data/v2/keywords.json · help.json 의 내용(D1 원본 빌더의 출력). E1 이 복원 — D1 이 원본으로 교체해도 된다.
 const KEYWORDS_JSON = {
-  "_doc": "키워드 사전 v2(36항목, REDESIGN_V2 §5.2). group = core(13)|status(8)|coin(5)|intent(5)|run(5). short ≤ 24자, long = 1~3문장(변수 n 금지; 상태·지속 키워드는 효과(겹당) · 지속/감소 · 상한 3요소, FX31). 폐기어는 aliases 에만 둔다. 방어는 core·intent 에 각각 있다(id 다름).",
+  "_doc": "키워드 사전 v2(37항목, REDESIGN_V2 §5.2). group = core(13)|status(8)|coin(6)|intent(5)|run(5). short ≤ 24자, long = 1~3문장(변수 n 금지; 상태·지속 키워드는 효과(겹당) · 지속/감소 · 상한 3요소, FX31). 폐기어는 aliases 에만 둔다. 방어는 core·intent 에 각각 있다(id 다름).",
   "keywords": [
     {
       "id": "coin",
@@ -36,7 +36,7 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "던져서 효과를 내는 것",
-      "long": "손에서 골라 던지는 동전이에요. 앞면과 뒷면에 서로 다른 효과가 있어요.",
+      "long": "손에서 골라 던지는 동전이에요. 앞면과 뒷면에 서로 다른 효과가 있어요. 강화한 코인은 이름 뒤에 +, 양면이면 ++. 합성한 코인은 이름 앞에 ◆.",
       "scan": false
     },
     {
@@ -65,8 +65,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "icon": "icon_face_e",
-      "short": "앞·뒷면 효과가 둘 다 나옴",
-      "long": "아주 가끔 코인이 옆으로 서요(기본 2%). 앞면과 뒷면 효과가 둘 다 나오고, 열기는 오르지 않아요."
+      "short": "양면 효과가 둘 다 나와요",
+      "long": "아주 가끔 코인이 옆으로 서요(기본 2%). 양면 효과가 둘 다 나오고, 열기는 오르지 않아요. 코인에 잭팟 줄이 있으면 그 줄이 전부예요."
     },
     {
       "id": "toss",
@@ -152,7 +152,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "손에 코인이 늘어남",
-      "long": "코인을 손으로 더 가져와요. 손에 있으면 그만큼 더 던질 수 있어요."
+      "long": "코인을 손으로 더 가져와요. 손에 있으면 그만큼 더 던질 수 있어요.",
+      "scan": false
     },
     {
       "id": "hp",
@@ -308,8 +309,8 @@ const KEYWORDS_JSON = {
       "aliases": [],
       "category": "term",
       "group": "coin",
-      "short": "판 위에 코인이 하나 더",
-      "long": "같은 면의 복제 코인이 판에 놓여요. 복제 코인은 열기를 올리지 않아요. 정산하면 사라져요."
+      "short": "이번 전투 · 판 위에 한 장 더",
+      "long": "이번 전투 동안 같은 면의 복제 코인이 판 위에 한 장 더 놓여요. 열기는 오르지 않고, 정산하면 사라져요(주머니엔 남지 않아요). 던질 때 나오는 효과(복제 등)는 다시 내지 않아요."
     },
     {
       "id": "streak",
@@ -330,7 +331,16 @@ const KEYWORDS_JSON = {
       "group": "coin",
       "icon": "icon_res_exhaust",
       "short": "정산하면 사라짐",
-      "long": "한 번 쓰면 이번 전투에서 사라져요. 다음 전투에는 다시 돌아와요."
+      "long": "한 번 쓰면 이번 전투에서 사라져요. 다음 전투에는 다시 돌아와요. 수치를 0으로 만드는 소진과는 달라요."
+    },
+    {
+      "id": "consume",
+      "name": "소진",
+      "aliases": [],
+      "category": "term",
+      "group": "coin",
+      "short": "쓴 만큼 0이 돼요",
+      "long": "열기·방어·적 상태 수치를 피해 계산에 쓰고 나면 그 수치가 0이 돼요. 예: 피해 4+열기×3(소진)에 열기 7 → 피해 25, 열기 0. 정산 중에는 뒤에 오는 코인도 0으로 읽어요. 코인이 사라지는 일회용과는 달라요."
     },
     {
       "id": "cool",

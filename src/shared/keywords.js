@@ -12,7 +12,7 @@ const SUFFIXES = ['으로는', '시킨다', '시키고', '으로', '에게', '�
   '이다', '이며', '에도', '해요', '돼요', '했다', '당',
   '은', '는', '이', '가', '을', '를', '에', '의', '로', '와', '과', '도', '만', '면', '시', '할', '한', '된', '되', '해', '된'].sort((a, b) => b.length - a.length);
 
-const isLetter = (ch) => !!ch && /[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z]/.test(ch);
+export const isLetter = (ch) => !!ch && /[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z]/.test(ch);
 
 const compiled = new WeakMap();
 function compile(dict) {
@@ -34,7 +34,7 @@ function compile(dict) {
 }
 
 /** end 위치 뒤가 단어 경계(끝·비문자·조사/어미 + 경계)인가. */
-function boundaryAfter(text, end) {
+export function boundaryAfter(text, end) {
   if (end >= text.length) return true;
   if (!isLetter(text[end])) return true;
   for (const s of SUFFIXES) {
@@ -95,25 +95,34 @@ export function rankKeywords(hits, dict, max = PANEL_MAX) {
  */
 export function segmentLine(lines, fullText, spans) {
   const mark = new Uint8Array(fullText.length);
-  for (const s of spans) for (let i = s.start; i < s.end && i < mark.length; i++) mark[i] = 1;
+  for (const s of spans) for (let i = s.start; i < s.end && i < mark.length; i++) mark[i] = typeof s.id === 'string' && s.id.startsWith('coin:') ? 2 : 1; // FX32: 코인 이름 참조는 2('coin')
   let cur = 0;
   return lines.map((line) => {
     const segs = [];
     for (const ch of line) {
-      while (cur < fullText.length && fullText[cur] !== ch && /\s/.test(fullText[cur])) cur++;
-      const ok = cur < fullText.length && fullText[cur] === ch;
-      const hi = ok ? mark[cur] : 0;
-      if (ok) cur++;
+      while (cur < fullText.length && !fullText.startsWith(ch, cur) && /\s/.test(fullText[cur])) cur++;
+      const ok = cur < fullText.length && fullText.startsWith(ch, cur); // FX32: 🔥 같은 서로게이트 쌍 글자는 UTF-16 두 칸 — 한 글자씩 비교하면 그 뒤 구간이 전부 어긋난다
+      const m = ok ? mark[cur] : 0;
+      const hi = m === 2 ? 'coin' : !!m;
+      if (ok) cur += ch.length;
       const last = segs[segs.length - 1];
-      if (last && last[1] === !!hi) last[0] += ch;
-      else segs.push([ch, !!hi]);
+      if (last && last[1] === hi) last[0] += ch;
+      else segs.push([ch, hi]);
     }
     return segs;
   });
 }
 
-/** 사전 인덱스(클라이언트 ctx.keywords). */
-export function createKeywordIndex(raw) {
+/** 키워드 구간과 코인 이름 구간을 합친다: 겹치면 코인 이름이 이기고(더 구체적), 등장 순. */
+function mergeSpans(kw, coin) {
+  if (!coin.length) return kw;
+  const keep = kw.filter((k) => !coin.some((c) => k.start < c.end && c.start < k.end));
+  return [...keep, ...coin].sort((a, b) => a.start - b.start);
+}
+const uniqById = (spans) => { const seen = new Set(); return spans.filter((h) => !seen.has(h.id) && seen.add(h.id)); };
+
+/** 사전 인덱스(클라이언트 ctx.keywords). coinRefs = createCoinRefs(코인 목록)|null. */
+export function createKeywordIndex(raw, coinRefs = null) {
   const list = (Array.isArray(raw) ? raw : (raw && raw.keywords) || []).map((k) => ({ aliases: [], ...k }));
   const map = new Map(list.map((k) => [k.id, k]));
   const byStatus = new Map(list.filter((k) => k.statusKey).map((k) => [k.statusKey, k]));
@@ -123,8 +132,10 @@ export function createKeywordIndex(raw) {
     /** 상태 키(strength…) → 사전 항목. */
     status: (key) => byStatus.get(key) || null,
     byCategory: (cat) => list.filter((k) => k.category === cat),
-    spans: (text) => findKeywordSpans(text, list),
-    hits: (text) => findKeywords(text, list),
+    spans: (text) => (coinRefs ? mergeSpans(findKeywordSpans(text, list), coinRefs.spans(text)) : findKeywordSpans(text, list)),
+    hits: (text) => (coinRefs ? uniqById(mergeSpans(findKeywordSpans(text, list), coinRefs.spans(text))) : findKeywords(text, list)),
+    /** FX32: 코인 이름 참조 탐지기(없으면 null) — 구간 id 는 'coin:<코인ID>'. */
+    coinRefs,
     /** 여러 텍스트에서 우선순위로 정렬한 사전 항목 배열. */
     find: (text, max = PANEL_MAX) => rankKeywords(findKeywords(Array.isArray(text) ? text.join('\n') : text, list), list, max),
   };

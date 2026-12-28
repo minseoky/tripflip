@@ -39,6 +39,7 @@ export function createTipPolicy({ movePx = MOVE_PX, free = BUTTON_FREE, shown = 
 // ───────── 일반 툴팁 배치(FX29a) ─────────
 // 일반 툴팁은 플레이어 체력·적 이름/의도/체력·판·다른 손패 코인·정산 줄·막대·조작 버튼(P0/P1)을 가리지 않는 자리에만 놓는다.
 export const CORE_KINDS = Object.freeze(['hp', 'player', 'enemy', 'intent', 'gauge', 'settleLine', 'oddsBar', 'status', 'throw', 'cashout']);
+const LUMP_BUTTON_KINDS = Object.freeze(['pile', 'speed', 'menu', 'item', 'relic']);
 const rectOf = (h) => ({ x: h.x, y: h.y, w: h.w, h: h.h });
 
 /** 핵심 정보 영역 목록. hot = 이번 프레임 핫 영역, handRects = 손패 코인 사각형(호버 중인 것 제외), table = 판 패널. */
@@ -49,6 +50,25 @@ export function coreAvoidRects({ hot = [], handRects = [], table = null, extra =
   if (table) out.push(rectOf(table));
   for (const r of extra) if (r) out.push(r);
   return out;
+}
+
+/**
+ * 코인 상세 덩어리(FX34)용 회피 집합. hard = 가리면 안 되는 핵심 정보(체력·적 이름/예고·열기·정산 줄·막대·상태·조작 버튼·다른 손패/판 위 코인·호버한 코인),
+ * soft = 가능하면 피할 것(적·플레이어 그림처럼 큰 핫 영역, 판 틀). 판 위 코인은 슬롯 사각형(32×32) 하나씩 — 판 틀 전체를 hard 로 두면 들어갈 자리가 없다.
+ */
+export function lumpAvoidSets({ hot = [], handRects = [], tableRects = [], table = null, extra = [], anchor = null } = {}) {
+  const hard = [];
+  const soft = [];
+  for (const h of hot) {
+    if (!(h.w > 0 && h.h > 0)) continue;
+    if (CORE_KINDS.includes(h.kind)) (h.h >= 100 ? soft : hard).push(rectOf(h));
+    else if (LUMP_BUTTON_KINDS.includes(h.kind)) hard.push(rectOf(h)); // 눌러 쓰는 것(주머니·속도·메뉴·소모품·유물)
+    else if (h.kind === 'gold' || h.kind === 'floor') soft.push(rectOf(h));
+  }
+  for (const r of [...handRects, ...tableRects, ...extra]) if (r) hard.push(r);
+  if (anchor) hard.push(rectOf(anchor));
+  if (table) soft.push(rectOf(table));
+  return { hard, soft };
 }
 
 /** 손패 코인(앵커)용 일반 툴팁 후보 자리(좌상단): 중앙 위쪽 빈 하늘 → 손 왼쪽 → 손 오른쪽. w = 패널 폭. */

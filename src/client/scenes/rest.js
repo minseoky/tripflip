@@ -63,7 +63,7 @@ export function createRestScene(ctx) {
     // FX29b: 체력이 가득이면 회복은 회색(눌러도 안내만). 강화할 면도 없으면 막다른 길이 되니 회복(=그냥 쉬기)만 열어 둔다.
     return [
       { id: 'heal', title: '회복', icon: 'icon_status_regen', line: hs.line, ok: hs.ok, color: C.lime_3 },
-      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? '코인 한 면을 강화해요' : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
+      { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? '코인 한 면을 강화해요 · 이름 뒤에 +' : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
     ];
   }
 
