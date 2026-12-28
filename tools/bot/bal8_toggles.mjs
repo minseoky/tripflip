@@ -61,6 +61,8 @@ export function applyToggles(raw, list = process.env.BAL8_TOGGLE) {
   }
   const drop = (pred) => { for (let i = relics.length - 1; i >= 0; i--) if (pred(relics[i])) relics.splice(i, 1); };
   if (t.has('flatrar')) for (const r of relics) if (r.rarity !== 'curse') delete r.rarity; // 등급 가중 없이 균등(BAL3 시점 방식)
+  // cheaprel: 상점 유물 가격을 등급 무관 120 으로(flatrar 가 우연히 만드는 효과 — 등급이 없으면 relicPriceByRarity.common 이 전부에 적용)
+  if (t.has('cheaprel')) { const S = raw.constants.constants?.SHOP ?? raw.constants.SHOP; if (S?.relicPriceByRarity) S.relicPriceByRarity = { common: 120, uncommon: 120, rare: 120 }; else console.error('cheaprel: SHOP 위치 못 찾음'); }
   if (t.has('noexpose')) drop((r) => EXPOSE.includes(r.id));
   if (t.has('nocurserel')) drop((r) => r.rarity === 'curse');
   if (t.has('newrel')) { const ids = new Set(old('relics').relics.map((r) => r.id)); drop((r) => !ids.has(r.id)); }

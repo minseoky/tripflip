@@ -55,6 +55,13 @@ def go(s):
         s.move(x, y)
     s.click(x, y, 0.6)
     s.shot(n('rest_upgrade_selected'))
+    s.wclick('앞면 강화', 0.5)
+    s.shot(n('rest_result'))
+    if touch:
+        s.click(200, 250)
+    else:
+        s.move(200, 250)
+    s.shot(n('rest_result_hover'))
 
 
 session(go, BASE, TAG, MODE)

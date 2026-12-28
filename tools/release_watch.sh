@@ -1,7 +1,7 @@
 #!/bin/bash
 # 작업 완료(.done)마다 릴리스를 시도하는 감시자. 게이트(테스트·스모크·린트) 통과 때만 배포, 실패하면 재시도.
 cd /home/agent/work/tripflip
-TASKS="INT1_integration_prep RULE1_heat_decay3 FX28_intent_accuracy_phase FX29a_battle_ux ART1_missing_art_loading TXT3_slop_round2 FX27_final_ui_fixes FX29b_meta_screens_ux ENC1_encounter_variety FX30_coin_info_everywhere BAL8_regression BAL9_curse_retune BAL7_safe_strategy"
+TASKS="INT1_integration_prep RULE1_heat_decay3 FX28_intent_accuracy_phase FX29a_battle_ux ART1_missing_art_loading TXT3_slop_round2 FX27_final_ui_fixes FX29b_meta_screens_ux ENC1_encounter_variety FX30_coin_info_everywhere FX31_status_keyword_clarity TERM1_term_ambiguity BAL8_regression BAL9_curse_retune BAL7_safe_strategy"
 HANDLED=/tmp/release_handled.txt; touch $HANDLED
 GATE_FAILS=0
 echo "[watch] 시작 $(date +%H:%M)  대상: $TASKS"
