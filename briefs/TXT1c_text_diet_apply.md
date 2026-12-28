@@ -5,3 +5,7 @@
 4. **해설·튜토리얼 문구 정리**: 삭제한 해설 카드가 S1 한도·해설 정책 테스트(`explain/*`)와 어긋나지 않게 갱신, 튜토리얼 5단계 흐름은 유지.
 5. 모든 `before` 불일치·미적용 건과 이유를 `docs/TEXT_DIET.md` 에 §적용 결과로 기록, 전/후 문구 수 재측정(삭제율 보고).
 6. 검증: `npm test` 전체·smoke_sw1·c1·t1·`ui_audit`·`tooltip_audit`·`layer_audit`·resume_audit, 캡처(`out/txt1c/*.png` — 이벤트 3종·코인 상세·유물 카드·도감·상점·보상·지도: 빈 플레이버 레이아웃)를 Read 로 확인 3회 개선. 커밋 금지. 최종 응답 10줄 이내.
+
+## 추가(규칙 게이트)
+- 적용 후 `node tools/slop_lint.mjs --fail-on error` 가 **error 0**(baseline 비움)이어야 하고 `npm test` 의 `text_policy` 가 baseline 없이 통과해야 한다. warn 은 규칙집의 상한 이내. 남는 위반이 있으면 목록·사유를 `docs/TEXT_DIET.md` 에 쓰고(임의 허용 금지) 최종 보고에 포함.
+- 적용 전·후 린트 요약표(규칙별 건수)와 문구 수·삭제율을 보고.
