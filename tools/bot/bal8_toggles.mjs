@@ -55,6 +55,13 @@ export function applyToggles(raw, list = process.env.BAL8_TOGGLE) {
     for (const s of arr(raw.species)) { const p = arr(o).find((x) => x.id === s.id); if (p) s.pouch = p.pouch; }
   }
   if (t.has('nobias')) raw.tuning.jobBias = { ...raw.tuning.jobBias, enabled: false };
+  // unnerf_<유물ID 접미>: BAL5 하향 유물 하나만 12c8357 값(modifiers·triggers)으로, 등급·문구는 현재 유지(깨끗한 단일 대조)
+  for (const id of BAL5) {
+    if (!t.has(`unnerf_${id.slice(4)}`) && !t.has('unnerf_all')) continue;
+    const o = old('relics').relics.find((r) => r.id === id);
+    const i = relics.findIndex((r) => r.id === id);
+    if (i >= 0 && o) { const { modifiers, triggers } = o; relics[i] = { ...relics[i], modifiers, triggers }; if (!modifiers) delete relics[i].modifiers; if (!triggers) delete relics[i].triggers; }
+  }
   if (t.has('oldrelics')) {
     const o = old('relics').relics;
     for (const id of BAL5) { const i = relics.findIndex((r) => r.id === id); const p = o.find((r) => r.id === id); if (i >= 0 && p) relics[i] = p; }

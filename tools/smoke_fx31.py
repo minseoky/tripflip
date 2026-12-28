@@ -51,6 +51,7 @@ with sync_playwright() as pw:
     c = L.C1(page)
     c.boot()
     page.evaluate("() => window.__tf.state.patchSettings({ tutorialHints: false, tutorialDone: true, reduceFx: false })")
+    cdp = ctx.new_cdp_session(page)
     r = page.evaluate(START)
     print(r, flush=True)
     check(r.get('ok'), '전투 시작')
@@ -62,16 +63,22 @@ with sync_playwright() as pw:
     def shot(name):
         time.sleep(0.45)
         page.screenshot(path=f'{OUT}/{MODE}_{name}.png')
+        if MODE == 'touch':
+            try:
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            except Exception:
+                pass
+            time.sleep(0.2)
 
     def tip_text():
         return page.evaluate("() => (window.__tf.tipDrawn || []).slice(-1)[0] || null")
 
     def poke(h):
         x, y = h['x'] + h['w'] // 2, h['y'] + h['h'] // 2
-        if MODE == 'touch':
+        if MODE == 'touch':  # 길게 누르기(툴팁) — 누른 채로 캡처하고 뗀다
             px, py = c.pt(x, y)
-            page.touchscreen.tap(px, py)
-            time.sleep(0.6)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': px, 'y': py}]})
+            time.sleep(0.9)
         else:
             c.move(x, y)
 
@@ -95,7 +102,7 @@ with sync_playwright() as pw:
             shot('2_blessed_with_selected_coin')
     # 손 코인 호버(확률 변화 한 줄)
     if MODE != 'touch':
-        for i, hd in enumerate(rc['hand'][:3]):
+        for i, hd in enumerate(rc['hand'][:5]):
             c.move(hd['cx'], hd['cy'])
             time.sleep(0.9)
             shot(f'3_hand_coin_{i}')
