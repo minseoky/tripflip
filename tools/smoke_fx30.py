@@ -37,6 +37,18 @@ def check(name, s, must_text=None, avoid_labels=()):
     s.shot(f'smoke_{MODE}_{name}')
 
 
+def pick(s, x, y, wait=0.5):
+    """코인 카드 선택: PC=클릭, 터치=더블탭(FX41: 한 번 탭 = 기본 툴팁)."""
+    if MODE == 'touch':
+        px, py = s.pt(x, y)
+        s.page.touchscreen.tap(px, py)
+        time.sleep(0.1)
+        s.page.touchscreen.tap(px, py)
+        time.sleep(wait)
+    else:
+        s.click(x, y, wait)
+
+
 def poke(s, x, y):
     """PC=호버, 터치=길게 누르기(툴팁) 후 손 떼기."""
     if MODE == 'touch':
@@ -58,7 +70,7 @@ def go(s):
     if MODE != 'touch':
         s.move(x, y, 0.5)
         check('forge_pick_hover', s, avoid_labels=('앞면 강화', '뒷면 강화', '자세히'))
-    s.click(x, y, 0.5)  # 터치: 탭 = 선택 → 아래 미리보기 카드가 고정 표시(캡처로 확인)
+    pick(s, x, y, 0.5)  # 터치: 더블탭 = 선택 → 아래 미리보기 카드가 고정 표시(캡처로 확인)
     s.shot(f'smoke_{MODE}_forge_selected')
     # 미리보기 카드(툴팁이 아니라 화면에 고정)가 선택 뒤 남아 있는지: 위젯 라벨로 확정 버튼이 활성인지만 확인
     s.wclick('앞면 강화', 1.0)
@@ -70,7 +82,7 @@ def go(s):
     s.wclick('면 강화') or s.click(450, 290)
     time.sleep(0.8)
     x, y = cell(0)
-    s.click(x, y, 0.5)
+    pick(s, x, y, 0.5)
     s.wclick('앞면 강화', 0.5)
     if MODE == 'touch':
         pass  # 터치: 결과 카드는 길게 누르기로 보며 스모크에선 hover 상당 경로(상태)만 점검
@@ -82,7 +94,7 @@ def go(s):
     s.shot(f'smoke_{MODE}_reward_pick')
     s.click(85, 170, 0.5)
     s.shot(f'smoke_{MODE}_reward_clicked1')
-    s.click(85, 170, 1.2)
+    pick(s, 85, 170, 1.2)
     s.shot(f'smoke_{MODE}_reward_clicked2')
     if MODE != 'touch':
         s.move(220, 170, 0.6)
