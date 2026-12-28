@@ -136,7 +136,7 @@ def run_viewport(p, tag, w, h, mobile):
     check(f'{tag} 로비로 → 허브', wait_scene(page, 'hub'))
     if full:
         result_flow(page, tag, True, False)
-        check(f'{tag} 한 판 더 → 새 런(같은 종족)', click(page, '한 판 더') and wait_scene(page, 'runMap'))
+        check(f'{tag} 한 판 더 → 새 런(같은 종족)', click(page, '한 번 더') and wait_scene(page, 'runMap'))
         r = page.evaluate('() => { const r = window.__tf.state.run; return r && { sp: r.speciesId, dose: r.dose }; }')
         check(f'{tag} 한 판 더 런 정보', r and r['sp'] == 'SP_glim', str(r))
         goto_scene(page, 'hub')

@@ -386,6 +386,27 @@ export function lintRows(rows, rules, opts = {}) {
     if (gate('S38') && r.kind === 'flavor:screen' && r.key && L.action_result_keys.some((k) => r.key === k || r.key.startsWith(`${k}[`))) {
       push('S38', gate('S38'), r, { key: r.key });
     }
+
+    // ---- TERM1 용어집 규칙 S39(금지 별칭·약어)·S40(조사 없는 장소 명사 묶음)·S41(게임 뜻의 '판') ----
+    // 패턴·범위(scope)는 data/v2/glossary.json 의 forbidden(loadRules 가 lexicons.glossary 로 합친다). 항목 이름은 S22·S25 처럼 지우고 본다.
+    //  scope all = 모든 문구에 규칙 심각도 · system = 시스템·해설·선택지 error, 산문(플레이버·이벤트·대사) warn · system-only = 시스템 문구만
+    {
+      const G = L.glossary || {};
+      const isSys = g.has('system') || g.has('explain') || g.has('choice');
+      const isProse = g.has('flavor') || g.has('event') || g.has('dialogue');
+      if (isSys || isProse) {
+        const s2 = stripNames(t, ctx, r.name);
+        for (const id of ['S39', 'S40', 'S41']) {
+          if (!want(id) || !ruleById[id] || !(G[id] || []).length) continue;
+          for (const p of G[id]) {
+            const sev = p.scope === 'all' || isSys ? ruleById[id].severity : p.scope === 'system' ? 'warn' : null;
+            if (!sev) continue;
+            const m = s2.match(rx(p.pattern));
+            if (m) { push(id, sev, r, { term: p.term, match: m[0], use: p.use }); break; }
+          }
+        }
+      }
+    }
   }
 
   // ---- 화면(이벤트) 단위: S16 ----

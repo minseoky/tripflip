@@ -9,7 +9,22 @@ import { fileURLToPath } from 'node:url';
 import { extractCorpus, ROOT } from './lib/corpus.mjs';
 import { buildContext, lintRows } from './lib/slop_engine.mjs';
 
-export const loadRules = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/slop_rules.json'), 'utf8'));
+/** 규칙집 + 용어집(TERM1): data/v2/glossary.json 의 forbidden 패턴을 lint 규칙별(S39·S40·S41)로 묶어 lexicons.glossary 에 넣는다. */
+export const loadRules = () => {
+  const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/slop_rules.json'), 'utf8'));
+  rules.lexicons.glossary = glossaryLexicon();
+  return rules;
+};
+export function glossaryLexicon(glossary = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/v2/glossary.json'), 'utf8'))) {
+  const out = { S39: [], S40: [], S41: [] };
+  for (const t of glossary.terms || []) {
+    for (const f of t.forbidden || []) {
+      if (!f.pattern || !out[f.lint]) continue;
+      out[f.lint].push({ term: t.name, id: t.id, pattern: f.pattern, use: f.use, scope: f.scope || 'system', why: f.why || '' });
+    }
+  }
+  return out;
+}
 
 /** --strings 입력 → 행. 문자열 | {text,kind?,name?,context?,texts?,id?,key?} | {cases|strings:[...]} 를 받는다. kind 기본값 flavor:screen. key 는 데이터 필드 경로(S38 처럼 키로 거는 규칙용). */
 export function rowsFromStrings(input) {
