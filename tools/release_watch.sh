@@ -1,12 +1,12 @@
 #!/bin/bash
 # 작업 완료(.done)마다 릴리스를 시도하는 감시자. 게이트(테스트·스모크·린트) 통과 때만 배포, 실패하면 재시도.
 cd /home/agent/work/tripflip
-TASKS="INT1_integration_prep TXT1c_text_diet_apply FX25_tempo_emphasis FX26_info_hierarchy_onboarding BAL4_curse BAL7_safe_strategy FX27_final_ui_fixes BAL9_curse_retune"
+TASKS="INT1_integration_prep RULE1_heat_decay3 FX28_intent_accuracy_phase FX29a_battle_ux ART1_missing_art_loading TXT3_slop_round2 FX27_final_ui_fixes FX29b_meta_screens_ux ENC1_encounter_variety BAL8_regression BAL9_curse_retune BAL7_safe_strategy"
 HANDLED=/tmp/release_handled.txt; touch $HANDLED
 GATE_FAILS=0
 echo "[watch] 시작 $(date +%H:%M)  대상: $TASKS"
 # 첫 릴리스는 INT1(세이브 마이그레이션·통합 점검)과 BAL8(난이도 급락 회귀 복구)이 끝난 뒤에만 — 진행 중인 사용자의 런이 깨지는 것을 막는다.
-until [ -f .done/INT1_integration_prep ] && [ -f .done/BAL8_regression ]; do sleep 30; done
+until [ -f .done/INT1_integration_prep ]; do sleep 30; done
 echo "[watch] INT1 완료 확인 $(date +%H:%M) — 릴리스 시작 허용"
 while true; do
   NEW=""

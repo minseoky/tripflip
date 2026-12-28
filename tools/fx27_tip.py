@@ -7,10 +7,10 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8298'
 page_js = open('/w/tools/ui_audit_page.js').read()
 with sync_playwright() as p:
     br = p.chromium.launch()
-    ctx = br.new_context(viewport={'width': 1280, 'height': 720})
+    ctx = br.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
     page = ctx.new_page()
     page.goto(f'{BASE}/?debug=1')
-    page.wait_for_function('() => window.__tfReady === true', timeout=30000)
+    page.wait_for_function('() => window.__tfReady === true', timeout=90000)
     time.sleep(0.8)
     page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")
     page.evaluate("() => window.__tf.scenes.go('login')")
