@@ -69,16 +69,38 @@ def main():
         def widgets():
             return pg.evaluate("() => window.__tf.widgets().map(w => ({ l: w.label, x: w.x, y: w.y, w: w.w, h: w.h, d: !!w.disabled }))")
 
+        def find_lore(tries=12):
+            for _ in range(tries):
+                r = [w for w in widgets() if w['l'] and '로어' in w['l']]
+                if r:
+                    return r
+                time.sleep(0.4)
+            return []
+
         if want('event'):
             for ev in ['EV_mirror_booth', 'EV_coin_well', 'EV_gacha_machine']:
                 r = setup(kind='node', eventId=ev)
                 report[ev] = r
                 q.shot(f'event_{ev}_choose')
-                ws = [w for w in widgets() if w['l'] and w['y'] > 150 and not w['d']]
-                if ws:
-                    pg.evaluate('(l) => window.__tf.click(l)', ws[0]['l'])
-                    time.sleep(5.5)
-                    q.shot(f'event_{ev}_result')
+                # 선택지 줄은 라벨 없는 위젯 — 논리 좌표(첫 줄 y≈255, 줄 간격 32)로 누른다. 거울 부스는 2번째(면 강화, 결과문 없음)
+                row = 1 if ev == 'EV_mirror_booth' else 0
+                tap_y = 255 + 32 * row
+                v = pg.evaluate("() => { const r = document.getElementById('game').getBoundingClientRect(); return { ox: r.left, oy: r.top, w: r.width, h: r.height }; }")
+                def press(x, y, hover=0.8, after=1.2):
+                    pg.mouse.move(v['ox'] + (x + 0.5) * v['w'] / 640, v['oy'] + (y + 0.5) * v['h'] / 360)
+                    time.sleep(hover)
+                    pg.mouse.down()
+                    time.sleep(0.12)
+                    pg.mouse.up()
+                    time.sleep(after)
+                press(320, tap_y)
+                q.shot(f'event_{ev}_mid')
+                if ev == 'EV_mirror_booth':  # 면 선택 화면 → 코인 하나 → 「앞면 강화」
+                    press(90, 140, hover=0.5, after=0.8)
+                    q.shot(f'event_{ev}_mid2')
+                    press(573, 326, hover=0.5, after=1.5)
+                time.sleep(5.0)
+                q.shot(f'event_{ev}_result')
         if want('coin'):
             coins = json.loads(pg.evaluate("() => JSON.stringify(window.__tf.ctx.contentV2.listCoins({}).map(c => ({ id: c.id, f: !!c.flavor })))"))
             with_f = next(c['id'] for c in coins if c['f'] and c['id'].startswith('COM_'))
@@ -90,6 +112,7 @@ def main():
                 q.shot(f'coin_{name}_{cid}')
                 q.pop()
         if want('relic'):
+            setup(kind='map')
             relics = json.loads(pg.evaluate("() => JSON.stringify(window.__tf.ctx.contentV2.listRelics({}).map(r => ({ id: r.id, f: !!r.flavor })))"))
             nof = [r['id'] for r in relics if not r['f']][:1]
             wf = [r['id'] for r in relics if r['f'] and r['id'] != 'REL_lucky_antenna'][:1]
@@ -102,10 +125,30 @@ def main():
             pg.evaluate("() => { const tf = window.__tf; const c = tf.ctx.contentV2; tf.state.codex({ coins: c.listCoins({}).map(x => x.id), relics: c.listRelics({}).map(x => x.id), enemies: c.listEnemies({}).map(x => x.id) }); }")
             q.go('codex', wait=1.0)
             q.shot('codex_coins')
-            for lbl in ('유물', '적'):
-                q.click(lbl)
-                time.sleep(0.6)
-                q.shot(f'codex_{lbl}')
+            def tap(x, y, wait=0.6):
+                v = pg.evaluate("() => { const r = document.getElementById('game').getBoundingClientRect(); return { ox: r.left, oy: r.top, w: r.width, h: r.height }; }")
+                pg.mouse.move(v['ox'] + (x + 0.5) * v['w'] / 640, v['oy'] + (y + 0.5) * v['h'] / 360)
+                time.sleep(0.05)
+                pg.mouse.down()
+                pg.mouse.up()
+                time.sleep(wait)
+            tap(85, 48)
+            tap(30, 130)
+            q.shot('codex_relics')
+            tap(194, 48)
+            tap(30, 130)
+            q.shot('codex_enemies_info')
+            lore = find_lore()
+            if lore:
+                tap(lore[0]['x'] + 20, lore[0]['y'] + 8)
+                q.shot('codex_enemies_lore')
+            tap(194, 48)
+            tap(60, 130)
+            q.shot('codex_enemies_info2')
+            lore = find_lore()
+            if lore:
+                tap(lore[0]['x'] + 20, lore[0]['y'] + 8)
+                q.shot('codex_enemies_lore2')
         if want('shop'):
             setup(kind='shop')
             q.shot('shop')
@@ -114,6 +157,13 @@ def main():
             q.shot('reward')
         if want('map'):
             setup(kind='map')
+            q.shot('map_intro')
+            v = pg.evaluate("() => { const r = document.getElementById('game').getBoundingClientRect(); return { ox: r.left, oy: r.top, w: r.width, h: r.height }; }")
+            pg.mouse.move(v['ox'] + 320 * v['w'] / 640, v['oy'] + 180 * v['h'] / 360)
+            time.sleep(0.5)
+            pg.mouse.down()
+            pg.mouse.up()
+            time.sleep(2.5)
             q.shot('map')
         print(json.dumps(report, ensure_ascii=False))
         print('errors', [e for e in q.errors if '404' not in e][:5])

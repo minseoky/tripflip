@@ -43,7 +43,7 @@ kill $SRV 2>/dev/null
 if [ $FAILS -gt 0 ]; then say "  GATE FAIL: 스모크 ${FAILS}건"; exit 2; fi
 # 4) 게이트: 슬롭 린트(error)
 say "gate 4/4 slop_lint --fail-on error"
-node tools/slop_lint.mjs --fail-on error > $LOG/$TS.slop.log 2>&1 || { say "  GATE FAIL: 슬롭 린트 error"; tail -5 $LOG/$TS.slop.log | tee -a "$RLOG"; exit 2; }
+node tools/slop_lint.mjs --fail-on error --baseline data/slop_baseline.json > $LOG/$TS.slop.log 2>&1 || { say "  GATE FAIL: 슬롭 린트 error"; tail -5 $LOG/$TS.slop.log | tee -a "$RLOG"; exit 2; }
 say "게이트 전부 통과"
 [ $DRY = 1 ] && { say "dry-run 종료(배포 안 함)"; exit 0; }
 

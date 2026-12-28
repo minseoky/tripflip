@@ -5,6 +5,9 @@ TASKS="INT1_integration_prep TXT1c_text_diet_apply FX25_tempo_emphasis FX26_info
 HANDLED=/tmp/release_handled.txt; touch $HANDLED
 GATE_FAILS=0
 echo "[watch] 시작 $(date +%H:%M)  대상: $TASKS"
+# 첫 릴리스는 INT1(세이브 마이그레이션·통합 점검)이 끝난 뒤에만 — 진행 중인 사용자의 런이 깨지는 것을 막는다.
+until [ -f .done/INT1_integration_prep ]; do sleep 30; done
+echo "[watch] INT1 완료 확인 $(date +%H:%M) — 릴리스 시작 허용"
 while true; do
   NEW=""
   for t in $TASKS; do

@@ -15,10 +15,10 @@ for T in $LIST; do
       echo "rc=$? ok lines: $(grep -c '^ok' $L/$T.log)"
       grep -v '^ok' $L/$T.log | grep -v 'PermissionError\|Traceback\|File "\|json.dump\|\^\^\^\|main()' | head -8 ;;
     smoke_t1)
-      timeout 1700 docker run --rm --network host -v $W:/w -w /w --user 1000:1000 -e HOME=/tmp lunch-pw:1 python3 tools/smoke_t1.py BASE=$B VP=pc > $L/$T.log 2>&1
+      timeout 1700 docker run --rm --network host -v $W:/w -w /w -e HOME=/tmp lunch-pw:1 python3 tools/smoke_t1.py BASE=$B VP=pc > $L/$T.log 2>&1
       echo "rc=$?"; tail -3 $L/$T.log ;;
     *)
-      timeout 1700 docker run --rm --network host -v $W:/w -w /w --user 1000:1000 -e HOME=/tmp -e BASE=$B lunch-pw:1 python3 tools/$T.py BASE=$B > $L/$T.log 2>&1
+      timeout 1700 docker run --rm --network host -v $W:/w -w /w -e HOME=/tmp -e BASE=$B lunch-pw:1 python3 tools/$T.py BASE=$B > $L/$T.log 2>&1
       echo "rc=$?"; tail -4 $L/$T.log ;;
   esac
 done

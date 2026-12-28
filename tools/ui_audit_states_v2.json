@@ -18,7 +18,7 @@
     {"id": "battle", "js": "await __ua.node('combat', {});"},
     {"id": "battle_elite", "js": "await __ua.node('elite', {act: 2});"},
     {"id": "battle_boss", "js": "await __ua.node('boss', {act: 1});"},
-    {"id": "battle_heat", "js": "await __ua.node('combat', {}); const c1 = __ua.tf().c1; c1.setHeat(6); const h = c1.S.disp.hand[0]; c1.S.sel = h.inst; await __ua.sleep(400);"},
+    {"id": "battle_heat", "js": "await __ua.node('combat', {}); const c1 = __ua.tf().c1; for (let i = 0; i < 40 && !c1.S.disp.hand.length; i++) await __ua.sleep(100); c1.setHeat(6); const h = c1.S.disp.hand[0]; c1.S.sel = h.inst; await __ua.sleep(400);"},
     {"id": "battle_pile", "js": "await __ua.node('combat', {}); __ua.tf().scenes.push('pouchView', {tab: 'draw'}); await __ua.sleep(500);"},
     {"id": "slots4_map", "js": "await __ua.toMap({relics: ['REL_extra_pocket'], slots: 4, items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy','ITM_retoss_jelly']});"},
     {"id": "slots4_battle", "js": "await __ua.node('combat', {relics: ['REL_extra_pocket'], slots: 4, items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy','ITM_retoss_jelly']});"},

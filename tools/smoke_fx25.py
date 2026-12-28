@@ -240,6 +240,21 @@ with sync_playwright() as pw:
             check(r['bright40'] <= 2 * r0['bright40'] + 40, f'효과 줄이기 정적 {name}: 변형 {r} ≤ 변형 끔 {r0}')
         page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: false })")
 
+    # 6) 처치 연출: 적 체력을 1로 만들고 던져 정산 → 처치 순간(슬로모션·번쩍)을 틱 단위로
+    if want('kill'):
+        for name, kwargs in (('boss', dict(act=1, kind='boss', row=8)), ('elite', dict(act=1, kind='elite', row=4)), ('normal', dict(act=1, row=2))):
+            start(**kwargs)
+            settle()
+            page.evaluate("() => { const c = window.__tf.c1; const S = c.S; S.run.battle.enemies.forEach((e) => { e.hp = 1; }); S.disp.enemies.forEach((e) => { e.hp = 1; }); c.throwCoin(null, {}); }")
+            step(70)
+            page.evaluate("() => { const S = window.__tf.c1.S; S.cashout(); }")
+            done = 0
+            for n in (24, 14, 10, 10, 20, 40):
+                step(n)
+                done += n
+                shot('kill_%s_%03d' % (name, done))
+        page.evaluate("() => window.__tf.c1.thaw()")
+
     page.evaluate("() => { const c = window.__tf.c1; if (c) c.thaw(); }")
     print('errors:', c.errors[:5])
     b.close()
