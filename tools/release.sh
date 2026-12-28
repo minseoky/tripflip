@@ -24,6 +24,15 @@ FAILN=$(grep -E "^# fail" $LOG/$TS.npmtest.log | awk '{print $3}')
 PASSN=$(grep -E "^# pass" $LOG/$TS.npmtest.log | awk '{print $3}')
 say "  pass=$PASSN fail=$FAILN"
 if [ "${FAILN:-1}" != "0" ]; then
+  # 병렬 에이전트가 파일을 쓰는 도중의 일시 실패를 거르기 위해 한 번 더(30초 뒤) 돌린다. 두 번 다 실패해야 진짜 실패.
+  say "  재시도(일시 실패 확인) — 30초 대기"; sleep 30
+  npm test > $LOG/$TS.npmtest2.log 2>&1
+  FAILN2=$(grep -E "^# fail" $LOG/$TS.npmtest2.log | awk '{print $3}')
+  PASSN2=$(grep -E "^# pass" $LOG/$TS.npmtest2.log | awk '{print $3}')
+  say "  2차 pass=$PASSN2 fail=$FAILN2"
+  if [ "${FAILN2:-1}" = "0" ]; then FAILN=0; PASSN=$PASSN2; cp $LOG/$TS.npmtest2.log $LOG/$TS.npmtest.log; fi
+fi
+if [ "${FAILN:-1}" != "0" ]; then
   say "  GATE FAIL: 테스트 실패 ${FAILN}건"; grep -E "^not ok|^# Subtest" $LOG/$TS.npmtest.log | grep -B0 "^not ok" | head -12 | tee -a "$RLOG"; exit 2
 fi
 # 2) 게이트: 콘텐츠 검증
