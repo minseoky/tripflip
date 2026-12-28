@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OPS, REMOVED_OPS, STATUS_KEYS, TRIGGER_EVENTS, MODIFIER_KEYS, TAGS } from '../src/shared/v2/constants.js';
 import { RETIRED_TERMS, KEYWORDS_V2 } from '../src/shared/v2/keywords.js';
+import { structureDup } from './lib/coin_sig.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
@@ -74,7 +75,7 @@ function checkFaceText(where, f) {
   if (f.heat > 0 ? !t.startsWith(`🔥${f.heat} `) : t.includes('🔥')) err(where, `열기 ${f.heat} 와 텍스트 불일치: ${t}`);
   if (/(^|[\s(+×÷])[nNxX]($|[\s)·])/.test(t)) err(where, `변수 기호: ${t}`);
   for (const w of FACE_FORBIDDEN) if (new RegExp(`(^|[^가-힣])${w}($|[^가-힣]|[은는이가을를의도만과와로으])`).test(t)) err(where, `금지어 ${w}: ${t}`);
-  if ([...t].length > 24) info.longText.push(`${where}: ${[...t].length}자 ${t}`);
+  if ([...t].length > 24) { info.longText.push(`${where}: ${[...t].length}자 ${t}`); if (!args.has('--memory')) err(where, `24자 초과(${[...t].length}): ${t}`); }
 }
 
 async function writeReport(info, errors, rawV2) {
@@ -161,6 +162,38 @@ export async function main() {
   for (const sp of L('species')) { checkTriggers(sp.id, sp.triggers); checkMods(sp.id, sp.modifiers); }
   for (const d of (raw.acts && raw.acts.doses) || []) checkMods(`dose ${d.n}`, d.modifiers);
 
+  // (--memory 는 v1 이전 결과 점검이라 확장 풀 규칙을 건너뛴다)
+  if (!args.has('--memory')) {
+    // D2 코인 풀: ID 중복·시작 주머니·종족 전용 풀·참조 유효·구조 중복률
+    const dupIds = (name, list) => { const seen = new Set(); for (const x of list) { if (seen.has(x.id)) err(name, `ID 중복 ${x.id}`); seen.add(x.id); } };
+    dupIds('coins', L('coins'));
+    dupIds('relics', L('relics'));
+    const coinIds = new Set(L('coins').map((c) => c.id));
+    const relicIds = new Set(L('relics').map((r) => r.id));
+    const byCoin = new Map(L('coins').map((c) => [c.id, c]));
+    for (const sp of L('species')) {
+      const total = (sp.pouch || []).reduce((a, p) => a + p.count, 0);
+      if (total !== 10) err(sp.id, `시작 주머니 합 ${total} ≠ 10`);
+      for (const p of sp.pouch || []) {
+        const c = byCoin.get(p.id);
+        if (!c) { err(sp.id, `시작 주머니 코인 ${p.id} 없음`); continue; }
+        if (c.species === null ? !['BAS_jab', 'BAS_shell'].includes(p.id) : c.species !== sp.id) err(sp.id, `시작 주머니 ${p.id}: 공통은 네온 잽·껍질 방패뿐, 나머지는 자기 종족 코인`);
+      }
+      if (!relicIds.has(sp.relic)) err(sp.id, `시작 유물 ${sp.relic} 없음`);
+      const own = L('coins').filter((c) => c.species === sp.id).length;
+      info.speciesPool = { ...(info.speciesPool || {}), [sp.id]: own };
+      if (own < 12) err(sp.id, `종족 전용 코인 ${own} < 12`);
+    }
+    for (const c of L('coins')) for (const F of ['H', 'T']) for (const face of [c.faces[F], c.up && c.up[F]]) if (face) {
+      const stack = [...(face.instant || []), ...(face.payout || [])];
+      while (stack.length) { const e = stack.pop(); if (!e) continue; if (e.op === 'addCoin' && !coinIds.has(e.coin)) err(c.id, `addCoin ${e.coin} 없음`); stack.push(...(e.then || []), ...(e.else || []), ...(e.effects || [])); }
+    }
+    const dup = structureDup(L('coins'));
+    info.structureDupPct = Number(dup.excessPct.toFixed(1));
+    if (dup.excessPct > 10) err('coins', `구조 중복률 ${dup.excessPct.toFixed(1)}% > 10%`);
+    if (L('coins').length < 150) err('coins', `코인 ${L('coins').length} < 150`);
+  }
+
   // 키워드·도움말
   const kw = (raw.keywords && raw.keywords.keywords) || [];
   if (kw.length !== 36) err('keywords', `항목 ${kw.length} ≠ 36`);
@@ -196,6 +229,7 @@ export async function main() {
     console.log('수량', JSON.stringify(info.counts));
     console.log('코인 유형', JSON.stringify(info.types), '면 열기 분포', JSON.stringify(info.heat));
     console.log('validateContent', JSON.stringify(info.validateContent));
+    console.log('종족 전용 코인', JSON.stringify(info.speciesPool), '구조 중복률', `${info.structureDupPct}%`);
     console.log('면 텍스트 24자 초과', info.longText.length, info.longText.slice(0, 6));
     for (const [k, v] of Object.entries(info.retired)) console.log(`폐기어 잔존 ${k}: ${v.length}`);
     console.log(errors.length ? `오류 ${errors.length}건\n${errors.slice(0, 60).join('\n')}` : '오류 0');

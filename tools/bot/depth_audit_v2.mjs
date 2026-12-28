@@ -337,11 +337,22 @@ function newStats() {
   };
 }
 
-function playRun(content, ctx, st, { seed, speciesId, policy }) {
+// BAL3: 목표 주머니 덱(spec.decks[])을 런 생성 직후 주입 — 주머니 20장 치환 + 덱 유물 추가(시작 유물 유지)
+function applyDeck(run, deck) {
+  run.pouch.cards = deck.coins.map((id, i) => ({ inst: `d${i + 1}`, id, up: { H: 0, T: 0 }, merged: false }));
+  run.pouch.nextInst = deck.coins.length + 1;
+  for (const r of deck.relics ?? []) if (!run.relics.includes(r)) run.relics.push(r);
+}
+const bump = (o, id, k, n = 1) => { const it = (o[id] ??= {}); it[k] = (it[k] ?? 0) + n; };
+
+function playRun(content, ctx, st, { seed, speciesId, policy, deck }) {
   const rng = rngOf(seed * 7919 + policy.charCodeAt(0) * 31 + policy.length);
   const polName = policy;
   const randomMetaOn = policy === 'a';
   let { run } = V.createRun(content, { seed, speciesId, dose: Number(process.env.CUR1_DOSE ?? 0) }); // CUR1: 도즈 지정(저주 시작 시나리오)
+  if (deck) applyDeck(run, deck);
+  st.coin ??= {};
+  st.offer ??= {};
   let curKind = null;
   let curAct = 1;
   let chooseStreak = 0;
@@ -368,9 +379,12 @@ function playRun(content, ctx, st, { seed, speciesId, policy }) {
         const key = `${run.floor}|${b.turn}`;
         if (key !== turnKey) { flushTurn(); turnKey = key; turn = { tosses: 0, checked: false }; }
         if (ba.type === 'toss') {
+          const hc = b.hand.find((c) => c.inst === ba.inst);
+          if (hc) bump(st.coin, hc.id, 'toss');
           const o = V.tossOdds(content, b, { inst: ba.inst, target: ba.target ?? null, skipCashout: true });
           info = { bustMax: o ? o.bustMax : 0, pre: tvSum(b) };
         } else if (ba.type === 'cashout') {
+          for (const c of b.hand) bump(st.coin, c.id, 'left'); // 손에 와서 안 던진 코인(사용률 분모)
           if (b.table.length > 0) { st.cashouts += 1; st.cashHeatSum += b.player.heat; } else st.emptyCashouts += 1;
         }
       }
@@ -380,6 +394,9 @@ function playRun(content, ctx, st, { seed, speciesId, policy }) {
       action = randomMetaOn ? randomMeta(legal, rng) : metaAction(content, run, legal);
     }
     if (!action) { st.errors += 1; break; }
+    if (run.screen === 'reward' && !run.pending && (action.type === 'takeCoin' || action.type === 'skipCoins')) {
+      run.reward.coins.forEach((c, i) => { const id = typeof c === 'string' ? c : c.id; bump(st.offer, id, 'seen'); if (action.type === 'takeCoin' && action.index === i) bump(st.offer, id, 'pick'); });
+    }
     const res = V.dispatchRun(content, run, action);
     if (res.events[0]?.t === 'rejected') { st.errors += 1; console.error(`rejected ${JSON.stringify(action)} ${JSON.stringify(res.events[0])}`); break; }
     if (info) {
@@ -424,7 +441,7 @@ async function runJob(job) {
   const ctx = makeBattleCtx(content, { k1: job.k1, k2: job.k2 });
   const st = newStats();
   for (const seed of job.seeds) {
-    try { playRun(content, ctx, st, { seed, speciesId: job.species, policy: job.policy }); } catch (err) { st.errors += 1; console.error(`CRASH ${job.species} ${job.policy} ${seed}: ${err.stack}`); }
+    try { playRun(content, ctx, st, { seed, speciesId: job.species, policy: job.policy, deck: job.deck }); } catch (err) { st.errors += 1; console.error(`CRASH ${job.species} ${job.policy} ${seed}: ${err.stack}`); }
   }
   return st;
 }
@@ -524,6 +541,22 @@ export function report(result) {
   return out.join('\n');
 }
 
+// BAL3: 덱 고정 런 보고 — 덱 × 정책 지표 + 핵심 코인 사용률(토스/손에 온 수)
+export function deckReport(result) {
+  const { agg, meta } = result;
+  const out = [`seeds/덱=${meta.seeds}, 정책 ${meta.policies.join(',')}${meta.label ? `, 설정 ${meta.label}` : ''}`];
+  for (const p of meta.policies) {
+    out.push(`\n정책 ${p}\n| 덱 | 클리어 | 평균 층 | 막1 | 막2 | 막3 | 위험 0 토스 | 터짐/토스 | 정산 열기 | 오류 | 코인 사용률(토스/(토스+정산 때 손에 남김), 비기본 상위 3) |\n|---|---|---|---|---|---|---|---|---|---|---|`);
+    for (const k of meta.species) {
+      const st = agg[p][k];
+      const m = metrics(st);
+      const use = Object.entries(st.coin ?? {}).filter(([id]) => !id.startsWith('BAS_')).sort((x, y) => (y[1].toss ?? 0) + (y[1].left ?? 0) - (x[1].toss ?? 0) - (x[1].left ?? 0)).slice(0, 3).map(([id, v]) => `${id.slice(4)} ${P(v.toss ?? 0, (v.toss ?? 0) + (v.left ?? 0))}`).join(', ');
+      out.push(`| ${k} | **${f1(m.clear)}%** | ${f1(m.floors)} | ${f1(m.boss1)}% | ${f1(m.boss2)}% | ${f1(m.boss3)}% | ${f1(m.zeroRisk)}% | ${f1(m.bust)}% | ${f1(m.cashHeat)} | ${m.errors} | ${use} |`);
+    }
+  }
+  return out.join('\n');
+}
+
 // ════════════════════════════════════════ 메인(병렬)
 
 function arg(name, def) {
@@ -546,7 +579,7 @@ async function main() {
     process.stdout.write(JSON.stringify(await runJob(JSON.parse(arg('--job')))));
     return;
   }
-  if (process.argv.includes('--report')) { console.log(report(JSON.parse(readFileSync(arg('--report'), 'utf8')))); return; }
+  if (process.argv.includes('--report')) { const r = JSON.parse(readFileSync(arg('--report'), 'utf8')); console.log(r.meta.decks ? deckReport(r) : report(r)); return; }
   // --rounds <파일>: { "라벨": <tuning JSON>, ... } 를 순서대로 실행(결과는 out/bal2/<라벨>.md·.json)
   if (arg('--rounds')) {
     const rounds = JSON.parse(readFileSync(arg('--rounds'), 'utf8'));
@@ -571,8 +604,16 @@ async function audit({ label, tuning, outPath }) {
   const workers = Number(arg('--workers', 4));
   const chunk = Number(arg('--chunk', 5));
   const jobs = [];
-  for (const policy of policies) for (const sp of species) {
-    for (let k = 0; k < seeds; k += chunk) jobs.push({ policy, species: sp, tuning, k1: Number(arg('--k1', 6)), k2: Number(arg('--k2', 2)), seeds: Array.from({ length: Math.min(chunk, seeds - k) }, (_, i) => seed0 + k + i) });
+  // BAL3: --deck all|<이름,..>|#<번호,..> — spec.decks[] 의 목표 주머니로 고정한 런(집계 키 = 덱 이름)
+  let decks = null;
+  if (arg('--deck')) {
+    const all = JSON.parse(readFileSync(join(ROOT, 'data', 'v2', 'coin_pool_spec.json'), 'utf8')).decks;
+    const want = arg('--deck');
+    decks = want === 'all' ? all : want.startsWith('@') ? [JSON.parse(readFileSync(want.slice(1), 'utf8'))] : want.startsWith('{') ? [JSON.parse(want)] : want.startsWith('#') ? want.slice(1).split(',').map((n) => all[Number(n) - 1]) : all.filter((d) => want.split(',').includes(d.name));
+  }
+  const keys = decks ? decks.map((d) => ({ key: d.name, species: d.species, deck: d })) : species.map((sp) => ({ key: sp, species: sp }));
+  for (const policy of policies) for (const kk of keys) {
+    for (let k = 0; k < seeds; k += chunk) jobs.push({ policy, species: kk.species, deck: kk.deck, key: kk.key, tuning, k1: Number(arg('--k1', 6)), k2: Number(arg('--k2', 2)), seeds: Array.from({ length: Math.min(chunk, seeds - k) }, (_, i) => seed0 + k + i) });
   }
   jobs.sort((x, y) => (y.policy === 'd' ? 1 : 0) - (x.policy === 'd' ? 1 : 0));
   const agg = {};
@@ -584,18 +625,19 @@ async function audit({ label, tuning, outPath }) {
       const job = jobs[idx++];
       const st = await runChild(job);
       const slot = (agg[job.policy] ??= {});
-      slot[job.species] = slot[job.species] ? merge(slot[job.species], st) : st;
+      const key = job.key ?? job.species;
+      slot[key] = slot[key] ? merge(slot[key], st) : st;
       slot.all = slot.all ? merge(slot.all, st) : st;
       done += 1;
       console.error(`[${done}/${jobs.length}] ${job.policy} ${job.species} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
     }
   }
   await Promise.all(Array.from({ length: workers }, worker));
-  const result = { meta: { seeds, seed0, label, policies, species, tuning, at: new Date().toISOString() }, agg };
+  const result = { meta: { seeds, seed0, label, policies, species: decks ? decks.map((d) => d.name) : species, decks, tuning, at: new Date().toISOString() }, agg };
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(result));
   console.error(`저장: ${outPath}`);
-  return report(result);
+  return decks ? deckReport(result) : report(result);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e); process.exitCode = 1; });

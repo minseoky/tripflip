@@ -1,5 +1,7 @@
 // Rules v2 데이터 이전 도구(D1): data/*.json → data/v2/*.json (+ data/v2/MANUAL.md). 결정적(같은 입력 → 같은 출력).
-// 사용: node tools/migrate_v2.mjs [--stdout-stats]
+// 사용: node tools/migrate_v2.mjs [--out <dir>] [--force-overwrite-canonical]
+// ⚠ D2(2026-12-28) 이후 data/v2/*.json 이 정본이다(코인 풀 확장분이 직접 들어 있다). 이 도구는 "v1→v2 일회성" 이전 도구이므로
+//   기본 출력은 out/migrate_v2/ 이고, data/v2 에 쓰려면 --force-overwrite-canonical 이 필요하다(새 코인·시작 주머니·유물이 사라진다).
 // 순서: migrateContentV2(자동 변환 + 수동 32건의 자동 대체값) → data/v2/manual_resolved.json 덮어쓰기(applyResolved) → 파일 쓰기.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +10,8 @@ import { migrateContentV2, applyResolved } from '../src/shared/v2/migrate.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
-const OUT = path.join(DATA, 'v2');
+const OUT = path.join(DATA, 'v2'); // 입력(manual_resolved·text_resolved·PRESERVE)과 정본 위치
+const DEFAULT_OUT = path.join(ROOT, 'out', 'migrate_v2');
 const WRITE_KEYS = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'keywords', 'help'];
 
 function loadRaw() {
@@ -102,11 +105,21 @@ export function buildManualMd({ raw, auto, content, resolved }) {
   return lines.join('\n');
 }
 
+export function resolveOutDir(argv) {
+  const i = argv.indexOf('--out');
+  const dir = path.resolve(i >= 0 && argv[i + 1] ? argv[i + 1] : DEFAULT_OUT);
+  if (dir === OUT && !argv.includes('--force-overwrite-canonical')) {
+    throw new Error('data/v2 는 정본이다(D2 코인 풀 확장 이후). 덮어쓰려면 --force-overwrite-canonical, 아니면 --out <다른 디렉터리>.');
+  }
+  return dir;
+}
+
 function main() {
+  const outDir = resolveOutDir(process.argv.slice(2));
   const r = runMigration();
-  fs.mkdirSync(OUT, { recursive: true });
-  for (const k of WRITE_KEYS) if (r.content[k] !== undefined) fs.writeFileSync(path.join(OUT, `${k}.json`), j(r.content[k]));
-  fs.writeFileSync(path.join(OUT, 'MANUAL.md'), buildManualMd(r));
+  fs.mkdirSync(outDir, { recursive: true });
+  for (const k of WRITE_KEYS) if (r.content[k] !== undefined) fs.writeFileSync(path.join(outDir, `${k}.json`), j(r.content[k]));
+  fs.writeFileSync(path.join(outDir, 'MANUAL.md'), buildManualMd(r));
   const missing = r.auto.manual.filter((m) => !r.applied.some((a) => a.kind === m.kind && a.id === m.id));
   const byCode = {};
   for (const w of r.auto.warnings) byCode[w.code] = (byCode[w.code] || 0) + 1;

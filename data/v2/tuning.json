@@ -1,20 +1,85 @@
 {
-  "_note": "BAL2 채택 설정(docs/BALANCE_V2.md). 이 파일을 {} 로 비우면 BAL2 이전 동작(constants.json 기본값)으로 돌아간다.",
+  "_note": "BAL2 채택 설정 + BAL3 재보정(docs/BALANCE_V2.md). 이 파일을 {} 로 비우면 BAL2 이전 동작(constants.json 기본값)으로 돌아간다.",
   "constants": {
     "ENEMY_HP_PCT": 60,
     "BOSS_HP_PCT": 64,
     "ENEMY_DMG_PCT": 100,
-    "BUST_PCT": [0, 2, 5, 12, 20, 32, 44, 56, 70, 84, 95]
+    "BUST_PCT": [
+      0,
+      2,
+      5,
+      12,
+      20,
+      32,
+      44,
+      56,
+      70,
+      84,
+      95
+    ]
   },
-  "actHpPct": { "1": 104, "2": 108, "3": 120 },
-  "heatPunish": { "when": 4, "mulPct": 130 },
-  "faceHeatRule": { "dmg": [1, 4, 7], "blockMin": 4 },
+  "actHpPct": {
+    "1": 112,
+    "2": 125,
+    "3": 148
+  },
+  "heatPunish": {
+    "when": 4,
+    "mulPct": 130
+  },
+  "faceHeatRule": {
+    "dmg": [
+      1,
+      4,
+      7
+    ],
+    "blockMin": 4
+  },
   "patch": [
-    { "file": "species", "id": "SP_glim", "set": { "modifiers.multBonus": 30, "maxHp": 86 } },
-    { "file": "species", "id": "SP_moog", "set": { "maxHp": 68 } },
-    { "file": "species", "id": "SP_carapace", "set": { "maxHp": 78, "modifiers.keepBlockPct": 40 } },
-    { "file": "species", "id": "SP_null", "set": { "modifiers.tailsBonus": 3, "maxHp": 70 } },
-    { "file": "species", "id": "SP_zizi", "set": { "maxHp": 62 } },
-    { "file": "species", "id": "SP_echo", "set": { "maxHp": 62 } }
+    {
+      "file": "species",
+      "id": "SP_glim",
+      "set": {
+        "modifiers.multBonus": 30,
+        "maxHp": 86
+      }
+    },
+    {
+      "file": "species",
+      "id": "SP_moog",
+      "set": {
+        "maxHp": 52
+      }
+    },
+    {
+      "file": "species",
+      "id": "SP_carapace",
+      "set": {
+        "maxHp": 92,
+        "modifiers.keepBlockPct": 40
+      }
+    },
+    {
+      "file": "species",
+      "id": "SP_null",
+      "set": {
+        "modifiers.tailsBonus": 3,
+        "maxHp": 64
+      }
+    },
+    {
+      "file": "species",
+      "id": "SP_zizi",
+      "set": {
+        "maxHp": 80
+      }
+    },
+    {
+      "file": "species",
+      "id": "SP_echo",
+      "set": {
+        "maxHp": 58
+      }
+    }
   ]
 }

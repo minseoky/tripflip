@@ -24,7 +24,7 @@ test('상태 판정: 패시브·ready·used·sealed·blocked·outside', () => {
 
 test('툴팁 첫 줄', () => {
   assert.deepEqual(useTipLines(relicUseState({ def: passive })), []);
-  assert.match(useTipLines(relicUseState({ def: glove, tableCount: 1 }))[0].text, /^사용형 유물 · 클릭해서 사용\(전투당 2회\)$/);
+  assert.match(useTipLines(relicUseState({ def: glove, tableCount: 1 }))[0].text, /^사용형 유물 · 클릭해서 사용$/);
   assert.match(useTipLines(relicUseState({ def: loop, uses: 1 }))[1].text, /이번 전투엔 이미 썼어요/);
 });
 

@@ -1104,6 +1104,323 @@
         }
       ],
       "flavor": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다."
+    },
+    {
+      "id": "REL_fever_dial",
+      "name": "열병 다이얼",
+      "kind": "common",
+      "art": "relic_fever_dial",
+      "text": "정산할 때마다 불씨 1. 터질 확률이 열기 1칸 낮아진다.",
+      "modifiers": {
+        "safeHeat": 1
+      },
+      "triggers": [
+        {
+          "on": "afterCashout",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "ember",
+              "n": 1,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "돌리면 올라간다. 내리는 쪽으로는 안 돌아간다. 설명서에 그렇게 적혀 있고, 설명서를 쓴 사람은 열이 있었다."
+    },
+    {
+      "id": "REL_metronome",
+      "name": "메트로놈",
+      "kind": "common",
+      "art": "relic_metronome",
+      "text": "턴의 첫 코인이 나오면 같은 면이 잘 나오게 한다(앞면이면 축복 1, 뒷면이면 징크스 1).",
+      "triggers": [
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "H"
+          },
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tableCount",
+                "op": "==",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "apply",
+                  "status": "blessed",
+                  "n": 1,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "T"
+          },
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tableCount",
+                "op": "==",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "apply",
+                  "status": "jinx",
+                  "n": 1,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "똑. 딱. 똑. 딱. 한 번 박자를 잡으면 바꾸기 싫어진다. 사람도 그렇고, 코인은 더 그렇다."
+    },
+    {
+      "id": "REL_loaded_cup",
+      "name": "주사위 컵",
+      "kind": "common",
+      "art": "relic_loaded_cup",
+      "text": "잭팟이 나올 때마다 뽑기 1, 축복 1.",
+      "triggers": [
+        {
+          "on": "jackpot",
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "컵을 흔들면 주사위가 선다. 모서리로. 딜러는 컵을 압수했고, 컵은 다음 날 다른 테이블에 있었다."
+    },
+    {
+      "id": "REL_echo_locator",
+      "name": "메아리 탐지기",
+      "kind": "common",
+      "art": "relic_echo_locator",
+      "text": "복제가 생길 때마다 뽑기 1(턴당 1회).",
+      "triggers": [
+        {
+          "on": "cloned",
+          "oncePerTurn": true,
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "소리가 돌아오는 방향을 가리킨다. 에코 앞에서는 바늘이 계속 돈다."
+    },
+    {
+      "id": "REL_turtle_cannon",
+      "name": "거북 대포",
+      "kind": "common",
+      "art": "relic_turtle_cannon",
+      "text": "정산 시 방어가 8 이상이면 무작위 적에게 피해 6.",
+      "triggers": [
+        {
+          "on": "afterCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "block",
+                "op": ">=",
+                "value": 8
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 6,
+                  "target": "randomEnemy"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "껍질 안에 대포가 있다. 거북이는 모른다. 쏠 때마다 거북이가 놀란다."
+    },
+    {
+      "id": "REL_rot_bell",
+      "name": "곰팡이 종",
+      "kind": "common",
+      "art": "relic_rot_bell",
+      "text": "적이 쓰러지면 남은 적 전부 용해 3.",
+      "triggers": [
+        {
+          "on": "enemyKilled",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 3,
+              "target": "allEnemies"
+            }
+          ]
+        }
+      ],
+      "flavor": "한 번 울리면 옆에 있던 것도 썩기 시작한다. 종지기는 장갑을 세 겹 낀다."
+    },
+    {
+      "id": "REL_bottomless_cup",
+      "name": "밑 빠진 컵",
+      "kind": "common",
+      "art": "relic_bottomless_cup",
+      "text": "더미를 다시 섞을 때마다 뽑기 1.",
+      "triggers": [
+        {
+          "on": "shuffle",
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "따라도 따라도 바닥이 안 보인다. 바닥이 없으니까. 컵은 그걸 장점으로 적어 놓았다."
+    },
+    {
+      "id": "REL_moon_mask",
+      "name": "달 가면",
+      "kind": "common",
+      "art": "relic_moon_mask",
+      "text": "턴 시작마다 징크스 1, 뽑기 1.",
+      "triggers": [
+        {
+          "on": "turnStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "player"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "쓰면 얼굴이 어두워진다. 벗어도 한동안 어둡다. 눌은 벗은 적이 없어서 차이를 모른다."
+    },
+    {
+      "id": "REL_hex_jar",
+      "name": "저주 단지",
+      "kind": "boss",
+      "art": "relic_hex_jar",
+      "text": "전투 시작 시 더미에 납 조각 1장. 정산 배수 +0.4.",
+      "modifiers": {
+        "multBonus": 40
+      },
+      "triggers": [
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_lead_slug",
+              "to": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "단지를 열면 납 조각이 하나 굴러 나온다. 닫아도 하나 나온다. 단지는 비어 있다고 주장한다."
+    },
+    {
+      "id": "REL_jelly_stamp",
+      "name": "젤리 도장",
+      "kind": "common",
+      "art": "relic_jelly_stamp",
+      "text": "정산 시 판에 코인이 7장 이상이면 방어 6.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "tableCount",
+                "op": ">=",
+                "value": 7
+              },
+              "then": [
+                {
+                  "op": "block",
+                  "n": 6,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "꾹. 판이 북적일수록 도장이 잘 찍힌다. 종이가 없으면 손등에 찍는다."
+    },
+    {
+      "id": "REL_chalk_line",
+      "name": "분필 선",
+      "kind": "common",
+      "art": "relic_chalk_line",
+      "text": "연속 3 이상이 될 때 식히기 1(턴당 1회).",
+      "triggers": [
+        {
+          "on": "streak",
+          "filter": {
+            "min": 3
+          },
+          "oncePerTurn": true,
+          "effects": [
+            {
+              "op": "cool",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "바닥에 선을 긋고 그 위로만 걷는다. 세 걸음 맞추면 마음이 가라앉는다. 네 걸음째는 보통 선이 끝난다."
+    },
+    {
+      "id": "REL_copy_stamp",
+      "name": "복사 도장",
+      "kind": "common",
+      "art": "relic_copy_stamp",
+      "text": "전투마다 1회: 판의 마지막 코인을 복제한다.",
+      "manual": {
+        "label": "복제",
+        "perCombat": 1,
+        "effects": [
+          {
+            "op": "clone",
+            "target": "last"
+          }
+        ]
+      },
+      "flavor": "꾹 누르면 하나 더 나온다. 잉크는 안 쓴다. 뭘 쓰는지는 도장만 안다."
     }
   ]
 }

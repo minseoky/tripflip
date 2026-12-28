@@ -265,3 +265,6 @@ KID2(하준 v2 재플레이) 막힌 지점 TOP 10 + 스릴. 서버 8279, pt 세�
 ## FX18
 - FX18-1 코인별 피해 산식이 안 보임·다트 숫자 없음 | 고침 — 원인: 표기 = 면 피해 × 열기 배수(5×2.5=12 등)인데 산식 없이 결과만 표시. 다트가 비는 경우 = 앞 코인으로 적이 전멸한 뒤 남은 코인(초과, 정산 이벤트 없음 → damage 0); 방어 흡수는 숫자 그대로(calc.blocked 로 툴팁에만), 방어·회복 코인은 해당 숫자 표시 | shared/v2/battle.js(cashoutPreview calc/over/wouldDamage, env.trace), client/battle/v2/{model,tips,handtable,session}.js, scenes/battle_v2.js(뷰에 preview 전달), docs/{RULES_V2,API_CONTRACT_V2}.md | test/shared/v2/fx18.test.js 8건, tools/smoke_fx18.py(pc·touch, out/fx18)
 - FX18-2 용어 통일 | 고침 — 게이지 툴팁 "정산 배수" → "열기 배수" | tips.js | smoke 캡처
+
+## FX19
+FX19 사용형 유물 구분 | 고침 | gfx/relicfx.js(신규 공용 렌더러)·battle/hud.js·battle/tips.js·runscreens/{cards,hud,picker}.js·gfx/relictray.js·scenes/{shop,reward,relicview,codex,battle_v2}.js·main.js | test/client/relicfx.test.js 7건, ui_audit·tooltip_audit·smoke k13/c1/sw1 통과, out/fx19/*.png

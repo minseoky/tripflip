@@ -44,6 +44,7 @@ const ALLOW = {
   'story.js': '서사 문구 선택·어절 줄바꿈 계산(순수, 그리지 않음) — 그리는 쪽은 scenes/cutscene.js·result.js·battle/overlay.js',
   'scenes/cutscene.js': '서사 컷(인트로·엔딩) — 규칙 설명이 없는 서술·대사 문구뿐',
   'gfx/fxplayer.js': '효과 숫자 팝업',
+  'gfx/relicfx.js': '"사용형" 칩·"0/n" 배지만 그림 — 설명 문장 없음(툴팁 줄은 호출자가 그린다)',
   'gfx/relictray.js': '"+N"·"유물 n개" 라벨만 그림 — 유물 설명은 호출자의 drawTip 콜백이 drawLinesTip(키워드 패널 포함)으로 그린다',
   'gfx/sprites.js': '숫자 스프라이트 폰트 그리기(drawNumber)',
   'keywords/draw.js': '키워드 헬퍼 자신',

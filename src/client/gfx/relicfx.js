@@ -30,9 +30,9 @@ export function relicUseState({ def, sealed = false, uses = 0, tableCount = null
 /** 툴팁에 넣을 줄들(첫 줄 = 사용형 안내). 패시브면 []. */
 export function useTipLines(info) {
   if (info.state === 'passive') return [];
-  if (info.state === 'ready') return [{ text: `사용형 유물 · 클릭해서 사용(전투당 ${info.max}회)`, color: C.yellow_3 }];
-  const head = { text: `사용형 유물 · 전투당 ${info.max}회`, color: C.yellow_3 };
-  return [head, { text: info.reason, color: info.state === 'used' ? C.mauve_2 : C.magenta_3 }];
+  if (info.state === 'ready') return [{ text: `사용형 유물 · 클릭해서 사용`, color: C.yellow_3, kw: false }];
+  const head = { text: `사용형 유물 · 전투당 ${info.max}회`, color: C.yellow_3, kw: false };
+  return [head, { text: info.reason, color: info.state === 'used' ? C.mauve_2 : C.magenta_3, kw: false }];
 }
 
 /** 둘레(size×size 정사각형) 위의 한 점. u∈[0,1) 은 좌상단에서 시계방향. 반환 {x,y}(칸 안 좌표). */
@@ -130,19 +130,19 @@ export function drawManualFx(g, r, { info, now, hov = false, reduce = false, fir
   const x = r.x, y = r.y;
   if (st === 'ready') {
     const col = frameColors({ hov, flash: ob.flash });
-    rectRing(g, x - 1, y - 1, SIZE + 2, SIZE + 2, col.outer);
-    rectRing(g, x, y, SIZE, SIZE, col.inner);
-    for (const p of cornerDots(now, { reduce })) { g.fillStyle = col.dot; g.fillRect(x - 1 + p.x, y - 1 + p.y, 2, 2); }
-    drawPlayBadge(g, x + SIZE - 8, y + SIZE - 8, col.outer);
+    rectRing(g, x, y, SIZE, SIZE, col.outer); // 이웃 칸과 안 겹치게 칸 안쪽에 이중 테두리
+    rectRing(g, x + 1, y + 1, SIZE - 2, SIZE - 2, col.inner);
+    for (const p of cornerDots(now, { reduce })) { g.fillStyle = col.dot; g.fillRect(x + Math.min(p.x, SIZE - 2), y + Math.min(p.y, SIZE - 2), 2, 2); }
+    drawPlayBadge(g, x + SIZE - 9, y + SIZE - 9, col.outer);
   } else if (st === 'used') {
-    dashedRing(g, x - 1, y - 1, SIZE + 2, SIZE + 2, PAL[29]);
-    drawText(g, `0/${info.max}`, x + SIZE - 1, y + SIZE - 10, { font: 'sm', align: 'right', color: C.mauve_2, outline: PAL[0] });
+    dashedRing(g, x, y, SIZE, SIZE, PAL[30]);
+    drawText(g, `0/${info.max}`, x + SIZE - 3, y + SIZE - 11, { font: 'sm', align: 'right', color: C.mauve_2, outline: PAL[0] });
   } else if (st === 'sealed') {
-    dashedRing(g, x - 1, y - 1, SIZE + 2, SIZE + 2, PAL[7]);
-    drawLockBadge(g, x + SIZE - 8, y + SIZE - 9);
+    dashedRing(g, x, y, SIZE, SIZE, PAL[8]);
+    drawLockBadge(g, x + SIZE - 9, y + SIZE - 10);
   } else if (st === 'blocked') {
-    rectRing(g, x - 1, y - 1, SIZE + 2, SIZE + 2, PAL[22]);
-    drawXBadge(g, x + SIZE - 8, y + SIZE - 8);
+    rectRing(g, x, y, SIZE, SIZE, PAL[23]);
+    drawXBadge(g, x + SIZE - 9, y + SIZE - 9);
   }
   if (ob.useAge != null && !reduce) drawUseWave(g, x + SIZE / 2, y + SIZE / 2, ob.useAge, target);
 }

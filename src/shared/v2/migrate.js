@@ -126,8 +126,9 @@ function amountText(base, e) {
   let t = base;
   const s = e.scale;
   if (s && s.by) {
-    const src = SOURCE_NAME[s.by] || String(s.by).replace(/^targetStatus:/, '');
-    t += `+${src}${s.mul > 1 ? `×${s.mul}` : ''}${s.div > 1 ? `÷${s.div}` : ''}`;
+    const tgt = /^targetStatus:/.test(s.by) ? String(s.by).slice(13) : '';
+    const src = SOURCE_NAME[s.by] || (tgt ? `적 ${STATUS_NAME[tgt] || tgt}` : String(s.by));
+    t += `+${src}${s.mul > 1 ? `×${s.mul}` : ''}${s.div > 1 ? `÷${s.div}` : ''}${s.consume ? '(소진)' : ''}`;
   }
   return t;
 }
@@ -145,6 +146,7 @@ function condText(c) {
   if (c.all) return c.all.map(condText).join(' & ');
   if (c.any) return c.any.map(condText).join(' 또는 ');
   if (c.not) return `${condText(c.not)} 아님`;
+  if (c.var === 'face' && c.op === '==' && c.value === 3) return '잭팟이면';
   return `${VAR_NAME[c.var] || String(c.var)} ${c.value} ${CMP_NAME[c.op] || ''}`.trim();
 }
 function effectText(e, names) {
@@ -186,7 +188,11 @@ function listText(list, names) {
 export function faceText(face, { names = {} } = {}) {
   const f = face || {};
   const body = listText([...(f.instant || []), ...(f.payout || [])], names);
-  return `${f.heat > 0 ? `🔥${f.heat} ` : ''}${body}`;
+  const text = `${f.heat > 0 ? `🔥${f.heat} ` : ''}${body}`;
+  // D2: 24자를 넘으면 "모든 적" 을 "전체" 로 줄인다(한 줄 규칙).
+  // 그래도 길면 else 쪽의 "피해" 를 생략한다("… 전체 피해 12 / 4").
+  const short = [...text].length > 24 ? text.replaceAll('모든 적 ', '전체 ') : text;
+  return [...short].length > 24 ? short.replace(/ \/ 피해 (\d+)$/, ' / $1') : short;
 }
 
 // ---------------------------------------------------------------- 효과·조건 변환(§14.1)

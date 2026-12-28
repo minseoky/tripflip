@@ -102,9 +102,10 @@ class TestEmblems(unittest.TestCase):
         self.assertEqual(dup, [], "같은 그림 중복")
 
     def test_ids_match_gdd(self):
-        gdd = open(os.path.join(ROOT, "docs", "GDD.md"), encoding="utf-8").read()
-        ids = set(re.findall(r"\|\s*`((?:BAS|CUR|GLM|MOG|CAR|ZIZ|NUL|ECH|COM|UNC|RAR)_[a-z0-9_]+)`", gdd))
-        self.assertEqual(len(ids), 90)
+        # v2 코인 풀: F4 명세(data/v2/coin_pool_spec.json)의 코인 id 와 일치
+        spec = json.load(open(os.path.join(ROOT, "data", "v2", "coin_pool_spec.json"), encoding="utf-8"))
+        ids = {c["id"] for c in spec["coins"]}
+        self.assertEqual(len(ids), 153)
         self.assertEqual(ids, set(coin_emblems.COINS))
 
     def test_json_mapping(self):

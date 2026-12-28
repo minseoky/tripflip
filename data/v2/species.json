@@ -10,15 +10,11 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 3
+          "count": 2
         },
         {
           "id": "BAS_shell",
           "count": 2
-        },
-        {
-          "id": "BAS_penny",
-          "count": 1
         },
         {
           "id": "GLM_star_chart",
@@ -34,6 +30,14 @@
         },
         {
           "id": "GLM_wish_bell",
+          "count": 1
+        },
+        {
+          "id": "GLM_sunspot",
+          "count": 1
+        },
+        {
+          "id": "GLM_rewrite",
           "count": 1
         }
       ],
@@ -61,15 +65,11 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 3
+          "count": 2
         },
         {
           "id": "BAS_shell",
           "count": 2
-        },
-        {
-          "id": "BAS_penny",
-          "count": 1
         },
         {
           "id": "MOG_spore_bomb",
@@ -85,6 +85,14 @@
         },
         {
           "id": "MOG_cap_shield",
+          "count": 1
+        },
+        {
+          "id": "MOG_ember_cap",
+          "count": 1
+        },
+        {
+          "id": "MOG_slow_burn",
           "count": 1
         }
       ],
@@ -113,15 +121,11 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 3
+          "count": 2
         },
         {
           "id": "BAS_shell",
           "count": 2
-        },
-        {
-          "id": "BAS_penny",
-          "count": 1
         },
         {
           "id": "CAR_shell_slam",
@@ -137,6 +141,14 @@
         },
         {
           "id": "CAR_claw",
+          "count": 1
+        },
+        {
+          "id": "CAR_molting",
+          "count": 1
+        },
+        {
+          "id": "CAR_shell_toss",
           "count": 1
         }
       ],
@@ -177,15 +189,11 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 3
+          "count": 2
         },
         {
           "id": "BAS_shell",
           "count": 2
-        },
-        {
-          "id": "BAS_penny",
-          "count": 1
         },
         {
           "id": "ZIZ_spark_chain",
@@ -201,6 +209,14 @@
         },
         {
           "id": "ZIZ_current",
+          "count": 1
+        },
+        {
+          "id": "ZIZ_static",
+          "count": 1
+        },
+        {
+          "id": "ZIZ_tail_whip",
           "count": 1
         }
       ],
@@ -243,15 +259,11 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 3
+          "count": 2
         },
         {
           "id": "BAS_shell",
           "count": 2
-        },
-        {
-          "id": "BAS_penny",
-          "count": 1
         },
         {
           "id": "NUL_shade_blade",
@@ -267,6 +279,14 @@
         },
         {
           "id": "NUL_shadow_mirror",
+          "count": 1
+        },
+        {
+          "id": "NUL_moth",
+          "count": 1
+        },
+        {
+          "id": "NUL_lights_out",
           "count": 1
         }
       ],
@@ -312,15 +332,11 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 3
+          "count": 2
         },
         {
           "id": "BAS_shell",
           "count": 2
-        },
-        {
-          "id": "BAS_penny",
-          "count": 1
         },
         {
           "id": "ECH_twin_coin",
@@ -336,6 +352,14 @@
         },
         {
           "id": "ECH_resonator",
+          "count": 1
+        },
+        {
+          "id": "ECH_chorus",
+          "count": 1
+        },
+        {
+          "id": "ECH_jelly_drop",
           "count": 1
         }
       ],
