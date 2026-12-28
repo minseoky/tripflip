@@ -181,7 +181,11 @@ const curF = () => { const f = tipFonts(); return { ...f, lh: tipLh(f.body), slh
  * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
  */
 export function coinTipModel(view, { odds = null, compact = false, counts = null, bust = null, diff = null } = {}) {
-  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts, bust, diff });
+  if (isV2View(view)) {
+    const m = coinTipModelV2(view, { odds, compact, counts, bust, diff });
+    // FX36: 글자가 커져 화면(360)을 넘는 상세는 면 설명만(compact)으로 줄인다 — 잘리는 것보다 낫다
+    return !compact && m.h > 360 - 8 ? coinTipModelV2(view, { odds, compact: true, counts, bust, diff }) : m;
+  }
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
   const pct = faceOddsPct(pH, pE);

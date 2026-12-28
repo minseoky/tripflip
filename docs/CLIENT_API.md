@@ -428,3 +428,9 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - **패널 항목**: `keywords/coinref.js coinRefEntry('coin:<ID>')` → `{category:'coinref', name, short, long, chip(저주 타이밍 칩), rarity, view, model}` — 내용은 FX30 `coinTooltipModel` 에서 만든다(문구 새로 짓지 않음; 저주 타이밍 설명만 `CURSE_WHEN`·`CURSE_SHORT`). `keywordsFor` 가 코인 카드를 패널 맨 위에 최대 2장 + 키워드(총 5), 점진 공개 게이트 대상 아님. `drawKeywordPanel` 은 행에 미니 코인(`setCoinIconDrawer`, gfx/coins.js 가 등록)·등급색 이름·저주 칩을 그린다. `panelModel(detail:'coin')` = 코인 카드만 상세·키워드 압축(호출부가 단계를 안 정했으면 기본값, 배치 사다리 `kwLadder` 에도 한 단 추가).
 - 디버그: `__tf.kwPanel.ids` 에 `coin:<ID>` 가 보인다. 도구: `tools/fx32/{scan_refs,scan_names,apply_keywords,try_sentence}.mjs`, 스모크 `tools/smoke_fx32.py`(포트 8308, `tools/fx32_srv.sh`).
 
+
+## 25. 툴팁 글자 크기 (FX36 — `gfx/tipfont.js`)
+- 정본: `TIP_FONTS[level] = { title, body, sub, num }`(폰트 키) · `TIP_LH`(레벨·폰트별 줄 높이) · `TIP_W`/`KW_W`(코인·줄 툴팁 폭 / 키워드 패널 폭). `tipFonts()`·`tipLh(font)`·`tipW()`·`kwW()` 는 현재 레벨을 따른다. 툴팁을 새로 그릴 때는 `'sm'`/`'md'` 를 직접 쓰지 말고 이 키를 쓴다.
+- 레벨: `normal`(보통, 기본) = 제목 lg · 본문 md · 보조 sm · 숫자 lg / `large`(크게) = 보조 md + 줄간격 +1 + 폭 약간 더 / `legacy`(QA before 캡처용, 설정에는 없음).
+- 설정 `tipSize: 'normal'|'large'`(save.js 선택 키, 없으면 normal). 설정 화면 「툴팁 글자」 탭. `main.js onSettings` 가 `setTipSize` 로 반영. QA: `?tipsize=normal|large|legacy`.
+- 코인 툴팁 모델(`coinTipModel`·`coinTipModelBasic`)은 결과에 `f`(폰트 묶음)를 담고 그리기가 그 값을 쓴다. 화면(360)을 넘는 상세는 compact 로 줄인다. 키워드 패널(`panelModel`)은 높이 합이 화면의 70% 를 넘으면 뒤 항목부터 접는다.

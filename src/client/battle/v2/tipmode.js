@@ -62,7 +62,7 @@ export function lumpAvoidSets({ hot = [], handRects = [], tableRects = [], table
   const soft = [];
   for (const h of hot) {
     if (!(h.w > 0 && h.h > 0)) continue;
-    if (CORE_KINDS.includes(h.kind)) (h.h >= 100 ? soft : hard).push(rectOf(h));
+    if (CORE_KINDS.includes(h.kind)) (h.h >= 100 ? soft : hard).push(h.h >= 100 ? rectOf(h) : { x: h.x - 2, y: h.y - 2, w: h.w + 4, h: h.h + 4 }); // FX36: 핵심 정보는 2px 여유 — 예고 아이콘이 흔들려도 가리지 않게
     else if (LUMP_BUTTON_KINDS.includes(h.kind)) hard.push(rectOf(h)); // 눌러 쓰는 것(주머니·속도·메뉴·소모품·유물)
     else if (h.kind === 'gold' || h.kind === 'floor') soft.push(rectOf(h));
   }
