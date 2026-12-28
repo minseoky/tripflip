@@ -52,7 +52,7 @@ const playerCtx = (source, o = {}) => ({
 const enemyCtx = (e, source) => ({
   subject: e.instId, owner: e.instId, target: 'player', coin: null, source, allowChoice: false,
 });
-const getVarOf = (env, ctx) => (name) => battleVar(env.s, ctx, name);
+const getVarOf = (env, ctx) => (name) => battleVar(env.s, ctx, name, env.content);
 const facesOf = (env) => () => faceString(env.s.table);
 
 function coinViewOf(content, s, c) {
@@ -66,12 +66,15 @@ function enemyPredicate(env, e) {
 
 // ═════════════════════════ 값 변경 헬퍼(이벤트 포함) ═════════════════════════
 
+// 열기 상한(heatCap 수정자, BAL5). 오르는 쪽(면 가산·heat op·잔열)만 막고, 이미 상한을 넘은 열기를 깎지는 않는다.
+const capHeat = (s, K, v) => Math.min(v, s.modifiers.heatCap ?? K.HEAT_MAX);
+
 // 열기 가감(clamp 0..10). noHeat 면 오르지 않는다(D18). 변화가 있을 때만 heat 이벤트.
 function changeHeat(env, delta, cause) {
   const { s, K } = env;
   const p = s.player;
   if (delta > 0 && s.modifiers.noHeat) return 0;
-  const nv = addHeat(p.heat, delta, K);
+  const nv = delta > 0 ? Math.max(p.heat, capHeat(s, K, addHeat(p.heat, delta, K))) : addHeat(p.heat, delta, K);
   const d = nv - p.heat;
   p.heat = nv;
   if (d !== 0) emit(env, { t: 'heat', value: nv, delta: d, cause });
@@ -1055,7 +1058,7 @@ function actToss(env, action, auto = false) {
   const roll = rollFace({ pH, pJ }, env.rngs.toss);
   const face = roll.face;
   const heatBefore = p.heat;
-  const heatAdded = face === 'J' || s.modifiers.noHeat ? 0 : addHeat(heatBefore, v.faces[face].heat, K) - heatBefore;
+  const heatAdded = face === 'J' || s.modifiers.noHeat ? 0 : Math.max(heatBefore, capHeat(s, K, addHeat(heatBefore, v.faces[face].heat, K))) - heatBefore;
 
   s.hand.splice(handIdx, 1);
   s.counters.order += 1;
@@ -1328,7 +1331,7 @@ function startPlayerTurn(env) {
   s.turnStats = zeroTurn();
   delete s.x.trigTurn;
   // 2. 잔열 50% + 불씨(턴 1 은 불씨만 — 열기 0 에서 시작하므로 같은 식). noHeat 면 항상 0.
-  const nh = m.noHeat ? 0 : carryHeat(s.turn === 1 ? 0 : p.heat, stat(p, 'ember'), K);
+  const nh = m.noHeat ? 0 : capHeat(s, K, carryHeat(s.turn === 1 ? 0 : p.heat, stat(p, 'ember'), K));
   if (nh !== p.heat) {
     const d = nh - p.heat;
     p.heat = nh;

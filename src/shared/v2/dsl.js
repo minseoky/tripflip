@@ -2,7 +2,7 @@
 // 전투 draft 에 op 를 적용하는 실행기(resolveEffects)는 battle.js 에 있다.
 import {
   OPS, REMOVED_OPS, TRIGGER_EVENTS, RUN_TRIGGERS, SCALE_SOURCES, COND_EXTRA_VARS, AI_COND_VARS, COND_OPS, PATTERN_RE,
-  STATUS_KEYS, REMOVED_STATUSES, STATUS_RANGE, TARGETS, MODIFIER_KEYS, FACES, TAGS,
+  STATUS_KEYS, REMOVED_STATUSES, STATUS_RANGE, TARGETS, MODIFIER_KEYS, FACES, TAGS, CURSE_TIMINGS, RELIC_RARITIES,
 } from './constants.js';
 import { matchPattern, streakOf, streakAt as tossStreakAt } from './toss.js';
 import { RARITIES } from '../constants.js';
@@ -91,7 +91,7 @@ function entityOf(state, id) {
   return state.enemies.find((e) => e.instId === id) || null;
 }
 
-export function battleVar(state, ctx, name) {
+export function battleVar(state, ctx, name, content = null) {
   const p = state.player;
   const table = state.table;
   const subj = entityOf(state, ctx.subject) || p;
@@ -100,6 +100,7 @@ export function battleVar(state, ctx, name) {
   const tgt = alive(target) ? target : null;
   const coin = ctx.coin || null;
   const countFace = (f) => table.filter((c) => c.face === f).length;
+  const isCurse = (c) => content !== null && content.getCoin(c.id).rarity === 'curse';
 
   if (name.startsWith('targetStatus:')) return tgt ? tgt.statuses[name.slice(13)] ?? 0 : 0;
   if (name.startsWith('hasRelic:')) return state.relics.includes(name.slice(9)) ? 1 : 0;
@@ -119,6 +120,9 @@ export function battleVar(state, ctx, name) {
     case 'tailsOnTable': return countFace('T');
     case 'jackpotsOnTable': return countFace('J');
     case 'tableCount': return table.length;
+    case 'cursesOnTable': return table.filter(isCurse).length;
+    case 'cursesInHand': return state.hand.filter(isCurse).length;
+    case 'curses': return [state.hand, state.drawPile, state.discardPile, table].reduce((a, l) => a + l.filter(isCurse).length, 0);
     case 'block': return subj.block;
     case 'strength': return subj.statuses.strength ?? 0;
     case 'hp': return subj.hp;
@@ -196,13 +200,14 @@ function validateScale(scale, where, sub) {
 const ENUMS = {
   flip: { target: ['last', 'prev', 'choose', 'allTails', 'allHeads', 'all'] },
   clone: { target: ['last', 'prev'] },
-  vanishCoin: { from: ['hand', 'table', 'self'], select: ['choose', 'random'] },
+  vanishCoin: { from: ['hand', 'table', 'self'], select: ['choose', 'random'], tag: ['curse'] },
   addCoin: { to: ['hand', 'draw', 'discard', 'pouch'] },
   upgradeFace: { scope: ['choose', 'random'], face: ['H', 'T', 'any'] },
-  removeCoin: { scope: ['choose', 'allCurses'] },
-  transformCoin: { scope: ['choose', 'random'], face: ['H', 'T'], rarity: RARITIES },
+  removeCoin: { scope: ['choose', 'allCurses'], tag: ['curse'] },
+  transformCoin: { scope: ['choose', 'random'], face: ['H', 'T'], rarity: RARITIES, tag: ['curse'] },
   swapFaces: { scope: ['choose'] },
-  relic: { kind: ['common', 'boss', 'any'] },
+  relic: { kind: ['common', 'boss', 'any'], rarity: RELIC_RARITIES },
+  loseRelic: { rarity: ['curse'] },
   coinChoice: { rarity: RARITIES },
 };
 const STATUS_OPS = ['apply', 'cleanse'];
@@ -295,7 +300,7 @@ export function validateEffect(effect, where) {
   return errs;
 }
 
-const FILTER_KEYS = ['face', 'min', 'tag'];
+const FILTER_KEYS = ['face', 'min', 'tag', 'timing'];
 
 export function validateTrigger(trigger, where) {
   const errs = [];
@@ -314,6 +319,7 @@ export function validateTrigger(trigger, where) {
         if (!FILTER_KEYS.includes(k)) errs.push(err('BAD_ENUM', where, `알 수 없는 filter 키: ${k}`, p));
         else if (k === 'face' && !FACES.includes(v)) errs.push(err('BAD_ENUM', where, `filter.face 열거 밖: ${v}`, p));
         else if (k === 'tag' && !TAGS.includes(v)) errs.push(err('BAD_ENUM', where, `filter.tag 열거 밖: ${v}`, p));
+        else if (k === 'timing' && !CURSE_TIMINGS.includes(v)) errs.push(err('BAD_ENUM', where, `filter.timing 열거 밖: ${v}`, p));
         else if (k === 'min' && !isNum(v)) errs.push(err('BAD_TYPE', where, 'filter.min 은 숫자', p));
       }
     }

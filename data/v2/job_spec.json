@@ -1,0 +1,5460 @@
+{
+  "_doc": "F6 직업 코인·전략 태그·등장 보정 명세(2026-12-28). 설계 문서 docs/JOB_COINS_V2.md. coins 는 전 코인(F4 153 − 저주 4 + F5 저주 18·지원 10 + 신규 9 = 186)의 strat(주·보조)·job·jobClass. newCoins 는 coins.json 에 그대로 넣을 수 있는 항목(+strat/job/jobClass, text 는 faceText 생성). classes 는 species.json 에 넣을 직업군 2. bias 는 tuning.json jobBias 초기값과 계약 예시. pouchChanges 는 시작 주머니 교체 3건. metrics 는 BAL6 기준선(이 생성기의 참조 구현으로 잰 값). 구현 D4, 아트 A7, 검증 BAL6.",
+  "version": 1,
+  "tags": {
+    "heat": {
+      "name": "열기",
+      "arch": "열기 줄타기",
+      "icon": "flame",
+      "shape": "불꽃(위로 뾰족)",
+      "color": "#ff7a2f"
+    },
+    "streak": {
+      "name": "연속",
+      "arch": "연속 체인",
+      "icon": "chain",
+      "shape": "사슬 고리 3개(가로)",
+      "color": "#ffd23f"
+    },
+    "jackpot": {
+      "name": "잭팟",
+      "arch": "잭팟 도박",
+      "icon": "side_coin",
+      "shape": "옆으로 선 코인(세로 타원)",
+      "color": "#f5f1a8"
+    },
+    "clone": {
+      "name": "복제",
+      "arch": "복제 군단",
+      "icon": "twin",
+      "shape": "겹친 원 2개",
+      "color": "#7df9c3"
+    },
+    "block": {
+      "name": "방어",
+      "arch": "방어 반격",
+      "icon": "shield",
+      "shape": "방패(아래 뾰족)",
+      "color": "#4fd1ff"
+    },
+    "status": {
+      "name": "상태",
+      "arch": "상태 폭풍",
+      "icon": "drip",
+      "shape": "물방울+점 3개",
+      "color": "#b4ff5a"
+    },
+    "draw": {
+      "name": "뽑기",
+      "arch": "뽑기 순환",
+      "icon": "cards",
+      "shape": "부채꼴 카드 3장",
+      "color": "#ffa8e4"
+    },
+    "tails": {
+      "name": "뒷면",
+      "arch": "뒷면 전문",
+      "icon": "moon",
+      "shape": "초승달",
+      "color": "#8ea0ff"
+    },
+    "curse": {
+      "name": "저주",
+      "arch": "저주 활용",
+      "icon": "crack",
+      "shape": "금 간 원",
+      "color": "#b26bff"
+    }
+  },
+  "classes": {
+    "SP_glim": [
+      {
+        "tag": "streak",
+        "name": "별점쟁이",
+        "line": "축복으로 앞면을 고정하고 앞면 연속을 배수로 곱한다",
+        "feel": "앞면이 이어질 때마다 숫자가 커지는 걸 본다. 뒷면 한 번에 식은땀.",
+        "tagName": "연속",
+        "reps": [
+          "GLM_star_chart",
+          "GLM_fortune_dart",
+          "GLM_oracle_eye"
+        ]
+      },
+      {
+        "tag": "jackpot",
+        "name": "잭팟 사냥꾼",
+        "line": "코인을 옆으로 세운다 — 잭팟 확률을 올리고 잭팟이 났을 때 터뜨린다",
+        "feel": "평소엔 평범, 옆으로 서는 순간 양면이 한꺼번에 들어온다.",
+        "tagName": "잭팟",
+        "reps": [
+          "GLM_side_glance",
+          "GLM_star_string",
+          "GLM_fortune_top"
+        ]
+      }
+    ],
+    "SP_moog": [
+      {
+        "tag": "heat",
+        "name": "불장난꾼",
+        "line": "열기를 끝까지 밀고 식히기와 불씨로 손으로 조절한다",
+        "feel": "터짐 %가 30 을 넘어도 한 번 더. 터져도 웃는다.",
+        "tagName": "열기",
+        "reps": [
+          "MOG_spore_bomb",
+          "MOG_mushroom_drum",
+          "MOG_chill_spore"
+        ]
+      },
+      {
+        "tag": "curse",
+        "name": "숯 장수",
+        "line": "뜨거운 숯 같은 저주의 열기를 공짜 연료로 쓴다",
+        "feel": "남이 버리는 저주를 주워 불을 땐다. 터짐 자해 0 이라 가능한 장사.",
+        "tagName": "저주",
+        "reps": [
+          "MOG_coal_glove",
+          "MOG_coal_bed",
+          "COM_tinderbox"
+        ]
+      }
+    ],
+    "SP_carapace": [
+      {
+        "tag": "block",
+        "name": "껍질 수문장",
+        "line": "방어를 턴 넘어 쌓고 가시로 되갚고 등껍질 투척으로 피해로 바꾼다",
+        "feel": "맞아도 숫자가 줄지 않는다. 쌓인 방어를 한 번에 던질 때가 제일 좋다.",
+        "tagName": "방어",
+        "reps": [
+          "CAR_shell_slam",
+          "CAR_spike_curl",
+          "CAR_tide_pool"
+        ]
+      },
+      {
+        "tag": "status",
+        "name": "집게잡이",
+        "line": "집게로 약화·취약·용해를 쌓고 한 번에 터뜨린다",
+        "feel": "적이 비틀거리기 시작하면 다음 턴이 보인다.",
+        "tagName": "상태",
+        "reps": [
+          "CAR_claw",
+          "CAR_venom_claw",
+          "CAR_pincer_twice"
+        ]
+      }
+    ],
+    "SP_zizi": [
+      {
+        "tag": "streak",
+        "name": "박자꾼",
+        "line": "같은 면을 잇는다 — 박자 맞추기로 면을 고정하고 끊긴 줄은 뒤집어 잇는다",
+        "feel": "같은 거 또, 같은 거 또. 셋째가 붙으면 손이 떨린다.",
+        "tagName": "연속",
+        "reps": [
+          "ZIZ_spark_chain",
+          "ZIZ_pulse",
+          "ZIZ_tail_whip"
+        ]
+      },
+      {
+        "tag": "draw",
+        "name": "손재주꾼",
+        "line": "뽑기로 손을 불리고 손 코인 수로 때린다",
+        "feel": "손이 가득 차면 한 턴에 할 일이 너무 많다. 그게 좋다.",
+        "tagName": "뽑기",
+        "reps": [
+          "ZIZ_eel_tail",
+          "ZIZ_static",
+          "ZIZ_spark_hands"
+        ]
+      }
+    ],
+    "SP_null": [
+      {
+        "tag": "tails",
+        "name": "그림자 도박사",
+        "line": "징크스를 연료로 뒷면을 고정하고 뒷면 수로 때린다",
+        "feel": "남들이 싫어하는 면이 나올수록 숫자가 올라간다.",
+        "tagName": "뒷면",
+        "reps": [
+          "NUL_shade_blade",
+          "NUL_inverse_coin",
+          "NUL_void_drum"
+        ]
+      },
+      {
+        "tag": "curse",
+        "name": "저주 상인",
+        "line": "저주를 사고팔며 저주가 던져질 때마다 징크스와 뽑기를 챙긴다",
+        "feel": "주머니에 저주가 있어야 장사가 된다. 남들은 피하고 눌은 깎아서 산다.",
+        "tagName": "저주",
+        "reps": [
+          "NUL_shadow_haggle",
+          "NUL_shadow_tab",
+          "COM_tinderbox"
+        ]
+      }
+    ],
+    "SP_echo": [
+      {
+        "tag": "clone",
+        "name": "합창단",
+        "line": "복제로 판을 채우고 판 코인 수로 터뜨린다",
+        "feel": "한 장이 둘, 둘이 넷. 판이 꽉 차는 순간을 노린다.",
+        "tagName": "복제",
+        "reps": [
+          "ECH_twin_coin",
+          "ECH_echo_bell",
+          "ECH_resonator"
+        ]
+      },
+      {
+        "tag": "block",
+        "name": "젤리 석공",
+        "line": "복제한 젤리로 벽을 쌓고 판 크기만큼 방어를 얻는다",
+        "feel": "복제가 방어로 바뀐다. 적 턴이 조용하다.",
+        "tagName": "방어",
+        "reps": [
+          "ECH_jelly_wall",
+          "ECH_jelly_cube",
+          "ECH_jelly_dome"
+        ]
+      }
+    ]
+  },
+  "coins": {
+    "BAS_jab": {
+      "name": "네온 잽",
+      "rarity": "basic",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "BAS_shell": {
+      "name": "껍질 방패",
+      "rarity": "basic",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "BAS_penny": {
+      "name": "행운 페니",
+      "rarity": "basic",
+      "species": null,
+      "strat": [
+        "streak",
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_star_chart": {
+      "name": "별자리표",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "streak",
+        "draw"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_fortune_dart": {
+      "name": "운세 다트",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_oracle_eye": {
+      "name": "미리보기 눈알",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "streak",
+        "draw"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_wish_bell": {
+      "name": "소원 종",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "block",
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_sunspot": {
+      "name": "흑점",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "streak",
+        "jackpot"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_rewrite": {
+      "name": "고쳐 쓴 운세",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "draw",
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_omen": {
+      "name": "징조",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_shooting_star": {
+      "name": "별똥별",
+      "rarity": "uncommon",
+      "species": "SP_glim",
+      "strat": [
+        "streak",
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_eclipse": {
+      "name": "일식",
+      "rarity": "uncommon",
+      "species": "SP_glim",
+      "strat": [
+        "streak",
+        "jackpot"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_twin_star": {
+      "name": "짝별",
+      "rarity": "uncommon",
+      "species": "SP_glim",
+      "strat": [
+        "clone",
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_halo": {
+      "name": "후광",
+      "rarity": "uncommon",
+      "species": "SP_glim",
+      "strat": [
+        "streak",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "GLM_comet": {
+      "name": "혜성",
+      "rarity": "rare",
+      "species": "SP_glim",
+      "strat": [
+        "jackpot",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_spore_bomb": {
+      "name": "포자 폭탄",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_mushroom_drum": {
+      "name": "버섯 북",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_chill_spore": {
+      "name": "진정 포자",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_cap_shield": {
+      "name": "갓 방패",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "block",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_ember_cap": {
+      "name": "불씨 갓",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_slow_burn": {
+      "name": "느린 불",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "heat",
+        "draw"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_puffball": {
+      "name": "말불버섯",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "heat",
+        "status"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_compost": {
+      "name": "퇴비 더미",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "status",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_fireworks": {
+      "name": "포자 불꽃놀이",
+      "rarity": "uncommon",
+      "species": "SP_moog",
+      "strat": [
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_sauna": {
+      "name": "포자 사우나",
+      "rarity": "uncommon",
+      "species": "SP_moog",
+      "strat": [
+        "heat",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_hot_stone": {
+      "name": "찜질 돌",
+      "rarity": "uncommon",
+      "species": "SP_moog",
+      "strat": [
+        "heat",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "MOG_spore_cloud": {
+      "name": "포자 구름",
+      "rarity": "rare",
+      "species": "SP_moog",
+      "strat": [
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:heat",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_shell_slam": {
+      "name": "껍질 박치기",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_spike_curl": {
+      "name": "가시 말기",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_tide_pool": {
+      "name": "조수 웅덩이",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_claw": {
+      "name": "집게",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "status"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:status",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_molting": {
+      "name": "탈피",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "draw",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_shell_toss": {
+      "name": "등껍질 투척",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_barnacle": {
+      "name": "따개비",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_hermit": {
+      "name": "소라게 집",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "tails",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_breakwater": {
+      "name": "방파제",
+      "rarity": "uncommon",
+      "species": "SP_carapace",
+      "strat": [
+        "block",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_rebound": {
+      "name": "되튕김",
+      "rarity": "uncommon",
+      "species": "SP_carapace",
+      "strat": [
+        "block",
+        "status"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_pincer_twice": {
+      "name": "집게 두 번",
+      "rarity": "uncommon",
+      "species": "SP_carapace",
+      "strat": [
+        "status",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:status",
+      "new": false,
+      "source": "F4"
+    },
+    "CAR_shell_quake": {
+      "name": "껍질 지진",
+      "rarity": "rare",
+      "species": "SP_carapace",
+      "strat": [
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:block",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_spark_chain": {
+      "name": "스파크 사슬",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_eel_tail": {
+      "name": "뱀장어 꼬리",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "draw",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:draw",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_pulse": {
+      "name": "전기 펄스",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_current": {
+      "name": "전류 코인",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "clone",
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_static": {
+      "name": "정전기",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "draw",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:draw",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_tail_whip": {
+      "name": "꼬리 채찍",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_rhythm": {
+      "name": "박자 맞추기",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_eel_skin": {
+      "name": "미끈 가죽",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "streak",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_thunderclap": {
+      "name": "천둥 박수",
+      "rarity": "uncommon",
+      "species": "SP_zizi",
+      "strat": [
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_relay": {
+      "name": "릴레이",
+      "rarity": "uncommon",
+      "species": "SP_zizi",
+      "strat": [
+        "streak",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_zigzag": {
+      "name": "지그재그 번개",
+      "rarity": "uncommon",
+      "species": "SP_zizi",
+      "strat": [
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "ZIZ_overload": {
+      "name": "과부하",
+      "rarity": "rare",
+      "species": "SP_zizi",
+      "strat": [
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:streak",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_shade_blade": {
+      "name": "그림자 칼날",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_inverse_coin": {
+      "name": "역행 코인",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "curse"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_void_drum": {
+      "name": "먹통 북",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_shadow_mirror": {
+      "name": "그림자 거울",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "draw"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_moth": {
+      "name": "그림자 나방",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_lights_out": {
+      "name": "소등",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "draw"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_black_cat": {
+      "name": "검은 고양이",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "curse"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_hush": {
+      "name": "쉿",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "heat",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_coal": {
+      "name": "식은 숯",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_umbra": {
+      "name": "본그림자",
+      "rarity": "uncommon",
+      "species": "SP_null",
+      "strat": [
+        "tails",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_puppet": {
+      "name": "그림자 인형",
+      "rarity": "uncommon",
+      "species": "SP_null",
+      "strat": [
+        "clone",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "NUL_midnight": {
+      "name": "자정",
+      "rarity": "rare",
+      "species": "SP_null",
+      "strat": [
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_null:tails",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_twin_coin": {
+      "name": "쌍둥이 코인",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_jelly_wall": {
+      "name": "젤리 벽",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "block",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:block",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_echo_bell": {
+      "name": "메아리 종",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "clone",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_resonator": {
+      "name": "울림통",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_chorus": {
+      "name": "합창",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "clone",
+        "draw"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_jelly_drop": {
+      "name": "젤리 방울",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "clone",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_jelly_cube": {
+      "name": "젤리 큐브",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "block",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:block",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_jelly_mold": {
+      "name": "젤리 틀",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "status",
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_stereo": {
+      "name": "스테레오",
+      "rarity": "uncommon",
+      "species": "SP_echo",
+      "strat": [
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_round": {
+      "name": "돌림노래",
+      "rarity": "uncommon",
+      "species": "SP_echo",
+      "strat": [
+        "clone",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_crowd": {
+      "name": "북적임",
+      "rarity": "uncommon",
+      "species": "SP_echo",
+      "strat": [
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "ECH_feedback": {
+      "name": "하울링",
+      "rarity": "rare",
+      "species": "SP_echo",
+      "strat": [
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:clone",
+      "new": false,
+      "source": "F4"
+    },
+    "COM_laser_lollipop": {
+      "name": "레이저 롤리팝",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_bubble_shield": {
+      "name": "거품 방패",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_streak_hammer": {
+      "name": "연타 망치",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_lucky_clover": {
+      "name": "행운 클로버",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_double_dip": {
+      "name": "더블 딥",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_glow_worm": {
+      "name": "발광 벌레",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_slime_sling": {
+      "name": "점액 새총",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_mushroom_tea": {
+      "name": "버섯차",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_wobble": {
+      "name": "흔들 코인",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak",
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_mojo_bean": {
+      "name": "뽑기 콩",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_cool_breeze": {
+      "name": "시원한 바람",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_tail_tack": {
+      "name": "뒷면 압정",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "tails",
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_rubber_wall": {
+      "name": "고무 벽",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_glitter_bomb": {
+      "name": "글리터 폭탄",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_call_card": {
+      "name": "뽑기 카드",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_dizzy_disc": {
+      "name": "어지럼 원반",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_pocket_sun": {
+      "name": "주머니 태양",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_pocket_moon": {
+      "name": "주머니 달",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "tails",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_sticky_gum": {
+      "name": "끈끈 껌",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_vanish_star": {
+      "name": "소멸 별",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_echo_drop": {
+      "name": "메아리 방울",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "clone",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_peek_lens": {
+      "name": "엿보기 렌즈",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "draw",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_bless_bead": {
+      "name": "축복 구슬",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_edge_file": {
+      "name": "잭팟 줄칼",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "jackpot"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_match_box": {
+      "name": "성냥갑",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_snowball": {
+      "name": "눈덩이",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "clone",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_tinderbox": {
+      "name": "부싯깃 통",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_salt_line": {
+      "name": "소금 선",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "curse",
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_pepper_bomb": {
+      "name": "고춧가루 폭탄",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_fuse": {
+      "name": "도화선",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_rewind_tape": {
+      "name": "되감기 테이프",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_paper_crane": {
+      "name": "종이학",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_kazoo": {
+      "name": "카주",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "streak",
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "COM_side_bell": {
+      "name": "옆구리 종",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "jackpot"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_mirror": {
+      "name": "거울 코인",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_loaded_die": {
+      "name": "조작된 주사위",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "streak",
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_triple_threat": {
+      "name": "삼연타",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_bank_vault": {
+      "name": "금고",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_hot_streak": {
+      "name": "뜨거운 연속",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_insurance_chip": {
+      "name": "보험 칩",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_fortune_cookie": {
+      "name": "포춘 쿠키",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "streak",
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_blink": {
+      "name": "블링크",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_duplicator": {
+      "name": "복제기",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_spike_shell": {
+      "name": "가시 껍질",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_acid_rain": {
+      "name": "산성비",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_void_coin": {
+      "name": "수줍은 코인",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_time_warp": {
+      "name": "접힌 시계",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_glitch_coin": {
+      "name": "모서리 코인",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "jackpot"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_rally_cry": {
+      "name": "집결 함성",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "status",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_safety_net": {
+      "name": "안전망",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "heat",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_prophecy": {
+      "name": "점괘 쪽지",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_kiln": {
+      "name": "가마",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "heat",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_thermostat": {
+      "name": "온도 조절기",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_tuning_fork": {
+      "name": "소리굽쇠",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "clone",
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_porcupine": {
+      "name": "호저",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_venom_pin": {
+      "name": "독침 핀",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_juggler": {
+      "name": "저글링 공",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_hex_doll": {
+      "name": "저주 인형",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "UNC_two_faced": {
+      "name": "두 얼굴 동전",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "jackpot",
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_third_eye": {
+      "name": "세 번째 눈",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "draw",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_golden_edge": {
+      "name": "황금 잭팟",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "jackpot"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_infinity_coin": {
+      "name": "눌러앉은 코인",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "clone",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_house_key": {
+      "name": "하우스 열쇠",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_fate_dial": {
+      "name": "눈금 없는 다이얼",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_chain_lightning": {
+      "name": "갈래 번개",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_wild_coin": {
+      "name": "와일드 코인",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "jackpot"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_phoenix": {
+      "name": "불사조 코인",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_dealer_glove": {
+      "name": "딜러 장갑",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "draw",
+        "streak"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_overdose": {
+      "name": "과복용",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_singularity": {
+      "name": "특이점",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "streak",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_supernova": {
+      "name": "초신성",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_hydra": {
+      "name": "히드라 젤리",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_cursed_crown": {
+      "name": "저주 왕관",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "curse",
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "RAR_glass_cannon": {
+      "name": "유리 대포",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F4"
+    },
+    "CUR_lead_slug": {
+      "name": "납 조각",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_bad_vibe": {
+      "name": "나쁜 기운",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_hot_coal": {
+      "name": "뜨거운 숯",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_mimic_mold": {
+      "name": "따라쟁이 곰팡이",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_moth_hole": {
+      "name": "좀먹은 구멍",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_tab_ledger": {
+      "name": "외상 장부",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_late_fee": {
+      "name": "연체 고지서",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_leech_seal": {
+      "name": "거머리 도장",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_mold_spread": {
+      "name": "번지는 곰팡이",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_gnaw_interest": {
+      "name": "좀먹는 이자",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_ominous_clap": {
+      "name": "불길한 박수",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_ash_pile": {
+      "name": "재 더미",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_salt_wound": {
+      "name": "소금 뿌린 상처",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_double_bill": {
+      "name": "이중 청구서",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_rust_lock": {
+      "name": "녹슨 자물쇠",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_wet_fuse": {
+      "name": "젖은 도화선",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_staring_eye": {
+      "name": "빤히 보는 눈",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "CUR_shadow_debt": {
+      "name": "그림자 빚",
+      "rarity": "curse",
+      "species": null,
+      "strat": [
+        "curse",
+        "tails"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "COM_curse_candle": {
+      "name": "저주 양초",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "curse",
+        "block"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "COM_ash_broom": {
+      "name": "재 빗자루",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "curse",
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "UNC_hex_mortar": {
+      "name": "저주 절구",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "UNC_debt_bell": {
+      "name": "빚 종",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "RAR_black_ledger": {
+      "name": "검은 장부",
+      "rarity": "rare",
+      "species": null,
+      "strat": [
+        "curse",
+        "draw"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "COM_cold_ashes": {
+      "name": "식은 재",
+      "rarity": "common",
+      "species": null,
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "UNC_scapegoat": {
+      "name": "희생양 인형",
+      "rarity": "uncommon",
+      "species": null,
+      "strat": [
+        "curse",
+        "status"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "NUL_shadow_tab": {
+      "name": "그림자 외상",
+      "rarity": "uncommon",
+      "species": "SP_null",
+      "strat": [
+        "curse",
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_null:curse",
+      "new": false,
+      "source": "F5"
+    },
+    "MOG_coal_bed": {
+      "name": "숯불 자리",
+      "rarity": "uncommon",
+      "species": "SP_moog",
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:curse",
+      "new": false,
+      "source": "F5"
+    },
+    "ECH_mold_twin": {
+      "name": "곰팡이 쌍둥이",
+      "rarity": "uncommon",
+      "species": "SP_echo",
+      "strat": [
+        "curse",
+        "clone"
+      ],
+      "job": false,
+      "jobClass": null,
+      "new": false,
+      "source": "F5"
+    },
+    "GLM_side_glance": {
+      "name": "곁눈질",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "jackpot",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot",
+      "new": true,
+      "source": "F6"
+    },
+    "GLM_star_string": {
+      "name": "별 꿰기",
+      "rarity": "common",
+      "species": "SP_glim",
+      "strat": [
+        "jackpot",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot",
+      "new": true,
+      "source": "F6"
+    },
+    "GLM_fortune_top": {
+      "name": "운세 팽이",
+      "rarity": "uncommon",
+      "species": "SP_glim",
+      "strat": [
+        "jackpot",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot",
+      "new": true,
+      "source": "F6"
+    },
+    "MOG_coal_glove": {
+      "name": "숯 장갑",
+      "rarity": "common",
+      "species": "SP_moog",
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:curse",
+      "new": true,
+      "source": "F6"
+    },
+    "CAR_venom_claw": {
+      "name": "독 묻은 집게",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "strat": [
+        "status",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:status",
+      "new": true,
+      "source": "F6"
+    },
+    "CAR_spike_scatter": {
+      "name": "가시 뿌리기",
+      "rarity": "uncommon",
+      "species": "SP_carapace",
+      "strat": [
+        "status",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:status",
+      "new": true,
+      "source": "F6"
+    },
+    "ZIZ_spark_hands": {
+      "name": "전기 손",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "strat": [
+        "draw",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:draw",
+      "new": true,
+      "source": "F6"
+    },
+    "NUL_shadow_haggle": {
+      "name": "그림자 흥정",
+      "rarity": "common",
+      "species": "SP_null",
+      "strat": [
+        "curse",
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_null:curse",
+      "new": true,
+      "source": "F6"
+    },
+    "ECH_jelly_dome": {
+      "name": "젤리 지붕",
+      "rarity": "common",
+      "species": "SP_echo",
+      "strat": [
+        "block",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:block",
+      "new": true,
+      "source": "F6"
+    }
+  },
+  "newCoins": [
+    {
+      "id": "GLM_side_glance",
+      "name": "곁눈질",
+      "rarity": "common",
+      "species": "SP_glim",
+      "heads": 60,
+      "jackpot": 20,
+      "tags": [
+        "trick",
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ],
+          "text": "🔥1 축복 1 · 피해 3"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "뽑기 1 · 축복 1"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "🔥1 축복 2 · 피해 5"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "뽑기 2 · 축복 2"
+        }
+      },
+      "art": "coin_glm_side_glance",
+      "flavor": "글림은 코인을 똑바로 보지 않는다. 곁눈으로 보면 코인도 옆으로 선다. 안과에서는 다른 설명을 한다.",
+      "type": "prep",
+      "strat": [
+        "jackpot",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot"
+    },
+    {
+      "id": "GLM_star_string",
+      "name": "별 꿰기",
+      "rarity": "common",
+      "species": "SP_glim",
+      "heads": 60,
+      "jackpot": 12,
+      "tags": [
+        "strike",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "jackpotsOnTable",
+                "mul": 4
+              }
+            }
+          ],
+          "text": "🔥1 축복 1 · 피해 4+잭팟 수×4"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "뽑기 1 · 축복 1"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "jackpotsOnTable",
+                "mul": 5
+              }
+            }
+          ],
+          "text": "🔥1 축복 2 · 피해 6+잭팟 수×5"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            },
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "뽑기 2 · 축복 2"
+        }
+      },
+      "art": "coin_glm_star_string",
+      "flavor": "별을 실에 꿴다. 옆으로 선 코인은 구멍이 보여서 꿰기 쉽다. 구멍을 본 사람은 글림뿐이다.",
+      "type": "prep",
+      "strat": [
+        "jackpot",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot"
+    },
+    {
+      "id": "GLM_fortune_top",
+      "name": "운세 팽이",
+      "rarity": "uncommon",
+      "species": "SP_glim",
+      "heads": 50,
+      "jackpot": 20,
+      "tags": [
+        "strike",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            }
+          ],
+          "text": "🔥1 축복 1 · 피해 5"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "face",
+                "op": "==",
+                "value": 3
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 10,
+                  "target": "allEnemies"
+                }
+              ],
+              "else": [
+                {
+                  "op": "block",
+                  "n": 4
+                }
+              ]
+            }
+          ],
+          "text": "잭팟이면: 모든 적 피해 10 / 방어 4"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "🔥1 축복 2 · 피해 7"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "face",
+                "op": "==",
+                "value": 3
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 14,
+                  "target": "allEnemies"
+                }
+              ],
+              "else": [
+                {
+                  "op": "block",
+                  "n": 6
+                }
+              ]
+            }
+          ],
+          "text": "잭팟이면: 모든 적 피해 14 / 방어 6"
+        }
+      },
+      "art": "coin_glm_fortune_top",
+      "flavor": "돌리면 앞이나 뒤로 눕는다. 가끔 선 채로 멈춘다. 글림은 그때만 숨을 쉰다.",
+      "type": "prep",
+      "strat": [
+        "jackpot",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_glim:jackpot"
+    },
+    {
+      "id": "MOG_coal_glove",
+      "name": "숯 장갑",
+      "rarity": "common",
+      "species": "SP_moog",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "strike",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_hot_coal",
+              "to": "hand",
+              "temp": true
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4
+            }
+          ],
+          "text": "🔥1 뜨거운 숯 추가 · 피해 4"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "cool",
+              "n": 2
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "식히기 2 · 방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_hot_coal",
+              "to": "hand",
+              "temp": true
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7
+            }
+          ],
+          "text": "🔥1 뜨거운 숯 추가 · 피해 7"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "cool",
+              "n": 3
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "식히기 3 · 방어 5"
+        }
+      },
+      "art": "coin_mog_coal_glove",
+      "flavor": "숯을 맨손으로 집는 사람은 두 종류다. 장갑을 낀 사람과 무그. 장갑은 무그가 멋으로 낀다.",
+      "type": "prep",
+      "strat": [
+        "curse",
+        "heat"
+      ],
+      "job": true,
+      "jobClass": "SP_moog:curse"
+    },
+    {
+      "id": "CAR_venom_claw",
+      "name": "독 묻은 집게",
+      "rarity": "common",
+      "species": "SP_carapace",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "strike",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            },
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "방어 3 · 적 용해 2"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "targetStatus:melt",
+                "mul": 2,
+                "consume": true
+              }
+            }
+          ],
+          "text": "🔥1 피해 2+적 용해×2(소진)"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            },
+            {
+              "op": "apply",
+              "status": "melt",
+              "n": 3,
+              "target": "enemy"
+            }
+          ],
+          "text": "방어 5 · 적 용해 3"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "targetStatus:melt",
+                "mul": 3,
+                "consume": true
+              }
+            }
+          ],
+          "text": "🔥1 피해 4+적 용해×3(소진)"
+        }
+      },
+      "art": "coin_car_venom_claw",
+      "flavor": "집게 끝에 뭔가 묻어 있다. 카라파스는 조개를 먹다 묻은 거라고 한다. 조개는 그런 색이 아니다.",
+      "type": "prep",
+      "strat": [
+        "status",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:status"
+    },
+    {
+      "id": "CAR_spike_scatter",
+      "name": "가시 뿌리기",
+      "rarity": "uncommon",
+      "species": "SP_carapace",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "guard",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "enemy"
+            }
+          ],
+          "text": "가시 2 · 적 약화 1"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "🔥1 피해 3 · 모든 적 취약 1"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 3,
+              "target": "self"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "enemy"
+            }
+          ],
+          "text": "가시 3 · 적 약화 2"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 2,
+              "target": "allEnemies"
+            }
+          ],
+          "text": "🔥1 피해 5 · 모든 적 취약 2"
+        }
+      },
+      "art": "coin_car_spike_scatter",
+      "flavor": "등의 가시를 털면 바닥에 떨어진다. 밟은 쪽이 비틀거린다. 카라파스는 그걸 청소라고 부른다.",
+      "type": "prep",
+      "strat": [
+        "status",
+        "block"
+      ],
+      "job": true,
+      "jobClass": "SP_carapace:status"
+    },
+    {
+      "id": "ZIZ_spark_hands",
+      "name": "전기 손",
+      "rarity": "common",
+      "species": "SP_zizi",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "combo",
+        "guard"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 1,
+              "scale": {
+                "by": "handSize",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "뽑기 1 · 방어 1+손 코인 수"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "handSize",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "🔥1 피해 2+손 코인 수"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 2,
+              "scale": {
+                "by": "handSize",
+                "mul": 1
+              }
+            }
+          ],
+          "text": "뽑기 2 · 방어 2+손 코인 수"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "handSize",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 3+손 코인 수×2"
+        }
+      },
+      "art": "coin_ziz_spark_hands",
+      "flavor": "지지는 손이 몇 개인지 세어 본 적이 없다. 셀 때마다 하나가 더 있다. 그 하나로 코인을 뽑는다.",
+      "type": "prep",
+      "strat": [
+        "draw",
+        "streak"
+      ],
+      "job": true,
+      "jobClass": "SP_zizi:draw"
+    },
+    {
+      "id": "NUL_shadow_haggle",
+      "name": "그림자 흥정",
+      "rarity": "common",
+      "species": "SP_null",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "strike",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "curses",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 3+저주 수×2"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [],
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 8
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 3
+                }
+              ]
+            }
+          ],
+          "text": "🔥2 손에 저주: 피해 8 / 3"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "scale": {
+                "by": "curses",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 5+저주 수×2"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [],
+          "payout": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "damage",
+                  "n": 11
+                }
+              ],
+              "else": [
+                {
+                  "op": "damage",
+                  "n": 5
+                }
+              ]
+            }
+          ],
+          "text": "🔥2 손에 저주: 피해 11 / 5"
+        }
+      },
+      "art": "coin_nul_shadow_haggle",
+      "flavor": "눌은 저주를 깎아서 산다. 파는 쪽은 눌이 뭘 깎았는지 집에 가서야 안다.",
+      "type": "gamble",
+      "strat": [
+        "curse",
+        "tails"
+      ],
+      "job": true,
+      "jobClass": "SP_null:curse"
+    },
+    {
+      "id": "ECH_jelly_dome",
+      "name": "젤리 지붕",
+      "rarity": "common",
+      "species": "SP_echo",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "guard",
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "text": "자신 복제 · 가시 1"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 6
+            }
+          ],
+          "text": "방어 6"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "text": "자신 복제 · 가시 2"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 8
+            }
+          ],
+          "text": "방어 8"
+        }
+      },
+      "art": "coin_ech_jelly_dome",
+      "flavor": "젤리로 지붕을 올리면 비가 샌다. 둘을 겹치면 안 샌다. 에코는 늘 둘을 겹친다.",
+      "type": "safe",
+      "strat": [
+        "block",
+        "clone"
+      ],
+      "job": true,
+      "jobClass": "SP_echo:block"
+    }
+  ],
+  "newCoinMeta": {
+    "GLM_side_glance": {
+      "role": "엔진",
+      "ev": {
+        "H": 3.3,
+        "T": 3.2,
+        "ev": 3.3
+      },
+      "pairs": [
+        "REL_loaded_cup",
+        "GLM_comet",
+        "COM_side_bell",
+        "UNC_two_faced"
+      ],
+      "note": "잭팟 20% 가 정체성. 잭팟이면 양면(축복 2 · 피해 3 · 뽑기 1)이 열기 0 으로 들어온다. 시작 주머니에서 \"옆으로 선다\"를 첫 전투에 보여 주는 코인.",
+      "glyph": {
+        "h": "eye/lime_3/s",
+        "t": "star/violet_3/f"
+      },
+      "start": true,
+      "replaces": "GLM_wish_bell",
+      "type": "prep",
+      "text": {
+        "H": "🔥1 축복 1 · 피해 3",
+        "T": "뽑기 1 · 축복 1",
+        "upH": "🔥1 축복 2 · 피해 5",
+        "upT": "뽑기 2 · 축복 2"
+      }
+    },
+    "GLM_star_string": {
+      "role": "보상",
+      "ev": {
+        "H": 4.7,
+        "T": 3.2,
+        "ev": 4.1
+      },
+      "pairs": [
+        "COM_edge_file",
+        "GLM_side_glance",
+        "RAR_wild_coin",
+        "UNC_glitch_coin"
+      ],
+      "note": "판의 잭팟 수로 큰다. 잭팟 줄칼(뒷면 잭팟 수×5)의 글림판 — 축복이 붙어 앞면 연속과 겹친다.",
+      "glyph": {
+        "h": "constellation/lime_3/s",
+        "t": "thread/violet_3/f"
+      },
+      "start": false,
+      "replaces": null,
+      "type": "prep",
+      "text": {
+        "H": "🔥1 축복 1 · 피해 4+잭팟 수×4",
+        "T": "뽑기 1 · 축복 1",
+        "upH": "🔥1 축복 2 · 피해 6+잭팟 수×5",
+        "upT": "뽑기 2 · 축복 2"
+      }
+    },
+    "GLM_fortune_top": {
+      "role": "보상",
+      "ev": {
+        "H": 5.3,
+        "T": 3.8,
+        "ev": 5.2
+      },
+      "pairs": [
+        "GLM_comet",
+        "REL_loaded_cup",
+        "ECH_echo_bell",
+        "REL_copy_stamp"
+      ],
+      "note": "잭팟이면 앞면(축복 1 · 피해 5)과 뒷면의 \"모든 적 피해 10\" 이 같이 들어온다(열기 0). 평소 뒷면은 방어 4. 에코가 복제하면 복제도 잭팟 면. EV 는 잭팟 20% 의 기대값(+1.1)을 더한 값.",
+      "glyph": {
+        "h": "cycle/lime_3/s",
+        "t": "burst/violet_3/f"
+      },
+      "start": false,
+      "replaces": null,
+      "type": "prep",
+      "text": {
+        "H": "🔥1 축복 1 · 피해 5",
+        "T": "잭팟이면: 모든 적 피해 10 / 방어 4",
+        "upH": "🔥1 축복 2 · 피해 7",
+        "upT": "잭팟이면: 모든 적 피해 14 / 방어 6"
+      }
+    },
+    "MOG_coal_glove": {
+      "role": "엔진",
+      "ev": {
+        "H": 4.6,
+        "T": 4.5,
+        "ev": 4.6
+      },
+      "pairs": [
+        "CUR_hot_coal",
+        "MOG_coal_bed",
+        "REL_coal_tongs",
+        "COM_cold_ashes"
+      ],
+      "note": "앞면이면 뜨거운 숯(임시 저주)이 손에 들어와 바로 던져져 열기 2~3 을 깐다 — 무그에게는 배수, 남에게는 짐. 뒷면이 식히기·방어의 안전장치. EV 는 무그 기준(터짐 자해 0·안전 1칸).",
+      "glyph": {
+        "h": "glove/magenta_3/s",
+        "t": "snowflake/lime_3/f"
+      },
+      "start": true,
+      "replaces": "MOG_cap_shield",
+      "type": "prep",
+      "text": {
+        "H": "🔥1 뜨거운 숯 추가 · 피해 4",
+        "T": "식히기 2 · 방어 3",
+        "upH": "🔥1 뜨거운 숯 추가 · 피해 7",
+        "upT": "식히기 3 · 방어 5"
+      }
+    },
+    "CAR_venom_claw": {
+      "role": "엔진",
+      "ev": {
+        "H": 5.1,
+        "T": 4.1,
+        "ev": 4.6
+      },
+      "pairs": [
+        "COM_fuse",
+        "MOG_compost",
+        "UNC_venom_pin",
+        "REL_rot_bell"
+      ],
+      "note": "앞면은 방어를 쌓으며 용해를 걸고, 뒷면은 쌓인 용해를 피해로 터뜨린다(소진). 도화선과 반대 방향(방어+상태 | 터뜨리기) 이라 구조가 겹치지 않는다.",
+      "glyph": {
+        "h": "slashes/lime_3/d",
+        "t": "tear/magenta_3/f"
+      },
+      "start": false,
+      "replaces": null,
+      "type": "prep",
+      "text": {
+        "H": "방어 3 · 적 용해 2",
+        "T": "🔥1 피해 2+적 용해×2(소진)",
+        "upH": "방어 5 · 적 용해 3",
+        "upT": "🔥1 피해 4+적 용해×3(소진)"
+      }
+    },
+    "CAR_spike_scatter": {
+      "role": "점화",
+      "ev": {
+        "H": 4,
+        "T": 5.9,
+        "ev": 4.9
+      },
+      "pairs": [
+        "CAR_pincer_twice",
+        "RAR_glass_cannon",
+        "CAR_rebound",
+        "UNC_scapegoat"
+      ],
+      "note": "가시(방어 반격)와 약화·취약(상태 폭풍)을 한 코인에 — 카라파스의 두 직업군을 잇는 다리. 다수전에서 모든 적 취약.",
+      "glyph": {
+        "h": "thorn/lime_3/d",
+        "t": "target/magenta_3/f"
+      },
+      "start": false,
+      "replaces": null,
+      "type": "prep",
+      "text": {
+        "H": "가시 2 · 적 약화 1",
+        "T": "🔥1 피해 3 · 모든 적 취약 1",
+        "upH": "가시 3 · 적 약화 2",
+        "upT": "🔥1 피해 5 · 모든 적 취약 2"
+      }
+    },
+    "ZIZ_spark_hands": {
+      "role": "엔진",
+      "ev": {
+        "H": 4.8,
+        "T": 4.1,
+        "ev": 4.5
+      },
+      "pairs": [
+        "UNC_juggler",
+        "ZIZ_eel_tail",
+        "REL_big_hand",
+        "COM_rewind_tape"
+      ],
+      "note": "뽑기가 곧 방어, 손 코인 수가 곧 피해. 저글링 공(고급)의 일반 입문판 — 지지의 손재주꾼을 첫 보상에서 보여 준다.",
+      "glyph": {
+        "h": "glove/lime_3/s",
+        "t": "bolt/magenta_3/f"
+      },
+      "start": false,
+      "replaces": null,
+      "type": "prep",
+      "text": {
+        "H": "뽑기 1 · 방어 1+손 코인 수",
+        "T": "🔥1 피해 2+손 코인 수",
+        "upH": "뽑기 2 · 방어 2+손 코인 수",
+        "upT": "🔥1 피해 3+손 코인 수×2"
+      }
+    },
+    "NUL_shadow_haggle": {
+      "role": "보상",
+      "ev": {
+        "H": 2.5,
+        "T": 4.2,
+        "ev": 3.3
+      },
+      "pairs": [
+        "CUR_shadow_debt",
+        "NUL_shadow_tab",
+        "REL_moon_debt",
+        "RAR_black_ledger"
+      ],
+      "note": "앞면은 전투 안 저주 수로 큰다(저주 덱 피해 13+). 뒷면은 \"손에 저주가 있을 때\" — 손에 남으면 저주(그림자 빚·녹슨 자물쇠)와 턴의 첫 토스 타이밍 퍼즐. 저주 0 이면 피해 3/3+3 의 평범한 코인이라 시작 주머니에 넣어도 안전. EV 는 비저주 덱·눌 뒷면 +3 포함.",
+      "glyph": {
+        "h": "scales/violet_3/i",
+        "t": "card/magenta_3/f"
+      },
+      "start": true,
+      "replaces": "NUL_shadow_mirror",
+      "type": "gamble",
+      "text": {
+        "H": "🔥1 피해 3+저주 수×2",
+        "T": "🔥2 손에 저주: 피해 8 / 3",
+        "upH": "🔥1 피해 5+저주 수×2",
+        "upT": "🔥2 손에 저주: 피해 11 / 5"
+      }
+    },
+    "ECH_jelly_dome": {
+      "role": "엔진",
+      "ev": {
+        "H": 4.5,
+        "T": 4.2,
+        "ev": 4.4
+      },
+      "pairs": [
+        "ECH_jelly_cube",
+        "CAR_spike_curl",
+        "REL_jelly_stamp",
+        "COM_snowball"
+      ],
+      "note": "앞면 자신 복제 → 가시 2(에코 패시브 축복까지). 뒷면 방어 6. 복제가 가시·방어가 되는 젤리 석공의 입문 코인. 구조(복제+가시 | 방어)는 기존 코인과 겹치지 않는다.",
+      "glyph": {
+        "h": "gum/cyan_3/s",
+        "t": "shield/lime_3/f"
+      },
+      "start": false,
+      "replaces": null,
+      "type": "safe",
+      "text": {
+        "H": "자신 복제 · 가시 1",
+        "T": "방어 6",
+        "upH": "자신 복제 · 가시 2",
+        "upT": "방어 8"
+      }
+    }
+  },
+  "pouchChanges": [
+    {
+      "species": "SP_glim",
+      "remove": "GLM_wish_bell",
+      "add": "GLM_side_glance",
+      "reason": "잭팟 사냥꾼(잭팟) 직업군이 첫 전투에 보이도록"
+    },
+    {
+      "species": "SP_moog",
+      "remove": "MOG_cap_shield",
+      "add": "MOG_coal_glove",
+      "reason": "숯 장수(저주) 직업군이 첫 전투에 보이도록"
+    },
+    {
+      "species": "SP_null",
+      "remove": "NUL_shadow_mirror",
+      "add": "NUL_shadow_haggle",
+      "reason": "저주 상인(저주) 직업군이 첫 전투에 보이도록"
+    }
+  ],
+  "pouches": {
+    "SP_glim": [
+      {
+        "id": "BAS_jab",
+        "count": 2
+      },
+      {
+        "id": "BAS_shell",
+        "count": 2
+      },
+      {
+        "id": "GLM_star_chart",
+        "count": 1
+      },
+      {
+        "id": "GLM_fortune_dart",
+        "count": 1
+      },
+      {
+        "id": "GLM_oracle_eye",
+        "count": 1
+      },
+      {
+        "id": "GLM_side_glance",
+        "count": 1
+      },
+      {
+        "id": "GLM_sunspot",
+        "count": 1
+      },
+      {
+        "id": "GLM_rewrite",
+        "count": 1
+      }
+    ],
+    "SP_moog": [
+      {
+        "id": "BAS_jab",
+        "count": 2
+      },
+      {
+        "id": "BAS_shell",
+        "count": 2
+      },
+      {
+        "id": "MOG_spore_bomb",
+        "count": 1
+      },
+      {
+        "id": "MOG_mushroom_drum",
+        "count": 1
+      },
+      {
+        "id": "MOG_chill_spore",
+        "count": 1
+      },
+      {
+        "id": "MOG_coal_glove",
+        "count": 1
+      },
+      {
+        "id": "MOG_ember_cap",
+        "count": 1
+      },
+      {
+        "id": "MOG_slow_burn",
+        "count": 1
+      }
+    ],
+    "SP_carapace": [
+      {
+        "id": "BAS_jab",
+        "count": 2
+      },
+      {
+        "id": "BAS_shell",
+        "count": 2
+      },
+      {
+        "id": "CAR_shell_slam",
+        "count": 1
+      },
+      {
+        "id": "CAR_spike_curl",
+        "count": 1
+      },
+      {
+        "id": "CAR_tide_pool",
+        "count": 1
+      },
+      {
+        "id": "CAR_claw",
+        "count": 1
+      },
+      {
+        "id": "CAR_molting",
+        "count": 1
+      },
+      {
+        "id": "CAR_shell_toss",
+        "count": 1
+      }
+    ],
+    "SP_zizi": [
+      {
+        "id": "BAS_jab",
+        "count": 2
+      },
+      {
+        "id": "BAS_shell",
+        "count": 2
+      },
+      {
+        "id": "ZIZ_spark_chain",
+        "count": 1
+      },
+      {
+        "id": "ZIZ_eel_tail",
+        "count": 1
+      },
+      {
+        "id": "ZIZ_pulse",
+        "count": 1
+      },
+      {
+        "id": "ZIZ_current",
+        "count": 1
+      },
+      {
+        "id": "ZIZ_static",
+        "count": 1
+      },
+      {
+        "id": "ZIZ_tail_whip",
+        "count": 1
+      }
+    ],
+    "SP_null": [
+      {
+        "id": "BAS_jab",
+        "count": 2
+      },
+      {
+        "id": "BAS_shell",
+        "count": 2
+      },
+      {
+        "id": "NUL_shade_blade",
+        "count": 1
+      },
+      {
+        "id": "NUL_inverse_coin",
+        "count": 1
+      },
+      {
+        "id": "NUL_void_drum",
+        "count": 1
+      },
+      {
+        "id": "NUL_shadow_haggle",
+        "count": 1
+      },
+      {
+        "id": "NUL_moth",
+        "count": 1
+      },
+      {
+        "id": "NUL_lights_out",
+        "count": 1
+      }
+    ],
+    "SP_echo": [
+      {
+        "id": "BAS_jab",
+        "count": 2
+      },
+      {
+        "id": "BAS_shell",
+        "count": 2
+      },
+      {
+        "id": "ECH_twin_coin",
+        "count": 1
+      },
+      {
+        "id": "ECH_jelly_wall",
+        "count": 1
+      },
+      {
+        "id": "ECH_echo_bell",
+        "count": 1
+      },
+      {
+        "id": "ECH_resonator",
+        "count": 1
+      },
+      {
+        "id": "ECH_chorus",
+        "count": 1
+      },
+      {
+        "id": "ECH_jelly_drop",
+        "count": 1
+      }
+    ]
+  },
+  "pouchCheck": {
+    "SP_glim": {
+      "classCoins": {
+        "streak": [
+          "별자리표",
+          "운세 다트",
+          "미리보기 눈알",
+          "흑점"
+        ],
+        "jackpot": [
+          "곁눈질"
+        ]
+      },
+      "attackCoins": 5
+    },
+    "SP_moog": {
+      "classCoins": {
+        "heat": [
+          "포자 폭탄",
+          "버섯 북",
+          "진정 포자",
+          "불씨 갓",
+          "느린 불"
+        ],
+        "curse": [
+          "숯 장갑"
+        ]
+      },
+      "attackCoins": 6
+    },
+    "SP_carapace": {
+      "classCoins": {
+        "block": [
+          "껍질 박치기",
+          "가시 말기",
+          "조수 웅덩이",
+          "등껍질 투척"
+        ],
+        "status": [
+          "집게"
+        ]
+      },
+      "attackCoins": 5
+    },
+    "SP_zizi": {
+      "classCoins": {
+        "streak": [
+          "스파크 사슬",
+          "전기 펄스",
+          "꼬리 채찍"
+        ],
+        "draw": [
+          "뱀장어 꼬리",
+          "정전기"
+        ]
+      },
+      "attackCoins": 6
+    },
+    "SP_null": {
+      "classCoins": {
+        "tails": [
+          "그림자 칼날",
+          "역행 코인",
+          "먹통 북",
+          "그림자 나방",
+          "소등"
+        ],
+        "curse": [
+          "그림자 흥정"
+        ]
+      },
+      "attackCoins": 6
+    },
+    "SP_echo": {
+      "classCoins": {
+        "clone": [
+          "쌍둥이 코인",
+          "메아리 종",
+          "울림통",
+          "합창",
+          "젤리 방울"
+        ],
+        "block": [
+          "젤리 벽"
+        ]
+      },
+      "attackCoins": 5
+    }
+  },
+  "bias": {
+    "tuningKey": "jobBias",
+    "constants": {
+      "A": 1,
+      "LOW": 0.85,
+      "HIGH": 1.35,
+      "actScale": {
+        "1": 0.5,
+        "2": 1,
+        "3": 1
+      },
+      "dominantShare": 0.4,
+      "secondaryWeight": 0.5,
+      "classFloor": 1,
+      "freeSlot": true,
+      "enabled": true
+    },
+    "formula": "share[t] = (Σ[prim=t] + 0.5·Σ[sec=t]) / Σ(1 + 0.5·[sec 있음]); S(c) = (share[prim] + 0.5·share[sec]) / (1 + 0.5·[sec 있음]); m(c) = clamp(1 + A·actScale[act]·(S(c) − 1/9), LOW, HIGH); prim(c) 가 덜 쓰는 직업군 태그면 m = max(m, classFloor); 저주 등급은 m = 1; 정수 가중치 = round(1000·m); 같은 희귀도 버킷 안에서 g.weighted(가중치) 1회(= 기존 g.pick 1회와 소비 동일); 후보 묶음의 마지막 슬롯은 자유 슬롯(비지배 코인에서 균등 g.pick).",
+    "examples": [
+      {
+        "id": "E1",
+        "title": "열기 60% 무그 덱 · 막 2 · 후보 3장의 가중치",
+        "pouch": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "MOG_spore_bomb",
+          "MOG_mushroom_drum",
+          "MOG_chill_spore",
+          "MOG_ember_cap",
+          "MOG_ember_cap",
+          "MOG_slow_burn",
+          "MOG_fireworks",
+          "MOG_hot_stone",
+          "COM_match_box",
+          "UNC_kiln",
+          "MOG_cap_shield",
+          "MOG_compost",
+          "COM_rubber_wall",
+          "UNC_bank_vault",
+          "COM_mojo_bean",
+          "COM_pepper_bomb"
+        ],
+        "speciesId": "SP_moog",
+        "act": 2,
+        "share": {
+          "heat": 0.578,
+          "streak": 0,
+          "jackpot": 0,
+          "clone": 0,
+          "block": 0.267,
+          "status": 0.089,
+          "draw": 0.067,
+          "tails": 0,
+          "curse": 0
+        },
+        "dominant": "heat",
+        "under": "curse",
+        "k": 1,
+        "cands": [
+          {
+            "id": "MOG_fireworks",
+            "name": "포자 불꽃놀이",
+            "strat": [
+              "heat",
+              null
+            ],
+            "S": 0.578,
+            "m": 1.35,
+            "weight": 1350,
+            "pShown": 0.401
+          },
+          {
+            "id": "UNC_rally_cry",
+            "name": "집결 함성",
+            "strat": [
+              "status",
+              "block"
+            ],
+            "S": 0.148,
+            "m": 1.037,
+            "weight": 1037,
+            "pShown": 0.308
+          },
+          {
+            "id": "COM_snowball",
+            "name": "눈덩이",
+            "strat": [
+              "clone",
+              "block"
+            ],
+            "S": 0.089,
+            "m": 0.978,
+            "weight": 978,
+            "pShown": 0.291
+          }
+        ]
+      },
+      {
+        "id": "E2",
+        "title": "E1 과 같은 덱 · 막 1(계수 0.5)",
+        "speciesId": "SP_moog",
+        "act": 1,
+        "k": 0.5,
+        "cands": [
+          {
+            "id": "MOG_fireworks",
+            "name": "포자 불꽃놀이",
+            "strat": [
+              "heat",
+              null
+            ],
+            "S": 0.578,
+            "m": 1.233,
+            "weight": 1233,
+            "pShown": 0.38
+          },
+          {
+            "id": "UNC_rally_cry",
+            "name": "집결 함성",
+            "strat": [
+              "status",
+              "block"
+            ],
+            "S": 0.148,
+            "m": 1.019,
+            "weight": 1019,
+            "pShown": 0.314
+          },
+          {
+            "id": "COM_snowball",
+            "name": "눈덩이",
+            "strat": [
+              "clone",
+              "block"
+            ],
+            "S": 0.089,
+            "m": 0.989,
+            "weight": 989,
+            "pShown": 0.305
+          }
+        ]
+      },
+      {
+        "id": "E3",
+        "title": "글림 시작 주머니(제안 반영 10장) · 막 1 · 연속이 정확히 0.40(지배 경계)",
+        "pouch": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "GLM_star_chart",
+          "GLM_fortune_dart",
+          "GLM_oracle_eye",
+          "GLM_side_glance",
+          "GLM_sunspot",
+          "GLM_rewrite"
+        ],
+        "speciesId": "SP_glim",
+        "act": 1,
+        "share": {
+          "heat": 0.16,
+          "streak": 0.4,
+          "jackpot": 0.12,
+          "clone": 0,
+          "block": 0.16,
+          "status": 0,
+          "draw": 0.16,
+          "tails": 0,
+          "curse": 0
+        },
+        "dominant": "streak",
+        "under": "jackpot",
+        "k": 0.5,
+        "cands": [
+          {
+            "id": "COM_pocket_sun",
+            "name": "주머니 태양",
+            "strat": [
+              "streak",
+              null
+            ],
+            "S": 0.4,
+            "m": 1.144,
+            "weight": 1144,
+            "pShown": 0.278
+          },
+          {
+            "id": "COM_side_bell",
+            "name": "옆구리 종",
+            "strat": [
+              "jackpot",
+              null
+            ],
+            "S": 0.12,
+            "m": 1.004,
+            "weight": 1004,
+            "pShown": 0.244
+          },
+          {
+            "id": "COM_glow_worm",
+            "name": "발광 벌레",
+            "strat": [
+              "status",
+              null
+            ],
+            "S": 0,
+            "m": 0.944,
+            "weight": 944,
+            "pShown": 0.229
+          },
+          {
+            "id": "COM_mojo_bean",
+            "name": "뽑기 콩",
+            "strat": [
+              "draw",
+              null
+            ],
+            "S": 0.16,
+            "m": 1.024,
+            "weight": 1024,
+            "pShown": 0.249
+          }
+        ]
+      },
+      {
+        "id": "E4",
+        "title": "카라파스 방어 70% 덱 · 막 3 · 상한·직업군 하한·자유 슬롯",
+        "pouch": [
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "CAR_shell_slam",
+          "CAR_shell_slam",
+          "CAR_spike_curl",
+          "CAR_tide_pool",
+          "CAR_shell_toss",
+          "CAR_shell_toss",
+          "CAR_barnacle",
+          "CAR_breakwater",
+          "CAR_rebound",
+          "CAR_shell_quake",
+          "UNC_porcupine",
+          "UNC_bank_vault",
+          "UNC_spike_shell",
+          "COM_rubber_wall",
+          "COM_bubble_shield",
+          "MOG_hot_stone",
+          "CAR_claw"
+        ],
+        "speciesId": "SP_carapace",
+        "act": 3,
+        "share": {
+          "heat": 0.093,
+          "streak": 0,
+          "jackpot": 0,
+          "clone": 0.023,
+          "block": 0.814,
+          "status": 0.07,
+          "draw": 0,
+          "tails": 0,
+          "curse": 0
+        },
+        "dominant": "block",
+        "under": "status",
+        "k": 1,
+        "cands": [
+          {
+            "id": "UNC_bank_vault",
+            "name": "금고",
+            "strat": [
+              "block",
+              null
+            ],
+            "S": 0.814,
+            "m": 1.35,
+            "weight": 1350,
+            "pShown": 0.305
+          },
+          {
+            "id": "CAR_pincer_twice",
+            "name": "집게 두 번",
+            "strat": [
+              "status",
+              "block"
+            ],
+            "S": 0.318,
+            "m": 1.207,
+            "weight": 1207,
+            "pShown": 0.273
+          },
+          {
+            "id": "COM_mojo_bean",
+            "name": "뽑기 콩",
+            "strat": [
+              "draw",
+              null
+            ],
+            "S": 0,
+            "m": 0.889,
+            "weight": 889,
+            "pShown": 0.201
+          },
+          {
+            "id": "COM_glitter_bomb",
+            "name": "글리터 폭탄",
+            "strat": [
+              "heat",
+              null
+            ],
+            "S": 0.093,
+            "m": 0.982,
+            "weight": 982,
+            "pShown": 0.222
+          }
+        ],
+        "freeSlot": {
+          "bucket": "common",
+          "when": "앞 슬롯 2장이 모두 방어 주 태그일 때",
+          "excluded": "block",
+          "candidates": 38,
+          "of": 46
+        }
+      },
+      {
+        "id": "E5",
+        "title": "눌 · 그림자 빚 덱(F5 덱 1, 저주 5장) · 막 2",
+        "pouch": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "NUL_shade_blade",
+          "NUL_inverse_coin",
+          "NUL_void_drum",
+          "NUL_moth",
+          "NUL_black_cat",
+          "NUL_hush",
+          "NUL_shadow_tab",
+          "COM_curse_candle",
+          "COM_salt_line",
+          "UNC_hex_doll",
+          "RAR_black_ledger",
+          "UNC_debt_bell",
+          "COM_tinderbox",
+          "CUR_shadow_debt",
+          "CUR_lead_slug",
+          "CUR_rust_lock",
+          "CUR_mimic_mold"
+        ],
+        "speciesId": "SP_null",
+        "act": 2,
+        "share": {
+          "heat": 0.148,
+          "streak": 0.019,
+          "jackpot": 0,
+          "clone": 0.019,
+          "block": 0.056,
+          "status": 0.019,
+          "draw": 0.019,
+          "tails": 0.278,
+          "curse": 0.444
+        },
+        "dominant": "curse",
+        "under": "tails",
+        "k": 1,
+        "cands": [
+          {
+            "id": "COM_curse_candle",
+            "name": "저주 양초",
+            "strat": [
+              "curse",
+              "block"
+            ],
+            "rarity": "common",
+            "S": 0.315,
+            "m": 1.204,
+            "weight": 1204,
+            "pShown": 0.22
+          },
+          {
+            "id": "RAR_black_ledger",
+            "name": "검은 장부",
+            "strat": [
+              "curse",
+              "draw"
+            ],
+            "rarity": "rare",
+            "S": 0.302,
+            "m": 1.191,
+            "weight": 1191,
+            "pShown": 0.218
+          },
+          {
+            "id": "NUL_moth",
+            "name": "그림자 나방",
+            "strat": [
+              "tails",
+              null
+            ],
+            "rarity": "common",
+            "S": 0.278,
+            "m": 1.167,
+            "weight": 1167,
+            "pShown": 0.213
+          },
+          {
+            "id": "COM_pocket_sun",
+            "name": "주머니 태양",
+            "strat": [
+              "streak",
+              null
+            ],
+            "rarity": "common",
+            "S": 0.019,
+            "m": 0.907,
+            "weight": 907,
+            "pShown": 0.166
+          },
+          {
+            "id": "CUR_lead_slug",
+            "name": "납 조각",
+            "strat": [
+              "curse",
+              "tails"
+            ],
+            "rarity": "curse",
+            "S": 0.389,
+            "m": 1,
+            "weight": 1000,
+            "pShown": 0.183
+          }
+        ]
+      },
+      {
+        "id": "E6",
+        "title": "결정성: 시드 777 · E1 덱 · 보상 3장 두 번 → 동일",
+        "result": [
+          "포자 불꽃놀이",
+          "불씨 갓",
+          "산성비"
+        ],
+        "rngDrawsPerSlot": 2
+      }
+    ]
+  },
+  "decks": [
+    {
+      "name": "무그 · 열기 줄타기",
+      "source": "F4",
+      "species": "SP_moog",
+      "arch": "heat",
+      "before": {
+        "share": 0.804,
+        "primOnly": 0.9,
+        "top": "heat"
+      },
+      "after": {
+        "share": 0.696,
+        "swaps": [
+          "느린 불 → 퇴비 더미",
+          "느린 불 → 엿보기 렌즈",
+          "포자 사우나 → 부싯깃 통",
+          "찜질 돌 → 세 번째 눈",
+          "가마 → 눌러앉은 코인"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "MOG_spore_bomb",
+          "MOG_mushroom_drum",
+          "MOG_chill_spore",
+          "MOG_cap_shield",
+          "MOG_ember_cap",
+          "MOG_ember_cap",
+          "MOG_compost",
+          "COM_peek_lens",
+          "MOG_fireworks",
+          "COM_tinderbox",
+          "RAR_third_eye",
+          "COM_match_box",
+          "RAR_infinity_coin",
+          "UNC_thermostat",
+          "RAR_supernova",
+          "COM_cool_breeze",
+          "MOG_spore_cloud"
+        ]
+      }
+    },
+    {
+      "name": "지지 · 연속 체인",
+      "source": "F4",
+      "species": "SP_zizi",
+      "arch": "streak",
+      "before": {
+        "share": 0.566,
+        "primOnly": 0.65,
+        "top": "streak"
+      },
+      "after": null
+    },
+    {
+      "name": "글림 · 잭팟 도박",
+      "source": "F4",
+      "species": "SP_glim",
+      "arch": "jackpot",
+      "before": {
+        "share": 0.388,
+        "primOnly": 0.45,
+        "top": "jackpot"
+      },
+      "after": {
+        "share": 0.551,
+        "swaps": [
+          "별자리표 → 곁눈질",
+          "운세 다트 → 별 꿰기",
+          "미리보기 눈알 → 운세 팽이",
+          "소원 종 → 잭팟 줄칼"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "GLM_side_glance",
+          "GLM_star_string",
+          "GLM_fortune_top",
+          "COM_edge_file",
+          "GLM_sunspot",
+          "GLM_rewrite",
+          "GLM_comet",
+          "GLM_comet",
+          "UNC_glitch_coin",
+          "UNC_two_faced",
+          "COM_side_bell",
+          "COM_side_bell",
+          "COM_edge_file",
+          "RAR_golden_edge",
+          "GLM_twin_star",
+          "UNC_duplicator",
+          "RAR_wild_coin"
+        ]
+      }
+    },
+    {
+      "name": "에코 · 복제 군단",
+      "source": "F4",
+      "species": "SP_echo",
+      "arch": "clone",
+      "before": {
+        "share": 0.625,
+        "primOnly": 0.7,
+        "top": "clone"
+      },
+      "after": null
+    },
+    {
+      "name": "카라파스 · 방어 반격",
+      "source": "F4",
+      "species": "SP_carapace",
+      "arch": "block",
+      "before": {
+        "share": 0.773,
+        "primOnly": 0.8,
+        "top": "block"
+      },
+      "after": {
+        "share": 0.727,
+        "swaps": [
+          "방파제 → 소라게 집",
+          "되튕김 → 집게 두 번"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "CAR_shell_slam",
+          "CAR_shell_slam",
+          "CAR_spike_curl",
+          "CAR_tide_pool",
+          "CAR_claw",
+          "CAR_molting",
+          "CAR_shell_toss",
+          "CAR_shell_toss",
+          "CAR_barnacle",
+          "CAR_hermit",
+          "CAR_pincer_twice",
+          "CAR_shell_quake",
+          "UNC_porcupine",
+          "UNC_bank_vault",
+          "UNC_spike_shell",
+          "COM_rubber_wall",
+          "MOG_hot_stone"
+        ]
+      }
+    },
+    {
+      "name": "카라파스 · 상태 폭풍",
+      "source": "F4",
+      "species": "SP_carapace",
+      "arch": "status",
+      "before": {
+        "share": 0.581,
+        "primOnly": 0.6,
+        "top": "status"
+      },
+      "after": null
+    },
+    {
+      "name": "지지 · 뽑기 순환",
+      "source": "F4",
+      "species": "SP_zizi",
+      "arch": "draw",
+      "before": {
+        "share": 0.52,
+        "primOnly": 0.65,
+        "top": "draw"
+      },
+      "after": {
+        "share": 0.56,
+        "swaps": [
+          "스파크 사슬 → 뽑기 카드"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_shell",
+          "COM_call_card",
+          "ZIZ_eel_tail",
+          "ZIZ_eel_tail",
+          "ZIZ_pulse",
+          "ZIZ_current",
+          "ZIZ_static",
+          "ZIZ_rhythm",
+          "COM_rewind_tape",
+          "COM_rewind_tape",
+          "UNC_juggler",
+          "UNC_juggler",
+          "UNC_time_warp",
+          "COM_mojo_bean",
+          "COM_vanish_star",
+          "GLM_shooting_star",
+          "CAR_molting",
+          "RAR_third_eye",
+          "COM_peek_lens"
+        ]
+      }
+    },
+    {
+      "name": "눌 · 뒷면 전문",
+      "source": "F4",
+      "species": "SP_null",
+      "arch": "tails",
+      "before": {
+        "share": 0.596,
+        "primOnly": 0.7,
+        "top": "tails"
+      },
+      "after": null
+    },
+    {
+      "name": "눌 · 저주 활용",
+      "source": "F4",
+      "species": "SP_null",
+      "arch": "curse",
+      "before": {
+        "share": 0.235,
+        "primOnly": 0.25,
+        "top": "tails"
+      },
+      "after": {
+        "share": 0.571,
+        "swaps": [
+          "그림자 칼날 → 저주 양초",
+          "먹통 북 → 재 빗자루",
+          "그림자 거울 → 식은 재",
+          "그림자 나방 → 그림자 흥정",
+          "소등 → 저주 절구",
+          "쉿 → 빚 종",
+          "그림자 칼날 → 희생양 인형",
+          "그림자 나방 → 그림자 외상",
+          "불씨 갓 → 검은 장부",
+          "식은 숯 → 소금 선"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "COM_curse_candle",
+          "NUL_inverse_coin",
+          "COM_ash_broom",
+          "COM_cold_ashes",
+          "NUL_shadow_haggle",
+          "UNC_hex_mortar",
+          "NUL_black_cat",
+          "UNC_debt_bell",
+          "COM_tinderbox",
+          "COM_tinderbox",
+          "COM_salt_line",
+          "UNC_hex_doll",
+          "RAR_cursed_crown",
+          "UNC_scapegoat",
+          "NUL_shadow_tab",
+          "RAR_black_ledger",
+          "COM_salt_line"
+        ]
+      }
+    },
+    {
+      "name": "글림 · 앞면 연속(교차)",
+      "source": "F4",
+      "species": "SP_glim",
+      "arch": "streak",
+      "before": {
+        "share": 0.604,
+        "primOnly": 0.75,
+        "top": "streak"
+      },
+      "after": null
+    },
+    {
+      "name": "에코 · 방어 복제(교차)",
+      "source": "F4",
+      "species": "SP_echo",
+      "arch": "block",
+      "before": {
+        "share": 0.469,
+        "primOnly": 0.55,
+        "top": "block"
+      },
+      "after": {
+        "share": 0.563,
+        "swaps": [
+          "쌍둥이 코인 → 버섯차",
+          "메아리 종 → 고무 벽"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "COM_mushroom_tea",
+          "ECH_jelly_wall",
+          "ECH_jelly_wall",
+          "COM_rubber_wall",
+          "ECH_resonator",
+          "ECH_chorus",
+          "ECH_jelly_drop",
+          "ECH_jelly_cube",
+          "ECH_jelly_cube",
+          "CAR_breakwater",
+          "CAR_shell_toss",
+          "COM_snowball",
+          "UNC_porcupine",
+          "UNC_bank_vault",
+          "COM_bubble_shield",
+          "ECH_stereo",
+          "CAR_shell_quake"
+        ]
+      }
+    },
+    {
+      "name": "무그 · 복제 열기(교차)",
+      "source": "F4",
+      "species": "SP_moog",
+      "arch": "clone",
+      "before": {
+        "share": 0.34,
+        "primOnly": 0.4,
+        "top": "heat"
+      },
+      "after": {
+        "share": 0.52,
+        "swaps": [
+          "포자 폭탄 → 눌러앉은 코인",
+          "버섯 북 → 메아리 방울",
+          "진정 포자 → 눈덩이",
+          "갓 방패 → 소리굽쇠",
+          "불씨 갓 → 히드라 젤리"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "RAR_infinity_coin",
+          "COM_echo_drop",
+          "COM_snowball",
+          "UNC_tuning_fork",
+          "RAR_hydra",
+          "MOG_slow_burn",
+          "MOG_fireworks",
+          "ECH_chorus",
+          "UNC_duplicator",
+          "UNC_duplicator",
+          "COM_echo_drop",
+          "RAR_hydra",
+          "ECH_crowd",
+          "COM_snowball",
+          "UNC_tuning_fork",
+          "MOG_puffball",
+          "COM_match_box"
+        ]
+      }
+    },
+    {
+      "name": "눌 · 그림자 빚",
+      "source": "F5",
+      "species": "SP_null",
+      "arch": "curse",
+      "before": {
+        "share": 0.444,
+        "primOnly": 0.55,
+        "top": "curse"
+      },
+      "after": {
+        "share": 0.571,
+        "swaps": [
+          "그림자 칼날 → 재 빗자루",
+          "먹통 북 → 식은 재",
+          "그림자 나방 → 그림자 흥정",
+          "쉿 → 저주 절구"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "COM_ash_broom",
+          "NUL_inverse_coin",
+          "COM_cold_ashes",
+          "NUL_shadow_haggle",
+          "NUL_black_cat",
+          "UNC_hex_mortar",
+          "NUL_shadow_tab",
+          "COM_curse_candle",
+          "COM_salt_line",
+          "UNC_hex_doll",
+          "RAR_black_ledger",
+          "UNC_debt_bell",
+          "COM_tinderbox",
+          "CUR_shadow_debt",
+          "CUR_lead_slug",
+          "CUR_rust_lock",
+          "CUR_mimic_mold"
+        ]
+      }
+    },
+    {
+      "name": "무그 · 숯불 자리",
+      "source": "F5",
+      "species": "SP_moog",
+      "arch": "curse",
+      "before": {
+        "share": 0.385,
+        "primOnly": 0.5,
+        "top": "heat"
+      },
+      "after": {
+        "share": 0.571,
+        "swaps": [
+          "포자 폭탄 → 부싯깃 통",
+          "버섯 북 → 소금 선",
+          "진정 포자 → 재 빗자루",
+          "불씨 갓 → 숯 장갑",
+          "느린 불 → 저주 인형",
+          "포자 불꽃놀이 → 빚 종"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "COM_tinderbox",
+          "COM_salt_line",
+          "COM_ash_broom",
+          "MOG_coal_glove",
+          "UNC_hex_doll",
+          "UNC_debt_bell",
+          "MOG_hot_stone",
+          "MOG_coal_bed",
+          "COM_cold_ashes",
+          "UNC_hex_mortar",
+          "COM_curse_candle",
+          "RAR_black_ledger",
+          "CUR_hot_coal",
+          "CUR_hot_coal",
+          "CUR_ash_pile",
+          "CUR_tab_ledger",
+          "CUR_mold_spread"
+        ]
+      }
+    },
+    {
+      "name": "에코 · 곰팡이 합창",
+      "source": "F5",
+      "species": "SP_echo",
+      "arch": "curse",
+      "before": {
+        "share": 0.37,
+        "primOnly": 0.5,
+        "top": "curse"
+      },
+      "after": {
+        "share": 0.582,
+        "swaps": [
+          "쌍둥이 코인 → 부싯깃 통",
+          "젤리 벽 → 소금 선",
+          "메아리 종 → 재 빗자루",
+          "울림통 → 식은 재",
+          "합창 → 저주 인형",
+          "젤리 방울 → 저주 절구"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "COM_tinderbox",
+          "COM_salt_line",
+          "COM_ash_broom",
+          "COM_cold_ashes",
+          "UNC_hex_doll",
+          "UNC_hex_mortar",
+          "ECH_jelly_cube",
+          "ECH_mold_twin",
+          "COM_curse_candle",
+          "RAR_cursed_crown",
+          "UNC_debt_bell",
+          "UNC_scapegoat",
+          "CUR_mimic_mold",
+          "CUR_mimic_mold",
+          "CUR_mold_spread",
+          "CUR_lead_slug",
+          "CUR_moth_hole"
+        ]
+      }
+    },
+    {
+      "name": "카라파스 · 보증 서는 껍질(공통형)",
+      "source": "F5",
+      "species": "SP_carapace",
+      "arch": "curse",
+      "before": {
+        "share": 0.408,
+        "primOnly": 0.5,
+        "top": "curse"
+      },
+      "after": {
+        "share": 0.566,
+        "swaps": [
+          "껍질 박치기 → 부싯깃 통",
+          "가시 말기 → 식은 재",
+          "조수 웅덩이 → 저주 인형",
+          "집게 → 빚 종",
+          "등껍질 투척 → 저주 왕관"
+        ],
+        "coins": [
+          "BAS_jab",
+          "BAS_jab",
+          "BAS_shell",
+          "BAS_shell",
+          "COM_tinderbox",
+          "COM_cold_ashes",
+          "UNC_hex_doll",
+          "UNC_debt_bell",
+          "RAR_cursed_crown",
+          "CAR_barnacle",
+          "COM_curse_candle",
+          "COM_curse_candle",
+          "COM_ash_broom",
+          "COM_salt_line",
+          "UNC_scapegoat",
+          "UNC_hex_mortar",
+          "CUR_rust_lock",
+          "CUR_staring_eye",
+          "CUR_salt_wound",
+          "CUR_double_bill"
+        ]
+      }
+    }
+  ],
+  "metrics": {
+    "runs": 3000,
+    "M1": {
+      "on": {
+        "SP_glim": {
+          "A": "streak",
+          "B": "jackpot",
+          "shareA": 0.583,
+          "shareB": 0.083,
+          "pB_ge2": 0.345,
+          "pB_ge1": 0.772,
+          "bOffersPerRun": 1.365
+        },
+        "SP_moog": {
+          "A": "heat",
+          "B": "curse",
+          "shareA": 0.587,
+          "shareB": 0.043,
+          "pB_ge2": 0.518,
+          "pB_ge1": 0.877,
+          "bOffersPerRun": 1.87
+        },
+        "SP_carapace": {
+          "A": "block",
+          "B": "status",
+          "shareA": 0.595,
+          "shareB": 0.048,
+          "pB_ge2": 0.595,
+          "pB_ge1": 0.898,
+          "bOffersPerRun": 2.145
+        },
+        "SP_zizi": {
+          "A": "streak",
+          "B": "draw",
+          "shareA": 0.592,
+          "shareB": 0.082,
+          "pB_ge2": 0.544,
+          "pB_ge1": 0.886,
+          "bOffersPerRun": 1.944
+        },
+        "SP_null": {
+          "A": "tails",
+          "B": "curse",
+          "shareA": 0.58,
+          "shareB": 0.1,
+          "pB_ge2": 0.523,
+          "pB_ge1": 0.882,
+          "bOffersPerRun": 1.903
+        },
+        "SP_echo": {
+          "A": "clone",
+          "B": "block",
+          "shareA": 0.574,
+          "shareB": 0.128,
+          "pB_ge2": 0.428,
+          "pB_ge1": 0.821,
+          "bOffersPerRun": 1.594
+        }
+      },
+      "off": {
+        "SP_glim": {
+          "A": "streak",
+          "B": "jackpot",
+          "shareA": 0.583,
+          "shareB": 0.083,
+          "pB_ge2": 0.348,
+          "pB_ge1": 0.785,
+          "bOffersPerRun": 1.385
+        },
+        "SP_moog": {
+          "A": "heat",
+          "B": "curse",
+          "shareA": 0.587,
+          "shareB": 0.043,
+          "pB_ge2": 0.523,
+          "pB_ge1": 0.879,
+          "bOffersPerRun": 1.891
+        },
+        "SP_carapace": {
+          "A": "block",
+          "B": "status",
+          "shareA": 0.595,
+          "shareB": 0.048,
+          "pB_ge2": 0.605,
+          "pB_ge1": 0.91,
+          "bOffersPerRun": 2.178
+        },
+        "SP_zizi": {
+          "A": "streak",
+          "B": "draw",
+          "shareA": 0.592,
+          "shareB": 0.082,
+          "pB_ge2": 0.537,
+          "pB_ge1": 0.88,
+          "bOffersPerRun": 1.938
+        },
+        "SP_null": {
+          "A": "tails",
+          "B": "curse",
+          "shareA": 0.58,
+          "shareB": 0.1,
+          "pB_ge2": 0.525,
+          "pB_ge1": 0.88,
+          "bOffersPerRun": 1.896
+        },
+        "SP_echo": {
+          "A": "clone",
+          "B": "block",
+          "shareA": 0.574,
+          "shareB": 0.128,
+          "pB_ge2": 0.445,
+          "pB_ge1": 0.827,
+          "bOffersPerRun": 1.604
+        }
+      }
+    },
+    "M2": {
+      "on": {
+        "pNonDominantPresent": 1,
+        "sets": 6000
+      },
+      "off": {
+        "pNonDominantPresent": 0.996,
+        "sets": 6000
+      }
+    },
+    "M3": {
+      "on": {
+        "SP_glim:greedy": {
+          "meanMaxShare": 0.457,
+          "pDominated": 0.858,
+          "distinctDominantTags": 1,
+          "topTag": "streak",
+          "topTagPct": 1
+        },
+        "SP_glim:random": {
+          "meanMaxShare": 0.32,
+          "pDominated": 0.086,
+          "distinctDominantTags": 5,
+          "topTag": "streak",
+          "topTagPct": 0.953
+        },
+        "SP_moog:greedy": {
+          "meanMaxShare": 0.629,
+          "pDominated": 1,
+          "distinctDominantTags": 1,
+          "topTag": "heat",
+          "topTagPct": 1
+        },
+        "SP_moog:random": {
+          "meanMaxShare": 0.457,
+          "pDominated": 0.797,
+          "distinctDominantTags": 1,
+          "topTag": "heat",
+          "topTagPct": 1
+        },
+        "SP_carapace:greedy": {
+          "meanMaxShare": 0.527,
+          "pDominated": 0.952,
+          "distinctDominantTags": 1,
+          "topTag": "block",
+          "topTagPct": 1
+        },
+        "SP_carapace:random": {
+          "meanMaxShare": 0.393,
+          "pDominated": 0.451,
+          "distinctDominantTags": 3,
+          "topTag": "block",
+          "topTagPct": 0.99
+        },
+        "SP_zizi:greedy": {
+          "meanMaxShare": 0.448,
+          "pDominated": 0.82,
+          "distinctDominantTags": 2,
+          "topTag": "streak",
+          "topTagPct": 0.997
+        },
+        "SP_zizi:random": {
+          "meanMaxShare": 0.308,
+          "pDominated": 0.044,
+          "distinctDominantTags": 5,
+          "topTag": "streak",
+          "topTagPct": 0.931
+        },
+        "SP_null:greedy": {
+          "meanMaxShare": 0.387,
+          "pDominated": 0.424,
+          "distinctDominantTags": 3,
+          "topTag": "tails",
+          "topTagPct": 0.996
+        },
+        "SP_null:random": {
+          "meanMaxShare": 0.294,
+          "pDominated": 0.019,
+          "distinctDominantTags": 5,
+          "topTag": "tails",
+          "topTagPct": 0.922
+        },
+        "SP_echo:greedy": {
+          "meanMaxShare": 0.41,
+          "pDominated": 0.557,
+          "distinctDominantTags": 3,
+          "topTag": "clone",
+          "topTagPct": 0.992
+        },
+        "SP_echo:random": {
+          "meanMaxShare": 0.303,
+          "pDominated": 0.04,
+          "distinctDominantTags": 4,
+          "topTag": "clone",
+          "topTagPct": 0.919
+        }
+      },
+      "off": {
+        "SP_glim:greedy": {
+          "meanMaxShare": 0.44,
+          "pDominated": 0.799,
+          "distinctDominantTags": 3,
+          "topTag": "streak",
+          "topTagPct": 0.998
+        },
+        "SP_glim:random": {
+          "meanMaxShare": 0.313,
+          "pDominated": 0.062,
+          "distinctDominantTags": 5,
+          "topTag": "streak",
+          "topTagPct": 0.953
+        },
+        "SP_moog:greedy": {
+          "meanMaxShare": 0.595,
+          "pDominated": 0.999,
+          "distinctDominantTags": 1,
+          "topTag": "heat",
+          "topTagPct": 1
+        },
+        "SP_moog:random": {
+          "meanMaxShare": 0.443,
+          "pDominated": 0.752,
+          "distinctDominantTags": 1,
+          "topTag": "heat",
+          "topTagPct": 1
+        },
+        "SP_carapace:greedy": {
+          "meanMaxShare": 0.497,
+          "pDominated": 0.912,
+          "distinctDominantTags": 1,
+          "topTag": "block",
+          "topTagPct": 1
+        },
+        "SP_carapace:random": {
+          "meanMaxShare": 0.379,
+          "pDominated": 0.354,
+          "distinctDominantTags": 3,
+          "topTag": "block",
+          "topTagPct": 0.987
+        },
+        "SP_zizi:greedy": {
+          "meanMaxShare": 0.43,
+          "pDominated": 0.72,
+          "distinctDominantTags": 2,
+          "topTag": "streak",
+          "topTagPct": 0.996
+        },
+        "SP_zizi:random": {
+          "meanMaxShare": 0.3,
+          "pDominated": 0.024,
+          "distinctDominantTags": 5,
+          "topTag": "streak",
+          "topTagPct": 0.925
+        },
+        "SP_null:greedy": {
+          "meanMaxShare": 0.374,
+          "pDominated": 0.338,
+          "distinctDominantTags": 4,
+          "topTag": "tails",
+          "topTagPct": 0.992
+        },
+        "SP_null:random": {
+          "meanMaxShare": 0.29,
+          "pDominated": 0.015,
+          "distinctDominantTags": 5,
+          "topTag": "tails",
+          "topTagPct": 0.925
+        },
+        "SP_echo:greedy": {
+          "meanMaxShare": 0.393,
+          "pDominated": 0.461,
+          "distinctDominantTags": 4,
+          "topTag": "clone",
+          "topTagPct": 0.992
+        },
+        "SP_echo:random": {
+          "meanMaxShare": 0.295,
+          "pDominated": 0.024,
+          "distinctDominantTags": 4,
+          "topTag": "clone",
+          "topTagPct": 0.913
+        }
+      }
+    }
+  },
+  "stats": {
+    "total": 186,
+    "basics": 3,
+    "curses": 18,
+    "species": 84,
+    "shared": 81,
+    "job": 72,
+    "bridge": 12,
+    "newCoins": 9,
+    "denomWithCurse": 183,
+    "pctWithCurse": 39.3,
+    "denomNoCurse": 165,
+    "pctNoCurse": 43.6,
+    "beforeF6": {
+      "speciesCoins": 75,
+      "denomWithCurse": 174,
+      "pct": 43.1
+    },
+    "perSpecies": {
+      "SP_glim": {
+        "pool": 15,
+        "job": 12,
+        "bridge": 3,
+        "byClass": {
+          "streak": 8,
+          "jackpot": 4
+        },
+        "byRarity": {
+          "common": 9,
+          "uncommon": 5,
+          "rare": 1
+        },
+        "evJobSum": 57.8
+      },
+      "SP_moog": {
+        "pool": 14,
+        "job": 12,
+        "bridge": 2,
+        "byClass": {
+          "heat": 10,
+          "curse": 2
+        },
+        "byRarity": {
+          "common": 9,
+          "uncommon": 4,
+          "rare": 1
+        },
+        "evJobSum": 46.1
+      },
+      "SP_carapace": {
+        "pool": 14,
+        "job": 12,
+        "bridge": 2,
+        "byClass": {
+          "block": 8,
+          "status": 4
+        },
+        "byRarity": {
+          "common": 9,
+          "uncommon": 4,
+          "rare": 1
+        },
+        "evJobSum": 59.5
+      },
+      "SP_zizi": {
+        "pool": 13,
+        "job": 12,
+        "bridge": 1,
+        "byClass": {
+          "streak": 9,
+          "draw": 3
+        },
+        "byRarity": {
+          "common": 9,
+          "uncommon": 3,
+          "rare": 1
+        },
+        "evJobSum": 53.3
+      },
+      "SP_null": {
+        "pool": 14,
+        "job": 12,
+        "bridge": 2,
+        "byClass": {
+          "tails": 10,
+          "curse": 2
+        },
+        "byRarity": {
+          "common": 10,
+          "uncommon": 3,
+          "rare": 1
+        },
+        "evJobSum": 34.6
+      },
+      "SP_echo": {
+        "pool": 14,
+        "job": 12,
+        "bridge": 2,
+        "byClass": {
+          "clone": 9,
+          "block": 3
+        },
+        "byRarity": {
+          "common": 9,
+          "uncommon": 4,
+          "rare": 1
+        },
+        "evJobSum": 60.4
+      }
+    },
+    "perTag": {
+      "heat": {
+        "prim": 27,
+        "sec": 18,
+        "job": 10
+      },
+      "streak": {
+        "prim": 33,
+        "sec": 17,
+        "job": 17
+      },
+      "jackpot": {
+        "prim": 10,
+        "sec": 2,
+        "job": 4
+      },
+      "clone": {
+        "prim": 18,
+        "sec": 12,
+        "job": 9
+      },
+      "block": {
+        "prim": 21,
+        "sec": 18,
+        "job": 11
+      },
+      "status": {
+        "prim": 16,
+        "sec": 8,
+        "job": 4
+      },
+      "draw": {
+        "prim": 14,
+        "sec": 12,
+        "job": 3
+      },
+      "tails": {
+        "prim": 13,
+        "sec": 15,
+        "job": 10
+      },
+      "curse": {
+        "prim": 34,
+        "sec": 3,
+        "job": 4
+      }
+    },
+    "jobGap": 0
+  },
+  "validation": {
+    "newCoinEffectErrors": [],
+    "longTexts": []
+  }
+}

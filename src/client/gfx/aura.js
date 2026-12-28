@@ -8,8 +8,11 @@ export const STEP_TICKS = 20;
 export const MAX_PARTICLES_PER_COIN = 12;
 export const MAX_PARTICLES_SCREEN = 80;
 
-/** 희귀도 → 오라 단계. 실제 등급은 basic/common/uncommon(고급)/rare(희귀)/curse. 1단은 예약(림라이트만) — 게임 데이터에는 쓰이지 않는다. */
-export const TIER_BY_RARITY = Object.freeze({ basic: 0, common: 0, curse: 0, uncommon: 2, rare: 3 });
+/** 희귀도 → 오라 단계. 실제 등급은 basic/common/uncommon(고급)/rare(희귀)/curse(4단: 보라+암적, 금 간 링, 아래로 흐르는 방울). 1단은 예약(림라이트만) — 게임 데이터에는 쓰이지 않는다. */
+export const TIER_BY_RARITY = Object.freeze({ basic: 0, common: 0, curse: 4, uncommon: 2, rare: 3 });
+/** 등급별 링 개수(코인·유물 공용 표기): common 1·uncommon 2·rare 3·curse 4. 코인 common 은 오라를 그리지 않는다(링 1 = 기본 테두리). */
+export const RING_COUNT = Object.freeze({ basic: 1, common: 1, uncommon: 2, rare: 3, curse: 4 });
+export const ringCount = (rarity) => RING_COUNT[rarity] || 1;
 export const auraTier = (rarity) => TIER_BY_RARITY[rarity] || 0;
 
 const CYCLE3 = Object.freeze([27, 24, 9, 20, 13, 17]); // trip32: 금→주황→분홍→보라→청록→연두
@@ -18,6 +21,8 @@ const SPEC = Object.freeze([
   Object.freeze({ rings: [2], halo: 0, particles: 0, rays: 0, amp: 0, alpha: 0.55, colors: [13], pColors: [13], stepTicks: 30, cycle: false, flicker: false }),
   Object.freeze({ rings: [2, 5], halo: 4, particles: 6, rays: 0, amp: 1, alpha: 0.7, colors: [13, 12], pColors: [14, 13, 21], stepTicks: STEP_TICKS, cycle: false, flicker: false }),
   Object.freeze({ rings: [2, 5, 8], halo: 18, thick: true, particles: 12, rays: 8, amp: 2, alpha: 0.95, colors: CYCLE3, pColors: CYCLE3, stepTicks: STEP_TICKS, cycle: true, flicker: true }),
+  // 저주(FX23): 짙은 보라 + 암적색, 금 간(끊어진) 링 4개, 아래로 흐르는 방울, 느린 맥동(2/s), 가장자리 밝은 선(링 0 = 밝은 보라)
+  Object.freeze({ rings: [2, 5, 8, 11], halo: 12, particles: 8, rays: 0, amp: 0, alpha: 0.9, colors: [20, 19, 7, 5], pColors: [22, 7, 19, 23], haloColor: 5, stepTicks: 30, cycle: false, flicker: false, broken: true, down: true }),
 ]);
 const PULSE = Object.freeze([0.6, 0.75, 0.9, 1, 0.9, 0.75]);
 
@@ -26,10 +31,11 @@ const PULSE = Object.freeze([0.6, 0.75, 0.9, 1, 0.9, 0.75]);
  * 반환: { tier, rings[오프셋 px], halo, particles(≤12), rays, amp, alpha, cycle, flicker, stepTicks, colors, pColors, animated }.
  */
 export function auraParams(tier, { hover = false, selected = false, reduceFx = false, subtle = false, compact = false } = {}) {
-  const t = Math.max(0, Math.min(3, tier | 0));
+  const t = Math.max(0, Math.min(4, tier | 0));
   const s = SPEC[t];
   if (subtle) {
     if (t < 3) return { ...SPEC[0], tier: 0, animated: false };
+    if (t === 4) return { ...s, tier: 4, rings: [2], halo: 0, particles: reduceFx ? 0 : 2, amp: 0, alpha: 0.7, animated: !reduceFx };
     return { ...s, tier: 3, rings: [2], halo: 0, rays: 0, particles: reduceFx ? 0 : 2, amp: reduceFx ? 0 : 1, alpha: 0.55, flicker: false, animated: !reduceFx };
   }
   const boost = selected ? 2 : hover ? 1 : 0;
@@ -37,7 +43,7 @@ export function auraParams(tier, { hover = false, selected = false, reduceFx = f
   if (compact && on) { // 칸이 좁은 목록(주머니·도감): 링 개수·입자 수는 단계대로, 폭만 줄인다(링 오프셋 2·4·6, 후광 ≤ 6, 광선 없음)
     return {
       ...s, tier: t, rings: s.rings.map((_, i) => 2 + 2 * i), halo: s.halo ? (t >= 3 ? 6 : 4) : 0, rays: 0, alpha: Math.min(1, s.alpha + 0.1 * boost),
-      particles: reduceFx || !s.particles ? 0 : t >= 3 ? 4 : 2, amp: reduceFx ? 0 : Math.min(1, s.amp), flicker: false, cycle: s.cycle && !reduceFx, animated: !reduceFx,
+      particles: reduceFx || !s.particles ? 0 : t === 3 ? 4 : t === 4 ? 3 : 2, amp: reduceFx ? 0 : Math.min(1, s.amp), flicker: false, cycle: s.cycle && !reduceFx, animated: !reduceFx,
     };
   }
   return {
@@ -111,9 +117,9 @@ export function auraParticles(seed, n, t, shape, p, scale = 1) {
       x = side * (shape.w / 2 + 3 + (h2 % 6));
       y = (((h1 >>> 3) % 100) / 100 - 0.5) * shape.h * 0.9;
     }
-    const sway = Math.sin(k * Math.PI * 2 + (h2 % 6)) * 1.5;
+    const sway = p.down ? 0 : Math.sin(k * Math.PI * 2 + (h2 % 6)) * 1.5;
     const a = k < 0.15 ? 0.4 : k > 0.75 ? 0.4 : 1;
-    out.push({ x: Math.round(x + sway), y: Math.round(y - k * rise), color: p.pColors[h2 % p.pColors.length], plus: p.tier >= 3 && k > 0.2 && k < 0.7, a });
+    out.push({ x: Math.round(x + sway), y: Math.round(p.down ? y + k * rise : y - k * rise), color: p.pColors[h2 % p.pColors.length], plus: p.tier === 3 && k > 0.2 && k < 0.7, drip: !!p.down, a });
   }
   return out;
 }
@@ -155,6 +161,12 @@ export function shapeDist(shape, x, y) {
   return Math.sqrt(mx * mx + my * my) + Math.min(Math.max(qx, qy), 0) - rad;
 }
 
+/** 금 간 링: 각도를 12칸으로 나눠 일부(링마다 다르게)를 비운다 — 점선이 아니라 끊어진 선. */
+export function crackGap(th, i, dd) {
+  const bin = Math.floor(((th + Math.PI) / (Math.PI * 2)) * 12) % 12;
+  return (bin * 5 + i * 7) % 12 < 3 || (dd > 0.2 && (bin * 3 + i) % 5 === 0);
+}
+
 /** 한 층(후광+링)의 픽셀 목록(순수). 반환 { halo:[[x,y,c]], ring:[[x,y,c]] } — 중심 상대 정수 좌표. */
 export function auraPixels(shape, p, phase, step, clip = null) {
   const maxOff = Math.max(p.halo, ...(p.rings.length ? p.rings : [0])) + Math.ceil(p.amp) + 1;
@@ -173,16 +185,17 @@ export function auraPixels(shape, p, phase, step, clip = null) {
       if (clip && (x < clip.x || y < clip.y || x >= clip.x + clip.w || y >= clip.y + clip.h)) continue;
       const d = shapeDist(shape, x + 0.5, y + 0.5);
       if (d <= 0 || d > maxOff) continue;
-      const th = p.amp ? Math.atan2(y, x) : 0;
+      const th = p.amp || p.broken ? Math.atan2(y, x) : 0;
       let hit = -1;
       for (let i = 0; i < p.rings.length; i++) {
+        if (p.broken && crackGap(th, i, d - p.rings[i])) continue;
         const wob = p.amp ? p.amp * Math.sin(th * 6 + (phase * Math.PI) / 3 + i * 2) : 0;
-        if (Math.abs(d - (p.rings[i] + wob)) < (i === 0 && p.thick ? 1 : 0.5) && (i === 0 || ((x + y) & 1) === 0)) { hit = i; break; }
+        if (Math.abs(d - (p.rings[i] + wob)) < (i === 0 && p.thick ? 1 : 0.5) && (i === 0 || p.broken || ((x + y) & 1) === 0)) { hit = i; break; }
       }
       if (hit >= 0) { ring.push([x, y, auraColor(p, hit, step)]); continue; }
       if (p.halo && d < p.halo) {
         const dens = (1 - d / p.halo) * 0.9;
-        if (BAYER[(y & 3) * 4 + (x & 3)] / 16 < dens) halo.push([x, y, p.cycle ? auraColor(p, Math.min(2, Math.floor((d * 3) / p.halo)), step) : hc]); // 최상위는 후광이 안→밖 3띠 다색
+        if (BAYER[(y & 3) * 4 + (x & 3)] / 16 < dens) halo.push([x, y, p.haloColor !== undefined ? p.haloColor : p.cycle ? auraColor(p, Math.min(2, Math.floor((d * 3) / p.halo)), step) : hc]); // 최상위는 후광이 안→밖 3띠 다색
       }
     }
   }
@@ -282,7 +295,8 @@ function drawParticles(g, parts, cx, cy, px, clip, mul) {
     g.globalAlpha = prev * mul;
     g.fillStyle = PAL[q.color];
     if (q.a < 0.5 && ((x + y) & 1)) continue;
-    g.fillRect(x, y, px, px);
+    g.fillRect(x, y, px, q.drip ? px * 2 : px);
+    if (q.drip && q.a >= 1) g.fillRect(x, y - px, px, px); // 방울 꼬리
     if (q.plus) {
       g.fillRect(x - px, y, px, px);
       g.fillRect(x + px, y, px, px);

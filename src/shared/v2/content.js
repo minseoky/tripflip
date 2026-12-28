@@ -1,6 +1,6 @@
 // Rules v2 콘텐츠 로드·검증·조회·수정자 합산·보상 풀 (API_CONTRACT_V2 §4). 파일 I/O 없음: RawContentV2 를 받는다.
 import {
-  DEFAULT_CONSTANTS_V2, TAGS, COIN_TYPES, MODIFIER_DEFAULTS, MODIFIER_COMBINE, MODIFIER_KEYS,
+  DEFAULT_CONSTANTS_V2, TAGS, COIN_TYPES, MODIFIER_DEFAULTS, MODIFIER_COMBINE, MODIFIER_KEYS, CURSE_TIMINGS, CURSE_MODES, RELIC_RARITIES,
 } from './constants.js';
 import { validateEffect, validateCond, validateTrigger, statusErrorCode } from './dsl.js';
 import {
@@ -47,6 +47,13 @@ function deepFreeze(v) {
 function hasOp(list, op) {
   if (!Array.isArray(list)) return false;
   return list.some((e) => isObj(e) && (e.op === op || hasOp(e.then, op) || hasOp(e.else, op) || hasOp(e.effects, op)));
+}
+
+// 선택 대기를 만드는 효과(select:'choose'·flip choose) 가 있는가 — 저주 효과에는 금지(CURSE_CHOOSE)
+function hasChoose(list) {
+  if (!Array.isArray(list)) return false;
+  return list.some((e) => isObj(e) && ((e.op === 'vanishCoin' && (e.select ?? 'choose') === 'choose' && (e.from ?? 'hand') !== 'self')
+    || (e.op === 'flip' && e.target === 'choose') || hasChoose(e.then) || hasChoose(e.else) || hasChoose(e.effects)));
 }
 
 // §15.2 코인 유형. coin.type 이 있으면 우선. 기본 면 H·T 기준(강화는 유형을 바꾸지 않는다).
@@ -275,6 +282,30 @@ export function validateContent(raw) {
         }
       }
     }
+    // CURSE_V2: 저주 코인 필드(curse.timing/mode/effects) — 저주만 가지며 저주는 반드시 가진다
+    if (c.rarity === 'curse') {
+      if (!Array.isArray(c.tags) || !c.tags.includes('curse')) E('CURSE_TAG', 'coins', id, 'tags', '저주 코인은 tags 에 curse 필요');
+      if (!isObj(c.curse)) E('CURSE_FIELD', 'coins', id, 'curse', '저주 코인은 curse {timing,mode} 필요');
+      else {
+        enumCheck('coins', id, c.curse.timing, CURSE_TIMINGS, 'curse.timing');
+        enumCheck('coins', id, c.curse.mode, CURSE_MODES, 'curse.mode');
+        if (c.curse.effects !== undefined) effects('coins', id, c.curse.effects, 'T', 'curse.effects');
+        if (c.curse.mode === 'fixed') {
+          if (!Array.isArray(c.curse.effects) || c.curse.effects.length === 0) E('CURSE_FIELD', 'coins', id, 'curse.effects', '고정형 저주는 effects 필요');
+          for (const f of FACE_KEYS) {
+            const d = c.faces?.[f];
+            if (d && ((d.instant ?? []).length > 0 || (d.payout ?? []).length > 0)) E('CURSE_FIXED_FACE', 'coins', id, `faces.${f}`, '고정형 저주의 면은 효과가 비어 있어야 한다');
+          }
+        } else if (c.curse.timing !== 'endTurnHeld' && c.curse.effects !== undefined) {
+          E('CURSE_FIELD', 'coins', id, 'curse.effects', 'effects 는 고정형 또는 endTurnHeld 만');
+        }
+        const lists = [c.curse.effects, ...FACE_KEYS.flatMap((f) => [c.faces?.[f]?.instant, c.faces?.[f]?.payout])];
+        if (lists.some((l) => hasChoose(l))) E('CURSE_CHOOSE', 'coins', id, 'curse', '저주의 면·효과에 선택(choose)을 쓸 수 없다');
+      }
+    } else {
+      if (c.curse !== undefined) E('CURSE_FIELD', 'coins', id, 'curse', '저주가 아닌 코인에 curse 필드 금지');
+      if (Array.isArray(c.tags) && c.tags.includes('curse')) E('CURSE_TAG', 'coins', id, 'tags', 'curse 태그는 저주 코인만');
+    }
     if (c.rarity === 'curse' && (c.up !== undefined || (c.species !== null && c.species !== undefined))) {
       E('CURSE_UP', 'coins', id, c.up !== undefined ? 'up' : 'species', '저주는 up·species 금지');
     }
@@ -338,6 +369,7 @@ export function validateContent(raw) {
     req('relics', id, r, 'name', 'string');
     if (req('relics', id, r, 'kind', 'string')) enumCheck('relics', id, r.kind, RELIC_KINDS, 'kind');
     req('relics', id, r, 'art', 'string');
+    if (r.rarity !== undefined) enumCheck('relics', id, r.rarity, RELIC_RARITIES, 'rarity');
     asset('relics', id, r.art, 'art');
     if (r.kind === 'starter') {
       if (!isStr(r.species)) E('STARTER_RELIC', 'relics', id, 'species', 'starter 유물은 species 필요');
@@ -597,6 +629,11 @@ function aggregate(list) {
       case 'or':
         out[k] = vals.some(Boolean);
         break;
+      case 'min': {
+        const nums = vals.filter((v) => typeof v === 'number');
+        out[k] = nums.length ? Math.min(...nums) : MODIFIER_DEFAULTS[k];
+        break;
+      }
       default: {
         let s = 0;
         for (const v of vals) if (typeof v === 'number') s += v;
@@ -700,6 +737,7 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
       merged,
       swapped: Boolean(inst.swapped),
       art: coin.art,
+      curse: coin.curse ?? null,
       faces,
     };
   }
@@ -753,7 +791,8 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
     getSpecies,
     listSpecies: () => speciesList.slice(),
     getRelic,
-    listRelics: ({ kind } = {}) => relics.filter((r) => kind === undefined || r.kind === kind),
+    listRelics: ({ kind, rarity } = {}) => relics.filter((r) => (kind === undefined || r.kind === kind) && (rarity === undefined || (r.rarity ?? 'common') === rarity)),
+    relicRarity: (id) => getRelic(id).rarity ?? 'common',
     getItem: get(itemMap, '소모품'),
     listItems: () => items.slice(),
     getEnemy: get(enemyMap, '적'),

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   auraTier, auraParams, auraColor, auraPulse, auraParticles, auraRays, auraPixels, auraSpriteAlpha, coinFlicker, seedOf, drawAura,
-  claimParticles, auraBeginFrame, auraState, setAuraCanvasFactory, STEP_TICKS, MAX_PARTICLES_PER_COIN, MAX_PARTICLES_SCREEN, TIER_BY_RARITY,
+  claimParticles, auraBeginFrame, auraState, setAuraCanvasFactory, STEP_TICKS, MAX_PARTICLES_PER_COIN, MAX_PARTICLES_SCREEN, TIER_BY_RARITY, ringCount, crackGap,
 } from '../../src/client/gfx/aura.js';
 import { loadRealRaw } from '../helpers/content_loader.js';
 
@@ -21,7 +21,7 @@ test('희귀도 → 단계: 실제 데이터의 모든 희귀도가 매핑되고
   for (const r of rarities) assert.ok(r in TIER_BY_RARITY, `매핑 없음: ${r}`);
   assert.equal(auraTier('basic'), 0);
   assert.equal(auraTier('common'), 0);
-  assert.equal(auraTier('curse'), 0);
+  assert.equal(auraTier('curse'), 4);
   assert.ok(auraTier('uncommon') > 0);
   assert.ok(auraTier('rare') > auraTier('uncommon'));
   assert.equal(auraTier('???'), 0);

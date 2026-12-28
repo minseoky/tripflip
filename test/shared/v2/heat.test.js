@@ -234,6 +234,23 @@ describe('Rules v2 · heat(열기·판정)', () => {
     });
   });
 
+  describe('heatCap(BAL5 수도승 방석) — 열기가 상한을 넘어 오르지 않는다', () => {
+    test('🔥3 면 3회 → 열기 2 에서 멈추고, 나머지 토스도 상한 열기로 판정', () => {
+      let s = startV2(V, C, { relics: ['REL_heat_cap2'], pouch: makePouchV2(Array(5).fill('COM_bomb')) });
+      for (let i = 0; i < 3; i++) s = tossAs(V, C, s, handInst(s), 'H').state;
+      assert.equal(s.player.heat, 2);
+    });
+    test('heat op·불씨 잔열도 상한', () => {
+      const s = startV2(V, C, { relics: ['REL_heat_cap2'], pouch: makePouchV2(Array(5).fill('COM_heater')) });
+      assert.equal(tossAs(V, C, s, handInst(s), 'H').state.player.heat <= 2, true);
+      assert.equal(startV2(V, C, { relics: ['REL_heat_cap2'], playerStatus: { ember: 5 } }).player.heat, 2);
+    });
+    test('수정자 합산은 가장 낮은 상한(기본 10)', () => {
+      assert.equal(C.modifiersFor({ speciesId: 'SP_glim', relics: ['REL_heat_cap2'] }).heatCap, 2);
+      assert.equal(C.modifiersFor({ speciesId: 'SP_glim', relics: [] }).heatCap, 10);
+    });
+  });
+
   describe('stats.maxHeat — 정산 시점 열기의 최댓값(D8)', () => {
     test('열기 4 로 정산 → maxHeat 4', () => {
       let s = startV2(V, C);

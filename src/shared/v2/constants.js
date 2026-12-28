@@ -34,12 +34,17 @@ export const DEFAULT_CONSTANTS_V2 = F({
   RUN_ROWS: F({ act: 10, final: 3 }),
   MAP_COLS: 3,
   RELIC_FALLBACK_GOLD: 50,
+  // CURSE_V2(D3): 저주 자동 발동 상한·제거 가격·딜러 보너스
+  CURSE_AUTO_CAP: 3, CURSE_REMOVE_PRICE: 35, CURSE_RELIC_REMOVE_PRICE: 90, CURSE_POUCH_SOFTCAP: 8, CURSE_DEALER_GOLD: 45, CURSE_REWARD_UPGRADES: 1,
 });
 export const V2_CONSTANTS = DEFAULT_CONSTANTS_V2;
 
 export const FACES = F(['H', 'T', 'J']);
 export const PATTERN_RE = /^[HTJ]{1,6}$/;
-export const TAGS = F(['strike', 'guard', 'trick', 'combo']);
+export const TAGS = F(['strike', 'guard', 'trick', 'combo', 'curse']);
+export const CURSE_TIMINGS = F(['firstToss', 'cashoutEnd', 'onBust', 'endTurnHeld']);
+export const CURSE_MODES = F(['toss', 'fixed']);
+export const RELIC_RARITIES = F(['common', 'uncommon', 'rare', 'curse']);
 export const COIN_TYPES = F(['safe', 'gamble', 'prep']);
 
 export const STATUS_KEYS = F(['strength', 'weak', 'vulnerable', 'melt', 'spikes', 'blessed', 'jinx', 'ember']);
@@ -73,7 +78,7 @@ export const TRIGGER_EVENTS = F({
   combatStart: 'res', turnStart: 'res', turnEnd: 'res', tossed: 'rs', streak: 'rs', jackpot: 'rs', cloned: 'rs',
   beforeCashout: 'rs', afterCashout: 'rs', beforeBust: 'rs', afterBust: 'rs', shuffle: 'r', enemyKilled: 'r',
   allyKilled: 'e', death: 'e', damageTaken: 'er', playerBust: 'e', playerJackpot: 'e', playerCashout: 'e',
-  combatEnd: 'r', rest: 'r', pickup: 'r', shop: 'r',
+  combatEnd: 'r', rest: 'r', pickup: 'r', shop: 'r', curseFired: 'rs',
 });
 export const RUN_TRIGGERS = F(['rest', 'pickup', 'shop']);
 
@@ -81,10 +86,11 @@ export const RUN_TRIGGERS = F(['rest', 'pickup', 'shop']);
 export const SCALE_SOURCES = F({
   heat: true, streak: false, streakAt: false, headsOnTable: false, tailsOnTable: false, jackpotsOnTable: false,
   tableCount: false, block: true, missingHp: false, strength: false, handSize: false,
+  cursesOnTable: false, curses: false,
 });
 export const COND_EXTRA_VARS = F([
   'hp', 'hpPct', 'turn', 'enemyCount', 'targetHp', 'targetHpPct', 'face', 'gold', 'maxHp', 'pouchSize',
-  'pairs', 'curses', 'relicCount', 'act', 'dose',
+  'pairs', 'curses', 'relicCount', 'act', 'dose', 'cursesInHand', 'cursesOnTable', 'curseRelics',
 ]);
 export const AI_COND_VARS = F([
   'playerHeat', 'playerBlock', 'playerHpPct', 'playerBlessed', 'lastTurnBusts', 'lastTurnTosses', 'lastTurnHeads',
@@ -104,10 +110,13 @@ export const MODIFIER_DEFAULTS = F({
   rarityDelta: F({ common: 0, uncommon: 0, rare: 0 }),
   ignoreFirstJinx: 0,
   emberImmune: false, noHeat: false, swapAllFaces: false, hinderReveal: false,
+  heatCap: 10,
+  curseHeat: 0, curseShopSlot: false, curseRewardOffer: false, curseEvents: false, curseRelicOffer: false,
 });
 export const MODIFIER_COMBINE = F({
   bustDamagePct: 'mul', damageTakenPct: 'mul', keepBlockPct: 'pct', rarityDelta: 'delta', ignoreFirstJinx: 'count',
-  emberImmune: 'or', noHeat: 'or', swapAllFaces: 'or', hinderReveal: 'or',
+  emberImmune: 'or', noHeat: 'or', swapAllFaces: 'or', hinderReveal: 'or', heatCap: 'min',
+  curseShopSlot: 'or', curseRewardOffer: 'or', curseEvents: 'or', curseRelicOffer: 'or',
 });
 export const MODIFIER_KEYS = F(Object.keys(MODIFIER_DEFAULTS));
 // 데이터 이전(migrate)용 — v1 수정자 키 → v2 (tripMulBonus 는 ×10)

@@ -121,6 +121,7 @@ const RELICS = [
   relic('REL_jackpot_drum', 'common', { triggers: [{ on: 'jackpot', effects: [blk(3)] }] }),
   relic('REL_flip_glove', 'common', { manual: { label: '뒤집기', perCombat: 1, effects: [flipOp('choose')] } }),
   relic('REL_monks_calm', 'boss', { modifiers: { noHeat: true, payoutBonus: 1 } }),
+  relic('REL_heat_cap2', 'boss', { modifiers: { heatCap: 2 } }),
 ];
 
 const ITEMS = [

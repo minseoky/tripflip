@@ -180,6 +180,32 @@ COINS = {
     "RAR_hydra": ("hydra/lime_3/d", "ripple/magenta_3/fs"),
     "RAR_cursed_crown": ("skull/violet_3/i", "anvil/magenta_3/fd"),
     "RAR_glass_cannon": ("cannon/magenta_3/s", "target/lime_3/f"),
+    # ---- A6 저주 재설계: 저주(보라·자홍 + 잉크 = 새겨진/깨진 느낌)
+    "CUR_moth_hole": ("holes/violet_3/i", "moth/magenta_3/fi"),
+    "CUR_tab_ledger": ("ledger/magenta_3/i", "ember/violet_3/i"),
+    "CUR_late_fee": ("bill/violet_3/i", "clock/magenta_3/i"),
+    "CUR_leech_seal": ("leech/magenta_3/i", "stamp/violet_3/i"),
+    "CUR_mold_spread": ("mold/violet_3/i", "ripple/magenta_3/i"),
+    "CUR_gnaw_interest": ("coin/magenta_3/i", "teeth/violet_3/i"),
+    "CUR_ominous_clap": ("hands/violet_3/i", "skull/magenta_3/i"),
+    "CUR_ash_pile": ("ashpile/violet_3/i", "cloud/magenta_3/fi"),
+    "CUR_salt_wound": ("bandage/magenta_3/i", "salt/violet_3/i"),
+    "CUR_double_bill": ("bill/magenta_3/id", "bomb/violet_3/i"),
+    "CUR_rust_lock": ("lock/violet_3/ic", "chain/violet_3/fi"),
+    "CUR_wet_fuse": ("fuse/violet_3/i", "tear/magenta_3/fi"),
+    "CUR_staring_eye": ("eyes/magenta_3/i", "eyes/violet_3/fi"),
+    "CUR_shadow_debt": ("coin/violet_3/id", "silhouette/magenta_3/i"),
+    # ---- A6 지원(저주 연료·변환·증식): 일반 코인 톤(밝은 본색) + 저주 모티프
+    "COM_curse_candle": ("candle/violet_3/s", "shield/magenta_3/c"),
+    "COM_ash_broom": ("broom/lime_3", "sparkle/violet_4/fs"),
+    "UNC_hex_mortar": ("mortar/magenta_3", "snowflake/lime_3/c"),
+    "UNC_debt_bell": ("bell/magenta_3/d", "mold/lime_3/p"),
+    "RAR_black_ledger": ("ledger/lime_3/s", "ledger/violet_4/f"),
+    "COM_cold_ashes": ("urn/lime_3", "ice/violet_4"),
+    "UNC_scapegoat": ("goat/lime_3", "shield/violet_3/c"),
+    "NUL_shadow_tab": ("silhouette/violet_3/p", "dart/violet_3/i"),
+    "MOG_coal_bed": ("coal/lime_3/p", "burst/violet_4"),
+    "ECH_mold_twin": ("mold/magenta_3/s", "twin/violet_3/fd"),
 }
 
 HEADS_BAN = ("orange_", "yellow_")

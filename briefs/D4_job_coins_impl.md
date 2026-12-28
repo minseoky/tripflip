@@ -4,3 +4,5 @@
 3. **엔진**: `src/shared/content.js`/`src/shared/v2/*`에 태그 점유율 계산·가중치 함수, `run.js` 보상·상점·이벤트 코인 후보 생성에서 호출(**v2 런에서만**, `rulesVersion===1` 런은 기존 경로 그대로 — v1 회귀 테스트 통과). 계약서(`docs/API_CONTRACT_V2.md`)에 변경 이력, `RULES_V2.md` 에 "코인 등장 보정" 절.
 4. **화면**: 코인 카드·툴팁·도감·보상·상점·주머니의 태그 칩·직업 표지, 주머니 태그 분포 막대 + 방향 한 줄, 보상 화면의 "내 덱 방향" 마커, 도움말 한 줄, 종족 선택 화면의 직업군 소개. 레이어 규약(`gfx/zlayers.js`)·열기 배지·등급 아우라(FX6/FX23)와 충돌 없이, `ui_audit`·`tooltip_audit`·`layer_audit` 통과, 844×390 터치에서도 읽힘, 캡처(`out/d4/*.png`)를 Read 로 확인(3회 이상 개선).
 5. 검증: `npm test` 전체·전 코인 퍼저·smoke_sw1·c1·t1·resume_audit. 문서 `docs/V2_COIN_POOL_REPORT.md` 갱신. 커밋 금지. **A7(신규 직업 코인 아트)이 `assets/coins/*`·`tools/sprites/*` 를 동시에 수정** — manifest 는 `coin_*` 추가만. 최종 응답 10줄 이내.
+
+## 주인님 결정(2026-12-28): F6·F5 의 "결정 필요" 항목은 **각 설계서의 추천안대로** 확정. 직업 코인 비율은 **저주 포함 분모(39.3%)** 기준.
