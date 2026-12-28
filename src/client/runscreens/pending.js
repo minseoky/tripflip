@@ -4,10 +4,10 @@ import { createPicker } from './picker.js';
 import { runAct } from './flow.js';
 
 const TITLES = {
-  coinChoice: ['코인을 하나 고르세요', '건너뛰어도 괜찮아요'],
-  relicChoice: ['유물을 하나 고르세요', '건너뛰어도 괜찮아요'],
-  itemReplace: ['소모품 칸이 가득 찼어요', '바꿀 소모품을 고르세요 — 건너뛰면 새 소모품을 버려요'],
-  loseRelic: ['잃을 유물을 고르세요', '이 선택은 되돌릴 수 없어요'],
+  coinChoice: ['코인을 하나 골라요', ''], // 부제(건너뛰면 별빛 조각 +n)는 check() 가 채운다
+  relicChoice: ['유물을 하나 골라요', ''],
+  itemReplace: ['소모품 칸이 가득 찼어요', '바꿀 소모품을 골라요. 건너뛰면 새 소모품을 버려요'],
+  loseRelic: ['잃을 유물을 골라요', '이 선택은 되돌릴 수 없어요'],
 };
 
 /** pending → pouchView pick 사양(코인 대상형). 카드형이면 null. */
@@ -16,16 +16,16 @@ export function pickSpecFor(pending) {
     case 'upgradeFace': {
       const byInst = new Map();
       for (const o of pending.options) { if (!byInst.has(o.inst)) byInst.set(o.inst, []); byInst.get(o.inst).push(o.face); }
-      return { mode: 'face', kind: 'upgrade', title: '강화할 코인 면을 고르세요', entries: [...byInst].map(([inst, faces]) => ({ inst, faces })), required: true };
+      return { mode: 'face', kind: 'upgrade', title: '강화할 코인 면을 골라요', entries: [...byInst].map(([inst, faces]) => ({ inst, faces })), required: true };
     }
     case 'removeCoin':
-      return { mode: 'single', kind: 'remove', title: pending.remaining > 1 ? `제거할 코인을 고르세요 (${pending.remaining}장 남음)` : '제거할 코인을 고르세요', entries: pending.options.map((inst) => ({ inst })), required: true };
+      return { mode: 'single', kind: 'remove', title: pending.remaining > 1 ? `제거할 코인을 골라요 (${pending.remaining}장 남음)` : '제거할 코인을 골라요', entries: pending.options.map((inst) => ({ inst })), required: true };
     case 'merge':
-      return { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장을 고르세요', groups: pending.options, required: true };
+      return { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장을 골라요', groups: pending.options, required: true };
     case 'transform':
-      return { mode: 'single', kind: 'transform', title: '다른 코인으로 바꿀 코인을 고르세요', entries: pending.options.map((inst) => ({ inst })), required: true };
+      return { mode: 'single', kind: 'transform', title: '다른 코인으로 바꿀 코인을 골라요', entries: pending.options.map((inst) => ({ inst })), required: true };
     case 'swapFaces':
-      return { mode: 'single', kind: 'swap', title: '앞면·뒷면을 맞바꿀 코인을 고르세요', entries: pending.options.map((inst) => ({ inst })), required: true };
+      return { mode: 'single', kind: 'swap', title: '앞면·뒷면을 맞바꿀 코인을 골라요', entries: pending.options.map((inst) => ({ inst })), required: true };
     default:
       return null;
   }
@@ -70,7 +70,9 @@ export function createPendingFlow(ctx, owner) {
     if (!run || !run.pending || current) return !!current;
     const p = run.pending;
     current = p;
-    const [title, sub] = TITLES[p.kind] || ['선택하세요', ''];
+    const [title, t0] = TITLES[p.kind] || ['하나를 골라요', ''];
+    const K = (ctx.content && ctx.content.constants) || {};
+    const sub = p.kind === 'coinChoice' && p.skippable !== false ? `건너뛰면 별빛 조각 +${(K.SKIP_GOLD ?? 5) + ((run.modifiers && run.modifiers.skipGoldBonus) || 0)}` : t0;
     const target = { x: 466, y: 16 };
     if (p.kind === 'coinChoice') {
       colsPicker.open({

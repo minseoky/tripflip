@@ -20,8 +20,8 @@ import { coinSubline } from '../gfx/coinfaces.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const SERVICES = [
-  { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할수록 다음엔 더 비싸져요. (이번 상점에서는 한 번만)', '저주 코인은 늘 싼값에, 저주 유물은 따로 해제할 수 있어요.'] },
-  { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면을 강화하려면 두 번 받으세요.'] },
+  { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할 때마다 20 비싸져요. 이번 상점에서는 1번.', '저주 코인은 35에, 저주 유물 해제는 90.'] },
+  { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면은 두 번 받아야 해요.'] },
 ]; // S1: 서비스는 제거·강화 2종만(합성·리포지 UI 는 숨김 — 엔진 op buyMerge·buyReforge 는 그대로)
 
 export function createShopScene(ctx) {
@@ -117,11 +117,11 @@ export function createShopScene(ctx) {
     if (info.why) { ctx.ui.toast(info.why, { tone: 'warn' }); ctx.audio.playSfx('sfx_ui_cancel'); if (info.why.includes('모자라')) speak('poor'); return; }
     const r = run();
     let spec;
-    if (id === 'remove') spec = { mode: 'single', kind: 'remove', title: '제거할 코인을 고르세요', entries: info.targets.map((inst) => ({ inst })), required: false, price: info.price, curseCost: shop().removeCurseCost };
+    if (id === 'remove') spec = { mode: 'single', kind: 'remove', title: '제거할 코인을 골라요', entries: info.targets.map((inst) => ({ inst })), required: false, price: info.price, curseCost: shop().removeCurseCost };
     else if (id === 'upgrade') {
       const by = new Map();
       for (const o of info.targets) { if (!by.has(o.inst)) by.set(o.inst, []); by.get(o.inst).push(o.face); }
-      spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 고르세요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false, price: info.price };
+      spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 골라요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false, price: info.price };
     } else if (id === 'merge') spec = { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장', groups: info.targets, required: false, price: info.price };
     else spec = { mode: 'face', kind: 'reforge', title: '리포지할 코인과 면을 고르세요', entries: info.targets.map((c) => ({ inst: c.inst, faces: ['H', 'T'] })), required: false, price: info.price };
     svcAction = id;
@@ -272,7 +272,7 @@ export function createShopScene(ctx) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
     const d = detailFor(hoverKey || sel);
     if (!(coach && coach.card && coach.card.active)) drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
-    if (!d) { drawText(g, ctx.touch ? '진열대의 물건을 눌러 보세요. 한 번 더 누르면 사요.' : '진열대의 물건을 눌러 보세요. 한 번 더 누르면 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
+    if (!d) { drawText(g, '물건을 한 번 누르면 설명, 두 번 누르면 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
     if (sel && (!hoverKey || hoverKey === sel) && d.kind !== 'service' && !d.sold) drawText(g, d.dealer ? `한 번 더 누르면 받아요 · 별빛 조각 +${d.dealer.bonusGold}` : `한 번 더 누르면 사요 · ${d.price}`, 520, 338, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
     if (d.kind === 'coin') {
       const v = d.view;

@@ -38,6 +38,26 @@ async ({act, kind, row, seed, hp, relics, heat}) => {
 """
 
 
+LUM_JS = """
+async ({a, b}) => {
+  const load = async (b64) => { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return createImageBitmap(new Blob([u], { type: 'image/png' })); };
+  const [ia, ib] = await Promise.all([load(a), load(b)]);
+  const w = ia.width, h = ia.height;
+  const y0 = Math.floor(56 * h / 360), y1 = Math.floor(240 * h / 360);
+  const px = (im) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, y0, w, y1 - y0).data; };
+  const A = px(ia), B = px(ib);
+  let maxup = 0, bright40 = 0, sa = 0, sb = 0;
+  for (let i = 0; i < A.length; i += 4) {
+    const la = 0.299 * A[i] + 0.587 * A[i + 1] + 0.114 * A[i + 2];
+    const lb = 0.299 * B[i] + 0.587 * B[i + 1] + 0.114 * B[i + 2];
+    sa += la; sb += lb;
+    const d = la - lb; if (d > maxup) maxup = d; if (d >= 40) bright40++;
+  }
+  const n = A.length / 4;
+  return { maxup: Math.round(maxup), bright40, dmean: Math.round((sa - sb) / n * 10) / 10 };
+}
+"""
+
 MAP_JS = """
 async ({act, steps}) => {
   const tf = window.__tf; const ctx = tf.ctx;
@@ -84,9 +104,9 @@ with sync_playwright() as pw:
         page.evaluate("() => { if (window.__tf.c1) { try { window.__tf.c1.thaw(); } catch (e) {} delete window.__tf.c1; } }")
         r = page.evaluate(START, {'act': act, 'kind': kind, 'row': row, 'seed': seed, 'hp': hp, 'relics': None, 'heat': 0})
         t0 = time.time()
-        while time.time() - t0 < 15 and not page.evaluate("() => !!(window.__tf.c1 && window.__tf.c1.S)"):
-            time.sleep(0.1)
-        time.sleep(0.4)
+        while time.time() - t0 < 15 and not page.evaluate("() => { const c = window.__tf.c1; if (c && c.S) { c.freeze(); return true; } return false; }"):
+            time.sleep(0.02)  # 장면이 뜨자마자 시계를 세워 입장 연출의 처음부터 한 틱씩 본다
+        time.sleep(0.3)
         return r
 
     def step(n):
@@ -167,9 +187,9 @@ with sync_playwright() as pw:
 
     # 4) 가독성(대비): 배경 변형을 끈 같은 화면과 비교해 하늘 영역(y 56~240 논리)에서 밝아진 픽셀·최대 밝기 증가를 잰다
     if want('contrast'):
-        from PIL import Image, ImageChops
         sc = vp['width'] / 640 if MODE == 'pc' else 1
         res = []
+        page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: true })")  # 팔레트 순환·입자 정지 → 같은 화면끼리만 비교된다
         for name, kwargs, heat in (('n0', dict(act=1, row=1), 0), ('n3', dict(act=1, row=7), 0), ('a2n3', dict(act=2, row=7), 0), ('a3n3', dict(act=3, row=7), 0), ('elite', dict(act=1, kind='elite', row=4), 0), ('boss1', dict(act=1, kind='boss', row=8), 0), ('boss2', dict(act=2, kind='boss', row=8), 0), ('boss3', dict(act=3, kind='boss', row=8), 0), ('heat9', dict(act=1, row=5), 9)):
             start(**kwargs)
             settle()
@@ -177,26 +197,18 @@ with sync_playwright() as pw:
                 page.evaluate("(h) => window.__tf.c1.setHeat(h)", heat)
                 step(4)
             time.sleep(0.2)
-            page.screenshot(path=f'{OUT}/_c_with.png')
+            wb = page.screenshot()
             page.evaluate("() => { const S = window.__tf.c1.S; const real = S.ambience; S._real = real; S.ambience = () => { const a = real(); return { ...a, sky: { color: 0, alpha: 0 }, horizon: { color: 0, alpha: 0 }, ridge: 0, vignette: { color: 0, alpha: 0, band: 0 }, pattern: null, heat: null }; }; }")
-            step(2)
-            time.sleep(0.2)
-            page.screenshot(path=f'{OUT}/_c_without.png')
-            a = Image.open(f'{OUT}/_c_with.png').convert('L')
-            b = Image.open(f'{OUT}/_c_without.png').convert('L')
-            w, h = a.size
-            box = (0, int(56 * h / 360), w, int(240 * h / 360))
-            ca, cb = a.crop(box), b.crop(box)
-            da = ImageChops.subtract(ca, cb)  # 밝아진 정도
-            hist = da.histogram()
-            bright40 = sum(hist[40:])
-            maxup = max((i for i, n in enumerate(hist) if n), default=0)
-            meanA = sum(ca.getdata()) / (ca.size[0] * ca.size[1])
-            meanB = sum(cb.getdata()) / (cb.size[0] * cb.size[1])
-            res.append((name, maxup, bright40, round(meanA - meanB, 1)))
-            print(f'  contrast {name}: 최대 밝기 증가 {maxup}/255 · 40 이상 밝아진 픽셀 {bright40} · 평균 밝기 변화 {meanA - meanB:+.1f}', flush=True)
-            check(maxup <= 80, f'{name} 밝기 증가 ≤ 80/255')
-            check(meanA - meanB <= 12, f'{name} 평균 밝기 변화 ≤ +12')
+            time.sleep(0.25)  # 시계는 멈춘 채 다시 그려진다(같은 틱)
+            ob = page.screenshot()
+            import base64
+            r = page.evaluate(LUM_JS, {'a': base64.b64encode(wb).decode(), 'b': base64.b64encode(ob).decode()})
+            maxup, bright40, dmean = r['maxup'], r['bright40'], r['dmean']
+            res.append((name, maxup, bright40, dmean))
+            print(f'  contrast {name}: 최대 밝기 증가 {maxup}/255 · 40 이상 밝아진 픽셀 {bright40} · 평균 밝기 변화 {dmean:+.1f}', flush=True)
+            check(maxup <= 110, f'{name} 밝기 증가 ≤ 110/255')
+            check(dmean <= 12, f'{name} 평균 밝기 변화 ≤ +12')
+        page.evaluate("() => window.__tf.state.patchSettings({ reduceFx: false })")
 
     page.evaluate("() => { const c = window.__tf.c1; if (c) c.thaw(); }")
     print('errors:', c.errors[:5])

@@ -13,8 +13,8 @@ export const EMPHASIS = Object.freeze({
   crisisHpPct: 30, // 체력이 이 % 이하면 위기 → 터짐·보스 공격 tier +1
   streakText: 3, // 연속 ×n 문구는 n ≥ 3 부터(2 는 불꽃·소리만)
   repeat: [100, 70, 45], // 같은 종류 연출 1회차·2회차·3회차 이상 길이 %
-  releasePct: 70, // tier ≤ 1 토스는 비행의 이 %가 지나면 다음 코인을 던질 수 있다
-  enemyRepeat: [100, 75, 55], // 적 행동 반복 압축(읽혀야 해서 토스보다 완만)
+  releasePct: 60, // tier ≤ 1 토스는 비행의 이 %가 지나면 다음 코인을 던질 수 있다
+  enemyRepeat: [100, 70, 50], // 적 행동 반복 압축(읽혀야 해서 토스보다 완만)
   resetTier: 3, // 이 tier 이상 사건이 끼면 반복 횟수 리셋
 });
 

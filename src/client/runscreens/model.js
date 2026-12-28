@@ -9,9 +9,9 @@ import { STATUS_INFO } from '../battle/model.js';
 export const NODE_INFO = Object.freeze({
   combat: { label: '전투', icon: 'battle', desc: '이번 막의 적과 싸워요. 이기면 코인 3장 중 1장을 골라요.' },
   elite: { label: '정예', icon: 'elite', desc: '강한 적이에요. 이기면 코인과 유물을 얻어요.' },
-  event: { label: '이벤트', icon: 'event', desc: '무슨 일이 생길지 몰라요. 선택에 따라 이득도 손해도.' },
+  event: { label: '이벤트', icon: 'event', desc: '선택에 따라 이득도 손해도 있어요.' },
   shop: { label: '상점', icon: 'shop', desc: '문어 딜러의 가게. 코인·유물·소모품을 사요.' },
-  rest: { label: '휴식', icon: 'rest', desc: '쉬어 가요. 체력 회복이나 코인 강화.' },
+  rest: { label: '휴식', icon: 'rest', desc: '체력 회복 또는 면 강화 중 하나.' },
   boss: { label: '보스', icon: 'boss', desc: '막의 끝. 쓰러뜨리면 다음 막으로.' },
 });
 
@@ -174,7 +174,7 @@ export function mergeSummary(content, card) {
     sumAfter += firstInt(b) || 0;
   }
   const warn = sumAfter < sumBefore ? `수치 합 ${sumBefore} → ${sumAfter}: 대신 주머니가 얇아져요` : null;
-  return { name: after.name, odds: `앞 ${o.H}% · 뒤 ${o.T}% · 가장자리 ${o.E}%`, faces, count: '코인 2장 → 1장', warn };
+  return { name: after.name, odds: `앞 ${o.H}% · 뒤 ${o.T}% · 잭팟 ${o.E}%`, faces, count: '코인 2장 → 1장', warn };
 }
 
 // ───────── 유물 ─────────
@@ -246,10 +246,12 @@ const FLAG_TEXT = { boss_revealed: '보스의 정체를 알았어요', skip_fina
 const MOD_TEXT = {
   luckBase: ['행운', ''], drawPerTurn: ['턴마다 뽑는 코인', '장'], startForesight: ['전투 시작 예지', ''],
   startSpikes: ['전투 시작 가시', ''], tripSafe: ['트립 안전선', ''],
+  headsBonus: ['앞면 확률', '%'], safeHeat: ['안전 열기', ''],
 };
 const signed = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
-/** 능력 수정자(`modifierAdded`) → 무엇이 어떻게 바뀌었는지 칩. 모르는 키는 일반 문구. */
+/** 능력 수정자(`modifierAdded`) → 무엇이 어떻게 바뀌었는지 칩. 모르는 키는 일반 문구. multBonus 는 1/100 단위(20 = ×0.2). */
 function modifierChip(e) {
+  if (e.key === 'multBonus' && Number.isFinite(e.n)) return { text: `정산 배수 ${signed(e.n / 100)}`, tone: e.n >= 0 ? 'good' : 'bad' };
   const m = MOD_TEXT[e.key];
   if (!m || !Number.isFinite(e.n)) return { text: '능력이 바뀌었어요', tone: 'info' };
   return { text: `${m[0]} ${signed(e.n)}${m[1]}`, tone: e.n >= 0 ? 'good' : 'bad' };
@@ -336,7 +338,7 @@ export function rewardRelicEntries(rw) {
 
 /** 묶음 카드 아래 한 줄(위험 고지). */
 export const COIN_BUNDLE_LINE = '면 강화 1회와 함께 저주가 쌓여요';
-export const RELIC_BUNDLE_LINE = '영구 페널티 유물이 붙어요';
+export const RELIC_BUNDLE_LINE = '저주 유물이 같이 붙어요';
 
 /** 상점 「코인 제거」: 일반 코인은 removeCost, 저주 코인은 고정 가격. gold 가 일반 가격에 모자라도 저주 코인은 대상이 된다. */
 export function removeTargets(shop, cards, gold, isCurse) {

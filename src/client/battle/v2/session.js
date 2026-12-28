@@ -317,7 +317,7 @@ export function createSessionV2(ctx, params = {}) {
       const c = inst && S.real ? S.real.hand.find((h) => h.inst === inst) : null;
       ctx.ui.toast(cantTossLine('curseAuto', { timing: c ? content.getCoin(c.id).curse?.timing : null }), { tone: 'warn', frames: 80 });
     }
-    else if (reason === 'pendingChoice') ctx.ui.toast('먼저 선택을 끝내 주세요', { tone: 'warn', frames: 60 });
+    else if (reason === 'pendingChoice') ctx.ui.toast('먼저 선택을 끝내요', { tone: 'warn', frames: 60 });
   };
 
   /** 코인 던지기. from = 코인 중심(드래그 중이면 손가락 위치), flick 0~16. */

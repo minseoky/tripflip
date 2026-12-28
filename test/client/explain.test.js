@@ -26,7 +26,7 @@ describe('개념 데이터', () => {
     for (const need of ['bust', 'overSafe', 'push', 'edge', 'streak', 'callHit', 'callMiss', 'luck', 'flip', 'retoss', 'clone', 'vibe', 'block', 'blockHit', 'heal', 'bigMult', 'item', 'relic', 'phase', 'reshuffle', 'draw']) assert.ok(CONCEPT_BY_ID[need], need);
     assert.equal(STATUS_KEYS.length, 18, 'RULES 상태표 18종 전부');
     for (const k of STATUS_KEYS) assert.ok(CONCEPT_BY_ID[statusConceptId(k)], k);
-    assert.deepEqual([...RUN_KEYS].sort(), ['event', 'map', 'rest', 'reward', 'shop']);
+    assert.deepEqual([...RUN_KEYS], [], 'TXT1c: 런 화면 코치 카드 5장 삭제(화면 안내문이 같은 말을 함)');
   });
 
   test('모든 개념을 본 세이브도 유효(키 한도 64·형식), 옛 화면 키 세이브는 마이그레이션 후에도 그대로 유효', () => {

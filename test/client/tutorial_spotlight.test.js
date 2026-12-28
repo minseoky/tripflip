@@ -147,9 +147,7 @@ test('진행 기록(progress.js): 첫 접속·안내 켬/끔·화면별 본 기�
   assert.equal(needsTutorial({ tutorialDone: true }), false);
   assert.equal(hintsOn({}), true);
   assert.equal(hintsOn({ tutorialHints: false }), false);
-  assert.equal(shouldCoach({}, 'map'), true);
-  assert.equal(shouldCoach({ tutorialSeen: { map: true } }, 'map'), false);
-  assert.equal(shouldCoach({ tutorialSeen: { map: true } }, 'shop'), true);
+  assert.equal(shouldCoach({}, 'map'), false, 'TXT1c: 런 화면 코치 카드 5장 삭제 — 해설 대상 키 없음');
   assert.equal(shouldCoach({ tutorialHints: false }, 'shop'), false, '모든 안내 끄기');
   assert.equal(shouldCoach({}, 'nope'), false, '알 수 없는 키');
   assert.deepEqual(seenPatch({ tutorialSeen: { map: true } }, 'shop'), { tutorialSeen: { map: true, shop: true } });
@@ -157,8 +155,8 @@ test('진행 기록(progress.js): 첫 접속·안내 켬/끔·화면별 본 기�
   assert.deepEqual(resetCoachPatch(), { tutorialSeen: {}, tutorialHints: true });
 });
 
-test('화면 해설 키(COACH_KEYS): 맵·보상·상점·휴식·이벤트 5개뿐(주머니·코인 상세·도감은 삭제)', () => {
-  assert.deepEqual([...COACH_KEYS].sort(), ['event', 'map', 'rest', 'reward', 'shop']);
+test('화면 해설 키(COACH_KEYS): TXT1c 에서 맵·보상·상점·휴식·이벤트 5장 모두 삭제 → 빈 목록', () => {
+  assert.deepEqual([...COACH_KEYS], []);
   assert.equal(shouldCoach({}, 'pouch'), false);
   assert.equal(shouldCoach({}, 'codex'), false);
 });

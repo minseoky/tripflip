@@ -164,7 +164,7 @@ export function createCodexScene(ctx) {
       drawEntryIcon(g, ctx, e, DET.x + ((DET.w - 64) >> 1), DET.y + 12, 64, { discovered: false });
       drawText(g, '???', DET.x + (DET.w >> 1), DET.y + 84, { font: 'lg', align: 'center', color: C.mauve_1, shadow: true });
       let y = lines(g, e.locked ? e.lockText : '아직 발견하지 못했어요.', x, DET.y + 112, w, e.locked ? C.orange_3 : C.mauve_2);
-      if (!e.locked) lines(g, tab === 'enemies' ? '싸워서 만나 보세요.' : tab === 'species' ? '종족을 열어 보세요.' : '런을 진행하다 보면 만나게 돼요.', x, y + 6, w, C.mauve_2);
+      if (!e.locked) lines(g, tab === 'enemies' ? '전투에서 만나면 열려요.' : tab === 'species' ? '종족을 해금하면 열려요.' : '런을 진행하다 보면 만나게 돼요.', x, y + 6, w, C.mauve_2);
       return;
     }
     const r = e.ref;

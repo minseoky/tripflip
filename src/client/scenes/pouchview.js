@@ -213,7 +213,7 @@ export function createPouchViewScene(ctx) {
     const inst = mouse.inst || selB || selA || focusInst; // 호버가 없으면 고른 코인 요약을 고정 칸에 계속 보여 준다(툴팁에 의존하지 않는다)
     const e = inst ? entryOf(inst) : null;
     if (!e) {
-      const msg = spec ? (spec.sub || '대상을 눌러 고르세요') : '코인을 누르면 자세히 볼 수 있어요';
+      const msg = spec ? (spec.sub || '대상을 눌러 골라요') : '코인을 누르면 자세히 볼 수 있어요';
       drawText(g, msg, 34, 318, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 320 });
       return;
     }
@@ -254,7 +254,7 @@ export function createPouchViewScene(ctx) {
       line = faces.map((f) => { const p = upgradePreview(ctx.content, e.card, f); return `${f === 'H' ? '앞' : '뒤'}: ${p.from} ▸ ${p.to}`; }).join('\n');
       if (spec.kind === 'reforge') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
     } else if (spec.mode === 'merge') {
-      if (selB) { const m = mergeSummary(ctx.content, e.card); line = `「${m.name}」 합성 · ${m.count}\n${m.odds}\n${m.faces.join('\n')}${m.warn ? `\n※ ${m.warn}` : ''}`; } else line = '같은 코인을 하나 더 고르세요';
+      if (selB) { const m = mergeSummary(ctx.content, e.card); line = `「${m.name}」 합성 · ${m.count}\n${m.odds}\n${m.faces.join('\n')}${m.warn ? `\n※ ${m.warn}` : ''}`; } else line = '같은 코인을 하나 더 골라요';
     } else if (spec.kind === 'remove') line = `${josaQ(e.view.name, '을/를')} 주머니에서 영구히 제거해요.${e.view.rarity === 'curse' && spec.curseCost ? `\n저주 코인은 ${spec.curseCost}에 없앨 수 있어요.` : ''}`;
     else if (spec.kind === 'transform') line = '같은 희귀도의 다른 코인으로 바뀌어요.';
     else if (spec.kind === 'swap') line = `「${e.view.name}」의 앞면과 뒷면이 서로 바뀌어요.`;

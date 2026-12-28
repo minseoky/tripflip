@@ -86,14 +86,8 @@ const STATUS = STATUS_KEYS.map((key) => {
   return { id: statusConceptId(key), name, what: `${name} 상태이상`, rule, tip, target: ['status'], prefer: 'bottom', prio: 7, status: key, dyn };
 });
 
-/** 런 화면 해설(화면당 1장). rects = 씬이 startCoach 로 넘기는 이름. */
-const RUN = [
-  { id: 'map', name: '지도', what: '지도 화면', rule: '반짝이는 길을 눌러 위로 올라가는 화면이야.', tip: '아이콘 뜻은 왼쪽 길 표시에 있고, 맨 위가 보스야.', rects: ['legend'], prefer: 'right' },
-  { id: 'reward', name: '보상', what: '보상 화면', rule: '이긴 보상으로 코인 3장 중 1장을 고르는 화면이야.', tip: '마음에 안 들면 건너뛰고 별빛 조각을 받아도 괜찮은 선택이야.', rects: ['coins', 'skip'], prefer: 'top' },
-  { id: 'shop', name: '상점', what: '상점', rule: '별빛 조각으로 코인·유물·소모품을 사는 곳이야.', tip: '아래 서비스로 코인을 빼거나 면을 강화할 수도 있는 곳이야.', rects: ['services'], prefer: 'top' },
-  { id: 'rest', name: '휴식', what: '휴식', rule: '회복과 강화 중 하나만 고르는 쉼터야.', tip: '체력이 위험하면 회복이 보통 정답이야.', rects: ['cards'], prefer: 'top' },
-  { id: 'event', name: '이벤트', what: '이벤트', rule: '선택지를 골라 결과를 맞이하는 짧은 이야기야.', tip: '회색 선택지는 조건이 안 맞아서 못 고르는 거야.', rects: ['choices'], prefer: 'top' },
-];
+/** 런 화면 해설: TXT1c 에서 5장(지도·보상·상점·휴식·이벤트) 전부 삭제 — 화면 안내문이 이미 같은 말을 한다(TEXT_DIET §5). RUN_KEYS 가 비면 startCoach 는 null. */
+const RUN = [];
 
 export const CONCEPTS = Object.freeze([...BATTLE.map((c) => ({ group: 'battle', ...c })), ...STATUS.map((c) => ({ group: 'status', ...c })), ...RUN.map((c) => ({ group: 'run', prio: 0, ...c }))].map((c) => Object.freeze(c)));
 export const CONCEPT_BY_ID = Object.freeze(Object.fromEntries(CONCEPTS.map((c) => [c.id, c])));
@@ -110,7 +104,8 @@ export function iya(noun) {
 export const conceptWithInfo = (c, info) => (info && c.dyn ? { ...c, ...c.dyn(info) } : c);
 
 /** 카드 제목: 「방금 일어난 일 — 이름」 */
-export const titleOf = (c) => `방금 일어난 일 — ${c.name}`;
+export const titleOf = (c) => (c.v2 ? c.name : `방금 일어난 일 — ${c.name}`);
 /** 카드 본문 문장 목록(정확히 2~3문장). */
-export const sentencesOf = (c) => [`방금 발생한 건 ${c.what}${iya(c.what)}.`, `이건 ${c.rule}`, ...(c.tip ? [c.tip] : [])];
+// v2 카드(c.v2)는 해요체 규칙·팁 문장만(접두 "방금 발생한 건 …" 없음). v1 카드는 기존 반말 3문장 계약 그대로.
+export const sentencesOf = (c) => (c.v2 ? [c.rule, ...(c.tip ? [c.tip] : [])] : [`방금 발생한 건 ${c.what}${iya(c.what)}.`, `이건 ${c.rule}`, ...(c.tip ? [c.tip] : [])]);
 export const bodyOf = (c) => sentencesOf(c).join(' ');

@@ -145,7 +145,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     ui.modal({
       title: '일시 정지',
       width: ctx.touch ? 300 : 400,
-      body: ctx.touch ? '전투는 자동 저장돼요.' : '전투는 자동 저장돼요. 키보드: 1~9 코인 선택 · Enter 던지기 · Space 정산 · A/S/D 소모품 · P 주머니 · V 연출 속도',
+      body: ctx.touch ? '전투는 자동 저장돼요.' : '전투는 자동 저장돼요. 키보드 1~9 코인 선택 · Enter 던지기 · Space 정산. A/S/D 소모품 · P 주머니 · V 연출 속도.',
       buttons: [
         { label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'battle' }) },
         { label: '런 포기', variant: 'danger', onClick: () => ui.modal({ title: '런을 포기할까요?', body: '이번 런이 여기서 끝나고 결과 화면으로 가요. 점수는 보이지만 최고 기록에는 들어가지 않아요.', buttons: [{ label: '포기', variant: 'danger', onClick: abandon }, { label: '취소' }] }) },
@@ -193,7 +193,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     const acts = S.itemActions(slot);
     if (!acts.length) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
     if (acts.length === 1) S.useItem(slot, acts[0].target || null);
-    else { S.itemTarget = { slot, targets: acts.map((a) => a.target) }; ctx.ui.toast('대상을 고르세요 (Esc 취소)', { frames: 90 }); }
+    else { S.itemTarget = { slot, targets: acts.map((a) => a.target) }; ctx.ui.toast('대상을 골라요 (Esc 취소)', { frames: 90 }); }
   }
   function finishItemTarget(id) {
     const it = S.itemTarget;
@@ -410,7 +410,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     oddsRect = null;
     const pend = d.pending;
     if (pend) {
-      const txt = { flip: '뒤집을 판의 코인을 고르세요', vanish: '소멸시킬 코인을 고르세요' }[pend.kind] || '코인을 고르세요';
+      const txt = { flip: '뒤집을 판 코인을 골라요', vanish: '소멸시킬 코인을 골라요' }[pend.kind] || '코인을 골라요';
       drawPanel(g, 'ui_frame_neon', 112, PENDING_Y, 416, 24);
       drawText(g, txt, 300, PENDING_Y + 6, { font: 'md', align: 'center', color: C.yellow_4, shadow: true });
       const r = { x: 448, y: PENDING_Y + 3, w: 74, h: 18 };
@@ -421,7 +421,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       return;
     }
     if (S.itemTarget) {
-      drawText(g, '소모품을 쓸 적을 고르세요  (Esc 취소)', 320, 254, { font: 'md', align: 'center', color: C.lime_3, outline: PAL[0] });
+      drawText(g, '소모품을 쓸 적을 골라요 (Esc 취소)', 320, 254, { font: 'md', align: 'center', color: C.lime_3, outline: PAL[0] });
       return;
     }
     const hh = hover && hover.kind === 'handCoin' ? d.hand[hover.index] : null;
@@ -450,7 +450,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     if (ev) return { text: ev.text, color: C.cyan_3, prio: 0, ev: true };
     const rows = [];
     const guide = battleNo <= 2 && S.real && S.real.stats.tosses === 0; // 조작 안내는 첫 두 전투의 첫 토스 전까지만
-    if (guide && d.hand.length && d.table.length === 0) rows.push({ text: '코인을 골라 위로 끌어 던지세요', color: C.mauve_2, prio: 1 });
+    if (guide && d.hand.length && d.table.length === 0) rows.push({ text: '코인을 골라 위로 끌어 던져요', color: C.mauve_2, prio: 1 });
     else if (battleNo <= 2 && d.table.length > 0 && (!d.hand.length || (S.real && S.real.stats.cashouts === 0))) {
       // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
       rows.push({ text: d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요', color: C.yellow_3, prio: 1 });
@@ -635,7 +635,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
           g.fillStyle = drag.armed ? PAL[27] : PAL[29];
           for (let y = drag.y - 20; y > 152; y -= 8) g.fillRect(drag.x, y, 1, 3);
         }
-        drawText(g, drag.armed ? '놓으면 던져요!' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
+        drawText(g, drag.armed ? '놓으면 던져요' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
       }, { id: 'dragHint' });
       const hs = hold.state();
       tipUp = false;

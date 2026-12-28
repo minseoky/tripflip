@@ -5,8 +5,8 @@ import { createSave } from '../../shared/save.js';
 
 const ERRORS = {
   BAD_CREDENTIALS: '닉네임 또는 비밀번호가 맞지 않아요.',
-  LOCKED: '시도가 너무 많아서 잠겼어요. 15분 뒤에 다시 해 주세요.',
-  RATE_LIMITED: '요청이 너무 많아요. 잠시 뒤에 다시 해 주세요.',
+  LOCKED: '시도가 너무 많아서 잠겼어요. 15분 뒤에 다시 할 수 있어요.',
+  RATE_LIMITED: '요청이 너무 많아요. 잠시 뒤에 다시 해요.',
   NICKNAME_TAKEN: '이미 있는 닉네임이에요.',
   BAD_NICKNAME: '닉네임은 한글·영문·숫자·_- 로 2~12자여야 해요.',
   WEAK_PASSWORD: '비밀번호는 8~64자여야 해요.',
@@ -15,7 +15,7 @@ const ERRORS = {
   BAD_CONFIRM: '확인 문구가 맞지 않아요.',
   BAD_PASSWORD: '비밀번호가 맞지 않아요.',
   NETWORK: '서버에 연결할 수 없어요. 게스트로 먼저 즐길 수 있어요.',
-  BAD_ORIGIN: '요청이 거부됐어요. 페이지를 새로 고침해 주세요.',
+  BAD_ORIGIN: '요청이 거부됐어요. 페이지를 새로 고침하면 돼요.',
 };
 const DELETE_PHRASE = '모든 데이터를 지울게요';
 
@@ -33,7 +33,7 @@ function h(tag, props = {}, ...kids) {
 }
 
 function errText(res) {
-  return ERRORS[res.code] || res.message || '문제가 생겼어요. 잠시 뒤에 다시 해 주세요.';
+  return ERRORS[res.code] || res.message || '문제가 생겼어요. 잠시 뒤에 다시 해요.';
 }
 
 export function createLoginScene(ctx) {
@@ -117,16 +117,16 @@ export function createLoginScene(ctx) {
       if (busy) return;
       const nickV = nick.value.trim();
       const pwV = pw.value;
-      if (!nickV || !pwV) { msg.textContent = '닉네임과 비밀번호를 입력해 주세요.'; (nickV ? pw : nick).focus(); sfx('sfx_ui_cancel'); return; }
-      if (reg && !age.checked) { msg.textContent = '만 14세 이상만 가입할 수 있어요. 체크해 주세요.'; age.focus(); sfx('sfx_ui_cancel'); return; }
+      if (!nickV || !pwV) { msg.textContent = '닉네임과 비밀번호가 필요해요.'; (nickV ? pw : nick).focus(); sfx('sfx_ui_cancel'); return; }
+      if (reg && !age.checked) { msg.textContent = '만 14세 이상만 가입할 수 있어요. 확인 칸에 체크가 필요해요.'; age.focus(); sfx('sfx_ui_cancel'); return; }
       setBusy(card, true, msg, reg ? '가입 중…' : '접속 중…');
       const res = reg ? await ctx.api.register({ nick: nickV, password: pwV, ageConfirmed: true }) : await ctx.api.login({ nick: nickV, password: pwV });
       if (!res.ok) { setBusy(card, false, msg, errText(res)); sfx('sfx_ui_cancel'); (res.code === 'BAD_NICKNAME' || res.code === 'NICKNAME_TAKEN' ? nick : pw).focus(); return; }
       const name = (res.data && res.data.user && res.data.user.nick) || nickV;
       await afterAuth(name);
       sfx('sfx_unlock');
-      if (reg && res.data.recoveryCode) render('code', { code: res.data.recoveryCode, title: '가입 완료!', after: finish });
-      else { ctx.ui.toast(`${name} 님, 어서 오세요`); finish(); }
+      if (reg && res.data.recoveryCode) render('code', { code: res.data.recoveryCode, title: '가입 완료', after: finish });
+      else { ctx.ui.toast(`${name} 님, 어서 와요`); finish(); }
     }
     return nick;
   }
@@ -151,12 +151,12 @@ export function createLoginScene(ctx) {
       class: 'btn ghost',
       type: 'button',
       onclick: async () => {
-        try { await navigator.clipboard.writeText(code); status.style.color = '#8dffc9'; status.textContent = '복사했어요.'; } catch { status.style.color = '#ff4d5e'; status.textContent = '복사하지 못했어요. 직접 적어 두세요.'; }
+        try { await navigator.clipboard.writeText(code); status.style.color = '#8dffc9'; status.textContent = '복사했어요.'; } catch { status.style.color = '#ff4d5e'; status.textContent = '복사하지 못했어요. 직접 적어 둬요.'; }
       },
     }, '복사');
     card.append(
       h('h1', { id: 'dlg-title' }, title),
-      h('p', {}, '비밀번호를 잊었을 때 쓰는 복구 코드예요. ', h('strong', {}, '지금 한 번만'), ' 보여 드려요. 꼭 적어 두세요!'),
+      h('p', {}, '비밀번호를 잊었을 때 쓰는 복구 코드예요. ', h('strong', {}, '지금 한 번만'), ' 보여 줘요. 꼭 적어 둬요.'),
       h('code', { class: 'recovery', 'aria-label': '복구 코드' }, code),
       status,
       h('div', { class: 'row' }, copy),
@@ -174,7 +174,7 @@ export function createLoginScene(ctx) {
     const form = h('form', { novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       if (busy) return;
-      if (!nick.value.trim() || !code.value.trim() || !pw.value) { msg.textContent = '모든 칸을 채워 주세요.'; sfx('sfx_ui_cancel'); return; }
+      if (!nick.value.trim() || !code.value.trim() || !pw.value) { msg.textContent = '모든 칸을 채워야 해요.'; sfx('sfx_ui_cancel'); return; }
       setBusy(card, true, msg, '확인 중…');
       const res = await ctx.api.recover({ nick: nick.value.trim(), recoveryCode: code.value.trim(), newPassword: pw.value });
       if (!res.ok) { setBusy(card, false, msg, errText(res)); sfx('sfx_ui_cancel'); return; }

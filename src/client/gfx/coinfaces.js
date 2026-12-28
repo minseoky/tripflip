@@ -135,7 +135,7 @@ export function unfoldLines(view) {
 
 /** 코인 상세 "기호 해설" 한 줄씩(구조 설명만). */
 export const SYMBOL_GUIDE = Object.freeze([
-  { mark: 'face', text: '해 = 앞면, 달 = 뒷면. 코인의 두 면이에요' },
+  { mark: 'face', text: '해 = 앞면, 달 = 뒷면' },
   { mark: 'heat', text: '불꽃 숫자 = 던지면 오르는 열기' },
   { mark: 'num', text: '그냥 숫자 = 피해·방어·회복의 양' },
   { mark: 'rep', text: '4×3 = 4씩 3번 (양 × 횟수)' },

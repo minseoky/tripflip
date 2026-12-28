@@ -127,7 +127,7 @@ describe('두 버튼', () => {
   });
   test('던지기 상태: 코인을 골라야 켜진다 · 선택 대기 중에는 꺼짐', () => {
     assert.equal(throwState({ sel: null, canThrow: true, locked: false, pending: false }).enabled, false);
-    assert.equal(throwState({ sel: null, canThrow: true, locked: false, pending: false }).sub, '코인을 고르세요');
+    assert.equal(throwState({ sel: null, canThrow: true, locked: false, pending: false }).sub, '코인을 골라요');
     assert.equal(throwState({ sel: 'k1', canThrow: true, locked: false, pending: false }).enabled, true);
     assert.equal(throwState({ sel: 'k1', canThrow: false, locked: false, pending: false }).enabled, false);
     assert.equal(throwState({ sel: 'k1', canThrow: true, locked: true, pending: false }).enabled, false);
@@ -188,20 +188,23 @@ describe('레이아웃 충돌(640×360)', () => {
     assert.equal(lines[0], '열기 🔥5 · 이 열기에서 터질 확률 25%');
     assert.ok(lines.some((t) => t.includes('×1.8')));
     assert.ok(lines.some((t) => t.includes('다음 턴 3')), '잔열 2 + 불씨 1');
-    assert.ok(lines.some((t) => t.includes('안전선 +1')));
+    assert.ok(lines.some((t) => t.includes('열기 1까지는 터지지 않아요')));
     assert.ok(lines.every((t) => !/\bn\b/.test(t)));
     assert.ok(stageText(0) && stageText(3));
   });
 });
 
 describe('해설 카드 v2(열기·터짐·정산·의도)', () => {
-  test('4장, 전부 ~야 체 2~3문장, 대상·위치·우선순위가 있고 id 는 v1 과 겹치지 않는다', () => {
+  // TXT1c(결정 ①): v2 카드는 해요체로 통일(한 화면 한 화자 — 툴팁·안내문과 같은 말투). 접두 "방금 발생한 건 …" 없음, 제목은 개념 이름만.
+  test('4장, 전부 해요체 2~3문장, 대상·위치·우선순위가 있고 id 는 v1 과 겹치지 않는다', () => {
     assert.equal(CONCEPTS_V2.length, 4);
     assert.deepEqual([...AUTO_IDS_V2].sort(), CONCEPTS_V2.map((c) => c.id).sort());
     for (const c of CONCEPTS_V2) {
       const s = sentencesOf(c);
       assert.ok(s.length >= 2 && s.length <= 3, `${c.id}: ${s.length}문장`);
-      assert.ok(s.every((x) => /야\.$/.test(x)), `${c.id}: ~야 체`);
+      assert.ok(s.every((x) => /(요|이에요|예요)\.$/.test(x)), `${c.id}: 해요체`);
+      assert.equal(titleOf(c), c.name);
+      assert.ok(!s.join(' ').includes('방금 발생한 건'), `${c.id}: 접두 삭제`);
       assert.ok(/^[A-Za-z][A-Za-z0-9]{0,23}$/.test(c.id));
       assert.ok(c.target.length && c.prefer && c.prio >= 1);
       assert.ok(titleOf(c).includes(c.name));

@@ -1376,10 +1376,9 @@
   "before": "표지판: 『한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.』",
   "after": null,
   "pattern": [
-   "philo",
-   "abstract"
+   "structure"
   ],
-  "reason": "TXT1a delete(text[1] 속삭임) + 표지판 줄이 text[0] 으로 이동해 3번째 줄 없음",
+  "reason": "삭제 아님 — 모범 표지판 줄을 text[0] 으로 옮긴 것(원문 그대로). text[1] 속삭임은 TXT1a delete 승계",
   "txt1a": {
    "action": "keep",
    "after": "표지판: 『한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.』"

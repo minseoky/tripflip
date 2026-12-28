@@ -101,7 +101,7 @@ export function createDailyScene(ctx) {
         drawIcon(g, r.outcome === 'victory' ? 'icon_face_smile' : 'icon_face_cry', 264, 200);
         drawText(g, `오늘 ${r.outcome === 'victory' ? '승리' : '패배'} · ${r.floor}층 · ${fmtNum(r.score)}점`, 284, 200, { font: 'md', color: r.outcome === 'victory' ? C.lime_3 : C.orange_3, shadow: true });
       } else if (status.attempted) {
-        drawText(g, '오늘 도전이 진행 중이에요. 이어하기로 계속하세요.', 264, 200, { font: 'md', color: C.yellow_3, shadow: true });
+        drawText(g, '오늘 도전이 진행 중이에요. 이어하기로 계속해요.', 264, 200, { font: 'md', color: C.yellow_3, shadow: true });
       } else drawText(g, '오늘 도전을 기다리고 있어요.', 264, 200, { font: 'md', color: C.white, shadow: true });
       hist.forEach((h, i) => {
         const y = 224 + i * 16;

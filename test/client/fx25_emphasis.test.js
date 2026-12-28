@@ -105,7 +105,7 @@ describe('반복 압축', () => {
   });
   test('적 행동 곡선은 토스보다 완만하다', () => {
     const t = createTempo(EMPHASIS, EMPHASIS.enemyRepeat);
-    assert.deepEqual([t.note('act', 1), t.note('act', 1), t.note('act', 1)], [1, 0.75, 0.55]);
+    assert.deepEqual([t.note('act', 1), t.note('act', 1), t.note('act', 1)], [1, 0.7, 0.5]);
   });
   test('즉시 모드는 tier ≤ 2 모션만 생략', () => {
     assert.equal(skipsMotion(2, 3), true);

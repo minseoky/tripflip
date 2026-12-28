@@ -59,7 +59,7 @@ export function createExplain(ctx) {
     glossary() {
       return CONCEPTS.map((c) => {
         const seen = api.seen(c.id);
-        return { id: c.id, group: c.group, seen, name: c.name, title: seen ? titleOf(c) : `${c.name} — 아직 만나지 못했어요`, body: seen ? bodyOf(c) : '아직 만나지 못한 개념이야. 게임을 하다 보면 알려 줄게.' };
+        return { id: c.id, group: c.group, seen, name: c.name, title: seen ? titleOf(c) : `${c.name} — 아직 만나지 못했어요`, body: seen ? bodyOf(c) : '아직 만나지 못한 개념이에요. 게임을 하다 보면 알려 줘요.' };
       });
     },
     queued: () => (v2() ? queue2 : queue).pending,

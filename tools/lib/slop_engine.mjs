@@ -16,7 +16,7 @@ const len = (s) => [...s].length;
 const JOSA = /(은|는|이|가|을|를|의|에서|에|로|으로|과|와|도|만|까지|부터|처럼|보다|이다|다)$/u;
 const contentWords = (s) => s.replace(/[.!?…”’』」“‘『「"'(),·:;]/gu, ' ').split(/\s+/u).map((w) => (w.length > 2 ? w.replace(JOSA, '') : w)).filter((w) => w.length >= 2);
 const KOR_NUM = /(하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|한|두|세|네)\s*(번째|번|개|장|배|명|칸)?/u;
-const EFFECT_WHITELIST = /없음|뒤집기|제거|복제|변화 없/u;
+const EFFECT_WHITELIST = /없음|뒤집기|제거|복제|변화 없|서로 바뀌/u; // TXT1c: "효과가 서로 바뀌어요"(깨진 거울)는 수치가 없는 것이 맞는 효과(TXT1b2 제안)
 // metaphor_in_system 의 단어 중 부분 문자열로 오탐이 나는 것은 정규식으로 좁힌다(근거: docs/SLOP_RULES.md §8 TXT2b)
 const METAPHOR_OVERRIDE = {
   울: '(?<![가-힣])울(?=[어며고었다음])|우는',

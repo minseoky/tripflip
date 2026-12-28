@@ -324,7 +324,7 @@ export function createResultScene(ctx) {
       drawPanel(g, 'ui_frame_neon', 12, 276, 616, 46);
       drawText(g, cards.length ? '새로 열렸어요' : '이번 판 해금', 22, 291, { font: 'sm', color: C.yellow_3, shadow: true });
       if (!cards.length) {
-        drawText(g, '새로 열린 것은 없어요. 다음 판엔 뭐가 열릴까요?', 104, 292, { font: 'sm', color: C.mauve_2, shadow: true });
+        drawText(g, '새로 열린 것은 없어요.', 104, 292, { font: 'sm', color: C.mauve_2, shadow: true });
       } else {
         const first = page * CARD.per;
         cards.slice(first, first + CARD.per).forEach((c, k) => {

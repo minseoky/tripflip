@@ -82,7 +82,7 @@ export function createRestScene(ctx) {
     if (id === 'upgrade') {
       const by = new Map();
       for (const o of upgradableFaces(ctx.content, r.pouch)) { if (!by.has(o.inst)) by.set(o.inst, []); by.get(o.inst).push(o.face); }
-      spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 고르세요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false };
+      spec = { mode: 'face', kind: 'upgrade', title: '강화할 코인과 면을 골라요', entries: [...by].map(([inst, faces]) => ({ inst, faces })), required: false };
     } else spec = { mode: 'merge', kind: 'merge', title: '합성할 같은 코인 두 장', groups: mergeCandidates(ctx.content, r.pouch), required: false };
     svc = id;
     rl('pouch', { kind: spec.kind, n: (spec.entries || spec.groups).length });
@@ -135,7 +135,7 @@ export function createRestScene(ctx) {
       drawText(g, pickLine('heal'), 320, 298, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 296 });
     } else {
       drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(rs.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-      drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성!` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화!`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
+      drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성!` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
       drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       drawText(g, pickLine(rs.kind), 236, 300, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 236 });
     }
@@ -216,7 +216,7 @@ export function createRestScene(ctx) {
           const keepInst = mergedKeepInst(out.events, out.run.pouch.cards, res.a, res.b);
           const merged = out.run.pouch.cards.find((c) => c.inst === keepInst);
           const view = merged ? ctx.content.coinView(merged) : (card ? ctx.content.coinView(card) : null);
-          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면/가장자리 확률 보너스' });
+          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면 +5% · 잭팟 +3%' });
         }
       }
     },

@@ -62,7 +62,7 @@ export function createSettingsScene(ctx) {
       const curSpeed = s().fastAnim ? (s().animSpeed || 1) : 1;
       ui.tabs({ x: 170, y: 134, items: SPEEDS.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SPEEDS.findIndex(([v]) => v === curSpeed)), onChange: (id) => set({ animSpeed: id, fastAnim: id > 1 }) });
       const rf = ui.toggle({ x: X, y: 168, label: '효과 줄이기', value: s().reduceFx, onChange: (v) => set({ reduceFx: v }) });
-      ui.tipRegion({ x: rf.x, y: rf.y, w: 160, h: 24 }, '켜면 이렇게 줄어요\n· 흔들림·글리치·색수차 없음\n· 피격 번쩍임 → 테두리 링\n· 배경 색 순환·별 깜빡임 정지\n연출 속도와는 별개예요', 'rf');
+      ui.tipRegion({ x: rf.x, y: rf.y, w: 160, h: 24 }, '켜면 이렇게 줄어요.\n· 흔들림·화면 깨짐·색수차 없음.\n· 피격 번쩍임은 테두리 링으로.\n· 배경 색 순환·별 깜빡임 정지.\n연출 속도와는 별개예요.', 'rf');
       const ca = ui.toggle({ x: X, y: 200, label: '색각 보조', value: s().colorAssist, onChange: (v) => set({ colorAssist: v }) });
       ui.tipRegion({ x: ca.x, y: ca.y, w: 160, h: 24 }, '앞면/뒷면을 색뿐 아니라 모양 아이콘으로도 강조해요.', 'ca');
       ui.toggle({ x: X, y: 232, label: '확률 표시', value: s().showProb, onChange: (v) => set({ showProb: v }) });
@@ -112,7 +112,7 @@ export function createSettingsScene(ctx) {
       drawText(g, '연출 속도', 98, 141, { font: 'md', color: C.white, shadow: true });
       drawText(g, '전투 중 오른쪽 위 버튼·V 키로도 바꿔요', 336, 142, { font: 'sm', color: C.mauve_2, shadow: true });
       const cap = (txt, y) => drawText(g, txt, 250, y + 9, { font: 'sm', color: C.mauve_2, shadow: true });
-      cap('번쩍임·글리치·흔들림·색 순환을 줄여요', 168);
+      cap('번쩍임·화면 깨짐·흔들림·색 순환을 줄여요', 168);
       drawRfPreview(g);
       cap('앞/뒷면을 모양 아이콘으로도 구분해요', 200);
       cap('코인 툴팁에 확률을 보여 줘요', 232);

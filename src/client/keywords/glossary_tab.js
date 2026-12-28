@@ -60,7 +60,7 @@ export function createGlossaryTab(ctx, { gate = () => false } = {}) {
     render(g, hover) {
       const idx = kwIndex();
       const metN = rows().filter(met).length;
-      drawText(g, gate() ? `키워드 ${rows().length}개 중 만난 것 ${metN}개(밝은 것) — 눌러서 자세히` : `키워드 ${rows().length}개 — 눌러서 자세히, 끌어서 스크롤`, 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
+      drawText(g, gate() ? `키워드 ${rows().length}개 · 만난 것 ${metN}개` : `키워드 ${rows().length}개`, 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
       drawPanel(g, 'ui_frame_panel', GL.panel.x, GL.panel.y, GL.panel.w, GL.panel.h);
       for (const c of chipsNow()) {
         const on = c.id === filter;
@@ -113,7 +113,7 @@ export function createGlossaryTab(ctx, { gate = () => false } = {}) {
         if (met(k)) {
           drawText(g, k.short, D.x + 24 + measureText(k.name, 'md') + 10, D.y + 8, { font: 'sm', color: C.mauve_2 });
           drawKeywordLayout(g, layoutKeywordText(k.long, D.w - 24, 'md'), D.x + 12, D.y + 24, { font: 'md', color: C.white, lineHeight: 14 });
-        } else drawText(g, '아직 만나지 못했어요. 게임 중에 만나면 설명이 밝아져요.', D.x + 12, D.y + 26, { font: 'md', color: C.mauve_2 });
+        } else drawText(g, '아직 만나지 못했어요.', D.x + 12, D.y + 26, { font: 'md', color: C.mauve_2 });
       }
     },
     /** 입력 처리. 처리했으면 true. */

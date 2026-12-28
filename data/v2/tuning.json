@@ -116,10 +116,10 @@
     ],
     "enemyRepeat": [
       100,
-      75,
-      55
+      70,
+      50
     ],
-    "releasePct": 70,
+    "releasePct": 60,
     "resetTier": 3
   }
 }

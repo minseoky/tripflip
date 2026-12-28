@@ -20,7 +20,6 @@
           ]
         }
       ],
-      "flavor": "수신 감도 1칸. 우주에서 오는 좋은 소식은 원래 한 칸이면 충분하다.",
       "rarity": "common"
     },
     {
@@ -52,7 +51,6 @@
           ]
         }
       ],
-      "flavor": "깊이 들어갈수록 포자가 잘 자란다. 버섯의 사업 모델이다.",
       "rarity": "common"
     },
     {
@@ -109,7 +107,6 @@
           ]
         }
       ],
-      "flavor": "같은 면이 두 번 이어지면 전류가 흐른다. 세 번이면 누군가 감전된다.",
       "rarity": "common"
     },
     {
@@ -154,7 +151,6 @@
           ]
         }
       ],
-      "flavor": "테이블이 전부 뒷면이면 눈동자가 한쪽만 깜빡인다. 반가워서인지 눈이 마른 건지는 확인된 바 없다.",
       "rarity": "common"
     },
     {
@@ -163,7 +159,7 @@
       "kind": "starter",
       "species": "SP_echo",
       "art": "relic_twin_bell",
-      "text": "턴의 첫 코인이 앞면이면 그 코인을 복제한다.",
+      "text": "턴의 첫 코인이 앞면이면 그 코인을 복제해요.",
       "triggers": [
         {
           "on": "tossed",
@@ -188,7 +184,6 @@
           ]
         }
       ],
-      "flavor": "한 번 울리면 두 번 들린다. 두 번째 소리가 진짜라는 소문이 있다.",
       "rarity": "common"
     },
     {
@@ -196,7 +191,7 @@
       "name": "터짐 보험 증서",
       "kind": "common",
       "art": "relic_insurance",
-      "text": "전투마다 첫 터짐을 무효로 한다(열기와 판은 그대로). 체력 7 을 잃는다.",
+      "text": "전투마다 첫 터짐을 무효로 해요(열기와 판은 그대로). 체력 7 을 잃어요.",
       "triggers": [
         {
           "on": "beforeBust",
@@ -221,7 +216,7 @@
       "name": "차가운 돌",
       "kind": "common",
       "art": "relic_chill_stone",
-      "text": "터질 확률이 열기 1칸 낮아진다. 최대 체력 −8.",
+      "text": "터질 확률이 열기 1칸 낮아져요. 최대 체력 −8.",
       "modifiers": {
         "safeHeat": 1,
         "maxHp": -8
@@ -238,7 +233,7 @@
       "modifiers": {
         "multBonus": 10
       },
-      "flavor": "주인은 모든 음식에 뿌려 먹었고 코인에도 뿌려 봤다. 결과는 매운 코인이었고, 손가락을 핥은 사람은 한동안 말을 못 했다.",
+      "flavor": "주인은 모든 음식에 뿌려 먹었고 코인에도 뿌려 봤다. 결과는 매운 코인이었다.",
       "rarity": "common"
     },
     {
@@ -250,7 +245,6 @@
       "modifiers": {
         "headsBonus": 5
       },
-      "flavor": "앞면이 조금 무겁다. 아니, 뒷면이 조금 가볍다. 물리학자는 둘 다 맞다고 했다.",
       "rarity": "common"
     },
     {
@@ -263,7 +257,6 @@
         "headsBonus": -5,
         "tailsBonus": 1
       },
-      "flavor": "앞면을 포기한 사람한테 뒷면이 인사를 한다. 보답이라고 하기엔 소박한 수준이지만 받으면 기분은 좋다.",
       "rarity": "common"
     },
     {
@@ -275,7 +268,6 @@
       "modifiers": {
         "headsBonus": 5
       },
-      "flavor": "토끼한테는 행운이 아니었다. 그래서 더 잘 듣는다는 이론.",
       "rarity": "common"
     },
     {
@@ -296,7 +288,6 @@
           ]
         }
       ],
-      "flavor": "다음 두 번만 보인다. 그 다음은 수정 구슬도 궁금해한다.",
       "rarity": "common"
     },
     {
@@ -305,7 +296,6 @@
       "kind": "common",
       "art": "relic_callers_ring",
       "text": "턴마다 첫 앞면이 나오면 뽑기 1.",
-      "flavor": "반지를 끼면 목소리가 커진다. 맞히는 건 여전히 네 몫.",
       "triggers": [
         {
           "on": "tossed",
@@ -328,8 +318,7 @@
       "name": "더블 오어 낫싱",
       "kind": "common",
       "art": "relic_double_or_nothing",
-      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 더 잃는다.",
-      "flavor": "두 배 아니면 없음. 세 번째 선택지는 원래 없었다.",
+      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 더 잃어요.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -374,7 +363,6 @@
       "modifiers": {
         "jackpotBonus": 5
       },
-      "flavor": "코인을 갈아서 두껍게 만든다. 물리학적으로 말이 안 되지만 여긴 카지노다.",
       "rarity": "common"
     },
     {
@@ -386,7 +374,6 @@
       "modifiers": {
         "goldBonusPct": 25
       },
-      "flavor": "별빛 조각이 지갑에 더 들어간다. 지갑이 두꺼워질수록 주머니에서 꺼낼 때 지퍼 소리가 자랑스러워진다.",
       "rarity": "common"
     },
     {
@@ -422,7 +409,6 @@
       "modifiers": {
         "drawPerTurn": 1
       },
-      "flavor": "손이 크면 코인을 한 장 더 쥘 수 있다. 던지는 건 여전히 하나씩이라서, 남는 손가락은 대체로 허공을 가리키며 시간을 보낸다.",
       "rarity": "uncommon"
     },
     {
@@ -430,7 +416,7 @@
       "name": "뽑기 단지",
       "kind": "common",
       "art": "relic_mojo_jar",
-      "text": "턴당 뽑기 +1. 터질 확률이 열기 1칸 높아진다.",
+      "text": "턴당 뽑기 +1. 터질 확률이 열기 1칸 높아져요.",
       "modifiers": {
         "drawPerTurn": 1,
         "safeHeat": -1
@@ -447,7 +433,6 @@
       "modifiers": {
         "firstTurnDraw": 1
       },
-      "flavor": "첫 모금이 제일 맛있다. 두 번째 모금은 그냥 모금이다.",
       "rarity": "common"
     },
     {
@@ -471,7 +456,6 @@
       "modifiers": {
         "restHealBonus": 15
       },
-      "flavor": "휴식 때 촛불 옆에서 먹는 과자는 치유 효과가 있다. 근거를 묻는 사람에게는 한 개 나눠 주면 조용해진다.",
       "rarity": "common"
     },
     {
@@ -492,7 +476,7 @@
           ]
         }
       ],
-      "flavor": "앞발을 흔드는 고양이는 원래 손님을 부른다. 이 고양이는 전투가 끝날 때마다 앞발로 네 상처를 슬쩍 쓸어 준다. 시킨 사람은 없다.",
+      "flavor": "전투가 끝날 때마다 앞발로 네 상처를 슬쩍 쓸어 준다. 시킨 사람은 없다.",
       "rarity": "common"
     },
     {
@@ -501,7 +485,6 @@
       "kind": "common",
       "art": "relic_pair_pin",
       "text": "연속 2 이상이 될 때마다 방어 1(턴당 3회).",
-      "flavor": "둘이 같으면 셋이라고 핀은 주장한다. 산수 교사가 항의했지만 핀은 다음 판에도 같은 주장을 했다.",
       "triggers": [
         {
           "on": "streak",
@@ -541,7 +524,6 @@
           ]
         }
       ],
-      "flavor": "세 번 같으면 왕이다. 왕은 한 번 더 던질 수 있다.",
       "rarity": "common"
     },
     {
@@ -549,7 +531,7 @@
       "name": "패턴 노트",
       "kind": "common",
       "art": "relic_pattern_book",
-      "text": "정산 시 판의 마지막 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 체력 3 회복.",
+      "text": "정산 시 판 끝 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 회복 3.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -599,7 +581,6 @@
           ]
         }
       ],
-      "flavor": "패션이다. 찔리는 쪽 의견은 묻지 않았다.",
       "rarity": "common"
     },
     {
@@ -607,11 +588,11 @@
       "name": "점액 갑옷",
       "kind": "common",
       "art": "relic_slime_armor",
-      "text": "턴이 바뀌어도 방어의 25%가 남는다.",
+      "text": "턴이 바뀌어도 방어의 25%가 남아요.",
       "modifiers": {
         "keepBlockPct": 25
       },
-      "flavor": "벗어도 한 겹은 몸에 남는다. 점액은 그걸 애정 표현으로 이해하고, 세탁소는 접수를 거부했다.",
+      "flavor": "벗어도 한 겹은 몸에 남는다. 세탁소는 접수를 거부했다.",
       "rarity": "uncommon"
     },
     {
@@ -633,7 +614,7 @@
           ]
         }
       ],
-      "flavor": "달에서 긁어 온 가루. 녹는 달이라 가루도 녹인다.",
+      "flavor": "녹는 달에서 긁어 온 가루라 가루도 녹인다.",
       "rarity": "common"
     },
     {
@@ -682,7 +663,6 @@
           ]
         }
       ],
-      "flavor": "달이 뜨면 켜진다. 빛보다 그림자가 더 두껍다.",
       "rarity": "common"
     },
     {
@@ -690,7 +670,7 @@
       "name": "플립 장갑",
       "kind": "common",
       "art": "relic_flip_glove",
-      "text": "전투마다 1회: 판 코인 하나를 뒤집는다.",
+      "text": "전투마다 1회: 판 코인 하나를 뒤집어요.",
       "manual": {
         "label": "뒤집기",
         "perCombat": 1,
@@ -701,7 +681,7 @@
           }
         ]
       },
-      "flavor": "장갑을 끼면 코인을 만져도 된다. 딜러가 못 본 척해 준다. 한 번만.",
+      "flavor": "장갑을 끼면 코인을 만져도 된다. 딜러가 못 본 척해 준다.",
       "rarity": "common"
     },
     {
@@ -709,7 +689,7 @@
       "name": "리토스 토큰",
       "kind": "common",
       "art": "relic_retoss_token",
-      "text": "전투마다 1회: 판 코인 하나를 뒤집는다.",
+      "text": "전투마다 1회: 판 코인 하나를 뒤집어요.",
       "manual": {
         "label": "뒤집기",
         "perCombat": 1,
@@ -720,7 +700,7 @@
           }
         ]
       },
-      "flavor": "\"무효! 다시!\" 라고 적혀 있다. 뒷면에는 \"진짜 마지막\" 이라고 적혀 있다.",
+      "flavor": "“무효, 다시!”라고 적혀 있다. 뒷면에는 “진짜 마지막”.",
       "rarity": "common"
     },
     {
@@ -732,7 +712,6 @@
       "modifiers": {
         "skipGoldBonus": 10
       },
-      "flavor": "고르지 않으면 잔돈을 준다. 문어 딜러는 이걸 ‘거절 수수료의 환불’이라고 부르는데, 환불이라기엔 매번 금액이 모자란다.",
       "rarity": "common"
     },
     {
@@ -740,14 +719,13 @@
       "name": "금박 액자",
       "kind": "common",
       "art": "relic_gilded_frame",
-      "text": "코인 보상에 희귀가 더 자주, 일반이 덜 나온다.",
+      "text": "코인 보상의 희귀 비율 +10%, 일반 비율 −10%.",
       "modifiers": {
         "rarityDelta": {
           "common": -10,
           "rare": 10
         }
       },
-      "flavor": "액자가 금이면 그림도 비싸 보인다. 코인도 그렇다.",
       "rarity": "uncommon"
     },
     {
@@ -759,7 +737,6 @@
       "modifiers": {
         "rewardChoices": 1
       },
-      "flavor": "고르는 칸이 하나 늘었다. 고민도 하나 늘었고, 후회는 원래 있던 자리에 그대로 있다.",
       "rarity": "uncommon"
     },
     {
@@ -767,11 +744,11 @@
       "name": "저주 파쇄기",
       "kind": "common",
       "art": "relic_hex_breaker",
-      "text": "전투마다 첫 징크스를 무시한다.",
+      "text": "전투마다 첫 징크스 1회를 무시해요.",
       "modifiers": {
         "ignoreFirstJinx": true
       },
-      "flavor": "저주를 넣으면 가루가 나온다. 가루는 무해하다. 쓸어 담는 건 네 몫이다.",
+      "flavor": "저주를 넣으면 가루가 나온다. 쓸어 담는 건 네 몫.",
       "rarity": "common"
     },
     {
@@ -779,11 +756,10 @@
       "name": "틸트 가드",
       "kind": "common",
       "art": "relic_tilt_guard",
-      "text": "불씨에 걸리지 않는다.",
+      "text": "불씨에 걸리지 않아요(항상 0).",
       "modifiers": {
         "emberImmune": true
       },
-      "flavor": "기울어도 안 넘어진다. 멘탈 이야기다. 코인은 넘어진다.",
       "rarity": "common"
     },
     {
@@ -834,7 +810,7 @@
           ]
         }
       ],
-      "flavor": "눈이 전부 검은 주사위. 굴리면 어둠이 나온다. 어둠은 8 이다.",
+      "flavor": "눈이 전부 검은 주사위. 굴리면 8이 나온다.",
       "rarity": "uncommon"
     },
     {
@@ -866,7 +842,7 @@
           ]
         }
       ],
-      "flavor": "눈이 전부 태양인 주사위. 쳐다보면 안 된다. 굴리기만 해라.",
+      "flavor": "눈이 전부 태양인 주사위. 굴릴 때 쳐다보면 안 된다.",
       "rarity": "common"
     },
     {
@@ -878,7 +854,7 @@
       "modifiers": {
         "jackpotBonus": 5
       },
-      "flavor": "두 코인을 붙이면 두꺼워진다. 두꺼우면 옆으로 선다. 접착제의 논리.",
+      "flavor": "두 코인을 붙이면 두꺼워진다. 두꺼우면 선다.",
       "rarity": "common"
     },
     {
@@ -891,7 +867,7 @@
         "drawPerTurn": 1,
         "maxHp": -10
       },
-      "flavor": "하우스의 칩을 들고 있으면 하우스 사람이 된다. 월급은 체력에서 나간다.",
+      "flavor": "들고 있으면 하우스 사람이 된다. 월급은 체력에서 나간다.",
       "rarity": "uncommon"
     },
     {
@@ -904,7 +880,6 @@
         "headsBonus": 15,
         "drawPerTurn": -1
       },
-      "flavor": "주머니가 무거워서 한 장 덜 꺼낸다. 꺼낸 건 전부 앞면 쪽으로 기운다.",
       "rarity": "uncommon"
     },
     {
@@ -917,7 +892,7 @@
         "headsBonus": -15,
         "tailsBonus": 2
       },
-      "flavor": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프게 때려서, 처음 쓰는 사람은 대개 다이얼을 의심한다.",
+      "flavor": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다.",
       "rarity": "uncommon"
     },
     {
@@ -925,13 +900,13 @@
       "name": "과속 엔진",
       "kind": "boss",
       "art": "relic_greed_engine",
-      "text": "터질 확률이 열기 2칸 낮아진다. 터지면 자해 3배. 최대 체력 −14.",
+      "text": "터질 확률이 열기 2칸 낮아져요. 터지면 자해 3배. 최대 체력 −14.",
       "modifiers": {
         "safeHeat": 2,
         "bustDamagePct": 300,
         "maxHp": -14
       },
-      "flavor": "더 멀리 간다. 돌아올 때 두 배로 아프다. 엔진은 그걸 효율이라고 부른다.",
+      "flavor": "더 멀리 간다. 돌아올 때 세 배로 아프다.",
       "rarity": "rare"
     },
     {
@@ -939,13 +914,12 @@
       "name": "수도승 방석",
       "kind": "boss",
       "art": "relic_monks_calm",
-      "text": "열기가 4 를 넘어 오르지 않는다. 모든 코인 효과의 첫 수치 +1. 최대 체력 −16.",
+      "text": "열기가 4 를 넘어 오르지 않아요. 모든 코인 효과의 첫 수치 +1. 최대 체력 −16.",
       "modifiers": {
         "heatCap": 4,
         "payoutBonus": 1,
         "maxHp": -16
       },
-      "flavor": "던지되 취하지 않는다. 대신 모든 코인이 조금씩 묵직해진다.",
       "rarity": "rare"
     },
     {
@@ -958,7 +932,7 @@
         "jackpotBonus": 10,
         "headsBonus": -10
       },
-      "flavor": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다.",
+      "flavor": "앞도 뒤도 아닌 쪽의 왕. 왕관에 자주 벤다.",
       "rarity": "rare"
     },
     {
@@ -983,7 +957,6 @@
           ]
         }
       ],
-      "flavor": "말하기 전에 안다. 알고 나서 말한다. 그래도 가끔 틀린다.",
       "rarity": "uncommon"
     },
     {
@@ -991,7 +964,7 @@
       "name": "메아리 방",
       "kind": "boss",
       "art": "relic_echo_chamber",
-      "text": "턴의 첫 코인을 복제한다. 손 상한 −2.",
+      "text": "턴의 첫 코인을 복제해요. 손 상한 −2.",
       "triggers": [
         {
           "on": "tossed",
@@ -1032,7 +1005,6 @@
         "drawPerTurn": 1,
         "handMax": -2
       },
-      "flavor": "꺼낼 건 무한하다. 던질 힘은 유한하다. 가방은 그걸 모른다.",
       "rarity": "rare"
     },
     {
@@ -1040,7 +1012,7 @@
       "name": "피의 칩",
       "kind": "boss",
       "art": "relic_blood_chips",
-      "text": "정산 배수 +0.3. 정산할 때마다 체력 2 잃는다.",
+      "text": "정산 배수 +0.3. 정산할 때마다 체력 2 잃어요.",
       "modifiers": {
         "multBonus": 30
       },
@@ -1067,7 +1039,7 @@
       "name": "시간 고리",
       "kind": "boss",
       "art": "relic_time_loop",
-      "text": "전투마다 1회: 이번 턴을 턴이 시작하던 때로 되돌린다.",
+      "text": "전투마다 1회: 이번 턴을 턴이 시작하던 때로 되돌려요.",
       "manual": {
         "label": "되감기",
         "perCombat": 1,
@@ -1080,7 +1052,7 @@
       "unlock": {
         "ach": "ACH_house_down"
       },
-      "flavor": "같은 턴을 두 번 산다. 코인은 기억하지 못한다. 너만 기억한다.",
+      "flavor": "같은 턴을 두 번 산다. 너만 기억한다.",
       "rarity": "rare"
     },
     {
@@ -1101,11 +1073,11 @@
       "name": "깨진 거울",
       "kind": "event",
       "art": "relic_cracked_mirror",
-      "text": "모든 코인의 앞면·뒷면 효과가 서로 바뀐다(확률은 그대로).",
+      "text": "모든 코인의 앞면·뒷면 효과가 서로 바뀌어요(확률은 그대로).",
       "modifiers": {
         "swapAllFaces": true
       },
-      "flavor": "거울 속의 너는 뒷면을 던지고 있다. 어느 쪽이 거울인지는 아무도 모른다.",
+      "flavor": "거울 속의 너는 뒷면을 던지고 있다.",
       "rarity": "rare"
     },
     {
@@ -1127,7 +1099,6 @@
           ]
         }
       ],
-      "flavor": "빛을 향해 간다. 빛은 앞면이다. 나방은 그렇게 믿는다.",
       "rarity": "common"
     },
     {
@@ -1135,7 +1106,7 @@
       "name": "딜러의 눈",
       "kind": "event",
       "art": "relic_dealers_eye",
-      "text": "적이 의도를 숨겨도 방해는 보인다. 전투마다 첫 징크스를 무시한다.",
+      "text": "숨긴 의도의 방해가 보여요. 전투마다 첫 징크스 1회를 무시해요.",
       "modifiers": {
         "hinderReveal": true,
         "ignoreFirstJinx": true
@@ -1148,7 +1119,7 @@
       "name": "럭키 세븐",
       "kind": "event",
       "art": "relic_lucky_sevens",
-      "text": "열기가 딱 7 일 때 정산하면 열기 10(배수 3.0)으로 정산한다.",
+      "text": "열기가 딱 7 일 때 정산하면 열기 10(배수 3.0)으로 정산해요.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -1178,7 +1149,7 @@
       "name": "열병 다이얼",
       "kind": "common",
       "art": "relic_fever_dial",
-      "text": "정산할 때마다 불씨 1. 터질 확률이 열기 1칸 낮아진다.",
+      "text": "정산할 때마다 불씨 1. 터질 확률이 열기 1칸 낮아져요.",
       "modifiers": {
         "safeHeat": 1
       },
@@ -1195,7 +1166,6 @@
           ]
         }
       ],
-      "flavor": "돌리면 올라간다. 내리는 쪽으로는 안 돌아간다. 설명서에 그렇게 적혀 있고, 설명서를 쓴 사람은 열이 있었다.",
       "rarity": "uncommon"
     },
     {
@@ -1203,7 +1173,7 @@
       "name": "메트로놈",
       "kind": "common",
       "art": "relic_metronome",
-      "text": "턴의 첫 코인이 나오면 같은 면이 잘 나오게 한다(앞면이면 축복 1, 뒷면이면 징크스 1).",
+      "text": "턴의 첫 코인과 같은 면이 잘 나와요. 앞면이면 축복 1, 뒷면이면 징크스 1.",
       "triggers": [
         {
           "on": "tossed",
@@ -1254,7 +1224,6 @@
           ]
         }
       ],
-      "flavor": "똑. 딱. 똑. 딱. 한 번 박자를 잡으면 바꾸기 싫어진다. 사람도 그렇고, 코인은 더 그렇다.",
       "rarity": "common"
     },
     {
@@ -1280,7 +1249,7 @@
           ]
         }
       ],
-      "flavor": "컵을 흔들면 주사위가 선다. 모서리로. 딜러는 컵을 압수했고, 컵은 다음 날 다른 테이블에 있었다.",
+      "flavor": "컵을 흔들면 주사위가 모서리로 선다. 딜러는 컵을 압수했고, 컵은 다음 날 다른 테이블에 있었다.",
       "rarity": "common"
     },
     {
@@ -1332,7 +1301,6 @@
           ]
         }
       ],
-      "flavor": "껍질 안에 대포가 있다. 거북이는 모른다. 쏠 때마다 거북이가 놀란다.",
       "rarity": "uncommon"
     },
     {
@@ -1354,7 +1322,7 @@
           ]
         }
       ],
-      "flavor": "한 번 울리면 옆에 있던 것도 썩기 시작한다. 종지기는 장갑을 세 겹 낀다.",
+      "flavor": "종지기는 장갑을 세 겹 낀다. 손톱은 검다.",
       "rarity": "common"
     },
     {
@@ -1374,7 +1342,6 @@
           ]
         }
       ],
-      "flavor": "따라도 따라도 바닥이 안 보인다. 바닥이 없으니까. 컵은 그걸 장점으로 적어 놓았다.",
       "rarity": "common"
     },
     {
@@ -1400,7 +1367,6 @@
           ]
         }
       ],
-      "flavor": "쓰면 얼굴이 어두워진다. 벗어도 한동안 어둡다. 눌은 벗은 적이 없어서 차이를 모른다.",
       "rarity": "uncommon"
     },
     {
@@ -1425,7 +1391,7 @@
           ]
         }
       ],
-      "flavor": "단지를 열면 납 조각이 하나 굴러 나온다. 닫아도 하나 나온다. 단지는 비어 있다고 주장한다.",
+      "flavor": "닫아도 납 조각이 하나 나온다. 단지는 비어 있다고 주장한다.",
       "rarity": "rare"
     },
     {
@@ -1456,7 +1422,7 @@
           ]
         }
       ],
-      "flavor": "꾹. 판이 북적일수록 도장이 잘 찍힌다. 종이가 없으면 손등에 찍는다.",
+      "flavor": "꾹. 종이가 없으면 손등에 찍는다.",
       "rarity": "common"
     },
     {
@@ -1480,7 +1446,6 @@
           ]
         }
       ],
-      "flavor": "바닥에 선을 긋고 그 위로만 걷는다. 세 걸음 맞추면 마음이 가라앉는다. 네 걸음째는 보통 선이 끝난다.",
       "rarity": "common"
     },
     {
@@ -1488,7 +1453,7 @@
       "name": "복사 도장",
       "kind": "common",
       "art": "relic_copy_stamp",
-      "text": "전투마다 1회: 판의 마지막 코인을 복제한다.",
+      "text": "전투마다 1회: 판의 마지막 코인을 복제해요.",
       "manual": {
         "label": "복제",
         "perCombat": 1,
@@ -1499,7 +1464,6 @@
           }
         ]
       },
-      "flavor": "꾹 누르면 하나 더 나온다. 잉크는 안 쓴다. 뭘 쓰는지는 도장만 안다.",
       "rarity": "uncommon"
     },
     {
@@ -1520,7 +1484,6 @@
           ]
         }
       ],
-      "flavor": "저주를 던져 넣으면 불이 붙는다. 불은 춥지 않다. 저주도 쓸모가 있다고 화로가 말하지만 화로는 뭐든 태운다.",
       "art": "relic_curse_furnace"
     },
     {
@@ -1548,7 +1511,6 @@
           "perTurn": 2
         }
       ],
-      "flavor": "저주를 넣으면 딸랑 소리가 나고 열이 조금 식는다. 영수증은 없다. 영수증을 달라고 하면 저주가 하나 더 나온다는 소문이 있다.",
       "art": "relic_tithe_box"
     },
     {
@@ -1573,7 +1535,7 @@
           ]
         }
       ],
-      "flavor": "저주로 칼을 간다. 저주가 많을수록 날이 선다. 숫돌은 닳지 않는다. 닳는 건 저주 쪽이라고 한다.",
+      "flavor": "저주로 칼을 간다. 닳는 쪽은 저주다.",
       "art": "relic_curse_whetstone"
     },
     {
@@ -1595,7 +1557,6 @@
           ]
         }
       ],
-      "flavor": "당한 걸 전부 적는다. 한 줄마다 주먹이 무거워진다. 마지막 장까지 가 본 사람은 없다.",
       "art": "relic_grudge_ledger"
     },
     {
@@ -1603,11 +1564,10 @@
       "name": "납 안감",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주 면의 열기가 1 낮다.",
+      "text": "저주 면의 열기가 1 낮아요.",
       "modifiers": {
         "curseHeat": -1
       },
-      "flavor": "주머니 안쪽에 납을 댔다. 저주가 덜 뜨겁다. 주머니는 무거워졌고 아무도 그 얘기는 안 한다.",
       "art": "relic_lead_lining"
     },
     {
@@ -1615,7 +1575,7 @@
       "name": "보증 도장",
       "rarity": "rare",
       "kind": "common",
-      "text": "손에 저주가 있을 때 터지면 판의 절반을 정산한다.",
+      "text": "손에 저주가 있을 때 터지면 판의 절반을 정산해요.",
       "triggers": [
         {
           "on": "beforeBust",
@@ -1636,7 +1596,6 @@
           ]
         }
       ],
-      "flavor": "저주가 보증을 선다. 터져도 반은 건진다. 보증인이 저주라는 게 마음에 걸리면 안 쓰면 된다.",
       "art": "relic_curse_bond"
     },
     {
@@ -1660,7 +1619,6 @@
           }
         }
       ],
-      "flavor": "정산 끝에 나타나 저주를 받아 가고 거스름돈으로 체력을 준다. 팔이 여덟이라 계산이 빠르다.",
       "art": "relic_debt_octopus"
     },
     {
@@ -1686,7 +1644,6 @@
           ]
         }
       ],
-      "flavor": "달빛으로 쓴 차용증. 눌은 읽을 수 있고 남들은 밤에만 읽을 수 있다. 조건은 둘 다 같다.",
       "art": "relic_moon_debt"
     },
     {
@@ -1710,7 +1667,7 @@
           ]
         }
       ],
-      "flavor": "뜨거운 걸 집어서 던진다. 열기가 높을수록 멀리 날아간다. 집게는 무그의 것이었다. 무그는 손으로 집는다.",
+      "flavor": "집게는 무그의 것이었다. 무그는 손으로 집는다.",
       "art": "relic_coal_tongs"
     },
     {
@@ -1718,7 +1675,7 @@
       "name": "메아리 곰팡이",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "턴마다 첫 저주가 던져지면 그 앞 코인을 복제한다.",
+      "text": "턴마다 첫 저주가 던져지면 그 앞 코인을 복제해요.",
       "triggers": [
         {
           "on": "tossed",
@@ -1734,7 +1691,7 @@
           "perTurn": 1
         }
       ],
-      "flavor": "저주가 떨어진 자리에서 앞 코인이 한 번 더 울린다. 곰팡이가 소리를 먹고 자란다.",
+      "flavor": "곰팡이가 소리를 먹고 자란다.",
       "art": "relic_echo_mold"
     },
     {
@@ -1742,11 +1699,11 @@
       "name": "뒷골목 명함",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "상점에 저주 진열 1칸이 생긴다(저주 코인을 받으면 별빛 조각 +45). 일반 코인 진열 1칸이 줄어든다.",
+      "text": "상점에 저주 진열 1칸이 생겨요(저주 코인을 받으면 별빛 조각 +45). 일반 코인 진열 1칸이 줄어들어요.",
       "modifiers": {
         "curseShopSlot": true
       },
-      "flavor": "명함에 주소는 없고 화살표만 있다. 화살표를 따라가면 문어가 있다. 문어는 저주를 판다. 돈을 얹어서.",
+      "flavor": "명함에 주소는 없고 화살표만 있다. 따라가면 문어가 있다.",
       "art": "relic_dealer_card"
     },
     {
@@ -1754,11 +1711,11 @@
       "name": "검은 봉투",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "코인 보상 선택지 하나가 저주 묶음(저주 코인 1 + 면 강화 1회)으로 바뀐다.",
+      "text": "코인 보상 1칸이 저주 묶음으로 바뀌어요. 묶음: 저주 코인 1 + 면 강화 1회.",
       "modifiers": {
         "curseRewardOffer": true
       },
-      "flavor": "전투가 끝나면 봉투가 하나 더 놓여 있다. 안에는 저주와 숫돌. 뜯지 않으면 다음 전투에 또 온다.",
+      "flavor": "안에는 저주와 숫돌. 뜯지 않으면 다음 전투에 또 온다.",
       "art": "relic_black_envelope"
     },
     {
@@ -1766,11 +1723,11 @@
       "name": "홀린 나침반",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "이벤트에 저주 거래 선택지가 열리고, 저주 시장이 나타난다.",
+      "text": "이벤트마다 저주 거래 선택지가 1개 열려요. 저주 시장 이벤트가 나올 수 있어요.",
       "modifiers": {
         "curseEvents": true
       },
-      "flavor": "북쪽을 가리키지 않는다. 저주가 있는 쪽을 가리킨다. 가끔 네 주머니를 가리킨다.",
+      "flavor": "북쪽 대신 저주를 가리킨다. 가끔은 네 주머니.",
       "art": "relic_hexed_compass"
     },
     {
@@ -1778,11 +1735,11 @@
       "name": "전당표",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "정예·보스의 유물 보상에 \"저주 유물 + 희귀 코인 1택\" 묶음이 추가된다.",
+      "text": "정예·보스 전투 뒤 유물 보상에 묶음 1개가 더 나와요. 묶음: 저주 유물 1 + 희귀 코인 1택.",
       "modifiers": {
         "curseRelicOffer": true
       },
-      "flavor": "맡긴 적 없는 물건의 전당표. 찾으러 가면 뭔가를 준다. 뭔가는 늘 두 개다.",
+      "flavor": "맡긴 적 없는 물건의 전당표. 찾으러 가면 늘 두 개.",
       "art": "relic_pawn_ticket"
     },
     {
@@ -1792,7 +1749,6 @@
       "modifiers": {
         "maxHp": -8
       },
-      "flavor": "튼튼하다. 벗으면 더 튼튼하다.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_lead_boots"
@@ -1829,7 +1785,7 @@
       "modifiers": {
         "shopDiscountPct": -25
       },
-      "flavor": "가격표 밑에 가격표가 또 붙어 있다. 밑의 것이 원래 가격이다.",
+      "flavor": "가격표 밑에 가격표가 또 붙어 있다. 밑의 것이 원래 가격.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_rip_off_tag"
@@ -1837,11 +1793,11 @@
     {
       "id": "REL_oily_rag",
       "name": "기름 걸레",
-      "text": "터질 확률이 열기 1칸 높아진다.",
+      "text": "터질 확률이 열기 1칸 높아져요.",
       "modifiers": {
         "safeHeat": -1
       },
-      "flavor": "닦을수록 미끄럽다. 불 옆에서는 쓰지 말라고 적혀 있다. 여긴 전부 불 옆이다.",
+      "flavor": "불 옆에서는 쓰지 말라고 적혀 있다. 여긴 전부 불 옆이다.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_oily_rag"
@@ -1853,7 +1809,6 @@
       "modifiers": {
         "restHealBonus": -12
       },
-      "flavor": "마개는 멀쩡하다. 바닥이 문제다.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_leaky_canteen"
@@ -1865,7 +1820,6 @@
       "modifiers": {
         "damageTakenPct": 115
       },
-      "flavor": "가볍다. 그게 장점이라고 적혀 있다. 적은 그렇게 생각한다.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_thin_shell"
@@ -1877,7 +1831,6 @@
       "modifiers": {
         "itemSlots": -1
       },
-      "flavor": "칸은 있다. 뭔가 끼어 있다. 꺼내려면 칸을 부숴야 하고 칸은 네 것이다.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_blocked_slot"
@@ -1889,7 +1842,7 @@
       "modifiers": {
         "goldBonusPct": -30
       },
-      "flavor": "전투가 끝날 때마다 도장이 찍힌다. 세무서는 없다. 도장만 있다.",
+      "flavor": "전투가 끝날 때마다 도장이 찍힌다. 세무서는 없다.",
       "rarity": "curse",
       "kind": "event",
       "art": "relic_tax_stamp"

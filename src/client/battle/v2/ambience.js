@@ -88,7 +88,7 @@ function drawPattern(g, a, t, reduceFx) {
     for (let i = 0; i < 28; i++) {
       const x = Math.round((hash(i + 1) * 640 + Math.sin((tt + i * 20) / 50) * 6) % 640);
       const y = SKY_BOTTOM - 8 - Math.round((hash(i + 91) * 180 + tt * (0.3 + 0.1 * (i % 4))) % 178);
-      fillAlpha(g, 18, 0.5, x, y, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+      fillAlpha(g, 17, 0.35, x, y, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
     }
   } else if (a.pattern === 'beams') {
     for (let i = 0; i < 5; i++) {

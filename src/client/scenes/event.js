@@ -224,7 +224,7 @@ export function createEventScene(ctx) {
           drawIcon(g, 'icon_face_t', cx + 8, RIGHT.y + 130);
           drawText(g, `뒷면 ${100 - p}%`, cx + 24, RIGHT.y + 131, { font: 'md', color: C.cyan_3, shadow: true });
         }
-        drawText(g, '앞면이 나오면 성공!', cx, RIGHT.y + 156, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, '앞면이면 성공', cx, RIGHT.y + 156, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else {
         drawText(g, '어떻게 할까요?', cx, RIGHT.y + 74, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
         drawText(g, '확률이 걸린 선택지는\n코인을 던져 정해요', cx, RIGHT.y + 98, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
@@ -233,7 +233,7 @@ export function createEventScene(ctx) {
       return;
     }
     if (phase === 'toss' && cinema) {
-      drawText(g, '코인 토스!', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+      drawText(g, '코인 토스', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
       const f = cinema.tl.frames[Math.min(cinema.t, cinema.tl.length - 1)];
       const hgt = Math.max(0, COIN_AT.y - f.y);
       drawCoinShadow(g, COIN_AT.x, COIN_AT.y + 14, hgt);
@@ -249,7 +249,7 @@ export function createEventScene(ctx) {
     if (result) {
       if (result.toss) {
         const face = result.toss.face === 'H';
-        drawText(g, face ? '앞면 — 성공!' : '뒷면 — 실패…', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: face ? C.orange_3 : C.cyan_3, shadow: true });
+        drawText(g, face ? '앞면 — 성공' : '뒷면 — 실패', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: face ? C.orange_3 : C.cyan_3, shadow: true });
       } else drawText(g, '결과', cx, RIGHT.y + 8, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
       drawKeywordText(g, result.text || '…', RIGHT.x + 10, RIGHT.y + 30, { font: 'md', color: C.white, shadow: true, lineHeight: 13, maxWidth: RIGHT.w - 20 });
     }

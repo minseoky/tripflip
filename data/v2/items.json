@@ -12,8 +12,7 @@
           "op": "cool",
           "n": 3
         }
-      ],
-      "flavor": "열기를 끊는 식힘 캔디. 이름을 지은 사람은 아직 안 돌아왔다."
+      ]
     },
     {
       "id": "ITM_luck_drop",
@@ -37,14 +36,13 @@
       "price": 50,
       "art": "consum_mirror_candy",
       "target": "tableCoin",
-      "text": "판 코인 하나를 뒤집는다.",
+      "text": "판 위 코인 1장을 뒤집는다.",
       "effects": [
         {
           "op": "flip",
           "target": "choose"
         }
-      ],
-      "flavor": "먹으면 반대편의 내가 먹은 셈이 된다. 코인도 마찬가지."
+      ]
     },
     {
       "id": "ITM_retoss_jelly",
@@ -52,14 +50,13 @@
       "price": 45,
       "art": "consum_retoss_jelly",
       "target": "tableCoin",
-      "text": "판 코인 하나를 뒤집는다.",
+      "text": "판 위 코인 1장을 뒤집는다.",
       "effects": [
         {
           "op": "flip",
           "target": "choose"
         }
-      ],
-      "flavor": "\"한 번만 더\"를 젤리로 굳힌 것. 당연히 두 번째도 보장은 없다."
+      ]
     },
     {
       "id": "ITM_mojo_soda",
@@ -73,8 +70,7 @@
           "op": "draw",
           "n": 2
         }
-      ],
-      "flavor": "탄산이 빠지면 그냥 설탕물이다. 설탕물은 원래 빠진 탄산이다."
+      ]
     },
     {
       "id": "ITM_heal_jelly",
@@ -105,8 +101,7 @@
           "n": 12,
           "target": "player"
         }
-      ],
-      "flavor": "터뜨리지 마라. 터뜨리고 싶겠지만, 터뜨리지 마라."
+      ]
     },
     {
       "id": "ITM_chill_mint",
@@ -120,8 +115,7 @@
           "op": "cool",
           "n": 2
         }
-      ],
-      "flavor": "입 안이 시원해지면 손도 시원해진다. 던지는 손만."
+      ]
     },
     {
       "id": "ITM_hype_pepper",
@@ -135,8 +129,7 @@
           "op": "heat",
           "n": 3
         }
-      ],
-      "flavor": "맵다는 건 뇌가 지어낸 거짓말이다. 배수도 그렇다. 하지만 둘 다 효과는 있다."
+      ]
     },
     {
       "id": "ITM_bless_incense",
@@ -169,7 +162,7 @@
           "n": 1
         }
       ],
-      "flavor": "반으로 쪼개면 둘 다 자기가 원본이라고 우긴다. 둘 다 맞다."
+      "flavor": "반으로 쪼개면 둘 다 자기가 원본이라고 우긴다."
     },
     {
       "id": "ITM_oracle_lens",
@@ -201,8 +194,7 @@
           "status": "debuffs",
           "target": "player"
         }
-      ],
-      "flavor": "나쁜 기운 해독제. 터짐에는 안 듣는다. 그건 네 선택이니까."
+      ]
     },
     {
       "id": "ITM_firecracker",
@@ -218,8 +210,7 @@
           "nonAttack": true,
           "target": "allEnemies"
         }
-      ],
-      "flavor": "카지노 안에서 폭죽은 금지다. 그래서 더 잘 팔린다."
+      ]
     },
     {
       "id": "ITM_call_token",
@@ -233,8 +224,7 @@
           "op": "draw",
           "n": 2
         }
-      ],
-      "flavor": "\"앞!\"이라고 외칠 권리 두 장. 외치는 건 공짜지만 맞히는 건 아니다."
+      ]
     }
   ]
 }

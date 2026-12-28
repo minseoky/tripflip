@@ -121,7 +121,7 @@ export function createRunMapScene(ctx) {
     return ladderCache;
   }
 
-  /** 지금 층 띠(옅은 노란 띠) + 왼쪽 층 사다리: 올라온 층·남은 층이 한눈에 보인다. */
+  /** 지금 층 띠(옅은 노란 띠) + 오른쪽 층 사다리: 올라온 층·남은 층이 한눈에 보인다. */
   function drawProgress(g) {
     const m = ladder();
     const cur = m.rows.find((q) => q.state === 'current');
@@ -244,8 +244,8 @@ export function createRunMapScene(ctx) {
     drawText(g, boss.name, 92, 134, { font: 'md', color: C.white, shadow: true, maxWidth: 96 });
     // FX24-4: 전투가 실제로 쓰는 enemyMaxHp(막·도즈 보정 포함)를 그대로 보여 준다
     const bossHp = enemyDisplayHp(ctx.content, boss.id, r.dose);
-    drawText(g, `HP ${bossHp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
-    if (hasDoseHpAdjust(ctx.content, boss.id, r.dose)) drawText(g, measureText(`HP ${bossHp} (난이도 보정)`, 'sm') > 96 ? '(보정)' : '(난이도 보정)', 92 + measureText(`HP ${bossHp}`, 'sm') + 6, 150, { font: 'sm', color: C.mauve_2, shadow: true });
+    drawText(g, `체력 ${bossHp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
+    if (hasDoseHpAdjust(ctx.content, boss.id, r.dose)) drawText(g, measureText(`체력 ${bossHp} (난이도 보정)`, 'sm') > 96 ? '(보정)' : '(난이도 보정)', 92 + measureText(`체력 ${bossHp}`, 'sm') + 6, 150, { font: 'sm', color: C.mauve_2, shadow: true });
     drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96, maxLines: 5 });
     // 범례
     drawPanel(g, 'ui_frame_dark', 8, 220, 184, 112, { alpha: 0.92 });
@@ -261,7 +261,7 @@ export function createRunMapScene(ctx) {
   function drawRightPanel(g) {
     drawPanel(g, 'ui_frame_dark', 440, 38, 192, 294, { alpha: 0.92 });
     const r = run();
-    drawText(g, r.nodeId ? '다음 길을 고르세요' : '출발점을 고르세요', 536, 47, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+    drawText(g, r.nodeId ? '다음 길을 골라요' : '출발점을 고르세요', 536, 47, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
     const focus = hoverId && nodeById(hoverId) ? nodeById(hoverId) : null;
     const n = focus || (reach.length ? nodeById(reach[0]) : null);
     if (!n) return;

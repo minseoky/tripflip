@@ -12,7 +12,7 @@ export const needsV2Prompt = (settings) => !!settings && settings.tutorialDone =
 export const hintsOn = (settings) => !settings || settings.tutorialHints !== false;
 export const coachSeen = (settings, key) => !!(settings && settings.tutorialSeen && settings.tutorialSeen[key] === true);
 /** FX26: 첫 방문 자동 카드를 띄우는 화면은 규칙이 자명하지 않은 곳뿐(이벤트의 잠긴 선택지). 지도·보상·상점·휴식은 안내 0 — 수동 해설(용어 사전·디버그 force)로만. */
-export const AUTO_COACH_KEYS = Object.freeze(['event']);
+export const AUTO_COACH_KEYS = Object.freeze([]); // TXT1c: 이벤트 코치 카드까지 삭제(결정 ⑨) — 첫 방문 자동 카드 0
 /** 이 화면에 처음 들어왔고 해설이 켜져 있으면 카드를 보여 준다. */
 export const shouldCoach = (settings, key) => COACH_KEYS.includes(key) && hintsOn(settings) && !coachSeen(settings, key);
 /** key 를 "봄" 으로 기록하는 settings 패치. */

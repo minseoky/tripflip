@@ -1,4 +1,4 @@
-// "방금 일어난 일" 카드 UI: 약한 딤(0.35) + 대상 구멍·점선 테두리·화살표 + 작은 설명 카드(제목·본문·「알겠어」).
+// "방금 일어난 일" 카드 UI: 약한 딤(0.35) + 대상 구멍·점선 테두리·화살표 + 작은 설명 카드(제목·본문·「확인」).
 // 전투·런 화면 공용. 입력은 카드가 떠 있는 동안 전부 가로챈다(전투 씬은 이 동안 게임 시계도 멈춘다).
 import { drawPanel } from '../gfx/sprites.js';
 import { drawText, wrapText, measureText, PAL, C } from '../text.js';
@@ -150,7 +150,7 @@ export function createExplainCard(ctx) {
       drawKeywordLines(g, lines, bodyOf(concept), panel.x + PAD + 2, ty, { font: 'md', color: C.white, lineHeight: LINE_H });
       // 설명 레이어는 한 화면에 하나(FX16-3): 카드가 떠 있는 동안 용어 패널은 그리지 않는다(카드를 닫은 뒤 호버 때만).
       drawBtn(g, btn.off, '해설 끄기', hover === 'off', false);
-      drawBtn(g, btn.ok, '알겠어', hover === 'ok', true, 'md');
+      drawBtn(g, btn.ok, '확인', hover === 'ok', true, 'md');
       g.globalAlpha = 1;
     },
     /** 카드가 떠 있는 동안 모든 입력을 소비한다(true). */

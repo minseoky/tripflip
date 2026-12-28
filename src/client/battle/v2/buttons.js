@@ -17,7 +17,7 @@ export function cashoutPulse(t, { tossed, reduceFx }) {
 /** 던지기 버튼 상태 문구: { label, sub, enabled }. */
 export function throwState({ sel, canThrow, locked, pending }) {
   if (pending) return { label: '던지기', sub: '', enabled: false };
-  if (!sel) return { label: '던지기', sub: '코인을 고르세요', enabled: false };
+  if (!sel) return { label: '던지기', sub: '코인을 골라요', enabled: false };
   return { label: '던지기', sub: '', enabled: canThrow && !locked };
 }
 

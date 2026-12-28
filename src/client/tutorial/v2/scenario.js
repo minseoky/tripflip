@@ -40,7 +40,7 @@ export function tutorialEnemyDef(base) {
     mechanic: `연습용 허수아비. 매 턴 공격(${TUT_ENEMY_HIT})만 해요.`,
     moves: { whack: { name: '콩!', effects: [{ op: 'damage', n: TUT_ENEMY_HIT, target: 'player' }] } },
     ai: { type: 'sequence', moves: ['whack'], loop: true },
-    quote: '때려 봐. 아프지 않으니까.', flavor: '튜토리얼용 허수아비. 의도가 한 가지뿐이라 다음 행동이 늘 보인다.',
+    quote: '때려 봐. 아프지 않으니까.',
   };
 }
 

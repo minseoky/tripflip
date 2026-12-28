@@ -233,8 +233,8 @@ describe('압축 표기 풀어쓰기', () => {
 });
 
 describe('첫 방문 안내 삭제', () => {
-  test('자동 카드는 이벤트(잠긴 선택지가 있을 때)뿐 — 지도·보상·상점·휴식은 0', () => {
-    assert.deepEqual([...AUTO_COACH_KEYS], ['event']);
-    assert.equal(shouldCoach({}, 'map'), true, '수동 해설(force)용 규칙은 그대로');
+  test('런 화면 첫 방문 자동 카드는 0장 — 지도·보상·상점·휴식·이벤트 코치 카드 삭제(TXT1c)', () => {
+    assert.deepEqual([...AUTO_COACH_KEYS], []);
+    assert.equal(shouldCoach({}, 'map'), false, '코치 카드가 없으니 해설 대상도 없다');
   });
 });

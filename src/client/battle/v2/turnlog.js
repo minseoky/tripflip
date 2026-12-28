@@ -68,7 +68,7 @@ export function defeatCause(log) {
 /** 패배 팁 한 줄(원인에 맞춰). */
 export function defeatTip(cause, log) {
   const last = (log.turns || []).at(-1);
-  if (last && last.bust) return '팁: 터질 확률이 커지면 정산하세요. 터지면 판의 코인이 모두 사라져요.';
-  if (cause.detail.includes('방어가 없었어요')) return '팁: 적 머리 위 숫자를 보고, 그만큼 방어 코인을 먼저 던져 보세요.';
-  return '팁: 적 머리 위 숫자를 보고 방어와 공격 비중을 정하세요.';
+  if (last && last.bust) return '팁: 터질 확률이 커지면 정산해요. 터지면 판의 코인이 모두 사라져요.';
+  if (cause.detail.includes('방어가 없었어요')) return '팁: 적 머리 위 숫자만큼 방어 코인을 먼저 던져요.';
+  return '팁: 적 머리 위 숫자를 보고 방어와 공격 비중을 정해요.';
 }

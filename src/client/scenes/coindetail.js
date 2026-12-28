@@ -92,7 +92,7 @@ export function createCoinDetailScene(ctx) {
       drawPanel(g, 'ui_frame_dark', 56, 30, 176, 232);
       const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 24) * 3);
       drawCoin(g, { ...view, up: card.up }, { x: 64, y: 64 + bob, frame: angle, scale: 5, clock: ctx.cycle.clock, shadow: 0, aura: 'full', auraClip: { x: -86, y: -112, w: 172, h: 210 } });
-      drawText(g, '드래그해서 돌려 보세요', 144, 246, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      drawText(g, '끌어서 돌려요', 144, 246, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 정보
       const X = 248;
       drawText(g, view.name, X, 28, { font: 'lg', color: rarityColor(view.rarity), shadow: true });
@@ -121,7 +121,7 @@ export function createCoinDetailScene(ctx) {
         drawText(g, `${odds[f]}%`, ox + 14, 80, { font: 'sm', color, shadow: true });
         ox += 56;
       }
-      drawText(g, odds.live ? '지금 행운 반영' : '기본 행운 반영', X + bw, 80, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+      drawText(g, odds.live ? '지금 전투 기준' : '기본 행운 반영', X + bw, 80, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
       // 면 효과
       let y = 100;
       for (const f of ['H', 'T', 'E']) {

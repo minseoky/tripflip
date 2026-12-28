@@ -18,7 +18,7 @@ export function installAchievementWatcher(ctx) {
         if (announced.has(id)) continue;
         announced.add(id);
         const a = ctx.content.getAchievement(id);
-        ctx.ui.toast(`업적 달성! ${a.name}`, { tone: 'good', frames: 150 });
+        ctx.ui.toast(`업적 달성 · ${a.name}`, { tone: 'good', frames: 150 });
         ctx.audio.playSfx('sfx_achievement');
       }
     } catch (e) { console.warn('[achwatch]', e); }

@@ -60,7 +60,7 @@ export function createHelpScene(ctx) {
   const slotAt = (x, y) => { for (let i = 0; i < GLOSS_PER_PAGE; i++) if (gpage * GLOSS_PER_PAGE + i < gloss.length && inRect(glossRect(i), x, y)) return gpage * GLOSS_PER_PAGE + i; return -1; };
   function renderGlossary(g) {
     const seenN = gloss.filter((e) => e.seen).length;
-    drawText(g, `전체 ${gloss.length}개 중 만난 개념 ${seenN}개(밝은 것) · ${gpage + 1}/${glossPages(gloss.length)}쪽`, 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
+    drawText(g, `만난 개념 ${seenN}/${gloss.length} · ${gpage + 1}/${glossPages(gloss.length)}쪽`, 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
     drawPanel(g, 'ui_frame_panel', SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h);
     for (let i = 0; i < GLOSS_PER_PAGE; i++) {
       const k = gpage * GLOSS_PER_PAGE + i;

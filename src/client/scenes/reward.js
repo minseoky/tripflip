@@ -67,7 +67,7 @@ export function createRewardScene(ctx) {
     // 코인
     if (!r.taken.coins && r.coins.length) {
       coinPicker.open({
-        title: '코인을 하나 고르세요', info: true, sub: r.coins.some((c) => typeof c === 'object') ? COIN_BUNDLE_LINE : flavor, entries: r.coins.map((c, i) => rewardCoinEntry(c, !!(r.coinMarks && r.coinMarks[i]))), target: () => hud.pouchTarget(),
+        title: '코인을 하나 골라요', info: true, sub: r.coins.some((c) => typeof c === 'object') ? COIN_BUNDLE_LINE : flavor, entries: r.coins.map((c, i) => rewardCoinEntry(c, !!(r.coinMarks && r.coinMarks[i]))), target: () => hud.pouchTarget(),
         onPick: (i) => { const res = runAct(ctx, { type: 'takeCoin', index: i }); if (res) { chosen = { view: ctx.content.coinView({ id: rewardCoinId(r.coins[i]), up: { H: 0, T: 0 }, merged: false }), t: 0 }; hud.bumpPouch(); } coinPicker.close(); if (!pending.check()) refresh(); },
       });
     } else coinPicker.close();
@@ -123,7 +123,7 @@ export function createRewardScene(ctx) {
     const rel = ctx.content.getRelic(r.relics[0]);
     drawPanel(g, 'ui_frame_warm', rc.x, rc.y, rc.w, rc.h);
     // 라벨은 패널 맨 윗줄 배지로 분리(이름과 같은 줄에 두지 않는다)
-    drawText(g, '★ 유물 획득!', rc.x + 10, rc.y + 6, { font: 'sm', color: C.lime_3, shadow: true });
+    drawText(g, '유물 획득', rc.x + 10, rc.y + 6, { font: 'sm', color: C.lime_3, shadow: true });
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 10) * 2);
     drawRelicAura(g, rel, rc.x + 34, rc.y + 46 + bob, 48, { reduceFx: ctx.cycle.reduceFx, clip: { x: -32, y: -28, w: 64, h: 58 } });
     drawIcon(g, rel.art, rc.x + 10, rc.y + 22 + bob, { scale: 2 });

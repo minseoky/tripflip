@@ -19,12 +19,12 @@ export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, r
   const st = bustStage(row.bust);
   const lines = [
     { text: `열기 🔥${heat} · 이 열기에서 터질 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
-    { text: '던질 때마다 면에 적힌 만큼 열기가 먼저 오르고, 오른 열기로 터짐을 판정해요. 이번 토스의 정확한 확률은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
+    { text: '면에 적힌 만큼 열기가 먼저 오르고, 그 열기로 터짐을 판정해요. 이번 토스의 정확한 확률은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
     { text: `열기 배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
     ...(nextRow ? [{ text: `한 칸 더 오르면 터질 확률 ${row.bust}% → ${nextRow.bust}%`, color: stageText(bustStage(nextRow.bust)) }] : []), // FX26
     { text: `턴이 바뀌면 열기가 반만 남아요(다음 턴 ${Math.min(10, carryNext + ember)}).`, color: C.mauve_2 },
   ];
-  if (safeHeat > 0) lines.push({ text: `안전선 +${safeHeat}: 열기가 ${safeHeat} 이하면 터지지 않아요.`, color: C.lime_3 });
+  if (safeHeat > 0) lines.push({ text: `열기 ${safeHeat}까지는 터지지 않아요.`, color: C.lime_3 });
   lines.push({ text: '터지면 판의 코인이 모두 사라지고 열기는 0이 돼요.', color: C.mauve_2 });
   if (roll) lines.push({ text: rollDetailLine(roll).replace('배드 트립', '터짐'), color: C.mauve_2 });
   if (runLine) lines.push({ text: runLine.replace(/배드 트립/g, '터짐'), color: C.mauve_2 });

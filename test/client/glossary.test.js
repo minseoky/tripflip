@@ -27,7 +27,7 @@ function* strings(v, key = '') {
 }
 
 // 플레이어에게 보이지 않는 도구 데이터: 슬롭 규칙집(폐기어 목록 자체)·베이스라인·문구 다이어트 작업표 (INT1)
-const TOOL_DATA = new Set(['slop_rules.json', 'slop_baseline.json', 'text_diet.json']);
+const TOOL_DATA = new Set(['slop_rules.json', 'slop_baseline.json', 'text_diet.json', 'text_diet_new_TXT1b1_events.json', 'text_diet_new_TXT1b2_coins_relics.json', 'text_diet_new_TXT1b3_world.json', 'text_diet_new_TXT1b4_code_strings.json']);
 const DATA_FILES = fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json') && f !== 'assets_manifest.json' && !TOOL_DATA.has(f));
 
 test('data/*.json 문장에 폐기 용어가 없다', () => {

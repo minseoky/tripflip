@@ -41,6 +41,8 @@ export class DirectorV2 extends Director {
       E.overlay.bigText('잭팟!', Math.max(60, fl.to.x + 24), Math.max(52, fl.to.y - 58), { scale: 2, color: C.white, chroma: 2, ticks: 52 });
       return;
     }
+    if (cue.kind === 'text' && cue.id === 'safe') return; // TXT1c: 안전 배너·효과음은 doBustCheck 가 단계(tier)·확률 조건으로 그린다 — 타임라인 큐가 또 그리면 이중 렌더
+    if (cue.kind === 'sfx' && cue.id === 'sfx_safe') return;
     if (cue.kind === 'ui' && cue.id === 'edgePulse') { E.setSuspense(E.tick() + cue.ticks); return; }
     if (cue.kind === 'ui' && cue.id === 'tripGauge') { E.pulse.gauge = 10; return; }
     super.cue(fl, cue);
@@ -81,7 +83,7 @@ export class DirectorV2 extends Director {
     const fx = E.ctx.fx;
     const red = E.reduce();
     if (timing === 'endTurnHeld') {
-      fx.text('손에 남은 저주!', from.x, from.y - 30, { font: 'sm', color: PAL[21], ticks: 44, rise: 0 });
+      fx.text('손에 남은 저주', from.x, from.y - 30, { font: 'sm', color: PAL[21], ticks: 44, rise: 0 });
       this.flyTo(view, from, { x: from.x, y: from.y + (red ? 0 : 26) }, { ticks: red ? 6 : 22, frame: 0 });
       this.sfx('sfx_status_debuff');
       yield red ? 6 : 16;
@@ -241,7 +243,7 @@ export class DirectorV2 extends Director {
           // 첫 턴은 100%, 이후 턴 도입(배너·뽑기)은 70% → 45%로 줄어든다. 뽑는 코인 연출도 이 배율을 따른다
           this.tier = 0;
           this.mul = ev.turn <= 1 ? 1 : E.tempo.note('turn', 1);
-          if (f) { E.overlay.banner(ev.turn <= 1 ? '전투 시작!' : '내 턴', C.yellow_3); this.sfx('sfx_turn_start'); if (this.mul >= 0.7) yield this.wt(14); }
+          if (f) { E.overlay.banner(ev.turn <= 1 ? '전투 시작' : '내 턴', C.yellow_3); this.sfx('sfx_turn_start'); if (this.mul >= 0.7) yield this.wt(14); }
         } else if (!this.enemyBanner) {
           this.enemyBanner = true;
           this.mul = E.tempo.note('enemyTurn', 1);
@@ -277,7 +279,7 @@ export class DirectorV2 extends Director {
     }
   }
 
-  /** 적 행동: 반복되는 평범한 행동은 압축(75%→55%), 보스·엘리트·큰 피해·내 체력 위기는 100% 이상. */
+  /** 적 행동: 반복되는 평범한 행동은 압축(70%→50%), 보스·엘리트·큰 피해·내 체력 위기는 100% 이상. */
   *doEnemyMove(ev) {
     const E = this.E;
     const job = this.job;

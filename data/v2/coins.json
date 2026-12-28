@@ -58,7 +58,6 @@
         }
       },
       "art": "coin_bas_jab",
-      "flavor": "싸움이 길어지면 사람들은 직선거리를 다시 계산한다. 네온 잽은 그 계산에서 늘 가장 짧은 쪽에 선다.",
       "strat": [
         "heat"
       ]
@@ -121,7 +120,6 @@
         }
       },
       "art": "coin_bas_shell",
-      "flavor": "중고 시장에서 껍질 방패는 ‘주인 미상’으로 팔린다. 주인이 찾아오면 곤란하니까 가격표도 뒤집어서 붙인다.",
       "strat": [
         "block"
       ]
@@ -196,7 +194,6 @@
         }
       },
       "art": "coin_bas_penny",
-      "flavor": "길에서 주우면 행운이고 떨어뜨리면 교훈이다. 어느 쪽이든 같은 동전이라, 동전 입장에서는 억울한 구분이다.",
       "strat": [
         "streak",
         "draw"
@@ -338,7 +335,7 @@
       },
       "type": "gamble",
       "art": "coin_cur_hot_coal",
-      "flavor": "주머니 안에서 아직 탄다. 꺼내면 손이 뜨겁고 넣어 두면 바지가 뜨겁다. 셋째 선택지는 없다.",
+      "flavor": "주머니 안에서 아직 탄다. 꺼내면 손, 넣어 두면 바지.",
       "strat": [
         "curse",
         "heat"
@@ -390,7 +387,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_mimic_mold",
-      "flavor": "앞사람이 하는 걸 똑같이 한다. 앞사람이 넘어지면 같이 넘어진다. 앞사람이 잭팟이면, 글쎄.",
       "strat": [
         "curse",
         "clone"
@@ -532,7 +528,7 @@
         }
       },
       "art": "coin_glm_fortune_dart",
-      "flavor": "오늘의 운세. 날아오는 물건에 주의하세요. 행운의 색은 과녁 색이고, 행운의 숫자는 다트가 꽂힌 칸입니다.",
+      "flavor": "『오늘의 운세: 날아오는 물건에 주의하세요. 행운의 숫자는 다트가 꽂힌 칸입니다.』",
       "strat": [
         "streak"
       ],
@@ -618,7 +614,6 @@
         }
       },
       "art": "coin_glm_oracle_eye",
-      "flavor": "방금 떨어진 코인을 오래 본다. 보다 보면 코인이 민망해져서 돌아눕는다.",
       "strat": [
         "streak",
         "draw"
@@ -712,7 +707,6 @@
         }
       },
       "art": "coin_glm_wish_bell",
-      "flavor": "울릴 때마다 소원이 하나 이뤄진다고 한다. 소원이 이뤄진 사람들의 명단은 아직 아무도 본 적이 없다.",
       "strat": [
         "block",
         "streak"
@@ -801,7 +795,6 @@
         }
       },
       "art": "coin_glm_sunspot",
-      "flavor": "해에도 얼룩이 있다. 글림은 그 얼룩을 세면서 앞면이 몇 장 쌓였는지 같이 센다. 숫자가 맞은 적은 아직 없다.",
       "strat": [
         "streak",
         "jackpot"
@@ -1058,7 +1051,7 @@
         }
       },
       "art": "coin_glm_shooting_star",
-      "flavor": "떨어지는 동안 소원을 빌면 된다고 한다. 떨어지는 데 0.4초가 걸린다. 글림은 소원을 미리 적어 두고 다닌다.",
+      "flavor": "글림은 소원을 미리 적어 둔다. 떨어지는 데 0.4초.",
       "vanish": true,
       "strat": [
         "streak",
@@ -1141,7 +1134,6 @@
         }
       },
       "art": "coin_glm_eclipse",
-      "flavor": "달이 해 앞을 지나가면 모든 코인이 잠깐 눈을 감는다. 다시 뜨면 전부 앞면이다. 누가 뒤집었는지는 아무도 못 봤다.",
       "strat": [
         "streak",
         "jackpot"
@@ -1236,7 +1228,6 @@
         }
       },
       "art": "coin_glm_twin_star",
-      "flavor": "하나는 빛나고 하나는 그 옆에서 빛나는 척한다. 망원경으로 봐도 어느 쪽이 척하는 쪽인지 안 보인다.",
       "strat": [
         "clone",
         "streak"
@@ -1325,7 +1316,6 @@
         }
       },
       "art": "coin_glm_halo",
-      "flavor": "머리 뒤에 둥근 빛이 뜬다. 성스러워 보이지만 가까이서 보면 앞면 코인들이 반사된 거다. 멀리서 보자.",
       "strat": [
         "streak",
         "block"
@@ -1586,7 +1576,7 @@
         }
       },
       "art": "coin_mog_mushroom_drum",
-      "flavor": "둥. 둥. 북소리에 맞춰 포자가 춤추기 시작한다. 구경하다 보면 열기가 슬쩍 올라 있는데, 북이 먼저인지 춤이 먼저인지는 무그도 모른다.",
+      "flavor": "둥. 둥. 가죽 대신 갓을 씌웠다. 칠 때마다 포자가 튄다.",
       "strat": [
         "heat"
       ],
@@ -1655,7 +1645,6 @@
         }
       },
       "art": "coin_mog_chill_spore",
-      "flavor": "깊게 들이마셔. 아니, 그만. 그 정도면 됐어.",
       "strat": [
         "heat"
       ],
@@ -1731,7 +1720,6 @@
         }
       },
       "art": "coin_mog_cap_shield",
-      "flavor": "비 오는 날엔 우산 대신, 회의 시간엔 귀마개 대신 쓴다. 쓴 사람이 늘 한 박자 늦게 반응하는 점만 감수하면 된다.",
       "strat": [
         "block",
         "heat"
@@ -1816,7 +1804,6 @@
         }
       },
       "art": "coin_mog_ember_cap",
-      "flavor": "갓 밑에 불씨를 품고 다닌다. 뜨거울수록 잘 자란다는 말을 무그가 했고, 소방관은 다른 말을 했다.",
       "strat": [
         "heat"
       ],
@@ -1897,7 +1884,6 @@
         }
       },
       "art": "coin_mog_slow_burn",
-      "flavor": "불이 천천히 탄다. 무그는 그 옆에서 다음 코인을 고른다. 구경꾼이 먼저 지쳐서 집에 간다.",
       "strat": [
         "heat",
         "draw"
@@ -1977,7 +1963,6 @@
         }
       },
       "art": "coin_mog_puffball",
-      "flavor": "밟으면 터진다. 밟지 않아도 터진다. 무그는 이걸 성격이라고 부른다.",
       "strat": [
         "heat",
         "status"
@@ -2147,7 +2132,7 @@
         }
       },
       "art": "coin_mog_fireworks",
-      "flavor": "펑. 하늘이 초록으로 물들고 포자가 비처럼 내린다. 구경하던 사람들은 다음 날 아침 머리에서 버섯을 발견한다.",
+      "flavor": "펑. 다음 날 아침 구경꾼 머리에서 버섯이 난다.",
       "strat": [
         "heat"
       ],
@@ -2244,7 +2229,7 @@
         }
       },
       "art": "coin_mog_sauna",
-      "flavor": "뜨거울수록 좋다는 말이 사우나에서는 사실이다. 문을 열면 포자가 먼저 나온다. 손님은 그 뒤에 나온다.",
+      "flavor": "문을 열면 포자가 먼저 나온다. 손님은 그 뒤에 나온다.",
       "strat": [
         "heat",
         "block"
@@ -2354,7 +2339,6 @@
         }
       },
       "art": "coin_mog_hot_stone",
-      "flavor": "뜨거운 돌을 등에 올리면 근육이 풀린다. 코인에 올리면 방어가 된다. 돌은 둘 다 모른다.",
       "strat": [
         "heat",
         "block"
@@ -2443,7 +2427,6 @@
         }
       },
       "art": "coin_mog_spore_cloud",
-      "flavor": "구름이 방 안에 떠 있다. 창문을 열어도 안 나간다. 구름 쪽에서 방을 마음에 들어 하기 때문이다.",
       "strat": [
         "heat"
       ],
@@ -2519,7 +2502,6 @@
         }
       },
       "art": "coin_car_shell_slam",
-      "flavor": "‘방어가 최선의 공격’이라는 격언을 카라파스는 한 글자도 빼지 않고 실행한다. 박치기 소리는 격언을 낭독하는 소리보다 훨씬 크다.",
       "strat": [
         "block"
       ],
@@ -2608,7 +2590,6 @@
         }
       },
       "art": "coin_car_spike_curl",
-      "flavor": "동그랗게 말면 만지는 쪽이 아프다. 물리학이다.",
       "strat": [
         "block"
       ],
@@ -2681,7 +2662,7 @@
         }
       },
       "art": "coin_car_tide_pool",
-      "flavor": "밀물에는 껍질 안으로 숨고, 썰물에는 웅덩이가 남기고 간 것들을 주워 먹으며 천천히 회복한다. 주워 먹는 게 뭔지는 묻지 않는 쪽이 좋다.",
+      "flavor": "썰물에 웅덩이가 남기고 간 것들을 주워 먹으며 회복한다. 뭔지는 묻지 않는 쪽이 좋다.",
       "strat": [
         "block"
       ],
@@ -2848,7 +2829,7 @@
         }
       },
       "art": "coin_car_molting",
-      "flavor": "껍질을 벗으면 한동안 말랑하다. 그 동안 카라파스는 아무 데도 안 간다. 새 껍질에 가시가 설 때까지 손님도 안 받는다.",
+      "flavor": "껍질을 벗으면 한동안 말랑하다. 가시가 설 때까지 손님 사절.",
       "strat": [
         "draw",
         "block"
@@ -2921,7 +2902,7 @@
         }
       },
       "art": "coin_car_shell_toss",
-      "flavor": "껍질을 벗어 던진다. 꽤 날아간다. 던진 뒤의 카라파스는 분홍색이고, 그 사실을 본인이 제일 늦게 안다.",
+      "flavor": "껍질을 벗어 던진다. 던진 뒤의 카라파스는 분홍색이다.",
       "strat": [
         "block"
       ],
@@ -3152,7 +3133,6 @@
         }
       },
       "art": "coin_car_breakwater",
-      "flavor": "파도는 매번 온다. 방파제는 매번 있다. 둘 다 서로를 지겨워하는 기색이 없다.",
       "strat": [
         "block",
         "clone"
@@ -3255,7 +3235,6 @@
         }
       },
       "art": "coin_car_rebound",
-      "flavor": "벽에 던진 공은 돌아온다. 카라파스에게 던진 공은 더 빨리 돌아온다. 던진 사람이 그 차이를 느낄 시간은 짧다.",
       "strat": [
         "block",
         "status"
@@ -3346,7 +3325,6 @@
         }
       },
       "art": "coin_car_pincer_twice",
-      "flavor": "한 번 집고 놓지 않는다. 두 번째 집게는 첫 번째가 안 놓는 걸 확인하러 온다.",
       "strat": [
         "status",
         "block"
@@ -3439,7 +3417,7 @@
         }
       },
       "art": "coin_car_shell_quake",
-      "flavor": "카라파스가 등을 한 번 흔들었다. 판이 흔들리고, 적이 흔들리고, 딜러가 컵을 잡았다. 등이 가려웠다고 한다.",
+      "flavor": "카라파스가 등을 한 번 흔들었다. 딜러가 컵을 잡았다.",
       "strat": [
         "block"
       ],
@@ -3598,7 +3576,6 @@
         }
       },
       "art": "coin_ziz_eel_tail",
-      "flavor": "잡으면 미끄러지고, 미끄러지면 코인이 더 나온다.",
       "strat": [
         "draw",
         "streak"
@@ -3806,7 +3783,6 @@
         }
       },
       "art": "coin_ziz_current",
-      "flavor": "전류는 앞에 있는 것을 따라 흐른다. 앞이 좋은 거면 좋겠다.",
       "strat": [
         "clone",
         "streak"
@@ -4118,7 +4094,7 @@
         }
       },
       "art": "coin_ziz_rhythm",
-      "flavor": "같은 거 또. 같은 거 또. 지지의 노래는 가사가 한 줄이고, 그 한 줄이 매번 맞는다.",
+      "flavor": "같은 거 또. 같은 거 또. 지지의 노래는 가사가 한 줄이다.",
       "strat": [
         "streak",
         "tails"
@@ -4205,7 +4181,7 @@
         }
       },
       "art": "coin_ziz_eel_skin",
-      "flavor": "잡으려고 하면 빠져나간다. 때리려고 해도 빠져나간다. 지지는 제자리에 서서 하품을 했다.",
+      "flavor": "잡으려고 하면 빠져나간다. 지지는 서서 하품을 했다.",
       "strat": [
         "streak",
         "block"
@@ -4527,7 +4503,6 @@
         }
       },
       "art": "coin_ziz_zigzag",
-      "flavor": "번개는 직선으로 안 온다. 지지도 그렇다. 복도에서 마주치면 피하기 어렵다.",
       "strat": [
         "streak"
       ],
@@ -4778,7 +4753,7 @@
         }
       },
       "art": "coin_nul_inverse_coin",
-      "flavor": "어느 면이든 운이 거꾸로 간다. 눌은 이 코인을 처음 던졌을 때 “드디어 제대로 가네” 하고 중얼거렸다.",
+      "flavor": "이 코인을 처음 던진 날 눌이 조용히 중얼거렸다. “드디어 제대로 가네.”",
       "strat": [
         "tails",
         "curse"
@@ -4941,7 +4916,6 @@
         }
       },
       "art": "coin_nul_shadow_mirror",
-      "flavor": "거울이라는 이름이 붙었지만 비추는 기능은 처음부터 없었다. 하는 일은 뒤집기 하나인데, 그 하나를 꽤 진지하게 한다.",
       "strat": [
         "tails",
         "draw"
@@ -5016,7 +4990,6 @@
         }
       },
       "art": "coin_nul_moth",
-      "flavor": "빛으로 가는 나방이 있고 그 반대로 가는 나방이 있다. 눌의 나방은 후자고, 빛이 꺼진 쪽에서 몸집이 커진다.",
       "strat": [
         "tails"
       ],
@@ -5108,7 +5081,7 @@
         }
       },
       "art": "coin_nul_lights_out",
-      "flavor": "불을 끄면 앞면이 안 보인다. 안 보이면 없는 거다. 눌의 논리는 전기세도 아낀다.",
+      "flavor": "불을 끄면 앞면이 안 보인다. 전기세도 아낀다.",
       "strat": [
         "tails",
         "draw"
@@ -5202,7 +5175,7 @@
         }
       },
       "art": "coin_nul_black_cat",
-      "flavor": "길을 건너면 재수가 없다고 한다. 고양이는 눌의 길만 건넌다. 둘 다 그걸 좋아한다.",
+      "flavor": "고양이는 눌의 길만 건넌다. 둘 다 그 쪽이 마음에 드는 모양이다.",
       "strat": [
         "tails",
         "curse"
@@ -5288,7 +5261,7 @@
         }
       },
       "art": "coin_nul_hush",
-      "flavor": "눌이 손가락을 입에 댄다. 방이 조용해진다. 코인도 조용해진다. 열기도 조용해진다.",
+      "flavor": "눌이 손가락을 입에 댄다. 방이 조용해진다.",
       "strat": [
         "heat",
         "tails"
@@ -5446,7 +5419,6 @@
         }
       },
       "art": "coin_nul_umbra",
-      "flavor": "그림자 가운데 제일 어두운 부분. 거기 서면 앞면이던 것도 뒷면이 된다. 눌은 거기서 산다.",
       "strat": [
         "tails",
         "streak"
@@ -5537,7 +5509,7 @@
         }
       },
       "art": "coin_nul_puppet",
-      "flavor": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다. 둘 다 말이 없다.",
+      "flavor": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다.",
       "strat": [
         "clone",
         "tails"
@@ -5623,7 +5595,6 @@
         }
       },
       "art": "coin_nul_midnight",
-      "flavor": "시계가 열두 번 친다. 열두 번째는 치지 않는다. 그 침묵이 눌의 시간이다.",
       "strat": [
         "tails"
       ],
@@ -5777,7 +5748,6 @@
         }
       },
       "art": "coin_ech_jelly_wall",
-      "flavor": "벽이 흔들린다. 두 개로 갈라지는 중이다. 둘 다 웃고 있어서 어느 쪽에 기대야 할지 아무도 정하지 못했다.",
       "strat": [
         "block",
         "clone"
@@ -5931,7 +5901,6 @@
         }
       },
       "art": "coin_ech_resonator",
-      "flavor": "테이블이 붐빌수록 크게 운다. 조용한 방에서는 아무 소리도 안 내서, 설계자가 고장 난 줄 알고 두 번 돌려보냈다고 한다.",
       "strat": [
         "clone"
       ],
@@ -6006,7 +5975,7 @@
         }
       },
       "art": "coin_ech_chorus",
-      "flavor": "한 명이 부르면 두 명이 따라 부른다. 셋이면 합창이다. 넷째는 박수를 치는데 그것도 두 번 들린다.",
+      "flavor": "한 명이 부르면 두 명이 따라 부른다. 넷째는 박수를 치는데 그것도 두 번 들린다.",
       "strat": [
         "clone",
         "draw"
@@ -6183,7 +6152,6 @@
         }
       },
       "art": "coin_ech_jelly_cube",
-      "flavor": "네모난 젤리를 자르면 네모난 젤리 둘이다. 자른 사람은 하나를 먹고, 남은 하나가 다시 둘이 된다.",
       "strat": [
         "block",
         "clone"
@@ -6278,7 +6246,6 @@
         }
       },
       "art": "coin_ech_jelly_mold",
-      "flavor": "틀에 부으면 같은 모양이 나온다. 에코는 틀 없이도 같은 모양이 나온다. 틀은 기분 문제다.",
       "strat": [
         "status",
         "clone"
@@ -6352,7 +6319,6 @@
         }
       },
       "art": "coin_ech_stereo",
-      "flavor": "왼쪽에서 한 번, 오른쪽에서 한 번. 가운데 앉은 사람은 세 번 들린다고 한다. 자리 배치의 문제다.",
       "strat": [
         "clone"
       ],
@@ -6426,7 +6392,6 @@
         }
       },
       "art": "coin_ech_round",
-      "flavor": "한 소절 늦게 따라 부른다. 따라 부르다 보면 앞사람이 어느새 뒤에 있다. 노래가 그렇게 생겼다.",
       "strat": [
         "clone",
         "streak"
@@ -6601,7 +6566,6 @@
         }
       },
       "art": "coin_ech_feedback",
-      "flavor": "마이크가 스피커를 보면 소리가 저 혼자 자란다. 에코 둘이 서로를 보면 같은 일이 생긴다. 기술자는 둘을 떼어 놓지 못했다.",
       "strat": [
         "clone"
       ],
@@ -6724,7 +6688,6 @@
         }
       },
       "art": "coin_com_bubble_shield",
-      "flavor": "터지기 전까지는 세상에서 제일 튼튼하다고 거품 본인이 말한다. 터지고 나면 비누 냄새만 남아서 아무도 반박하지 못한다.",
       "strat": [
         "block"
       ]
@@ -6805,7 +6768,6 @@
         }
       },
       "art": "coin_com_streak_hammer",
-      "flavor": "테이블 끝에 같은 면이 길게 이어질수록 세게 내리친다. 망치는 늘 마지막 순서다.",
       "strat": [
         "streak",
         "block"
@@ -6895,7 +6857,7 @@
         }
       },
       "art": "coin_com_lucky_clover",
-      "flavor": "잎이 네 개. 다섯 번째는 뜯어서 방패로 썼다.",
+      "flavor": "잎이 네 개. 다섯 번째는 방패로 썼다.",
       "strat": [
         "streak",
         "block"
@@ -6963,7 +6925,7 @@
         }
       },
       "art": "coin_com_double_dip",
-      "flavor": "한 번 찍고 또 찍는다. 소스는 공용이다. 미안.",
+      "flavor": "소스는 공용이다. 미안.",
       "strat": [
         "heat"
       ]
@@ -7113,7 +7075,7 @@
         }
       },
       "art": "coin_com_slime_sling",
-      "flavor": "쏘는 쪽도 끈적하다. 다 쏘고 나면 새총인지 손인지 구분이 안 간다. 그래도 맞은 쪽이 더 곤란한 건 분명하다.",
+      "flavor": "쏘는 쪽도 끈적하다. 다 쏘고 나면 새총인지 손인지 구분이 안 간다.",
       "strat": [
         "status"
       ]
@@ -7243,7 +7205,6 @@
         }
       },
       "art": "coin_com_wobble",
-      "flavor": "가만히 못 있는 성격이라 옆 코인까지 흔든다. 같이 있으면 피곤하다는 평가가 많은데도 파티에는 꼭 초대받는다.",
       "strat": [
         "streak",
         "draw"
@@ -7307,7 +7268,6 @@
         }
       },
       "art": "coin_com_mojo_bean",
-      "flavor": "심으면 자란다. 먹으면 던진다. 둘 다 하면 안 된다.",
       "strat": [
         "draw"
       ]
@@ -7445,7 +7405,6 @@
         }
       },
       "art": "coin_com_tail_tack",
-      "flavor": "뾰족한 쪽이 아래다. 늘 아래다. 그래서 뒷면이다.",
       "strat": [
         "tails",
         "status"
@@ -7521,7 +7480,6 @@
         }
       },
       "art": "coin_com_rubber_wall",
-      "flavor": "때리면 튕겨 나온다. 튕겨 나오는 건 때린 쪽이라서, 고무 벽 앞에는 줄이 길게 서지 않는다.",
       "strat": [
         "block"
       ]
@@ -7588,7 +7546,7 @@
         }
       },
       "art": "coin_com_glitter_bomb",
-      "flavor": "반짝이는 건 영원히 안 떨어진다. 피해도 그랬으면.",
+      "flavor": "반짝이는 건 사흘 안 떨어진다. 피해도 그랬으면.",
       "strat": [
         "heat"
       ]
@@ -7641,7 +7599,6 @@
         }
       },
       "art": "coin_com_call_card",
-      "flavor": "\"앞!\" 하고 외칠 권리 한 장. 환불 불가.",
       "strat": [
         "draw"
       ]
@@ -7712,7 +7669,6 @@
         }
       },
       "art": "coin_com_dizzy_disc",
-      "flavor": "빙글빙글. 적이 따라 돌다가 어느 쪽이 위인지 잊고, 잊은 김에 어느 쪽이 자기 편인지도 한 번 의심한다.",
       "strat": [
         "status"
       ]
@@ -7864,7 +7820,6 @@
         }
       },
       "art": "coin_com_pocket_moon",
-      "flavor": "달은 뒷면을 안 보여 준다. 이 달은 거의 뒷면만 보여 준다.",
       "strat": [
         "tails",
         "block"
@@ -7948,7 +7903,7 @@
         }
       },
       "art": "coin_com_sticky_gum",
-      "flavor": "누가 테이블 밑에 붙여 놨다. 이제 적 발바닥에 있다.",
+      "flavor": "누가 테이블 밑에 붙여 놨다. 지금은 적 발바닥에 붙어 있다.",
       "strat": [
         "status"
       ]
@@ -8013,7 +7968,6 @@
         }
       },
       "art": "coin_com_vanish_star",
-      "flavor": "한 번 빛나고 사라진다. 별도, 이 코인도, 네 계획도.",
       "strat": [
         "draw"
       ]
@@ -8083,7 +8037,7 @@
         }
       },
       "art": "coin_com_echo_drop",
-      "flavor": "똑. 똑. 똑. 세 번째 똑은 네가 던진 게 아니다.",
+      "flavor": "똑. 똑. 똑. 세 번째는 메아리다.",
       "strat": [
         "clone",
         "block"
@@ -8155,7 +8109,6 @@
         }
       },
       "art": "coin_com_peek_lens",
-      "flavor": "렌즈 너머로 보면 판이 한 걸음 멀어 보인다. 바꿀 방법은 아직 없다. 대신 마음의 준비 시간은 생긴다.",
       "strat": [
         "draw",
         "heat"
@@ -8238,7 +8191,6 @@
         }
       },
       "art": "coin_com_bless_bead",
-      "flavor": "굴리면 앞면이 조금 더 좋아한다. 유효기간은 오늘 밤까지인데, 라벨의 ‘오늘’이 어느 시간대인지는 적혀 있지 않다.",
       "strat": [
         "streak"
       ]
@@ -8310,7 +8262,7 @@
         }
       },
       "art": "coin_com_edge_file",
-      "flavor": "코인 가장자리를 줄칼로 갈아서 세워 놓았다. 서는 날도 있고 안 서는 날도 있어서, 칼질한 사람은 요즘 날씨 탓을 한다.",
+      "flavor": "코인 가장자리를 줄칼로 갈아서 세워 놓았다.",
       "strat": [
         "jackpot"
       ]
@@ -8393,7 +8345,6 @@
         }
       },
       "art": "coin_com_match_box",
-      "flavor": "한 개비면 충분하다. 두 개비를 긋는 사람은 세 번째도 긋는다. 성냥갑은 그 사람을 위해 여섯 개비를 더 넣어 둔다.",
       "strat": [
         "heat"
       ]
@@ -8477,7 +8428,6 @@
         }
       },
       "art": "coin_com_snowball",
-      "flavor": "굴릴수록 커진다. 언덕 아래 사람은 처음엔 눈덩이를 보고 웃고, 나중엔 눈덩이만 본다.",
       "strat": [
         "clone",
         "block"
@@ -8561,7 +8511,7 @@
         }
       },
       "art": "coin_com_tinderbox",
-      "flavor": "불을 피우려면 더러운 걸 태워야 한다. 통 안에는 늘 납 조각이 하나 들어 있다. 누가 넣는지는 통도 모른다.",
+      "flavor": "통 안에 납 조각이 하나 들어 있다. 누가 넣는지는 통도 모른다.",
       "strat": [
         "curse",
         "heat"
@@ -8653,7 +8603,6 @@
         }
       },
       "art": "coin_com_salt_line",
-      "flavor": "문지방에 소금을 한 줄 뿌린다. 나쁜 건 못 넘어온다. 좋은 것도 못 넘어오지만 그건 원래 잘 안 왔다.",
       "strat": [
         "curse",
         "status"
@@ -8745,7 +8694,6 @@
         }
       },
       "art": "coin_com_pepper_bomb",
-      "flavor": "터지면 모두가 운다. 던진 쪽도 운다. 울면서도 누가 던졌는지는 다 안다.",
       "strat": [
         "status"
       ]
@@ -8822,7 +8770,6 @@
         }
       },
       "art": "coin_com_fuse",
-      "flavor": "칙칙칙. 불꽃이 선을 따라 간다. 끝에 뭐가 있는지는 끝에 가 봐야 안다. 대개 뭔가 있다.",
       "strat": [
         "status"
       ]
@@ -8901,7 +8848,6 @@
         }
       },
       "art": "coin_com_rewind_tape",
-      "flavor": "테이프를 되감으면 노래가 처음으로 간다. 열 번 되감으면 테이프가 늘어진다. 열한 번째는 없다.",
       "strat": [
         "draw"
       ]
@@ -8988,7 +8934,6 @@
         }
       },
       "art": "coin_com_paper_crane",
-      "flavor": "천 마리를 접으면 소원이 이뤄진다. 한 마리를 접으면 앞 코인이 뒤집힌다. 교환 비율은 종이 쪽이 정했다.",
       "strat": [
         "streak",
         "tails"
@@ -9093,7 +9038,6 @@
         }
       },
       "art": "coin_com_kazoo",
-      "flavor": "붕. 소리가 하나다. 지지는 그 하나가 늘 같은 음이라 마음에 들어 하고, 옆자리는 귀를 막는다.",
       "strat": [
         "streak",
         "draw"
@@ -9185,7 +9129,7 @@
         }
       },
       "art": "coin_com_side_bell",
-      "flavor": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다. 그 소리도 종소리로 친다.",
+      "flavor": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다.",
       "strat": [
         "jackpot"
       ]
@@ -9252,7 +9196,6 @@
         }
       },
       "art": "coin_unc_mirror",
-      "flavor": "앞면이 나오면 옆 코인을 뒤집고, 뒷면이 나오면 다시 던지게 한다. 거울은 늘 남 탓이다.",
       "strat": [
         "streak",
         "tails"
@@ -9397,7 +9340,6 @@
         }
       },
       "art": "coin_unc_triple_threat",
-      "flavor": "하나, 둘, 셋. 뒷면이면 하나.",
       "strat": [
         "heat"
       ]
@@ -9471,7 +9413,7 @@
         }
       },
       "art": "coin_unc_bank_vault",
-      "flavor": "안에 뭐가 들었는지 아무도 모른다. 문어 딜러는 더 작은 금고일 거라고 했고, 금고 본인은 대답하지 않았다.",
+      "flavor": "안에 뭐가 들었는지 아무도 모른다. 문어 딜러는 더 작은 금고일 거라고 했다.",
       "strat": [
         "block"
       ]
@@ -9575,7 +9517,6 @@
         }
       },
       "art": "coin_unc_hot_streak",
-      "flavor": "정산 때 판 끝의 연속을 본다. 식으면 2, 달아오르면 12. 이름값은 한다.",
       "strat": [
         "streak"
       ]
@@ -9642,7 +9583,7 @@
         }
       },
       "art": "coin_unc_insurance_chip",
-      "flavor": "열기를 몽땅 가져간다. 배수도 같이. 보험사 직원은 웃지 않는다.",
+      "flavor": "보험사 직원은 안 웃는다.",
       "strat": [
         "heat"
       ]
@@ -9789,7 +9730,6 @@
         }
       },
       "art": "coin_unc_blink",
-      "flavor": "눈 깜빡할 사이에 코인이 바뀌어 있다. 바꾼 건 너다. 기억은 안 난다.",
       "strat": [
         "streak",
         "tails"
@@ -9856,7 +9796,7 @@
         }
       },
       "art": "coin_unc_duplicator",
-      "flavor": "복제기를 복제하면 어떻게 되냐고? 아무 일도. 앞 코인만 복제한다.",
+      "flavor": "복제기를 복제하면 어떻게 되냐고? 아무 일도.",
       "strat": [
         "clone"
       ]
@@ -10018,7 +9958,7 @@
         }
       },
       "art": "coin_unc_acid_rain",
-      "flavor": "우산을 펴면 우산이 먼저 녹는다. 비 오는 날 밖에서 장사하는 노점상이 이 카지노에는 하나도 없다.",
+      "flavor": "우산을 펴면 우산이 먼저 녹는다.",
       "strat": [
         "status"
       ]
@@ -10093,7 +10033,6 @@
         }
       },
       "art": "coin_unc_void_coin",
-      "flavor": "한참 들여다보면 코인이 쑥스러워한다. 다음 턴에 손패가 한 장 비는 건 그 틈에 코인이 슬쩍 챙겨 가서다.",
       "strat": [
         "heat"
       ]
@@ -10156,7 +10095,6 @@
         }
       },
       "art": "coin_unc_time_warp",
-      "flavor": "시간을 접으면 코인이 더 들어간다. 열기도 더 들어간다.",
       "strat": [
         "draw"
       ]
@@ -10246,7 +10184,7 @@
         }
       },
       "art": "coin_unc_glitch_coin",
-      "flavor": "모서리가 닳아서 자꾸 옆으로 선다. 딜러가 세 번 갈았는데 네 번째는 포기했다. 지금은 카지노 명물이다.",
+      "flavor": "모서리가 닳아서 자꾸 옆으로 선다. 딜러가 세 번 갈다 포기한 코인.",
       "strat": [
         "jackpot"
       ]
@@ -10315,7 +10253,6 @@
         }
       },
       "art": "coin_unc_rally_cry",
-      "flavor": "혼자 외쳐도 함성이라고 외계인 사전에 적혀 있다. 사전 편찬자는 외로울 때 이 코인을 쓴 것으로 추정된다.",
       "strat": [
         "status",
         "block"
@@ -10401,7 +10338,6 @@
         }
       },
       "art": "coin_unc_safety_net",
-      "flavor": "떨어질 때만 보인다. 그 전엔 그냥 줄이다.",
       "strat": [
         "heat",
         "block"
@@ -10649,7 +10585,6 @@
         }
       },
       "art": "coin_unc_thermostat",
-      "flavor": "너무 더우면 내리고 너무 추우면 올린다. 적당한 온도는 아무도 모른다. 조절기는 그래도 매번 뭔가를 한다.",
       "strat": [
         "heat"
       ]
@@ -10734,7 +10669,6 @@
         }
       },
       "art": "coin_unc_tuning_fork",
-      "flavor": "한 번 치면 둘이 운다. 한쪽이 멈춰도 다른 쪽이 이어 운다. 그래서 늘 둘이 다닌다.",
       "strat": [
         "clone",
         "streak"
@@ -10823,7 +10757,6 @@
         }
       },
       "art": "coin_unc_porcupine",
-      "flavor": "안아 주고 싶게 생겼다. 안아 본 사람은 다시 안지 않는다. 호저는 그 이유를 모르고 서운해한다.",
       "strat": [
         "block"
       ]
@@ -10914,7 +10847,6 @@
         }
       },
       "art": "coin_unc_venom_pin",
-      "flavor": "옷깃에 꽂는다. 꽂힌 쪽이 녹기 시작한다. 패션이라고 우기는 사람은 아직 없다.",
       "strat": [
         "status"
       ]
@@ -10987,7 +10919,7 @@
         }
       },
       "art": "coin_unc_juggler",
-      "flavor": "공을 다섯 개 돌리는 사람은 여섯 번째를 받을 손이 없다. 그래서 여섯 번째는 던진다. 상대 쪽으로.",
+      "flavor": "공을 다섯 개 돌리는 사람은 여섯 번째를 받을 손이 없다. 여섯 번째는 상대 쪽으로.",
       "strat": [
         "draw"
       ]
@@ -11078,7 +11010,6 @@
         }
       },
       "art": "coin_unc_hex_doll",
-      "flavor": "바늘을 꽂으면 어디선가 누가 아프다. 누군지는 인형도 모른다. 인형은 바늘을 좋아하지 않는다.",
       "strat": [
         "curse"
       ]
@@ -11165,7 +11096,6 @@
         }
       },
       "art": "coin_unc_two_faced",
-      "flavor": "앞에서 보면 웃고 뒤에서 보면 운다. 옆에서 보면 둘 다 한다. 옆은 자주 안 나온다.",
       "strat": [
         "jackpot",
         "clone"
@@ -11247,7 +11177,6 @@
         }
       },
       "art": "coin_rar_third_eye",
-      "flavor": "두 눈은 코인을 보고 세 번째 눈은 확률을 본다. 가끔 세 번째 눈이 나머지 둘을 향해 윙크하는데, 그 의미는 아직 해석되지 않았다.",
       "strat": [
         "draw",
         "heat"
@@ -11315,7 +11244,7 @@
         "ach": "ACH_edge_10"
       },
       "art": "coin_rar_golden_edge",
-      "flavor": "다섯 번에 한 번 선다. 서면 모두가 박수친다. 하우스만 빼고.",
+      "flavor": "다섯 번에 한 번 선다. 서면 하우스만 빼고 모두가 박수친다.",
       "strat": [
         "jackpot"
       ]
@@ -11489,7 +11418,7 @@
         "ach": "ACH_no_bust_run"
       },
       "art": "coin_rar_house_key",
-      "flavor": "하우스 뒷문 열쇠. 열기 5 이상으로 정산하면 하우스 장부가 먼저 운다.",
+      "flavor": "뒷문 열쇠. 꽂으면 하우스 장부가 먼저 운다.",
       "strat": [
         "heat"
       ]
@@ -11641,7 +11570,6 @@
         }
       },
       "art": "coin_rar_chain_lightning",
-      "flavor": "착지한 순간의 연속 수만큼 친다. 다섯 번째가 제일 아프다.",
       "strat": [
         "heat"
       ]
@@ -11705,7 +11633,7 @@
         }
       },
       "art": "coin_rar_wild_coin",
-      "flavor": "절반은 잭팟으로 서고 나머지 절반은 눕는 척한다. 척하는 쪽이 더 오래 살아남는다는 통계가 있는데 출처는 코인 본인이다.",
+      "flavor": "절반은 잭팟으로 선다. 나머지 절반은 눕는 척.",
       "strat": [
         "jackpot"
       ]
@@ -11861,7 +11789,7 @@
         "ach": "ACH_call_10"
       },
       "art": "coin_rar_dealer_glove",
-      "flavor": "딜러의 손은 눈보다 빠르다. 장갑은 손보다 빠르다.",
+      "flavor": "딜러의 손은 눈보다 빠르다. 장갑은 그 손보다 빠르다고 딜러 본인이 인정했다.",
       "strat": [
         "draw",
         "streak"
@@ -12099,7 +12027,7 @@
         }
       },
       "art": "coin_rar_supernova",
-      "flavor": "별이 죽을 때 제일 밝다. 카지노 천장에 하나가 박혀 있고, 아직 죽는 중이다. 삼백 년째.",
+      "flavor": "천장에 죽어 가는 별이 하나 박혀 있다. 삼백 년째.",
       "strat": [
         "heat"
       ]
@@ -12174,7 +12102,6 @@
         }
       },
       "art": "coin_rar_hydra",
-      "flavor": "하나를 자르면 셋이 된다. 셋을 자르면 아홉이다. 자르지 않는 게 제일 좋은데 그걸 아는 사람이 적다.",
       "strat": [
         "clone"
       ]
@@ -12264,7 +12191,6 @@
         }
       },
       "art": "coin_rar_cursed_crown",
-      "flavor": "왕관은 무겁다. 쓰면 머리가 아프고 벗으면 남들이 줍는다. 그래서 다들 쓰고 있다.",
       "strat": [
         "curse",
         "clone"
@@ -12354,7 +12280,7 @@
         }
       },
       "art": "coin_rar_glass_cannon",
-      "flavor": "한 발 쏘면 대포가 깨진다고 적혀 있다. 그래서 아무도 안 쏜다. 쏜 사람은 대포가 안 깨지는 걸 알았다. 적이 깨졌다.",
+      "flavor": "한 발 쏘면 대포가 깨진다고 적혀 있다. 쏴 보니 깨진 건 적이었다.",
       "strat": [
         "status"
       ]
@@ -12402,7 +12328,7 @@
       },
       "type": "gamble",
       "art": "coin_cur_moth_hole",
-      "flavor": "주머니에 구멍이 났다. 작은 건 빠져나가고 큰 건 걸린다. 큰 것부터 빠져나가는 날도 있다.",
+      "flavor": "주머니에 구멍이 났다. 큰 것부터 빠져나가는 날도 있다.",
       "strat": [
         "curse"
       ]
@@ -12444,7 +12370,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_tab_ledger",
-      "flavor": "정산이 끝나면 장부가 펼쳐진다. 이번 판 값은 다음 판에 열로 갚는다. 이자는 불씨로 붙는다.",
       "strat": [
         "curse",
         "heat"
@@ -12491,7 +12416,7 @@
       },
       "type": "prep",
       "art": "coin_cur_late_fee",
-      "flavor": "봉투가 얇다. 금액은 두껍다. 정산할 때마다 한 장씩 더 온다.",
+      "flavor": "봉투가 얇다. 금액은 두껍다.",
       "strat": [
         "curse"
       ]
@@ -12538,7 +12463,6 @@
       },
       "type": "prep",
       "art": "coin_cur_leech_seal",
-      "flavor": "정산서 끝에 도장이 찍힌다. 도장은 네 피를 쓰고, 찍힌 자리는 적이 가져간다.",
       "strat": [
         "curse"
       ]
@@ -12580,7 +12504,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_mold_spread",
-      "flavor": "한 점이었다. 다음 정산에 두 점. 닦아도 자국이 남고 자국에서 또 핀다.",
       "strat": [
         "curse",
         "clone"
@@ -12628,7 +12551,7 @@
       },
       "type": "prep",
       "art": "coin_cur_gnaw_interest",
-      "flavor": "원금은 그대로다. 이자가 뼈를 갉는다. 갚을수록 뼈가 얇아진다.",
+      "flavor": "원금은 그대로다. 이자가 뼈를 갉는다.",
       "strat": [
         "curse"
       ]
@@ -12669,7 +12592,7 @@
       },
       "type": "gamble",
       "art": "coin_cur_ominous_clap",
-      "flavor": "판이 날아가면 어디선가 박수가 난다. 한 번 치면 또 친다. 앙코르는 사절해도 온다.",
+      "flavor": "앙코르는 사절해도 온다. 판이 날아갈 때마다 어디선가 박수가 난다.",
       "strat": [
         "curse",
         "heat"
@@ -12712,7 +12635,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_ash_pile",
-      "flavor": "다 탔다고 생각한 자리에 손을 넣으면 아직 뜨겁다. 다음 턴에도 뜨겁다.",
       "strat": [
         "curse",
         "heat"
@@ -12766,7 +12688,7 @@
       },
       "type": "safe",
       "art": "coin_cur_salt_wound",
-      "flavor": "터진 자리에 소금. 누가 뿌리는지는 아무도 못 봤다. 소금통은 항상 가득하다.",
+      "flavor": "터진 자리에 소금. 소금통은 항상 가득하다.",
       "strat": [
         "curse",
         "status"
@@ -12813,7 +12735,7 @@
       },
       "type": "prep",
       "art": "coin_cur_double_bill",
-      "flavor": "터진 판 값을 한 번 더 받는다. 영수증은 두 장이고 둘 다 네 이름이다.",
+      "flavor": "영수증은 두 장이고 둘 다 네 이름이다.",
       "strat": [
         "curse"
       ]
@@ -12864,7 +12786,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_rust_lock",
-      "flavor": "열쇠는 없다. 손에 쥐고 턴을 넘기면 옆에 있던 코인을 물고 녹슨다.",
       "strat": [
         "curse",
         "tails"
@@ -12915,7 +12836,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_wet_fuse",
-      "flavor": "불이 안 붙는다. 그래서 안심하고 넣어 두면 밤새 마른다. 아침에 붙는다.",
       "strat": [
         "curse",
         "heat"
@@ -12974,7 +12894,6 @@
       },
       "type": "gamble",
       "art": "coin_cur_staring_eye",
-      "flavor": "보고 있다. 턴이 끝날 때까지 들고 있으면 적도 보기 시작한다. 적은 배우는 게 빠르다.",
       "strat": [
         "curse",
         "status"
@@ -13037,7 +12956,7 @@
       },
       "type": "gamble",
       "art": "coin_cur_shadow_debt",
-      "flavor": "눌의 그림자가 반 박자 늦게 오는 이유. 그림자도 외상을 긋는다. 수금은 턴 끝에 온다.",
+      "flavor": "눌의 그림자는 반 박자 늦게 온다. 외상을 긋고 오느라.",
       "strat": [
         "curse",
         "tails"
@@ -13119,7 +13038,6 @@
       },
       "type": "prep",
       "art": "coin_com_curse_candle",
-      "flavor": "저주가 가까이 있으면 심지가 길어진다. 멀어지면 평범한 양초다. 평범한 양초도 방은 밝힌다.",
       "strat": [
         "curse",
         "block"
@@ -13241,7 +13159,7 @@
       },
       "type": "safe",
       "art": "coin_com_ash_broom",
-      "flavor": "쓸면 저주가 한 장 사라지고 그 자리에서 코인이 두 장 나온다. 빗자루는 어디서 나는지 묻지 말라고 한다.",
+      "flavor": "빗자루는 코인이 어디서 나는지 묻지 말라고 한다.",
       "strat": [
         "curse",
         "draw"
@@ -13361,7 +13279,6 @@
       },
       "type": "prep",
       "art": "coin_unc_hex_mortar",
-      "flavor": "저주를 넣고 빻으면 가루가 된다. 가루는 식는다. 절구는 전투 안의 저주 수를 센다. 셈이 빠르다.",
       "strat": [
         "curse",
         "heat"
@@ -13453,7 +13370,6 @@
       },
       "type": "gamble",
       "art": "coin_unc_debt_bell",
-      "flavor": "울리면 빚이 하나 생긴다. 대신 세게 운다. 빚은 이번 전투까지만 남는다고 종이 보증한다. 종의 보증이다.",
       "strat": [
         "curse",
         "heat"
@@ -13545,7 +13461,7 @@
       },
       "type": "gamble",
       "art": "coin_rar_black_ledger",
-      "flavor": "이번 전투의 저주를 전부 적어 두는 장부. 적힌 줄마다 세게 친다. 글씨가 작아서 많이 적힌다.",
+      "flavor": "글씨가 작아 많이 적힌다.",
       "strat": [
         "curse",
         "draw"
@@ -13643,7 +13559,6 @@
       },
       "type": "safe",
       "art": "coin_com_cold_ashes",
-      "flavor": "저주가 판에 있으면 재가 더 빨리 식는다. 이유는 모른다. 재도 모른다.",
       "strat": [
         "curse",
         "heat"
@@ -13763,7 +13678,6 @@
       },
       "type": "prep",
       "art": "coin_unc_scapegoat",
-      "flavor": "저주를 인형에게 넘기면 인형이 대신 아프다. 인형은 아픈 걸 적에게 넘긴다. 돌고 돈다.",
       "strat": [
         "curse",
         "status"
@@ -13857,7 +13771,7 @@
       },
       "type": "prep",
       "art": "coin_nul_shadow_tab",
-      "flavor": "눌은 외상을 그림자에게 긋는다. 그림자는 눌보다 기억력이 좋다.",
+      "flavor": "눌은 외상을 그림자에게 긋는다. 그쪽이 눌보다 기억력이 좋다.",
       "strat": [
         "curse",
         "tails"
@@ -13949,7 +13863,7 @@
       },
       "type": "prep",
       "art": "coin_mog_coal_bed",
-      "flavor": "무그는 숯 위에서 잔다. 뜨거운 숯이 하나 더 굴러 나와도 돌아눕지 않는다.",
+      "flavor": "무그는 숯 위에서 잔다.",
       "strat": [
         "curse",
         "heat"
@@ -14037,7 +13951,6 @@
       },
       "type": "prep",
       "art": "coin_ech_mold_twin",
-      "flavor": "하나가 자기를 복제하고, 곰팡이가 그걸 따라 한다. 셋이 됐다. 누가 원본인지는 넷째가 와야 안다.",
       "strat": [
         "curse",
         "clone"
@@ -14129,7 +14042,7 @@
         }
       },
       "art": "coin_glm_side_glance",
-      "flavor": "글림은 코인을 똑바로 보지 않는다. 곁눈으로 보면 코인도 옆으로 선다. 안과에서는 다른 설명을 한다.",
+      "flavor": "글림은 코인을 똑바로 보지 않는다. 곁눈으로 보면 코인도 옆으로 선다.",
       "type": "prep",
       "strat": [
         "jackpot",
@@ -14232,7 +14145,6 @@
         }
       },
       "art": "coin_glm_star_string",
-      "flavor": "별을 실에 꿴다. 옆으로 선 코인은 구멍이 보여서 꿰기 쉽다. 구멍을 본 사람은 글림뿐이다.",
       "type": "prep",
       "strat": [
         "jackpot",
@@ -14349,7 +14261,7 @@
         }
       },
       "art": "coin_glm_fortune_top",
-      "flavor": "돌리면 앞이나 뒤로 눕는다. 가끔 선 채로 멈춘다. 글림은 그때만 숨을 쉰다.",
+      "flavor": "가끔 선 채로 멈춘다. 글림은 그때만 숨을 쉰다.",
       "type": "prep",
       "strat": [
         "jackpot",
@@ -14533,7 +14445,6 @@
         }
       },
       "art": "coin_car_venom_claw",
-      "flavor": "집게 끝에 뭔가 묻어 있다. 카라파스는 조개를 먹다 묻은 거라고 한다. 조개는 그런 색이 아니다.",
       "type": "prep",
       "strat": [
         "status",
@@ -14630,7 +14541,6 @@
         }
       },
       "art": "coin_car_spike_scatter",
-      "flavor": "등의 가시를 털면 바닥에 떨어진다. 밟은 쪽이 비틀거린다. 카라파스는 그걸 청소라고 부른다.",
       "type": "prep",
       "strat": [
         "status",
@@ -14725,7 +14635,6 @@
         }
       },
       "art": "coin_ziz_spark_hands",
-      "flavor": "지지는 손이 몇 개인지 세어 본 적이 없다. 셀 때마다 하나가 더 있다. 그 하나로 코인을 뽑는다.",
       "type": "prep",
       "strat": [
         "draw",
@@ -14917,7 +14826,6 @@
         }
       },
       "art": "coin_ech_jelly_dome",
-      "flavor": "젤리로 지붕을 올리면 비가 샌다. 둘을 겹치면 안 샌다. 에코는 늘 둘을 겹친다.",
       "type": "safe",
       "strat": [
         "block",
