@@ -94,6 +94,12 @@ export const DATA_RULES = [
   { files: ['data/flavor.json'], before: '다음 판 칩은 빌려줄게.', after: '다음 런 칩은 빌려줄게.' },
   { files: ['data/lore.json'], before: '판을 다 잃고도 웃는 건', after: '다 잃고도 웃는 건' },
   { files: ['data/v2/achievements.json'], before: '매일 한 판', after: '매일 한 런' },
+  { files: ['data/flavor.json'], before: '눌은 뒷면 위에 앉아 다음 판을 기다린다.', after: '눌은 뒷면 위에 앉아 다음 전투를 기다린다.' },
+  // 저주(코인)를 사고판다 — 상태 징크스와 갈리게 '저주 코인'
+  { files: ['data/v2/species.json', 'data/v2/job_spec.json'], before: '저주를 사고팔며 저주가 던져질 때마다', after: '저주 코인을 사고팔며 저주가 던져질 때마다' },
+  { files: ['data/v2/events.json', 'data/v2/curse_spec.json'], before: '“여긴 저주를 사면 다른 게 싸져.”', after: '“여긴 저주 코인을 사면 다른 게 싸져.”' },
+  // 방어도 → 방어
+  { files: ['data/v2/enemies.json'], before: '찾을 수 없음. 네 방어도 말이야.', after: '찾을 수 없음. 네 방어 말이야.' },
   // 손 — 명사 묶음
   { files: ['data/v2/coins.json', 'data/v2/curse_spec.json'], before: '손에 남으면: 손 코인 1장 소멸', after: '손에 남으면: 손에서 코인 1장 소멸' },
   // 앞 코인 → 직전 코인
@@ -128,9 +134,12 @@ export const CODE_RULES = [
   ['src/client/scenes/result.js', "'포기한 판은 기록 제외'", "'포기한 런은 기록 제외'"],
   ['src/client/scenes/result.js', "'이번 판 해금'", "'이번 런 해금'"],
   ['src/client/scenes/shop.js', '`저주를 받고 별빛 조각 +${', '`저주 코인을 받고 별빛 조각 +${'],
+  ['src/client/scenes/credits.js', '문어 딜러의 월급은 다음 판에 나온대요.', '문어 딜러의 월급은 다음 런에 나온대요.'],
   ['src/client/gfx/cursechip.js', "const label = k === 'cursesOnTable' ? '판에 저주' : k === 'cursesInHand' ? '손에 저주' : '저주';\n  return { var: k, n, text: `${label} ${n}장 보유`, active: n > 0 };", "const label = k === 'cursesOnTable' ? '판 위 저주 코인' : k === 'cursesInHand' ? '손의 저주 코인' : '저주 코인';\n  return { var: k, n, text: `${label} ${n}장`, active: n > 0 };"],
   ['src/client/gfx/coinfaces.js', '/^(모든 적|적|앞 코인|자신|코인 하나)\\s+/', '/^(모든 적|적|직전 코인|자신|코인 하나)\\s+/'],
   ['src/client/runscreens/model.js', "'면 강화 1회와 함께 저주가 쌓여요'", "'면 강화 1회와 함께 저주 코인이 쌓여요'"],
+  ['src/client/keywords/status_tip.js', '`지금: 방어도를 얻을 때 ${', '`지금: 방어를 얻을 때 ${'],
+  ['src/client/keywords/status_tip.js', '`지금: 얻는 방어도 ×3/4.', '`지금: 얻는 방어 ×3/4.'],
   // 테스트(문구 계약)
   ['test/shared/v2/migrate.test.js', "'앞 코인 뒤집기'", "'직전 코인 뒤집기'"],
   ['test/shared/v2/fx18.test.js', '× 열기 배수 2.2 × 약화', '× 배수 2.2 × 약화'],
