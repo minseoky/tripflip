@@ -1,0 +1,259 @@
+// TXT2b: tools/slop_lint.mjs · tools/lib/corpus.mjs 검증. 규칙집은 data/slop_rules.json(TXT2a), 픽스처는 test/fixtures/slop_cases.json.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { extractCorpus, extractCodeStrings, makeSplitter, endingClass, ROOT } from '../../tools/lib/corpus.mjs';
+import { runLint, rowsFromStrings, loadRules, applyBaseline } from '../../tools/slop_lint.mjs';
+
+const rules = loadRules();
+const J = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
+const fixtures = J('test/fixtures/slop_cases.json');
+const sev = Object.fromEntries(rules.rules.map((r) => [r.id, r.severity]));
+
+/** 한 문구(또는 화면 묶음)를 단독으로 검사해 걸린 규칙 → 심각도 목록 + 리뷰 큐 규칙 */
+function check(c) {
+  const rows = rowsFromStrings([c]);
+  const res = runLint({ rows, rules });
+  return {
+    hits: new Set(res.violations.filter((v) => !v.corpus).map((v) => v.rule)),
+    errors: res.violations.filter((v) => v.severity === 'error').map((v) => v.rule),
+    queue: new Set(res.queue.map((q) => q.rule)),
+    res,
+  };
+}
+const caught = (c) => { const r = check(c); return new Set([...r.hits, ...r.queue]); };
+
+describe('말뭉치 추출기(corpus.mjs)', () => {
+  const { rows, dataFiles, codeFiles } = extractCorpus();
+  const v2 = rows.filter((r) => r.scope === 'v2');
+
+  test('출처 태그: 모든 행이 src·key·kind·screen·scope·text 를 가진다', () => {
+    for (const r of rows) {
+      assert.ok(r.src && r.key && r.kind && r.screen && r.text, JSON.stringify(r));
+      assert.ok(['v2', 'v1-frozen'].includes(r.scope));
+      assert.match(r.text, /[가-힣]/u);
+    }
+  });
+
+  test('데이터 문자열 수가 JSON 원본과 일치한다(코인 플레이버·유물 text·이벤트 본문·선택지)', () => {
+    const coins = J('data/v2/coins.json').coins;
+    assert.equal(v2.filter((r) => r.kind === 'flavor:coin').length, coins.filter((c) => /[가-힣]/u.test(c.flavor || '')).length);
+    assert.equal(v2.filter((r) => r.kind === 'system:face').length, coins.reduce((a, c) => a + ['H', 'T'].filter((f) => /[가-힣]/u.test(c.faces[f].text || '')).length, 0));
+    const relics = J('data/v2/relics.json').relics;
+    assert.equal(v2.filter((r) => r.kind === 'system:relic').length, relics.filter((x) => /[가-힣]/u.test(x.text || '')).length);
+    const events = J('data/v2/events.json').events;
+    assert.equal(v2.filter((r) => r.kind === 'event:body').length, events.reduce((a, e) => a + (e.text || []).length, 0));
+    assert.equal(v2.filter((r) => r.kind === 'event:choice').length, events.reduce((a, e) => a + e.choices.filter((c) => /[가-힣]/u.test(c.label || '')).length, 0));
+    const shop = J('data/flavor.json').shop;
+    assert.equal(v2.filter((r) => r.kind === 'dialogue:shop').length, Object.values(shop).filter(Array.isArray).reduce((a, x) => a + x.length, 0));
+  });
+
+  test('알려진 파일 경로가 모두 들어 있다', () => {
+    for (const f of ['data/v2/coins.json', 'data/v2/relics.json', 'data/v2/events.json', 'data/v2/keywords.json', 'data/flavor.json', 'data/lore.json']) assert.ok(dataFiles.includes(f), f);
+    for (const f of ['src/client/runscreens/pending.js', 'src/client/explain/concepts_v2.js', 'src/client/scenes/shop.js']) assert.ok(codeFiles.includes(f), f);
+    assert.ok(codeFiles.some((f) => f.startsWith('src/shared/')));
+  });
+
+  test('코드 문자열은 줄 번호가 실제 파일 줄과 맞는다', () => {
+    const code = rows.filter((r) => r.line && !r.text.includes('${') && !r.text.includes('⏎'));
+    assert.ok(code.length > 500);
+    const cache = new Map();
+    const lines = (f) => { if (!cache.has(f)) cache.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')); return cache.get(f); };
+    for (const r of code.filter((_, i) => i % 7 === 0)) assert.ok(lines(r.src)[r.line - 1].includes(r.text.replace(/\\/gu, '').slice(0, 8)) || lines(r.src)[r.line - 1].includes(r.text.slice(0, 8)), `${r.src}:${r.line} ${r.text}`);
+    const pending = rows.find((r) => r.src === 'src/client/runscreens/pending.js' && r.text === '건너뛰어도 괜찮아요');
+    assert.ok(pending && pending.kind === 'ui:scene' && pending.scope === 'v2');
+  });
+
+  test('v1 전용 데이터·코드는 scope v1-frozen, 기본 검사에서 제외된다', () => {
+    assert.ok(rows.some((r) => r.src === 'data/coins.json' && r.scope === 'v1-frozen'));
+    assert.ok(rows.some((r) => r.src === 'data/events.json' && r.scope === 'v1-frozen'));
+    assert.ok(rows.some((r) => r.src === 'src/client/scenes/battle.js' && r.scope === 'v1-frozen'));
+    assert.ok(!v2.some((r) => r.src === 'data/coins.json'));
+    const def = runLint({ rules });
+    const all = runLint({ rules, includeV1: true });
+    assert.equal(def.rows, v2.length);
+    assert.equal(all.rows, rows.length);
+    assert.ok(all.rows > def.rows);
+  });
+
+  test('src/shared 문자열은 ui:engine 으로만 태그되고 린트되지 않는다', () => {
+    const shared = rows.filter((r) => r.src.startsWith('src/shared/'));
+    assert.ok(shared.length > 0 && shared.every((r) => r.kind === 'ui:engine'));
+  });
+
+  test('코드 토크나이저: 주석·에러 줄 제외, 템플릿 유지, 줄 번호', () => {
+    const src = ["// 주석 '한글'", "const a = '안녕하세요';", "throw new Error('에러 문구');", '/* 블록 "블록문구"', " 계속 '문구2' */", 'const b = `값 ${x} 입니다`; // 끝 주석 "무시"', 'const c = "코인";'].join('\n');
+    assert.deepEqual(extractCodeStrings(src), [{ line: 2, text: '안녕하세요' }, { line: 6, text: '값 ${x} 입니다' }, { line: 7, text: '코인' }]);
+  });
+
+  test('문장 분리·종결 분류', () => {
+    const sp = makeSplitter(rules);
+    assert.deepEqual(sp.sentences('한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.'), ['한 번에 하나씩.', '환불 없음.', '익사도 소원으로 칩니다.']);
+    assert.equal(sp.sentences('“정화, 변환, 공양. 하나만.” 승려가 말한다.').length, 3);
+    assert.equal(sp.unquote('말했다. “좋은 선택이야.” 끝.').includes('좋은'), false);
+    const cls = [['코인을 고르세요', '합쇼'], ['턴이 끝나요.', '해요'], ['던진다.', '다'], ['판 위의 코인이 사라진 일이야.', '반말'], ['모든 적 피해', '명사'], ['턴마다 방어', '명사'], ['앞면이 아니다.', '다'], ['꼭 필요', '명사']];
+    for (const [s, e] of cls) assert.equal(endingClass(s), e, s);
+  });
+});
+
+describe('픽스처(slop_cases.json)', () => {
+  const bad = fixtures.cases.filter((c) => c.label === 'bad');
+  const good = fixtures.cases.filter((c) => c.label === 'good');
+
+  for (const c of bad) {
+    test(`${c.id} 나쁜 예는 라벨된 규칙(${c.rules.join('·')}) 중 하나로 잡힌다`, () => {
+      const got = caught(c);
+      assert.ok(c.rules.some((r) => got.has(r)), `기대 ${c.rules} / 실제 ${[...got]}`);
+    });
+  }
+  for (const c of bad.filter((x) => !['S05', 'S07', 'S14', 'S01', 'S02', 'S03'].includes(x.primary))) {
+    test(`${c.id} 주 규칙 ${c.primary} 가 기계 판정으로 잡힌다`, () => {
+      assert.ok(check(c).hits.has(c.primary), `실제 ${[...check(c).hits]}`);
+    });
+  }
+  for (const c of good) {
+    test(`${c.id} 모범은 error 0`, () => {
+      const r = check(c);
+      assert.deepEqual(r.errors, [], `${c.text} → ${r.errors}`);
+    });
+  }
+  test('보존 목록 6건은 error 0 이고 규칙집 preserve 와 같다', () => {
+    assert.equal(rules.preserve.length, 6);
+    for (const p of rules.preserve) {
+      const kind = /items\.json/u.test(p.where) ? 'flavor:item' : /shop/u.test(p.where) ? 'dialogue:shop' : /events/u.test(p.where) ? 'event:body' : 'flavor:narr';
+      assert.deepEqual(check({ text: p.text, kind }).errors, [], p.text);
+    }
+  });
+  test('S13 은 context 가 조건 이상이면 통과한다', () => {
+    assert.ok(!check({ text: '안전!', kind: 'ui:battle', context: { pBust: 30 } }).hits.has('S13'));
+    assert.ok(!check({ text: '대박!', kind: 'ui:battle', context: { mult: 2.5 } }).hits.has('S13'));
+    assert.ok(!check({ text: '대박!', kind: 'ui:battle', context: { kill: true } }).hits.has('S13'));
+    assert.deepEqual(check({ text: '안전!', kind: 'ui:battle' }).errors, []);
+  });
+});
+
+describe('규칙별 단위 테스트(양성·음성)', () => {
+  // [규칙, kind, 걸려야 하는 문구, 안 걸려야 하는 문구(같은 규칙), (옵션) 추가 필드]
+  const T = [
+    ['S01', 'flavor:screen', '코인은 이때가 제일 좋다.', '코인은 앞면이 셋이다.'],
+    ['S02', 'flavor:screen', '환율은 네가 정한다.', '별빛 조각 5로 바꾼다.'],
+    ['S03', 'flavor:screen', '앞면도 보고. 그리고 보지 말고 골라.', '앞면을 보고 골라.'],
+    ['S04', 'flavor:screen', '고르면 가능성을 얻는다.', '고르면 코인을 얻는다.'],
+    ['S06', 'event:body', '검수했다는 말이 가장 무섭다.', '다섯 번째가 제일 아프다.'],
+    ['S08', 'flavor:screen', '목록에서 슬쩍 빠져 있다.', '목록에서 하나 빠진다.'],
+    ['S09', 'flavor:coin', '거대한 가챠 기계. 캡슐 안에 코인이 들어 있다. 캡슐 안에서 코인이 네 쪽을 본다.', '납 조각 하나가 있다. 무겁다. 박힌 채로 정산된다. 이름은 없다.'],
+    ['S10', 'ui:explain', '방금 발생한 건 이벤트야.', '코인을 위로 끌어 올려 놓아요.'],
+    ['S11', 'ui:scene', '건너뛰어도 괜찮아요', '건너뛰면 별빛 조각 5를 받아요'],
+    ['S12', 'ui:scene', '코인을 고르세요', '코인을 골라요'],
+    ['S12', 'flavor:screen', '코인을 골라요. 이건 내 거야.', '코인이 떨어진다. 하나가 남는다.'],
+    ['S13', 'ui:battle', '안전!', '터짐!'],
+    ['S15', 'flavor:screen', '달 위에 버섯이 녹는다.', '달 위에 코인이 녹는다.'],
+    ['S22', 'system:relic', '턴마다 코인이 속삭여 뽑기 1.', '턴마다 뽑기 1.'],
+    ['S23', 'system:relic', '앞면이 나오면 뽑기.', '턴마다 첫 앞면이 나오면 뽑기 1.'],
+    ['S24', 'system:tip', '열기가 올라가면 터질 확률이 높아지고 그 확률은 판에 있는 코인 수에 따라 다시 바뀌어서 계산이 어려워요.', '열기가 오르면 터질 확률도 올라요.'],
+    ['S25', 'system:relic', '턴마다 트립 안전선 +1.', '턴마다 열기 +1.'],
+    ['S26', 'ui:explain', '이긴 보상으로 코인 3장 중 1장을 고르는 화면이야.', '코인을 위로 끌어 올려 놓아요.'],
+    ['S27', 'ui:scene', '잘했어요', '최고 점수'],
+    ['S28', 'ui:explain', '열기가 올라요!', '터짐!'],
+    ['S29', 'flavor:screen', '소리가 난 것 같다.', '소리가 났다.'],
+    ['S30', 'flavor:screen', '정화, 변환, 공양.', '정화와 공양.'],
+    ['S31', 'flavor:screen', '영원히 안 떨어진다.', '오래 안 떨어진다.'],
+    ['S32', 'flavor:screen', '문이 있다. 아무도 모른다.', '삼키는 젤리다. 딸기 맛이라 아무도 안 묻는다.'],
+    ['S33', 'flavor:screen', '앞면이 아니다. 뒷면이다.', '앞면이다. 뒷면이다.'],
+    ['S05', 'flavor:screen', '촛불이 일렁인다. 거울이 웃고 있다. 새벽이 늦는다.', '코인이 떨어진다. 코인이 구른다. 코인이 멈춘다.'],
+    ['S07', 'flavor:relic', '다이얼이 돈다.', '바닥이 문제다.', { name: '다이얼 장갑' }],
+    ['S14', 'flavor:relic', '문이 닫힌다. 바람이 분다.', '문이 닫힌다. 피해가 줄어든다.', { name: '철문 방패' }],
+  ];
+  for (const [rule, kind, pos, neg, extra] of T) {
+    test(`${rule} ${kind} 양성: ${pos.slice(0, 20)}`, () => assert.ok(caught({ text: pos, kind, ...extra }).has(rule), `${[...caught({ text: pos, kind, ...extra })]}`));
+    test(`${rule} ${kind} 음성: ${neg.slice(0, 20)}`, () => assert.ok(!caught({ text: neg, kind, ...extra }).has(rule), `${[...caught({ text: neg, kind, ...extra })]}`));
+  }
+  test('S12 화면 묶음(texts)', () => {
+    const r = check({ kind: 'ui:scene', texts: ['방금 발생한 건 상점이야.', '코인을 하나 고르세요.'] });
+    assert.ok(r.hits.has('S12'));
+    assert.deepEqual(check({ kind: 'ui:scene', texts: ['코인을 골라요.', '상점이에요.'] }).errors, []);
+  });
+  test('S12 인용·『』 안 합쇼체는 예외', () => {
+    assert.deepEqual(check({ kind: 'event:body', text: '표지판: 『환불 없음. 익사도 소원으로 칩니다.』' }).errors, []);
+  });
+  test('S16 이벤트 한 화면에 키워드 2종', () => {
+    const rows = [
+      { src: 't', key: 'text[0]', id: 'EV_x', name: 'x', kind: 'event:body', screen: 'event:EV_x', scope: 'v2', text: '버섯 갓 아래 찻집이다.' },
+      { src: 't', key: 'choices[0].resultText', id: 'EV_x', name: 'x', kind: 'event:result', screen: 'event:EV_x', scope: 'v2', text: '네온 간판이 켜진다.' },
+    ];
+    assert.ok(runLint({ rows, rules }).violations.some((v) => v.rule === 'S16'));
+    rows[1].text = '간판이 켜진다.';
+    assert.ok(!runLint({ rows, rules }).violations.some((v) => v.rule === 'S16'));
+  });
+  test('S18·S19·S20·S21 연속 규칙: 3연속부터 warn, 2연속은 통과', () => {
+    const mk = (texts, kind = 'flavor:coin') => texts.map((text, i) => ({ src: 't.json', key: 'flavor', id: `C${i}`, name: `이름${i}`, kind, screen: `c${i}`, scope: 'v2', text }));
+    const same = mk(['첫째가 온다. 둘째도 온다.', '셋째가 간다. 넷째도 간다.', '다섯째가 선다. 여섯째도 선다.']);
+    const r3 = runLint({ rows: same, rules }).violations;
+    assert.ok(r3.some((v) => v.rule === 'S19'), 'S19');
+    assert.ok(r3.some((v) => v.rule === 'S18'), 'S18');
+    const two = runLint({ rows: same.slice(0, 2), rules }).violations;
+    assert.ok(!two.some((v) => v.rule === 'S18' || v.rule === 'S19'));
+    const first = mk(['한 곳에 코인이 있다.', '한 곳에 유물이 있다.', '한 곳에 상자가 있다.']);
+    assert.ok(runLint({ rows: first, rules }).violations.some((v) => v.rule === 'S20'));
+    const ev = ['EV_a', 'EV_b', 'EV_c'].map((id) => ({ src: 'e.json', key: 'text[0]', id, name: id, kind: 'event:body', screen: `event:${id}`, scope: 'v2', text: '비 오는 골목이다. 무언가 있다.' }));
+    assert.ok(runLint({ rows: ev, rules }).violations.some((v) => v.rule === 'S21' && !v.corpus));
+  });
+  test('S17 말뭉치 키워드 총량은 info 로만 나간다', () => {
+    const res = runLint({ rules });
+    for (const v of res.violations.filter((x) => x.rule === 'S17')) assert.equal(v.severity, 'info');
+    assert.ok(res.stats.world_keyword_total > 0);
+  });
+  test('규칙집의 모든 규칙 ID 에 단위 테스트가 있다', () => {
+    const tested = new Set(T.map((t) => t[0]).concat(['S16', 'S17', 'S18', 'S19', 'S20', 'S21']));
+    for (const r of rules.rules) assert.ok(tested.has(r.id), `${r.id} 단위 테스트 없음`);
+  });
+});
+
+describe('옵션·출력', () => {
+  test('--only 는 해당 규칙만, manual 규칙은 위반이 아니라 리뷰 큐로만 나간다', () => {
+    const rows = rowsFromStrings([{ text: '코인은 이때가 제일 좋다. 환율은 네가 정한다.', kind: 'flavor:screen' }]);
+    const all = runLint({ rows, rules });
+    assert.ok(all.queue.some((q) => q.rule === 'S01' && q.question));
+    assert.ok(!all.violations.some((v) => ['S01', 'S02', 'S03', 'S05', 'S07', 'S14'].includes(v.rule)));
+    const only = runLint({ rows, rules, only: ['S06'] });
+    assert.ok(only.violations.every((v) => v.rule === 'S06'));
+    assert.equal(only.queue.length, 0);
+  });
+  test('baseline: 사유 필수, 허용된 위반은 active 에서 빠진다', () => {
+    const v = [{ rule: 'S25', src: 'a.js', text: '트립', severity: 'error' }];
+    assert.throws(() => applyBaseline(v, { allow: [{ rule: 'S25', src: 'a.js', text: '트립' }] }), /사유/u);
+    const b = applyBaseline(v, { allow: [{ rule: 'S25', src: 'a.js', text: '트립', reason: '테스트' }, { rule: 'S01', src: 'x', text: 'y', reason: '낡음' }] });
+    assert.equal(b.active.length, 0);
+    assert.equal(b.allowed.length, 1);
+    assert.equal(b.stale.length, 1);
+  });
+  test('CLI: --strings 로 검사하고 --fail-on error 면 exit 1, 산출물이 쓰인다', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-'));
+    const input = path.join(dir, 'in.json');
+    fs.writeFileSync(input, JSON.stringify([{ text: '코인을 고르세요', kind: 'ui:scene' }, { text: '코인을 골라요', kind: 'ui:scene' }]));
+    const outJson = path.join(dir, 'out.json');
+    const queue = path.join(dir, 'q.json');
+    const run = (...extra) => spawnSync('node', [path.join(ROOT, 'tools/slop_lint.mjs'), '--strings', input, '--out', outJson, '--queue', queue, ...extra], { encoding: 'utf8' });
+    const r1 = run('--fail-on', 'error');
+    assert.equal(r1.status, 1, r1.stderr + r1.stdout);
+    const out = JSON.parse(fs.readFileSync(outJson, 'utf8'));
+    assert.equal(out.rows, 2);
+    assert.deepEqual(out.violations.map((v) => [v.rule, v.severity]), [['S12', 'error']]);
+    assert.ok(Array.isArray(JSON.parse(fs.readFileSync(queue, 'utf8')).queue));
+    fs.writeFileSync(input, JSON.stringify(['코인을 골라요']));
+    const r2 = run('--fail-on', 'error', '--summary');
+    assert.equal(r2.status, 0, r2.stderr);
+    assert.match(r2.stdout, /규칙별 건수/u);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  test('규칙집 정규식은 전부 컴파일되고 어휘 목록은 비어 있지 않다', () => {
+    for (const [k, v] of Object.entries(rules.lexicons)) {
+      if (k.endsWith('_regex') || k === 'abstract_as_object') for (const p of Array.isArray(v) ? v : typeof v === 'string' ? [v] : Object.values(v)) assert.ok(new RegExp(p, 'u'), k);
+    }
+    assert.equal(rules.rules.length, 33);
+    assert.ok(Object.keys(sev).every((id) => ['error', 'warn', 'info'].includes(sev[id])));
+  });
+});

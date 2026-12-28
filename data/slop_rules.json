@@ -1,0 +1,325 @@
+{
+  "_doc": "TXT2a AI 슬롭 판별 규칙집(기계 판독). 사람 설명·예시·근거는 docs/SLOP_RULES.md. 린트 구현은 tools/slop_lint.mjs(TXT2b). 정규식은 JS(Node 22) 문법, u 플래그 가정. kinds 는 tools/lib/corpus.mjs 의 출처 태그와 맞춘다. 수치는 2026-12-28 말뭉치 실측(out/txt2a/stats.json)에 근거.",
+  "version": 1,
+  "kinds": {
+    "flavor": ["flavor:coin", "flavor:relic", "flavor:item", "flavor:enemy", "flavor:boss", "flavor:species", "flavor:job", "flavor:lore", "flavor:screen", "flavor:narr", "flavor:act"],
+    "event": ["event:body", "event:result"],
+    "choice": ["event:choice"],
+    "dialogue": ["dialogue:shop", "dialogue:species", "dialogue:enemy", "dialogue:boss"],
+    "system": ["system:face", "system:relic", "system:item", "system:keyword", "system:tip", "system:help", "system:mechanic", "system:vibe", "system:species", "system:job", "system:achievement", "ui:scene", "ui:battle", "ui:tutorial"],
+    "explain": ["ui:explain"],
+    "prose": ["flavor:*", "event:body", "event:result", "dialogue:*"]
+  },
+  "sentence_split": "(?<=[.!?…])[”’』」]?\\s+|(?<=[.!?…][”’』」])\\s*",
+  "quoted_span": "[“「『][^”」』]*[”」』]",
+  "lexicons": {
+    "world_keywords": ["달", "네온", "별빛", "별", "가능성", "버섯", "카지노", "우주", "꿈", "그림자", "하우스", "확률", "운", "운명", "포자", "만화경", "픽셀"],
+    "world_keyword_regex": {
+      "달": "달(?![린군궜콤그려라아랐력])(?=[빛이의을은에도처럼\\s.,!?로과와가만]|$)",
+      "네온": "네온",
+      "별빛": "별빛(?! 조각)",
+      "별": "별(?![빛개로명칭자점의\\s]|점쟁)(?=[이을은에도\\s.,!?과와가만]|$)",
+      "가능성": "가능성",
+      "버섯": "버섯",
+      "카지노": "카지노",
+      "우주": "우주",
+      "꿈": "꿈(?!틀)",
+      "그림자": "그림자",
+      "하우스": "하우스",
+      "확률": "확률",
+      "운": "운명|(?<![가-힣])운(?=[이을은에도\\s.,!?과와가만]|$)",
+      "포자": "포자",
+      "만화경": "만화경",
+      "픽셀": "픽셀"
+    },
+    "abstract_nouns": ["가능성", "운명", "의미", "기억", "시간", "태도", "희망", "진실", "자유", "영혼", "존재", "본질", "교훈", "청춘", "인생"],
+    "abstract_as_object": "(가능성|운명|의미|기억|시간|태도|희망|진실|자유|영혼|존재|본질|교훈|청춘|인생)(을|를|이지|이다|만|은|도)(?![가-힣])",
+    "empty_adjectives": ["의미심장", "묘한", "묘하게", "기묘", "아득", "신비", "찬란", "고요", "태곳적", "심연", "속삭", "잔향", "영원", "끝없", "그윽", "오묘", "아련", "알 수 없는", "형언할 수 없"],
+    "praise": ["괜찮아", "잘했어", "잘하셨", "대박", "최고야", "최고예요", "최고!", "완벽해", "완벽!", "훌륭", "멋져", "멋지", "천재", "현명해", "현명한 선택", "좋은 선택", "괜찮은 선택", "나이스", "굿!"],
+    "choice_justify": ["괜찮은 선택", "좋은 선택", "나쁘지 않은 선택", "현명한 선택", "현명해", "건너뛰어도 괜찮", "해도 괜찮아", "해도 돼요", "잘 골랐", "잘 선택"],
+    "metaphor_in_system": ["속삭", "노래", "춤", "웃", "울", "핥", "꿈", "달빛", "별빛(?! 조각)", "그림자", "심장", "숨결", "영혼", "기도", "마법", "저주받", "운명", "얼굴", "눈치", "서운", "외롭", "슬쩍", "몰래", "손님"],
+    "system_nouns": ["목록", "규칙", "확률", "시스템", "수치", "숫자", "장부", "메뉴", "버튼", "화면", "카드", "선택지", "게이지", "슬롯", "주머니", "코인들", "코인은", "코인이", "유물은", "유물이", "판이", "판은", "열기가", "열기는", "배수가"],
+    "emotion_verbs": ["눈치", "슬쩍", "서운", "외롭", "거부", "부끄", "기다리", "고맙", "불평", "싫어", "좋아", "괜찮대", "괜찮다고", "느끼", "억울", "쑥스러", "기억하지", "웃", "울", "한숨", "눈을 피", "등을 맞", "악수", "얼굴이다", "얼굴로"],
+    "deprecated_v2": ["트립", "배드 트립", "안전선", "모조", "푸시", "콜", "행운", "예지", "비전", "가장자리", "에지", "공명", "리토스", "착지", "테이블", "민첩", "허약", "재생", "기절", "표적", "글리치", "혼미", "틸트", "냉정", "과열", "골드", "칩", "전설", "스트릭", "체인", "연쇄", "코스트", "버스트", "캐시아웃", "클론"],
+    "deprecated_v2_regex": "(?<![가-힣])(배드 트립|트립(?! 캔디)|안전선|모조|푸시|콜(?![라르])|행운|예지|비전|가장자리|에지|공명|리토스|착지|테이블|민첩|허약|재생|기절|표적|글리치|혼미|틸트|냉정|과열|골드|칩(?![스])|전설|스트릭|체인|연쇄|코스트|버스트|캐시아웃|클론)(?![가-힣])",
+    "dev_terms": ["payout", "HP", "막 풀", "(?)", "빌드", "버프", "디버프", "쿨다운", "스탯", "드로우", "리롤", "스킵", "콤보", "hex", "stub", "TODO"],
+    "dev_terms_regex": "payout|(?<![A-Za-z])HP(?![A-Za-z])|막 풀|\\(\\?\\)|빌드|버프|디버프|쿨다운|스탯|드로우|리롤|스킵|콤보|\\bhex\\b|TODO",
+    "effect_words": ["피해", "방어", "회복", "뽑기", "식히기", "열기", "축복", "징크스", "불씨", "힘", "가시", "약화", "취약", "용해", "뒤집", "복제", "앞면", "뒷면", "잭팟", "정산", "터지", "터짐", "배수", "확률", "체력", "손", "판", "저주", "별빛 조각", "주머니", "턴"],
+    "condition_words": ["때", "마다", "면", "하면", "시", "동안", "턴", "전투", "정산", "시작", "끝", "이상", "이하", "까지", "부터"],
+    "fake_philosophy_regex": [
+      "(은|는|도)\\s*원래\\s",
+      "(이|가|은|는)\\s+(언제나|항상|늘|결국)\\s+[가-힣 ]{0,14}(다|지)[.!]?\\s*$",
+      "(이란|란)\\s*(그런|원래|늘|항상)",
+      "같은 (것|거)(이)?다[.]?\\s*$",
+      "인생(이다|같다| 같다)",
+      "이때가 (제일|가장)",
+      "(는|은) 그런 (것|곳|면|날)(이)?다",
+      "(은|는) (정산|환불|반품|교환)이 (안 된다|없다)[.]?\\s*$",
+      "(가|이) (전부|문제|다)(다|야)[.]?\\s*$",
+      "(그래서|그러니|그러니까) (늘|항상|언제나) "
+    ],
+    "forced_metaphor_regex": [
+      "환율|교환비|환전",
+      "(은|는|이|가)\\s*(수학|통계|철학|물리학|경제학|논리|시|비유|상징|은유)(이다|다|이야|야)[.]?",
+      "(의|적) (논리|문법|수학)(이)?다[.]?"
+    ],
+    "paradox_regex": [
+      "(그리고|이제|대신|그러니까?)\\s*(보지|하지|듣지|세지|읽지|믿지)\\s*말고",
+      "(도 보고|도 하고|도 듣고)[^.]*\\s(보지|하지|듣지) 말고",
+      "(가|이|은|는|도)\\s*아니(다|야|지)[.]\\s*$",
+      "(둘 다|양쪽 다|전부) (아니다|맞다|틀리다|진짜다|가짜다)[.]?\\s*$"
+    ],
+    "joke_explain_regex": "(가장|제일|진짜|정말|참)\\s*(무섭|웃기|슬프|이상하|기괴하|좋|아름답|어렵|무서운|웃긴|무서워)",
+    "mech_tutorial_regex": [
+      "방금 (발생한|일어난) (건|것은)",
+      "^이건 .{0,30}(이야|야|이에요|예요)[.]$",
+      "(이|가) 뭐냐면",
+      "(을|를) 고르는 (화면|곳|자리)(이야|이에요|입니다)",
+      "(하는|고르는|끝내는|받는) (일|화면|곳|때|방법|효과|보너스|기준)(이야|이에요)[.]$"
+    ],
+    "screen_explain_regex": [
+      "(화면|버튼|메뉴|여기|이곳|이 칸|이 줄)(이|은|는)\\s[가-힣 ·]{0,24}(이에요|예요|입니다|이야)[.]",
+      "(을|를) (고르는|하는|사는|쉬는) (화면|곳|쉼터|자리)(이야|이에요|입니다)",
+      "(이|가) (아이콘|표시|막대|숫자)(예요|이에요|야)[.]"
+    ],
+    "seems_like_regex": "것 같(다|아|은|은데|네)|마치\\s|처럼\\s",
+    "triple_list_regex": "[가-힣]{1,6}(,|·)\\s*[가-힣]{1,6}(,|·)\\s*[가-힣]{1,6}[.]",
+    "contrast_connective_regex": "(그리고|대신|이제|그러니까?)\\s*(보지|하지|듣지|말하지|세지) 말고",
+    "exist_declare_regex": "(있다|남아 있다|적혀 있다|떠 있다)[.]\\s*(아무도|누구도|아직 아무도)[^.]{0,20}(모른다|모르고|없다|못 봤다)[.]",
+    "negation_define_regex": "(가|이|는|은|도|것도|것이) 아니(다|야|지)[.,]\\s*[가-힣 ]{2,40}(다|지|야)[.]|(가|이|는|은)\\s아니라\\s",
+    "exclaim_regex": "!",
+    "hype_banner_words": ["안전!", "대박!", "완벽!", "최고!", "굉장!", "신기록!"],
+    "name_repeat_note": "항목 이름의 2자 이상 어절이 플레이버에 그대로 들어 있고, 그 문장이 이름·효과를 다른 말로 다시 말할 뿐 새 정보(행동·장면·숫자)가 없으면 위반"
+  },
+  "targets": {
+    "_doc": "정량 목표. measured 는 2026-12-28 실측, target 은 TXT1c 적용 후 기준. 단위는 문장/항목/건.",
+    "flavor_sentences": {"measured": 2213, "target_max": 1320, "note": "플레이버 계열(코인·유물·소모품·적·보스·종족·설정·화면·서사·이벤트 본문/결과) 전체 문장 수 −40%"},
+    "flavor_rows": {"measured": 864, "note": "코인 186·유물 95·적/보스 57·소모품 15·종족 6·직업 12·설정 66·화면 112·서사 76·막 8·이벤트 본문 줄 93·결과문 138"},
+    "flavor_empty_allowed": {"target_min_ratio": 0.5, "note": "코인·유물·소모품 신규분은 플레이버 50% 이상 빈 값(TXT1b)"},
+    "event_body_sentences": {"measured_mean": 5.64, "measured_max": 8, "target_max_per_event": 4, "target_mean_max": 3.5},
+    "event_result_sentences": {"measured_mean": 2.79, "target_max": 2, "target_mean_max": 2.0},
+    "event_body_desc_opener_ratio": {"measured": 1.0, "target_max": 0.6, "note": "묘사로 시작하는 이벤트 비율. 대사·표지판·행동·규칙 안내로 시작하는 이벤트를 40% 이상"},
+    "world_keyword_per_item": {"measured_violations": 68, "target_max_per_item": 1},
+    "world_keyword_kinds_per_screen": {"measured_violations": 11, "target_max": 1, "note": "이벤트 1개(본문+결과문) 안 핵심 키워드 종류 수"},
+    "world_keyword_corpus_total": {"measured": 321, "target_max": 160, "per_word_max": {"하우스": 40, "달": 12, "버섯": 10, "카지노": 10, "별빛": 10, "그림자": 8, "확률": 15, "운": 15, "네온": 6, "포자": 8, "우주": 3, "꿈": 3, "만화경": 4, "픽셀": 4, "가능성": 0}},
+    "three_sentence_share": {"measured": 0.464, "target_max": 0.25, "note": "플레이버 항목 중 정확히 3문장인 비율"},
+    "three_sentence_punch_share": {"measured": 0.105, "target_max": 0.05, "note": "3문장 + 마지막 문장이 가장 짧고 14자 이하"},
+    "punch_last_short_share": {"measured": 0.361, "target_max": 0.25, "note": "2문장 이상 항목 중 마지막 문장 14자 이하"},
+    "structure_run_max": {"measured_coin_runs3": 22, "measured_relic_runs3": 11, "measured_event_result_runs3": 10, "measured_screen_runs3": 10, "target_run_max": 2, "note": "같은 분류·파일 순서에서 같은 끝문장 형태(또는 문장 수 패턴)가 3개 연속 금지"},
+    "system_sentence_len": {"measured_over40": 164, "target_over40": 0, "max_chars": 40},
+    "flavor_sentence_len": {"measured_over35": 95, "target_over35_ratio_max": 0.02, "max_chars": 35},
+    "exclamation": {"measured_strings": 78, "target_prose_per_string_max": 1, "target_system_only": ["배너·결과 칩 1개 이하"], "note": "플레이버·대사 문자열당 1개 이하. 시스템 안내문 0"},
+    "seems_like": {"measured": 39, "target_max": 15},
+    "register_mix_system": {"measured_v2_nonhaeyo": "합쇼 64·반말 145(v1 explain 포함)", "target_v2": 0},
+    "deprecated_terms_system_v2": {"target": 0}
+  },
+  "priority": ["정보 정확성", "슬롭 규칙", "분위기"],
+  "preserve": [
+    {"text": "토요일 밤이었다. 트립 캔디는 한 알만 먹기로 했다. 세 알째에 룰렛 소리가 났다.", "where": "data/flavor.json intro.scenes"},
+    {"text": "한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.", "where": "data/v2/events.json EV_coin_well.text[2]"},
+    {"text": "팔이 여덟이라 여덟 명까지는 동시에 응대해. 지금은 너 하나니까 전부 네 거야.", "where": "data/flavor.json shop.greet[0]"},
+    {"text": "하나는 눈이 마주치자 돌아눕는다.", "where": "data/v2/events.json(리뷰 인용)"},
+    {"text": "여기서는 코인을 던지지 않아도 된다. 손이 가끔 혼자 움직인다.", "where": "data/flavor.json rest.enter[1]"},
+    {"text": "삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.", "where": "data/v2/items.json ITM_heal_jelly.flavor"}
+  ],
+  "rules": [
+    {
+      "id": "S01", "group": "A", "name": "가짜 철학", "severity": "error", "action": "delete",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "평범한 행위(고르기·던지기·회복)에 보편 진리처럼 들리는 선언을 붙인다. 세계·사물에 대한 새 정보가 없다.",
+      "detector": {"type": "regex", "patterns_ref": "fake_philosophy_regex", "scope": "last_sentence_or_any", "then": "manual", "question": "이 문장을 지워도 장면·규칙·대상 정보가 하나도 줄지 않는가? 줄지 않으면 위반"}
+    },
+    {
+      "id": "S02", "group": "A", "name": "억지 비유", "severity": "error", "action": "rewrite",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "게임 규칙을 환율·수학·철학 등 다른 체계에 빗대지만, 빗댄 결과가 새 의미나 정보를 주지 않는다.",
+      "detector": {"type": "regex", "patterns_ref": "forced_metaphor_regex", "then": "manual", "question": "비유를 걷어내고 숫자·행동으로 바꿔도 뜻이 같은가? 같으면 위반(숫자·행동으로 교체)"}
+    },
+    {
+      "id": "S03", "group": "A", "name": "인위적 역설", "severity": "error", "action": "delete",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "앞 문장이 세운 것을 마지막 문장이 뒤집어 깊이를 흉내 낸다('A도 보고 B도 보고, 그리고 보지 말고').",
+      "detector": {"type": "regex", "patterns_ref": "paradox_regex", "structural": "마지막 문장이 '아니다/아니야/아니지'로 끝나고 앞 문장의 명사·동사를 포함하면 가중", "then": "manual", "question": "마지막 문장을 지우면 앞 문장들이 더 명확해지는가? 그렇다면 위반"}
+    },
+    {
+      "id": "S04", "group": "A", "name": "추상 관념 목적어", "severity": "error", "action": "rewrite",
+      "applies": ["flavor", "event"], "warn_in": ["dialogue"],
+      "definition": "구체적 사물(코인·별빛 조각·체력) 대신 가능성·운명·의미·기억·시간·태도 같은 추상 명사를 목적어·보어로 쓴다.",
+      "detector": {"type": "lexical", "patterns_ref": "abstract_as_object", "lists_ref": "abstract_nouns", "exempt": "따옴표 안 NPC 대사는 warn, 키워드 사전 용어(확률)는 제외"}
+    },
+    {
+      "id": "S05", "group": "A", "name": "불필요한 초현실", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event"],
+      "definition": "서로 연결이 설명되지 않는 이미지(촛불·상처·네온)를 나열해 분위기만 만든다. 장면에 인과·행동이 없다.",
+      "detector": {"type": "manual", "prefilter": "3문장 이하이고 각 문장의 주어가 전부 다르며 공통 명사가 없는 항목", "question": "세 이미지 중 하나를 빼면 장면이 무너지는가? 무너지지 않으면 위반"}
+    },
+    {
+      "id": "S06", "group": "A", "name": "농담 해설", "severity": "error", "action": "delete",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "앞 문장이 이미 농담인데 서술자가 '~가 가장 무섭다/웃기다/좋다'로 웃음 포인트를 설명한다.",
+      "detector": {"type": "regex", "patterns_ref": "joke_explain_regex", "scope": "any_sentence", "exempt": "비교 대상이 구체 수치인 경우('다섯 번째가 제일 아프다'는 효과 설명이면 허용)"}
+    },
+    {
+      "id": "S07", "group": "A", "name": "이름 반복 설명", "severity": "warn", "action": "delete",
+      "applies": ["flavor"],
+      "definition": "플레이버가 항목 이름이나 효과 문구를 다른 말로 되풀이할 뿐이다('두 배 아니면 없음'을 다시 '세 번째 선택지는 없다').",
+      "detector": {"type": "structural", "method": "이름의 2자 이상 어절이 플레이버에 있고 + 숫자·행동 동사·고유 장면 명사(이름·효과 밖 명사)가 0개", "then": "manual", "question": "이름과 효과 문구를 가리고 읽어도 새로 아는 것이 있는가? 없으면 위반"}
+    },
+    {
+      "id": "S08", "group": "A", "name": "과도한 의인화", "severity": "error", "action": "info-only",
+      "applies": ["flavor", "event", "dialogue", "system"],
+      "definition": "규칙·목록·확률·화면 같은 시스템 요소에 감정·의도·행동을 부여해 규칙 설명이 은유가 된다. 사물(코인) 의인화는 한 항목에 한 번까지.",
+      "detector": {"type": "lexical", "method": "system_nouns 중 하나가 주어로 나오고 같은 문장에 emotion_verbs 가 있으면 error; 코인·유물 등 사물 주어 + emotion_verbs 가 한 항목에 2회 이상이면 warn", "lists_ref": ["system_nouns", "emotion_verbs"]}
+    },
+    {
+      "id": "S09", "group": "A", "name": "정형 3문장 구조", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event"],
+      "definition": "'장면 한 줄. 사실 한 줄. 짧은 기괴/반전 한 줄' 3문장 틀. 한두 개는 좋지만 46% 가 3문장이라 다음 줄이 예측된다.",
+      "detector": {"type": "structural", "method": "문장 수 == 3 이고 ((마지막 문장 길이 <= 14자 이고 마지막이 가장 짧다) 또는 (세 문장 모두 <= 20자 이고 마지막 문장이 둘째 문장의 내용어(2자 이상 어절, 조사 제거) 를 2개 이상 되풀이한다))", "thresholds": {"corpus_share_max": 0.05, "three_sentence_share_max": 0.25}}
+    },
+    {
+      "id": "S10", "group": "A", "name": "기계적 튜토리얼", "severity": "error", "action": "delete",
+      "applies": ["explain", "system"],
+      "definition": "'방금 발생한 건 X야. 이건 ~하는 ~야' 식 정의문 템플릿. 화면이 이미 보여 주는 것을 다시 말한다.",
+      "detector": {"type": "regex", "patterns_ref": "mech_tutorial_regex", "exempt": "수치·조건이 들어간 규칙 문장(예: '열기가 높아서 32% 확률에 걸려')은 첫 문장 템플릿만 위반"}
+    },
+    {
+      "id": "S11", "group": "A", "name": "선택 정당화", "severity": "error", "action": "delete",
+      "applies": ["explain", "system", "event", "dialogue"],
+      "definition": "플레이어의 선택을 굳이 긍정·허락한다('괜찮은 선택이야', '건너뛰어도 괜찮아요').",
+      "detector": {"type": "lexical", "lists_ref": "choice_justify", "exempt": "캐릭터 대사에서 빈정거림이 분명한 경우('좋은 선택이야. 아마도. 난 파는 쪽이니까')는 warn"}
+    },
+    {
+      "id": "S12", "group": "A", "name": "화자 어투 불일치", "severity": "error", "action": "rewrite",
+      "applies": ["system", "explain", "flavor", "event", "dialogue"],
+      "definition": "한 화면·한 문자열 안에 해요체/반말/합쇼체가 섞인다. 시스템 안내는 해요체 한 종류. 플레이버 해설자는 -다. 캐릭터는 각자 말투 한 종류.",
+      "detector": {"type": "structural", "method": "문장별 종결을 {합쇼, 해요, 다, 반말, 명사} 로 분류. (a) 같은 문자열 안에 합쇼·해요·반말 중 2종 이상 → error (b) system 종류에 합쇼('~세요/~입니다')·반말('~야') → error (c) 같은 화면 그룹(파일·화면 ID) 안 시스템 문구에 2종 이상 → error", "exempt": "따옴표·『』 안 인용, 표지판, NPC 대사, 캐릭터 고유 말투(문어 반말·수금원 합쇼체)"}
+    },
+    {
+      "id": "S13", "group": "A", "name": "과도한 긍정 피드백", "severity": "error", "action": "delete",
+      "applies": ["system"],
+      "definition": "낮은 위험의 정상 결과에 '안전!/대박!' 같은 축하 배너를 띄운다. 진짜 성과(터질 확률 ≥25% 통과, 배수 ≥×2, 처치, 잭팟)와 구분이 안 된다.",
+      "detector": {"type": "lexical", "lists_ref": "hype_banner_words", "context": {"pBust_min": 25, "mult_min": 2.0, "or": ["kill", "jackpot"]}, "method": "배너 단어가 있고 context 가 없거나 조건 미만이면 error. context 가 없는 문자열 검사(--strings)에서는 배너 단어 자체를 warn 으로만 보고"}
+    },
+    {
+      "id": "S14", "group": "B", "name": "이식성", "severity": "error", "action": "delete",
+      "applies": ["flavor", "event"],
+      "definition": "다른 게임에 그대로 옮겨도 성립하는 문구. 고유명사·그 대상의 외형·기능·숫자·행동 중 하나도 문장에 없다.",
+      "detector": {"type": "corpus", "method": "항목 이름 어절(2자 이상) / effect_words / 숫자(아라비아·한글 수사) / 항목 고유 명사(효과 데이터의 상태 이름, 종족 이름, 장소 이름) 와의 겹침이 0 이면 후보", "then": "manual", "question": "이 문장을 다른 로그라이크의 아무 코인·유물·방에 붙여도 어색하지 않은가? 어색하지 않으면 위반", "measured_candidates": "353 항목 중 99"}
+    },
+    {
+      "id": "S15", "group": "C", "name": "세계관 키워드 항목당 상한", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "달·네온·별빛·가능성·버섯·카지노·우주·꿈·그림자·하우스 등 세계관 키워드를 한 항목에 2회 이상 쓴다(같은 단어 반복 또는 다른 키워드 혼합).",
+      "detector": {"type": "lexical", "lists_ref": "world_keyword_regex", "thresholds": {"per_item_max": 1}, "exempt": "화폐 '별빛 조각', 항목 이름에 들어 있는 키워드(예: '달 조각' 코인의 '달'), 보스 '하우스' 본인 대사"}
+    },
+    {
+      "id": "S16", "group": "C", "name": "화면당 키워드 2종", "severity": "warn", "action": "rewrite",
+      "applies": ["event"],
+      "definition": "이벤트 1개(본문+모든 결과문) 안에 서로 다른 세계관 키워드가 2종 이상 나온다.",
+      "detector": {"type": "lexical", "lists_ref": "world_keyword_regex", "group_by": "event id", "thresholds": {"kinds_per_screen_max": 1}}
+    },
+    {
+      "id": "S17", "group": "C", "name": "말뭉치 키워드 총량", "severity": "info", "action": "info-only",
+      "applies": ["prose"],
+      "definition": "말뭉치 전체에서 세계관 키워드의 총 빈도와 단어별 상한. 개별 문구가 아니라 요약 보고용.",
+      "detector": {"type": "corpus", "lists_ref": "world_keyword_regex", "thresholds_ref": "targets.world_keyword_corpus_total"}
+    },
+    {
+      "id": "S18", "group": "D", "name": "끝문장 형태 3연속", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "같은 분류를 파일 순서로 읽을 때 끝문장 형태(종결 유형 × 짧은 반전(≤14자) 여부 × 대사 여부)가 3개 연속 같다.",
+      "detector": {"type": "structural", "method": "shape = (ending_class, last_len<=14, last_is_quote). 같은 kind·파일 안에서 shape 가 3연속이면 셋째부터 warn", "thresholds": {"run_max": 2}, "note": "'-다' 종결 자체는 해설자 목소리라 위반이 아니다. 형태 조합이 같을 때만"}
+    },
+    {
+      "id": "S19", "group": "D", "name": "문장 수·길이 패턴 3연속", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event"],
+      "definition": "문장 수와 길이 구간 패턴(예: 2문장·중간·중간, 3문장·중·중·단)이 같은 분류에서 3개 연속 같다.",
+      "detector": {"type": "structural", "method": "pattern = (n_sentences, [len_bucket...]) with buckets 단(<=10)·중(11~24)·장(>=25). 3연속이면 warn", "thresholds": {"run_max": 2}}
+    },
+    {
+      "id": "S20", "group": "D", "name": "첫 문장 구조 반복", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event"],
+      "definition": "첫 문장이 같은 어절이나 같은 꼴(명사구 단편 '거대한 가챠 기계.' / '전당포.')로 시작하는 항목이 같은 분류에 3개 연속 또는 분류의 40% 이상이다.",
+      "detector": {"type": "structural", "method": "first_shape = (첫 어절, 첫 문장이 명사 종결 단편인지). 같은 kind 에서 3연속 같거나 비율 >= 0.4", "thresholds": {"run_max": 2, "share_max": 0.4}}
+    },
+    {
+      "id": "S21", "group": "D", "name": "이벤트 서술 구조 획일", "severity": "warn", "action": "rewrite",
+      "applies": ["event"],
+      "definition": "'장소 묘사 → 기괴한 현상 → 의미심장한 마지막 줄' 틀이 이벤트에 반복된다. 현재 32종 모두 묘사로 시작한다.",
+      "detector": {"type": "structural", "method": "signature = (opener: 묘사|대사|표지판|행동|규칙, last_short_punch). 이벤트 목록 순서에서 같은 signature 3연속 → warn; 묘사 opener 비율 > 0.6 → corpus warn", "thresholds": {"run_max": 2, "desc_opener_share_max": 0.6}}
+    },
+    {
+      "id": "S22", "group": "E", "name": "시스템 문구 은유", "severity": "error", "action": "info-only",
+      "applies": ["system", "explain", "choice"],
+      "definition": "규칙·확률·효과를 설명하는 문장에 비유·감정 어휘가 들어간다('중복 손님은 받지 않는 가게다').",
+      "detector": {"type": "lexical", "lists_ref": "metaphor_in_system", "exempt": "이름 안의 단어(코인 '그림자 칼날', 유물 '네온 심장')와 키워드 사전 용어"}
+    },
+    {
+      "id": "S23", "group": "E", "name": "규칙 문구 숫자·조건 누락", "severity": "error", "action": "rewrite",
+      "applies": ["system"],
+      "definition": "효과·규칙 문장(유물 text, 코인 면, 키워드 long, 선택지 라벨)에 수치가 없거나 시점·조건 낱말이 없다.",
+      "detector": {"type": "regex", "method": "system:relic/item/face/choice 에서 숫자(0-9 또는 한글 수사 하나~열)가 없으면 error; '때·마다·면·시·동안·턴·전투·정산' 중 하나가 없으면 warn", "lists_ref": "condition_words", "exempt": "수치가 없는 것이 맞는 효과('앞 코인 뒤집기', '나쁜 상태 제거', '없음')는 VOICE §10 효과 낱말 목록으로 화이트리스트"}
+    },
+    {
+      "id": "S24", "group": "E", "name": "문장 길이 상한", "severity": "error", "action": "rewrite",
+      "applies": ["system", "explain", "flavor", "event", "dialogue"],
+      "definition": "시스템 문장 40자 초과는 error. 플레이버·이벤트·대사 문장 35자 초과는 warn(항목당 1문장까지 허용, 2문장 이상이면 error).",
+      "detector": {"type": "structural", "thresholds": {"system_max": 40, "prose_max": 35, "prose_over_per_item_max": 1}, "exempt": "system:mechanic 은 문장당 40자·2문장 이하"}
+    },
+    {
+      "id": "S25", "group": "E", "name": "용어 일관(폐기어·개발 용어)", "severity": "error", "action": "rewrite",
+      "applies": ["system", "explain", "choice"],
+      "definition": "v2 폐기어(트립·안전선·모조·콜·행운·가장자리·공명·글리치·틸트·골드·칩·전설 등)와 개발 용어(payout·HP·빌드·버프·디버프·드로우·(?))가 플레이어 화면에 나온다.",
+      "detector": {"type": "lexical", "lists_ref": ["deprecated_v2_regex", "dev_terms_regex"], "scope": "v2 가 로드하는 파일·화면만(v1 전용은 scope v1-frozen 으로 제외)", "exempt": "이름·flavor·대사(VOICE §10), 키워드 사전 aliases"}
+    },
+    {
+      "id": "S26", "group": "F", "name": "화면 설명 중복", "severity": "error", "action": "delete",
+      "applies": ["explain", "system"],
+      "definition": "화면에서 이미 보이는 기능을 정의문으로 설명한다('코인 3장 중 1장을 고르는 화면이야', '적 머리 위 아이콘은 다음 행동이에요').",
+      "detector": {"type": "regex", "patterns_ref": "screen_explain_regex", "exempt": "첫 1회 튜토리얼(tutorial/v2/copy.js)의 행동 지시문('코인을 위로 끌어 올려 놓아요')은 정의문이 아니므로 제외"}
+    },
+    {
+      "id": "S27", "group": "F", "name": "격려·칭찬 어휘", "severity": "error", "action": "delete",
+      "applies": ["system", "explain"], "warn_in": ["dialogue", "event"],
+      "definition": "괜찮아·잘했어·대박·최고·완벽 같은 격려·칭찬이 시스템 안내에 들어간다. 캐릭터 대사의 빈정거림은 warn.",
+      "detector": {"type": "lexical", "lists_ref": "praise", "exempt": "통계 라벨 '최고 점수/최고 열기/최고 연속', 업적 이름"}
+    },
+    {
+      "id": "S28", "group": "F", "name": "감탄 부호 남용", "severity": "warn", "action": "rewrite",
+      "applies": ["system", "explain", "flavor", "event", "dialogue"],
+      "definition": "느낌표가 문자열에 2개 이상이거나, 시스템 안내문(배너·결과 칩이 아닌 설명문)에 1개라도 있다.",
+      "detector": {"type": "regex", "patterns_ref": "exclaim_regex", "thresholds": {"prose_per_string_max": 1, "system_explain_max": 0}, "exempt": "한 단어 배너('터짐!', '잭팟!', '승리!'), 캐릭터 외침('같은 거 또!')은 문자열당 2개까지"}
+    },
+    {
+      "id": "S29", "group": "G", "name": "'것 같은'·'마치 ~처럼'", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "추측·직유로 장면을 흐린다. 항목당 1회 초과는 warn, 말뭉치 합계 상한 15.",
+      "detector": {"type": "lexical", "patterns_ref": "seems_like_regex", "thresholds": {"per_item_warn_at": 1, "per_item_error_at": 2, "corpus_max": 15}, "exempt": "'처럼' 이 외형 설명이고 대상이 구체 사물('자판기처럼 생긴 외계인')이면 제외(수동)"}
+    },
+    {
+      "id": "S30", "group": "G", "name": "대조 접속·3단 나열", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "'그리고 ~지 말고' 같은 대조 접속으로 반전을 만들거나, 쉼표·가운뎃점으로 이은 3단 나열('정화, 변환, 공양.')을 반복한다.",
+      "detector": {"type": "regex", "patterns_ref": ["contrast_connective_regex", "triple_list_regex"], "thresholds": {"triple_list_corpus_max": 5}, "exempt": "선택지 이름 나열('회복, 강화')처럼 실제 선택지를 그대로 읽는 경우"}
+    },
+    {
+      "id": "S31", "group": "G", "name": "의미 없는 형용사", "severity": "error", "action": "delete",
+      "applies": ["flavor", "event", "dialogue", "system"],
+      "definition": "의미심장한·묘한·기묘한·아득한·신비로운·영원히 같은 만능 수식어. 보이는 것(색·소리·냄새·숫자)으로 바꾼다.",
+      "detector": {"type": "lexical", "lists_ref": "empty_adjectives"}
+    },
+    {
+      "id": "S32", "group": "G", "name": "존재 선언", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event"],
+      "definition": "'~가 있다. 아무도 모른다.' 꼴로 수수께끼를 던지고 답을 주지 않는다.",
+      "detector": {"type": "regex", "patterns_ref": "exist_declare_regex", "thresholds": {"corpus_max": 3}}
+    },
+    {
+      "id": "S33", "group": "G", "name": "부정 정의 반복", "severity": "warn", "action": "rewrite",
+      "applies": ["flavor", "event", "dialogue"],
+      "definition": "'~가 아니다. ~다' / 'A가 아니라 B' 대구. 슬로건 한 곳('운은 확률이 아니라 태도야')만 남기고 말뭉치 합계 3 이하.",
+      "detector": {"type": "regex", "patterns_ref": "negation_define_regex", "thresholds": {"corpus_max": 3, "per_item_max": 1}, "exempt": "data/v2/species.json SP_glim.lines[0], data/flavor.json ending.victory.lines[4]"}
+    }
+  ]
+}

@@ -610,6 +610,10 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 ```
 `icon ∈ attack, defend, buff, hinder, summon, unknown`(REDESIGN §4.9). 분류: `damage` → attack; `block` → defend; 자기·allAllies `apply`(힘·가시)·`heal` → buff; 플레이어 대상 `apply`(약화·취약·용해·징크스·불씨) → **hinder**; `summon` → summon; `hidden` → unknown(수치 null, `hinderReveal` 이면 `secondary` 만 실제). 복합: attack 이면 secondary = (defend > hinder > buff) 첫 존재. `damage` = 첫 공격 1타 예측(적 힘·약화·플레이어 취약·`damageTakenFlat`·배율), `label` ≤ 10자(`"7"`, `"5×2"`, `"방어 8"`, `"힘 +2"`, `"징크스 2"`, `"부하 1"`, `"?"`).
 
+**`parts`(FX24-5)**: 행동의 **모든 구성요소**를 순서(attack → defend → summon → curse → debuff → buff → heal)대로 낸 목록 `[{kind, status|null, n, times?, total?}]`(같은 종류·상태는 합산). 클라이언트 의도 칩은 `parts` 로 요소마다 아이콘+숫자를 그린다(복합 행동 = 피해+상태 등). `hidden`·`unknown` 은 `[]`.
+`enemyMaxHp(content, id, scale)` · `encounterMaxHp(content, id, scale)`(party 보스는 구성원 합계) · `runEnemyMaxHp(content, dose, id)`: 전투 생성(`makeEnemy`)과 지도·도감 표시가 같이 쓰는 적 최대 체력(`ENEMY_HP_PCT`·`BOSS_HP_PCT`·도즈 `hpPct`/`bossHpPct`/`houseHp` 반영).
+`run.reward.coinResult`(FX24-1): `{result:'picked', index, id}` | `{result:'skipped'}` — 코인 보상 결과의 정본(저장·이어하기에 남음). 이벤트 `rewardPicked{index,id}` · `rewardSkipped`.
+
 ---
 
 ## 10. 난수 소비 순서

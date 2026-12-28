@@ -1,0 +1,87 @@
+// data/v2/enemies.json flavor·quote, data/v2/bosses.json flavor·quote, data/bosses.json lines(v2 session 이 ctx.raw.bosses 로 읽는 공유 대사).
+// mechanic 은 규칙 문구라 keep(VOICE §10 형식). vibe.text 는 엔진 생성 형식이라 대상 아님.
+const N = 'data/v2/enemies.json#';
+const B2 = 'data/v2/bosses.json#';
+const B1 = 'data/bosses.json#';
+const f = (id) => `${N}${id}.flavor`;
+const q = (id) => `${N}${id}.quote`;
+export const ENEMIES = [
+  // ── 일반 적 flavor ──
+  [f('EN_slime_slot'), 'keep', null, [], '매번 당첨·매번 환불 — 이 적에서만'],
+  [f('EN_spore_puff'), 'rewrite', '재채기 한 번에 네 앞면 확률이 10% 떨어진다. 본인은 꽃가루 탓이라 믿는다.', ['stale-term'], 'v1 수치(5) → v2 징크스 1 = 10%'],
+  [f('EN_moon_snail'), 'trim', '달의 뒷면에서 왔다고 주장한다. 껍질 안은 의외로 넓다.', [], '압축'],
+  [f('EN_gloop_twins'), 'keep', null, [], '"갑자기 어른이 된다" — 규칙을 가족으로'],
+  [f('EN_cap_dancer'), 'delete', null, ['rule-dup'], 'mechanic·quote 와 중복'],
+  [f('EN_drip_bat'), 'keep', null, [], '불운 주파수 — 구체'],
+  [f('EN_mush_knight'), 'keep', null, [], '헛기침 — 구체'],
+  [f('EN_neon_tadpole'), 'trim', '셋이 모이면 뭐라도 된다고 믿는다. 아직 뭐가 되진 못했다.', [], '꼬리 삭제'],
+  [f('EN_puddle_mime'), 'trim', '말이 없다. 대신 보이지 않는 손으로 코인을 뒤집어 놓는다.', ['punchline'], '"항상 뒷면" 꼬리 삭제'],
+  [f('EN_lantern_jelly'), 'trim', '등불처럼 빛나는 해파리. 본인은 조명 담당이라 생각한다.', ['rule-dup'], '1.5배 규칙은 mechanic 에'],
+  [f('EN_mirror_cactus'), 'delete', null, ['rule-dup'], 'mechanic 과 중복'],
+  [f('EN_sand_scorp'), 'trim', '모래시계 유리로 만든 꼬리. 독 대신 시간을 주입한다.', ['rule-dup', 'joke-explain'], '"영업 포인트" 해설 삭제'],
+  [f('EN_prism_hawk'), 'rewrite', '깃털이 프리즘이라 섬광 한 번에 앞면 확률이 흩어진다. 관광객이 카메라를 꺼내면 매번 정면을 보며 포즈를 잡아 준다.', ['stale-term'], 'v1 행운·축복 무시 규칙 삭제'],
+  [f('EN_mirage_fox'), 'keep', null, [], '꼬리 아홉… 두 개 — 구체'],
+  [f('EN_dune_worm'), 'trim', '사막 밑에서 자란다. 끝낼 생각 없는 상대일수록 맛있다.', ['rule-dup'], '규칙 문장 삭제'],
+  [f('EN_glass_beetle'), 'trim', '투명한 등껍질 속으로 사막 하늘이 비친다.', ['rule-dup'], '"늘 바쁘다" 규칙 삭제'],
+  [f('EN_fractal_lizard'), 'delete', null, ['rule-dup'], 'mechanic 과 중복'],
+  [f('EN_kaleido_moth'), 'rewrite', '날개 무늬를 오래 보고 있으면 터질 확률이 몇이었는지 헷갈린다. ‘한 번만 더’를 외치는 관객이 는 건 이 나방 탓이라는 얘기가 있다.', ['stale-term'], '폐기어 안전선'],
+  [f('EN_oasis_frog'), 'keep', null, [], '오아시스 전부 — 구체'],
+  [f('EN_sand_dealer_jr'), 'trim', '모래시계 딜러의 견습생. 아직 시간은 못 뒤집는다.', ['rule-dup'], '징크스 2 규칙은 mechanic 에'],
+  [f('EN_pixel_monk'), 'trim', '깨진 픽셀로 짠 가사를 입은 수도승. 설교를 듣고 나면 두 턴 동안 팔에 힘이 안 들어간다.', ['punchline'], '학자 농담 삭제'],
+  [f('EN_static_choir_boy'), 'trim', '정전기 성가대의 어린 단원. 음정 대신 잡음을 낸다.', ['stale-term'], '"확률 보정을 전부 지운다"(v1 글리치) 삭제'],
+  [f('EN_stained_ghost'), 'keep', null, [], '두 장씩 눕힌다 — 규칙을 행동으로'],
+  [f('EN_error_gargoyle'), 'trim', '성당 처마의 가고일이 오버플로를 일으켰다.', ['rule-dup'], '힘 규칙 삭제'],
+  [f('EN_scanline_snake'), 'trim', '브라운관 주사선이 뱀이 됐다. 세 번 물고 가면 물린 자리가 턴마다 타들어 간다.', ['rule-dup', 'overhelp'], '해독제 공략은 mechanic 에'],
+  [f('EN_glitch_cherub'), 'rewrite', '날개 한쪽이 렌더링되지 않은 아기 천사. 축복인지 저주인지 본인도 던져 봐야 안다.', ['stale-term'], '폐기어 틸트'],
+  [f('EN_404_acolyte'), 'trim', '성당 복사. 향로에서 "찾을 수 없음" 페이지가 피어오른다.', ['rule-dup'], '1.5배 규칙 삭제'],
+  [f('EN_chroma_wisp'), 'rewrite', '색수차가 뭉쳐 불이 됐다. 불이 지나가는 동안 본체는 종잇장처럼 얇아서, 한 대만 제대로 맞으면 흩어진다.', ['stale-term'], 'v1 행운 20'],
+  [f('EN_bell_golem'), 'trim', '성당 종탑이 걸어 나왔다. 귀를 막아도 체력은 깎인다.', ['rule-dup'], '22 규칙은 mechanic 에'],
+  [f('EN_corrupted_jelly'), 'trim', '젤리 한 덩이가 손상된 데이터로 변했다.', ['rule-dup'], '소환 규칙 삭제'],
+  [f('EN_hex_slug'), 'keep', null, [], '보라색 얼룩에서 코인이 자란다 — 구체'],
+  [f('EN_jinx_peddler'), 'keep', null, [], '값은 가져간 쪽이 — 구체'],
+  // ── 정예 flavor ──
+  [f('EL_mush_shaman'), 'trim', '버섯 달의 주술사. 춤은 4박자, 박자는 한 번도 안 틀린다.', ['rule-dup'], '순서 설명은 mechanic 에'],
+  [f('EL_slot_golem'), 'trim', '슬롯머신 세 대가 합체했다. 합체 전에 누가 잭팟 담당인지로 한참 다퉜다고 한다.', ['rule-dup'], '777 규칙 삭제'],
+  [f('EL_moon_rabbit'), 'rewrite', '달에서 떡 대신 행운을 찧는다. 절구질마다 팔이 굵어진다.', ['stale-term'], 'v1 수치(15)'],
+  [f('EL_gloop_mother'), 'delete', null, ['rule-dup'], 'lore·mechanic 중복'],
+  [f('EL_mirror_knight'), 'trim', '거울 갑옷의 기사. 본인은 금 간 얼굴을 못 본 척한다.', ['rule-dup'], '가시 3 규칙 삭제'],
+  [f('EL_sand_sphinx'), 'rewrite', '축복을 남긴 채 턴을 끝내면 수수께끼를 낸다. 답은 언제나 "징크스 1".', ['stale-term'], 'v1 행운 15·글리치 2 → v2 규칙과 일치'],
+  [f('EL_kaleido_queen'), 'rewrite', '날개 한 번에 징크스 2, 한 번에 불씨 2. 파티는 세 번째 토스부터 위험하다.', ['stale-term'], 'v1 틸트·안전선'],
+  [f('EL_dune_colossus'), 'keep', null, [], '수치가 mechanic 과 일치'],
+  [f('EL_bishop_shadow'), 'rewrite', '주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓰여서 읽는 쪽이 눈을 찡그려야 한다.', ['stale-term'], 'v1 글리치 3·행운'],
+  [f('EL_choir_master'), 'delete', null, ['rule-dup'], 'mechanic 과 중복'],
+  [f('EL_choir_master_b'), 'keep', null, [], '"둘 다 자기가 진짜" — 구체'],
+  [f('EL_glitch_seraph'), 'rewrite', '날개 여섯 중 셋이 깨진 세라핌. 징크스 3 에 불씨 1 을 한꺼번에 내린다.', ['stale-term'], 'v1 행운 25·손패 빼앗기'],
+  [f('EL_pit_boss'), 'rewrite', '카지노 바닥의 관리자. 터짐을 보면 다음 턴 20 으로 회수한다. 부추기는 것도 업무.', ['stale-term'], '폐기어 틸트'],
+  // ── quote ──
+  [q('EN_moon_snail'), 'delete', null, ['paradox'], '"느린 게 아냐… 기다리는 거야" 대구'],
+  [q('EN_mush_knight'), 'delete', null, ['philo'], '"기사도란 …하는 것" 명언형'],
+  [q('EN_sand_scorp'), 'delete', null, ['philo'], '"천천히 듣는 게 예의지"'],
+  [q('EL_kaleido_queen'), 'rewrite', '터질 확률? 내 정원에서는 안 알려 줘.', ['stale-term'], '폐기어 안전선'],
+  // ── 보스 flavor(v2) ──
+  [`${B2}BOSS_slime_croupier.flavor`, 'trim', '용해하는 버섯 달의 딜러. 몸이 반쯤 녹아 있고 그 안에서 칩이 떠다닌다.', ['rule-dup'], '분열 규칙은 mechanic·lore 에'],
+  [`${B2}BOSS_moon_moth.flavor`, 'rewrite', '달을 등불로 착각한 나방들의 여왕. 탈피하면 방어 15 에 힘 +2 로 돌아온다.', ['stale-term'], '폐기어 혼미'],
+  [`${B2}BOSS_sand_dealer.flavor`, 'rewrite', '모래시계 몸통의 딜러. 체력이 절반이 되면 올인(22)을 충전한다. 모래가 떨어지기 전에 끝내야 한다.', ['stale-term'], '폐기어 혼미·저주·틸트'],
+  [`${B2}BOSS_bishop_404.flavor`, 'rewrite', '글리치 성당의 주교. 열기 5 이상으로 턴을 끝내면 교리를 내린다. 체력이 반이 되면 패치(회복 25, 힘 +2)를 적용한다.', ['stale-term'], 'v1 행운 20·글리치 2 → mechanic 과 일치'],
+  [`${B2}BOSS_choir_static_bass.flavor`, 'rewrite', '저음이 불씨를 남긴다. 본인은 그냥 노래하는 중.', ['stale-term'], '폐기어 안전선'],
+  [`${B2}BOSS_the_house.flavor`, 'rewrite', '공허 카지노의 주인이고 3단계로 싸운다. 터짐에는 벌을 주고, 축복 3 이상으로 정산하면 하우스 룰을 꺼낸다. 잭팟을 보면 5 피해로 화풀이한다.', ['stale-term'], 'v1 행운 20 → mechanic 과 일치'],
+  // ── 보스 대사(공유: v2 session 이 data/bosses.json 을 읽는다) ──
+  [`${B1}BOSS_the_house.lines.edge`, 'rewrite', '잭팟? 하우스는 그걸 싫어해.', ['stale-term'], 'v2 전투가 v1 파일의 대사를 읽어 "가장자리?"가 뜬다. v2 파일과 같게(session 을 ctx.raw2.bosses 로 바꾸는 것이 근본 해결)'],
+  [`${B1}BOSS_slime_croupier.lines.death`, 'keep', null, [], 'VOICE §5 대사 모범'],
+  [`${B1}BOSS_moon_moth.lines.death`, 'keep', null, [], '"전구였네" — 로어 사실과 연결'],
+  [`${B1}BOSS_the_house.lines.scene`, 'keep', null, [], '"이번엔 네 코인으로" — 런 목표 콜백'],
+  // ── 종족(v2) ──
+  ['data/v2/species.json#SP_moog.flavor', 'trim', '무그의 모자에서 포자가 날리면 방금 무슨 결정을 하려던 참이었는지부터 잊는다.', ['punchline'], '"그래서 늘 첫 토스처럼" 삭제'],
+  ['data/v2/species.json#SP_zizi.flavor', 'trim', '지지는 가만히 있는 법이 없다. 가만히 있으면 전기가 남아서 귀 끝이 찌릿하다.', ['punchline'], '"환불해 달라고 한다" 삭제'],
+  ['data/v2/species.json#SP_carapace.lines[2]', 'delete', null, ['philo'], '"방어는 공격의 반을 저축" 명언형'],
+  ['data/v2/species.json#SP_glim.lines[0]', 'keep', null, [], '슬로건 — 이 자리(글림)에만 남긴다'],
+  // ── 소모품(v2) ──
+  ['data/v2/items.json#ITM_heal_jelly.flavor', 'keep', null, [], '모범(리뷰 §3) — 원문 보존'],
+  ['data/v2/items.json#ITM_mirror_candy.flavor', 'delete', null, ['abstract'], '"반대편의 내가 먹은 셈"'],
+  ['data/v2/items.json#ITM_retoss_jelly.flavor', 'delete', null, ['stale-term'], 'v1 리토스("한 번만 더")'],
+  ['data/v2/items.json#ITM_mojo_soda.flavor', 'delete', null, ['paradox'], '"설탕물은 원래 빠진 탄산" 역설'],
+  ['data/v2/items.json#ITM_hype_pepper.flavor', 'delete', null, ['philo'], '"뇌가 지어낸 거짓말"'],
+  ['data/v2/items.json#ITM_antidote.flavor', 'trim', '나쁜 기운 해독제. 터짐에는 안 듣는다.', ['justify'], '"그건 네 선택이니까" 삭제'],
+  ['data/v2/items.json#ITM_call_token.flavor', 'delete', null, ['stale-term'], 'v1 콜'],
+  ['data/v2/items.json#ITM_oracle_lens.flavor', 'keep', null, [], '도수 — 수치(3)와 연결'],
+];
