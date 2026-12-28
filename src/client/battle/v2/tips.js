@@ -2,7 +2,7 @@
 import { tipFor as tipForV1, drawTip } from '../tips.js';
 import { C } from '../../text.js';
 import { rollDetailLine, bustRunLine, liveBustStats } from '../bust_text.js';
-import { STATUS_INFO_V2, describeEffectsV2, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
+import { STATUS_INFO_V2, describeEffectsV2, intentChipParts, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
 import { stageText } from './hud.js';
 import { oddsBarModel, barString } from './oddsbar.js';
 
@@ -93,8 +93,15 @@ export function enemyTipV2(v, instId) {
   const view = e.view;
   if (!mv || (view && view.hidden)) lines.push({ text: '다음 행동: 숨기고 있어요.', color: C.mauve_2 });
   else {
-    const d = describeEffectsV2(mv.effects);
-    lines.push({ text: `다음 행동: ${mv.name}${d ? ` — ${d}` : ''}`, color: C.orange_3 });
+    const chip = intentChipParts(view);
+    if (chip.length) {
+      // FX24-5: 칩에 보이는 구성요소마다 한 줄 풀이(복합 행동도 전부)
+      lines.push({ text: `다음 행동: ${mv.name}`, color: C.orange_3 });
+      for (const c of chip) lines.push({ text: c.line, color: C.white });
+    } else {
+      const d = describeEffectsV2(mv.effects);
+      lines.push({ text: `다음 행동: ${mv.name}${d ? ` — ${d}` : ''}`, color: C.orange_3 });
+    }
     if (view && view.total != null && view.times > 1) lines.push({ text: `총 ${view.total} 피해 예정(방어로 막을 수 있어요).`, color: C.mauve_2 });
   }
   for (const [key, n] of Object.entries(e.statuses || {})) {

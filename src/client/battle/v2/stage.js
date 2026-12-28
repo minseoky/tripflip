@@ -3,7 +3,7 @@ import { AlienActor } from '../../gfx/aliens.js';
 import { drawAsset, drawIcon, assetInfo } from '../../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../../text.js';
 import { enemyLayout, PLAYER, PLAYER_HP } from '../../layout.js';
-import { statusListV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2 } from './model.js';
+import { statusListV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts } from './model.js';
 import { drawBar, fillEllipse } from '../draw.js';
 
 const FLOOR = 236;
@@ -150,25 +150,40 @@ export function createStage({ ctx, content, species, reduceFx }) {
       // 의도
       const view = e.view;
       const move = e.move ? u.def.moves[e.move] : null;
-      const ic = intentIconsV2(view, move);
-      const num = intentNumberV2(view);
-      const word = intentWordV2(view); // S1: 아이콘 + 한 단어 + 숫자 — 호버 없이 상시
+      const chip = intentChipParts(view);
       const bob = Math.round(Math.sin((t + u.actor.x) / 14));
       const pop = u.intentPop < 10 ? [-5, -3, -1, 1, 0, -1, 0, 0, 0, 0][u.intentPop] : 0;
       const iy = by - 22 + bob + pop;
-      const nw = num ? measureText(num, 'md') : 0;
-      const ww = word ? measureText(word, 'sm') : 0;
-      const tw = 16 + (word ? 3 + ww : 0) + (num ? 3 + nw : 0);
-      const ix = cx - (tw >> 1);
-      if (view) {
+      if (view && chip.length) {
+        // FX24-5: 복합 행동은 구성요소마다 아이콘+숫자(요소가 하나면 한 단어 곁들임). 상시 표시 — 호버 없이도 모두 보인다
+        const solo = chip.length === 1;
+        const cells = chip.map((c) => { const nw = measureText(c.num, 'md'); const ww = solo ? measureText(c.word, 'sm') : 0; return { c, nw, ww, w: 16 + (solo ? 3 + ww : 0) + 2 + nw }; });
+        const tw = cells.reduce((n, c) => n + c.w, 0) + (cells.length - 1) * 6;
+        let nx = cx - (tw >> 1);
+        const ix = nx;
+        cells.forEach(({ c, nw, ww, w }, i) => {
+          drawIcon(g, c.icon, nx, iy);
+          let x = nx + 19;
+          if (solo) { drawText(g, c.word, x, iy + 5, { font: 'sm', color: C.white, outline: PAL[0] }); x += ww + 3; }
+          const heavy = c.icon === 'icon_intent_attack_heavy';
+          drawText(g, c.num, x, iy + 2, { font: 'md', color: heavy ? C.orange_3 : C.yellow_4, outline: PAL[0] });
+          nx += w + 6;
+          void nw; void i;
+        });
+        hot.push({ x: ix - 3, y: iy - 4, w: tw + 6, h: 24, kind: 'intent', id: e.instId });
+      } else if (view) {
+        const ic = intentIconsV2(view, move);
+        const num = intentNumberV2(view);
+        const word = intentWordV2(view);
+        const nw = num ? measureText(num, 'md') : 0;
+        const ww = word ? measureText(word, 'sm') : 0;
+        const tw = 16 + (word ? 3 + ww : 0) + (num ? 3 + nw : 0);
+        const ix = cx - (tw >> 1);
         drawIcon(g, ic.main, ix, iy);
         if (ic.badge) drawIcon(g, ic.badge, ix + 9, iy - 5, { scale: 1 });
         let nx = ix + 19;
         if (word) { drawText(g, word, nx, iy + 5, { font: 'sm', color: C.white, outline: PAL[0] }); nx += ww + 3; }
-        if (num) {
-          const heavy = view.icon === 'attack' && view.total >= 15;
-          drawText(g, num, nx, iy + 2, { font: 'md', color: view.hidden ? C.mauve_2 : heavy ? C.orange_3 : C.yellow_4, outline: PAL[0] });
-        }
+        if (num) drawText(g, num, nx, iy + 2, { font: 'md', color: view.hidden ? C.mauve_2 : C.yellow_4, outline: PAL[0] });
         hot.push({ x: ix - 3, y: iy - 4, w: tw + 6, h: 24, kind: 'intent', id: e.instId });
       }
       // 이름·상태

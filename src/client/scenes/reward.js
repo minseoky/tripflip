@@ -19,6 +19,14 @@ import { HELP_LINE } from '../strat.js';
 
 const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격파!', event: '이벤트 보상' };
 
+/** 코인 보상을 마친 뒤 문구(엔진 coinResult 정본). 기록이 없는 옛 저장은 중립 문구. */
+export function coinResultText(r) {
+  const res = r && r.coinResult && r.coinResult.result;
+  if (res === 'skipped') return '코인을 건너뛰고 별빛 조각을 받았어요';
+  if (res === 'picked') return '코인을 주머니에 넣었어요';
+  return '코인 보상을 마쳤어요';
+}
+
 export function createRewardScene(ctx) {
   let ui = null;
   let hud = null;
@@ -134,6 +142,8 @@ export function createRewardScene(ctx) {
       ui = createUi(ctx);
       hud = createRunHud(ctx, ui);
       const r = rw();
+      // FX24-1: 결과 문구의 정본은 엔진 기록(reward.coinResult). 재진입(확인 창·이어하기)에도 '고른 코인' 장면을 복원한다
+      if (r && r.coinResult && r.coinResult.result === 'picked') chosen = { view: ctx.content.coinView({ id: r.coinResult.id, up: { H: 0, T: 0 }, merged: false }), t: 60 };
       const lines = (ctx.raw.flavor && ctx.raw.flavor.reward) || {};
       flavor = lines.coin ? pick(lines.coin, run().stats.floors + run().act) : '';
       const L = rl();
@@ -201,7 +211,7 @@ export function createRewardScene(ctx) {
         drawText(g, `${josaQ(chosen.view.name, '을/를')} 주머니에 넣었어요`, 220, 252, { font: 'md', align: 'center', color: C.white, shadow: true });
         drawText(g, `주머니 ${run().pouch.cards.length}장`, 220, 270, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else if (r.taken.coins && r.coins.length) {
-        drawText(g, '코인을 건너뛰고 별빛 조각을 받았어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, coinResultText(r), 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       } else if (!r.coins.length) {
         drawText(g, '이번에는 코인이 없어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       }

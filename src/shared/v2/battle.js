@@ -850,15 +850,29 @@ function opRewind(env) {
 
 // ── 소환 ────────────────────────────────────────────────
 
-function makeEnemy(env, id, instId, slot, spawnedTurn) {
-  const { s, content, K } = env;
+/** 적 한 종의 전투 시작 최대 체력(막·도즈 보정 포함). 전투 생성과 지도·도감 표시가 같은 함수를 쓴다(FX24-4). */
+export function enemyMaxHp(content, id, scale = null) {
+  const K = content.constants;
+  const sc = { ...DEFAULT_SCALE, ...(scale ?? {}) };
   const def = content.getEnemy(id);
-  const sc = s.enemyScale;
   let hp = def.hp;
   if (def.kind === 'boss') {
     hp = id === 'BOSS_the_house' && Number.isInteger(sc.houseHp) ? sc.houseHp : Math.floor((Math.floor((hp * K.BOSS_HP_PCT) / 100) * sc.bossHpPct) / 100);
   } else hp = Math.floor((Math.floor((hp * K.ENEMY_HP_PCT) / 100) * sc.hpPct) / 100);
-  hp = Math.max(1, hp);
+  return Math.max(1, hp);
+}
+
+/** 전투 한 칸(적 id 하나 — party 보스면 구성원 합계)의 시작 최대 체력. createBattle 이 party 를 펼치는 방식과 같다. */
+export function encounterMaxHp(content, id, scale = null) {
+  const d = content.getEnemy(id);
+  return d.party ? d.party.reduce((n, m) => n + enemyMaxHp(content, m, scale), 0) : enemyMaxHp(content, id, scale);
+}
+
+function makeEnemy(env, id, instId, slot, spawnedTurn) {
+  const { s, content } = env;
+  const def = content.getEnemy(id);
+  const sc = s.enemyScale;
+  const hp = enemyMaxHp(content, id, sc);
   return {
     instId, id, slot, hp, maxHp: hp, block: 0, statuses: sc.strength !== 0 ? { strength: sc.strength } : {}, intent: null,
     aiState: initAiState(def.ai), alive: true, spawnedTurn,
@@ -895,7 +909,7 @@ function pickIntent(env, e, reason) {
   emit(env, { t: 'intent', instId: e.instId, move: e.intent ? e.intent.move : null, view: intentViewOf(env.content, env.s, e), reason });
 }
 
-const UNKNOWN_VIEW = () => ({ icon: 'unknown', secondary: null, damage: null, times: null, total: null, hidden: false, label: '?' });
+const UNKNOWN_VIEW = () => ({ icon: 'unknown', secondary: null, damage: null, times: null, total: null, hidden: false, label: '?', parts: [] });
 
 function flatEffects(env, effects, ctx, out = []) {
   for (const ef of effects) {
@@ -979,7 +993,7 @@ function intentViewOf(content, s, e) {
   const cls = classifyEffects(flat);
   if (mv.hidden) {
     const real = cls.icon === 'hinder' || cls.secondary === 'hinder';
-    return { icon: 'unknown', secondary: s.modifiers.hinderReveal && real ? 'hinder' : null, damage: null, times: null, total: null, hidden: true, label: '?' };
+    return { icon: 'unknown', secondary: s.modifiers.hinderReveal && real ? 'hinder' : null, damage: null, times: null, total: null, hidden: true, label: '?', parts: [] };
   }
   let first = null;
   let firstTimes = null;
@@ -997,7 +1011,38 @@ function intentViewOf(content, s, e) {
   return {
     icon: cls.icon, secondary: cls.secondary, damage: first, times: firstTimes, total: first === null ? null : total, hidden: false,
     label: clip(intentLabel(cls.icon, flat, first, firstTimes)),
+    parts: intentParts(flat, (ef) => computeAmount(ef, getVarOf(env, ctx)).n, first, firstTimes, total),
   };
+}
+
+/**
+ * 의도의 모든 구성요소(FX24-5): 칩이 한 줄에 아이콘+숫자로 전부 보여 주도록 행동 효과를 한 목록으로 낸다.
+ * kind: attack(피해 n×times) · defend · buff(자신·아군 상태) · debuff(플레이어 상태) · heal · summon · curse(저주 코인). 같은 종류·상태는 합산한다.
+ */
+function intentParts(flat, amountOf, first, firstTimes, total) {
+  const parts = [];
+  const add = (kind, status, n, extra = {}) => {
+    const hit = parts.find((p) => p.kind === kind && p.status === status && kind !== 'attack');
+    if (hit) hit.n += n; else parts.push({ kind, status, n, ...extra });
+  };
+  let attackDone = false;
+  for (const ef of flat) {
+    const t = ef.target ?? 'player';
+    const toSelf = t === 'self' || t === 'allAllies' || t === 'owner';
+    switch (ef.op) {
+      case 'damage':
+        if (t === 'player' && !attackDone) { attackDone = true; parts.push({ kind: 'attack', status: null, n: first, times: firstTimes, total }); }
+        break;
+      case 'block': add('defend', null, amountOf(ef)); break;
+      case 'heal': if (toSelf) add('heal', null, amountOf(ef)); break;
+      case 'summon': add('summon', null, ef.n ?? 1); break;
+      case 'addCoin': if (ef.coin === 'randomCurse' || String(ef.coin).startsWith('CUR_')) add('curse', null, ef.n ?? 1); break;
+      case 'apply': add(toSelf ? 'buff' : 'debuff', ef.status, amountOf(ef)); break;
+      default: break;
+    }
+  }
+  const RANK = { attack: 0, defend: 1, summon: 2, curse: 3, debuff: 4, buff: 5, heal: 6 };
+  return parts.sort((a, b) => RANK[a.kind] - RANK[b.kind]); // 피해가 맨 앞 — 읽는 순서가 고정된다
 }
 
 // ── 단계 전환 ───────────────────────────────────────────

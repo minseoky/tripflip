@@ -66,6 +66,30 @@ export function intentIconsV2(view, move) {
   return { main, badge: view.icon === 'attack' ? badgeOf(view.secondary) : null };
 }
 
+/**
+ * FX24-5: 의도 칩의 구성요소 전부 — [{ icon, num, word, line }]. 복합 행동(피해+상태 등)도 요소마다 아이콘+숫자가 나온다.
+ * 엔진 view.parts(intentView) 가 정본. word 는 요소가 하나일 때만 곁들이는 한 단어(상태 이름), line 은 툴팁 한 줄 풀이.
+ */
+export function intentChipParts(view) {
+  if (!view || view.hidden || view.icon === 'unknown') return [];
+  const out = [];
+  for (const p of view.parts || []) {
+    const st = p.status ? STATUS_INFO_V2[p.status] : null;
+    const nm = st ? st.name : '';
+    switch (p.kind) {
+      case 'attack': out.push({ icon: view.total >= 15 ? 'icon_intent_attack_heavy' : 'icon_intent_attack', num: p.times > 1 ? `${p.n}×${p.times}` : `${p.n}`, word: '공격', line: `공격: 피해 ${p.times > 1 ? `${p.n}×${p.times}(총 ${p.total})` : p.n}` }); break;
+      case 'defend': out.push({ icon: 'icon_intent_defend', num: `${p.n}`, word: '방어', line: `방어: 방어도 ${p.n}를 얻어요` }); break;
+      case 'heal': out.push({ icon: 'icon_intent_buff', num: `+${p.n}`, word: '회복', line: `회복: 체력 ${p.n}을 되찾아요` }); break;
+      case 'summon': out.push({ icon: 'icon_intent_summon', num: `${p.n}`, word: '소환', line: `소환: 부하 ${p.n}명이 나와요` }); break;
+      case 'curse': out.push({ icon: 'icon_intent_hex', num: `${p.n}`, word: '저주', line: `저주: 주머니에 저주 코인 ${p.n}장이 섞여요` }); break;
+      case 'buff': out.push({ icon: 'icon_intent_buff', num: `+${p.n}`, word: nm || '강화', line: `${nm || '강화'} +${p.n}: ${st ? st.desc : '스스로를 강화해요'}` }); break;
+      case 'debuff': out.push({ icon: p.status === 'jinx' ? 'icon_intent_jinx' : p.status === 'ember' ? 'icon_intent_tilt' : 'icon_intent_debuff', num: `${p.n}`, word: nm || '방해', line: `${nm || '방해'} ${p.n}: ${st ? st.desc : '내게 해로운 효과가 걸려요'}` }); break;
+      default: break;
+    }
+  }
+  return out;
+}
+
 /** 적 행동(DSL)을 한 줄로(툴팁): 피해·방어·상태. */
 export function describeEffectsV2(effects) {
   const parts = [];

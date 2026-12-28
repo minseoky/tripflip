@@ -10,10 +10,10 @@ export {
 } from './dsl.js';
 export {
   createBattle, dispatch, legalActions, canToss, battleResult, resolveEffects, tossOdds, cashoutPreview, heatView, bustOutlook, intentView,
-  createBattleSession,
+  createBattleSession, enemyMaxHp, encounterMaxHp,
 } from './battle.js';
 export {
-  createRun, dispatchRun, legalRunActions, summarizeRun, serializeRun, restoreRun, validateRunSnapshot, computeScore, doseEffects, debugReward, resolveEventNode,
+  createRun, dispatchRun, legalRunActions, summarizeRun, serializeRun, restoreRun, validateRunSnapshot, computeScore, doseEffects, runEnemyMaxHp, debugReward, resolveEventNode,
 } from './run.js';
 export { KEYWORDS_V2, RETIRED_TERMS } from './keywords.js';
 

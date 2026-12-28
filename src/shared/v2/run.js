@@ -2,7 +2,7 @@
 // 계약: API_CONTRACT_V2 §12. 맵·보상·상점·이벤트 절차는 v1 과 같다.
 // (원본: 런 상태 머신 — 계약 §11. 런 상태 = 스냅샷 그 자체(JSON). 입력 불변(거부는 같은 참조).
 import { createStreams } from '../rng.js';
-import { createBattle, dispatch as battleDispatch, legalActions as battleLegal, battleResult } from './battle.js';
+import { createBattle, dispatch as battleDispatch, legalActions as battleLegal, battleResult, encounterMaxHp } from './battle.js';
 import {
   createStartingPouch, addCoin as pouchAddCoin, removeCoin, upgradeFace, upgradableFaces, mergeCandidates, mergeCoins,
   transformCandidates, removeCost,
@@ -54,6 +54,11 @@ export function doseEffects(content, dose) {
 const enemyScaleOf = (de) => ({
   hpPct: de.enemyHpPct, bossHpPct: de.bossHpPct, bossDmgPct: de.bossDmgPct, strength: de.enemyStrength, houseHp: de.houseHp, sealRelic: de.sealRelic,
 });
+
+/** 이 런(도즈)에서 적 `id` 가 전투에 나올 때의 최대 체력 — 지도·도감 표시용. 전투 생성과 같은 `enemyMaxHp` 를 쓴다(FX24-4). */
+export function runEnemyMaxHp(content, dose, id) {
+  return encounterMaxHp(content, id, enemyScaleOf(doseEffects(content, dose ?? 0)));
+}
 
 // ---------------------------------------------------------------- 생성
 
@@ -503,6 +508,8 @@ export function dispatchRun(content, run, action) {
       if (!isIdx(action.index, rw.coins.length)) return rej('badIndex');
       const pick = rw.coins[action.index];
       rw.taken.coins = true;
+      rw.coinResult = { result: 'picked', index: action.index, id: typeof pick === 'string' ? pick : pick.curse }; // FX24-1: 화면 문구의 정본(재진입·이어하기에도 남는다)
+      st.events.push({ t: 'rewardPicked', index: action.index, id: rw.coinResult.id });
       if (typeof pick === 'string') addCoinDraft(content, st, pick);
       else {
         // 저주 묶음: 저주가 주머니에 들어오고 면 강화 n 회(선택 대기)
@@ -515,6 +522,8 @@ export function dispatchRun(content, run, action) {
       if (r.reward.taken.coins) return rej('alreadyTaken');
       addGold(st, content.constants.SKIP_GOLD + r.modifiers.skipGoldBonus);
       r.reward.taken.coins = true;
+      r.reward.coinResult = { result: 'skipped' };
+      st.events.push({ t: 'rewardSkipped' });
       break;
     }
     case 'takeItem': {

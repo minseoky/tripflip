@@ -1,4 +1,5 @@
 // 도감(push): 코인/유물/소모품/적/종족/업적 탭, 미발견 = 실루엣 + ???, 클릭 → 상세 카드, 검색·필터, 완성률.
+import { enemyDisplayHp } from '../enemyhp.js';
 import { plainVibe } from '../plain_v2.js';
 import { spinOpts } from '../coinrender.js';
 import { createBackdrop, drawHeader } from './common.js';
@@ -193,7 +194,7 @@ export function createCodexScene(ctx) {
       drawText(g, r.name, DET.x + 92, DET.y + 14, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 82 });
       const tag = tab === 'species' ? r.subtitle.replace(' · ', '\n') : `${KIND_LABEL[r.kind] || r.kind}\n${r.act >= 4 ? '하우스' : `${r.act}막`}`;
       drawText(g, tag, DET.x + 92, DET.y + 32, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 11 });
-      drawText(g, `체력 ${tab === 'species' ? r.maxHp : r.hp}`, DET.x + 92, DET.y + 64, { font: 'sm', color: C.orange_3, shadow: true });
+      drawText(g, `체력 ${tab === 'species' ? r.maxHp : enemyDisplayHp((ctx.viewContent || ctx.content), r.id, 0)}`, DET.x + 92, DET.y + 64, { font: 'sm', color: C.orange_3, shadow: true });
       let y = DET.y + 92;
       if (page === 0) {
         if (tab === 'enemies') {

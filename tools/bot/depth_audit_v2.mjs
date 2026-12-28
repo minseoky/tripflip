@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
 import * as V from '../../src/shared/v2/index.js';
 import { gainRelic } from '../../src/shared/v2/run.js';
+import { tagShare } from '../../src/shared/v2/jobbias.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -437,6 +438,17 @@ function playRun(content, ctx, st, { seed, speciesId, policy, deck, extra, relic
   const s = V.summarizeRun(content, run);
   if (s.victory) st.wins += 1;
   st.floors += s.floors;
+  // BAL6: 런 종료 시 태그 점유율 — 최대 점유율 분포(0.05 구간)·지배(≥ dominantShare) 태그별 런 수
+  {
+    const sh = tagShare(content, run.pouch.cards);
+    const top = Object.entries(sh).sort((x, y) => y[1] - x[1])[0];
+    const jb = content.jobBias ?? { dominantShare: 0.4 };
+    st.tagN = (st.tagN ?? 0) + 1;
+    st.tagMaxSum = (st.tagMaxSum ?? 0) + top[1];
+    (st.tagHist ??= {})[String(Math.min(19, Math.floor(top[1] * 20)))] = ((st.tagHist ?? {})[String(Math.min(19, Math.floor(top[1] * 20)))] ?? 0) + 1;
+    if (top[1] >= jb.dominantShare - 1e-9) { st.tagDom = (st.tagDom ?? 0) + 1; (st.tagDomBy ??= {})[top[0]] = (st.tagDomBy[top[0]] ?? 0) + 1; }
+    (st.tagTopBy ??= {})[top[0]] = (st.tagTopBy[top[0]] ?? 0) + 1;
+  }
   // FX17: 런 끝 시점 주머니·유물 보유별 (런 수, 승리 수) — 승률 기여 이상치 분석용(tools/bot/fx17_outliers.mjs)
   const own = new Set([...run.pouch.cards.map((c) => `C:${c.id}`), ...run.relics.map((r) => `R:${r}`)]);
   st.items ??= {};
@@ -597,7 +609,12 @@ async function main() {
     return;
   }
   let tuning = null;
-  if (arg('--tuning')) tuning = JSON.parse(arg('--tuning'));
+  const jbOn = arg('--jobbias');
+  const jbSet = arg('--jbset');
+  if (jbOn || jbSet) { // BAL6: tuning.json 의 jobBias 만 덮기(on|off · --jbset '{"A":1.2}')
+    tuning = loadRawV2().tuning;
+    tuning.jobBias = { ...tuning.jobBias, ...(jbOn ? { enabled: jbOn === 'on' } : {}), ...(jbSet ? JSON.parse(jbSet) : {}) };
+  } else if (arg('--tuning')) tuning = JSON.parse(arg('--tuning'));
   else if (arg('--tuningfile')) tuning = JSON.parse(readFileSync(arg('--tuningfile'), 'utf8'));
   const label = arg('--label', 'base');
   console.log(await audit({ label, tuning, outPath: arg('--out', join(OUT_DIR, `${label}.json`)) }));

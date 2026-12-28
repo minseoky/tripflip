@@ -2,7 +2,8 @@
 import { plainVibe } from '../plain_v2.js';
 import { drawBackground, drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
-import { drawText, drawTextScaled, wrapText, clampText, C, PAL } from '../text.js';
+import { drawText, drawTextScaled, measureText, wrapText, clampText, C, PAL } from '../text.js';
+import { enemyDisplayHp, hasDoseHpAdjust } from '../enemyhp.js';
 import { reachable } from '../../shared/runmap.js';
 import { actNote, wrapWords } from '../story.js';
 import { createRunHud, HUD_H } from '../runscreens/hud.js';
@@ -209,7 +210,10 @@ export function createRunMapScene(ctx) {
     drawPanel(g, 'ui_frame_neon', 14, 130, 72, 72);
     drawAsset(g, pid, 18, 134 + bob, {});
     drawText(g, boss.name, 92, 134, { font: 'md', color: C.white, shadow: true, maxWidth: 96 });
-    drawText(g, `HP ${boss.hp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
+    // FX24-4: 전투가 실제로 쓰는 enemyMaxHp(막·도즈 보정 포함)를 그대로 보여 준다
+    const bossHp = enemyDisplayHp(ctx.content, boss.id, r.dose);
+    drawText(g, `HP ${bossHp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
+    if (hasDoseHpAdjust(ctx.content, boss.id, r.dose)) drawText(g, measureText(`HP ${bossHp} (난이도 보정)`, 'sm') > 96 ? '(보정)' : '(난이도 보정)', 92 + measureText(`HP ${bossHp}`, 'sm') + 6, 150, { font: 'sm', color: C.mauve_2, shadow: true });
     drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96, maxLines: 5 });
     // 범례
     drawPanel(g, 'ui_frame_dark', 8, 220, 184, 112, { alpha: 0.92 });
