@@ -9,8 +9,8 @@ sys.path.insert(0, '/w/tools')
 from playwright.sync_api import sync_playwright
 import c1_lib as L
 
-MODE = sys.argv[1] if len(sys.argv) > 1 else 'pc'
-RELICS = (sys.argv[2] if len(sys.argv) > 2 else 'relics') == 'relics'
+MODE = 'touch' if len(sys.argv) > 1 and sys.argv[1] == 'touch' else 'pc'  # 릴리스 게이트는 URL 을 첫 인자로 넘긴다 → PC
+RELICS = not (len(sys.argv) > 2 and sys.argv[2] == 'plain')
 OUT = '/w/out/fx39'
 os.makedirs(OUT, exist_ok=True)
 FAILS = []

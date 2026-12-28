@@ -418,3 +418,15 @@ FX23-2 유물 등급 표시(common/uncommon/rare/curse, 값 없으면 common) | 
 | 유물 트레이 툴팁 | battle/tips.js `drawLinesTip` | 제목줄 | 줄바꿈 | 측정 | 예(기존) | OK |
 | 유물 상세 | scenes/relicview.js | 이름 옆 | 쌓기 | 폭 330 | 기존 | 머리줄 폭 테스트 |
 | 도감 상세 | scenes/codex.js | 이름 옆 | `lines()` | 패널 | 기존 | OK |
+
+## FX39 (최종 보스 처치 뒤 승리 BGM만 나오고 화면 멈춤)
+- 원인(재현됨): `result.enter` 가 `ctx.state.run=null` 한 뒤 `ctx.content` 가 v1 로 바뀌고, v2 전용 유물(95개 중 35개)을 든 런이 이기면 `render` 의 `content.getRelic(r)` 이 "알 수 없는 유물 ID" 를 던짐 → `main.js frame` 에 try/catch 가 없어 rAF 루프가 죽음(화면 굳음, BGM 은 계속). 엔진·퍼저는 무관(유물 없는 스모크는 통과해 놓친 것).
+- 매트릭스: 유물 있음/없음 × PC/터치 — 있음만 재현(수정 전 pageerror, 후 통과). 컷 보임·정산 처치 경로 동일. 그 외 항목(서버 저장 지연·dose·종족 등)은 원인이 확정돼 추가 조사 안 함.
+
+| ID | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| FX39-1 결과 씬 콘텐츠 고정 | 고침 | `scenes/result.js`(`content` 를 enter 에서 고정) | `smoke_fx39` result 도달·프레임 진행·콘솔 오류 0 |
+| FX39-2 프레임 가드(루프 생존, 3연속 실패 → 안전 화면) | 고침 | `watchdog.js`, `main.js`, `scenes/safe.js` | `test/client/fx39_watchdog.test.js`, `smoke_fx39` 가짜 예외 주입 |
+| FX39-3 전투 종료 워치독(10초 → `freeze_suspect` + 강제 `leave`) | 고침 | `scenes/battle_v2.js` | 단위(워치독), 코드 경로 |
+| FX39-4 result.enter 예외 → 안전 화면 | 고침 | `scenes/result.js` | 코드 경로 |
+| FX39-5 회귀 스모크·릴리스 게이트 | 추가 | `tools/smoke_fx39.py`, `fx39_run.sh`, `fx39_srv.sh`, `release.sh` | 로컬 게이트 smoke_fx39 |
