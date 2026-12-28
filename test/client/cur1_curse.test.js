@@ -25,7 +25,7 @@ describe('CUR1 · 클라이언트', () => {
 
   test('첫 턴에 저주가 판에 올라가도 새 전투로 판정하고, 도입 이벤트가 draw → 자동 toss 쌍을 재현한다', () => {
     const C = contentV2();
-    const { state } = createBattle(C, setup(['CUR_bad_vibe', 'CUR_lead_slug', 'BAS_jab', 'BAS_jab', 'BAS_jab']));
+    const { state } = createBattle(C, setup(['CUR_bad_vibe', 'CUR_lead_slug'])); // FX22: 손에 저주뿐일 때만 턴 시작에 던져진다(소프트락 방지)
     assert.equal(state.table.length, 2);
     assert.ok(isFreshBattle(C, state));
     const evs = introEvents(C, state);
