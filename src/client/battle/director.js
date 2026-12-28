@@ -24,7 +24,6 @@ const FLIP_FRAMES = {
   EH: [12, 3, 2, 1, 0, 0, 0, 0],
 };
 
-let curseHinted = false; // 첫 자동 토스에만 한 줄 안내(새 해설 카드 없이 배너 부제로)
 
 export class Director {
   /** E = 씬이 제공하는 환경(disp·stage·overlay·핸드테이블·flights·ctx 등). */
@@ -65,10 +64,6 @@ export class Director {
     if (this.fast) return;
     const red = E.reduce();
     E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 2, color: C.violet_4, chroma: red ? 0 : 2, ticks: 36 });
-    if (!curseHinted) {
-      curseHinted = true;
-      E.ctx.fx.text('저주 코인은 뽑히면 저절로 던져져요', TABLE_CENTER.x, 118, { font: 'sm', color: C.violet_4, ticks: 72, rise: 0 });
-    }
     this.sfx('sfx_status_debuff');
     yield 14;
   }

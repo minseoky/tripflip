@@ -7,6 +7,7 @@ export function cantTossLine(reason, ctx = {}) {
     case 'noPush': return ctx.noTrip ? '모조가 없고, 수도승 방석 때문에 푸시도 못 해요. 정산해요' : '모조가 부족해요. 모조가 덜 드는 코인을 던지거나 정산해요';
     case 'tableFull': return '판이 가득 찼어요. 정산해서 비워요';
     case 'pendingChoice': return '먼저 선택을 끝내 주세요';
+    case 'curseCoin': return '저주는 직접 던질 수 없어요. 다른 코인을 던지면 따라와요';
     case 'noCalls': return '콜을 다 썼어요. 콜 없이 던져요';
     case 'notInHand': return '손에 없는 코인이에요';
     case 'battleOver': return '전투가 끝났어요';

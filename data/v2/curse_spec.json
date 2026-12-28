@@ -1,0 +1,4110 @@
+{
+  "_doc": "F5 저주 재설계 명세(2026-12-28). curses/supportCoins 는 data/v2/coins.json 항목 형식(+curse 필드). relics 는 relics.json 형식(+rarity). events 는 events.json 형식(+meta 의 chip/cond). relicRarity 는 기존 유물 전체의 등급 배정. engine 은 D3 가 구현할 계약(새 필드·트리거·스케일·수정자·상수). 설계 문서 docs/CURSE_V2.md. 코드·데이터는 이 작업에서 건드리지 않았다.",
+  "timings": {
+    "firstToss": {
+      "chip": "첫 토스 뒤",
+      "icon": "play",
+      "color": "#8a3ffc",
+      "desc": "그 턴 첫 수동 토스 직후(판이 있을 때) 저절로 던져진다"
+    },
+    "cashoutEnd": {
+      "chip": "정산 끝",
+      "icon": "square",
+      "color": "#b0279a",
+      "desc": "정산이 끝나고 판이 치워진 뒤, 턴이 끝나기 직전에 발동한다"
+    },
+    "onBust": {
+      "chip": "터질 때",
+      "icon": "burst",
+      "color": "#8c1d3a",
+      "desc": "터짐 절차가 끝난 직후(판이 비고 열기 0) 발동한다"
+    },
+    "endTurnHeld": {
+      "chip": "손에 남으면",
+      "icon": "hourglass",
+      "color": "#6b4fd8",
+      "desc": "턴 종료에 손에 남아 있으면 정해진 불이익. 이 저주만 직접 던질 수 있다"
+    }
+  },
+  "engine": {
+    "constants": {
+      "CURSE_AUTO_CAP": 3,
+      "CURSE_REMOVE_PRICE": 35,
+      "CURSE_RELIC_REMOVE_PRICE": 90,
+      "CURSE_POUCH_SOFTCAP": 8,
+      "CURSE_DEALER_GOLD": 45,
+      "CURSE_REWARD_UPGRADES": 1
+    },
+    "coinField": {
+      "curse.timing": "firstToss|cashoutEnd|onBust|endTurnHeld",
+      "curse.mode": "toss|fixed",
+      "curse.effects": "fixed 형의 효과(단계 T) / endTurnHeld 토스형의 \"남기면\" 효과",
+      "curse.heldText": "문서용(생성 문구)"
+    },
+    "tags": {
+      "add": [
+        "curse"
+      ],
+      "rule": "모든 rarity:curse 코인은 tags 에 curse 를 가진다(로더 강제)"
+    },
+    "scaleSources": {
+      "cursesOnTable": {
+        "consume": false,
+        "def": "판의 저주 코인 수(rarity curse, 복제본 포함)"
+      },
+      "curses": {
+        "consume": false,
+        "def": "전투 안 저주 코인 수(손+더미+버린 더미+판, 소멸 제외, temp 포함). 런 변수 curses 와 같은 이름을 전투에서도 쓴다"
+      }
+    },
+    "condVars": {
+      "cursesInHand": "손의 저주 코인 수",
+      "cursesOnTable": "판의 저주 코인 수",
+      "curses": "전투 안 저주 코인 수",
+      "curseRelics": "(런) 보유 유물 중 rarity curse 수"
+    },
+    "triggers": {
+      "curseFired": {
+        "owners": "rs",
+        "payload": "{ inst, id, timing, mode, face?, auto }",
+        "when": "저주가 발동할 때마다 — 토스형은 판에 올라 즉시 효과까지 끝난 뒤(tossed 트리거 직후), 고정형은 효과 적용 직후. 직접 던진 endTurnHeld 저주도 포함",
+        "filterKeys": [
+          "timing"
+        ]
+      }
+    },
+    "modifiers": {
+      "curseHeat": {
+        "combine": "sum",
+        "default": 0,
+        "def": "저주 코인 면의 열기에 더한다(최소 0). 토스 3단계에서 rarity curse 일 때만"
+      },
+      "curseShopSlot": {
+        "combine": "or",
+        "def": "상점 저주 진열 1칸(일반 진열 1칸 대체)"
+      },
+      "curseRewardOffer": {
+        "combine": "or",
+        "def": "코인 보상 후보 1장을 저주 묶음으로 교체"
+      },
+      "curseEvents": {
+        "combine": "or",
+        "def": "저주 거래 선택지·저주 시장 이벤트 활성(이벤트 require hasRelic 과 중복 안전장치)"
+      },
+      "curseRelicOffer": {
+        "combine": "or",
+        "def": "정예·보스 유물 보상에 저주 유물+희귀 코인 묶음 추가"
+      }
+    },
+    "opFields": {
+      "vanishCoin.tag": "'curse' — 후보를 태그로 거른다(from hand|table)",
+      "removeCoin.tag": "'curse' — 런 단계 선택 후보를 저주로 제한",
+      "transformCoin.tag": "'curse' — 변환 후보를 저주로 제한",
+      "relic.rarity": "'curse'|'uncommon'|… — kind 풀 안에서 등급으로 거른다",
+      "loseRelic.rarity": "'curse' — 해제 후보를 저주 유물로 제한"
+    },
+    "relicField": {
+      "rarity": "common|uncommon|rare|curse (없으면 common 폴백)"
+    },
+    "events": {
+      "curseFired": "{t:\"curseFired\", inst, id, timing, mode, face?, auto}",
+      "curseCapped": "{t:\"curseCapped\", turn, remaining}",
+      "toss": "auto:true 에 timing 추가",
+      "coinMoved": "reason \"curseFixed\"(고정형 소비) / \"curseEnd\"(정산 끝 토스 뒤 판 정리)",
+      "rejected": "toss 거부 이유 curseAuto(직접 던질 수 없는 저주)"
+    },
+    "stats": [
+      "cursesFired",
+      "cursesHeld"
+    ],
+    "legalActions": "toss 는 rarity curse 코인 중 curse.timing === endTurnHeld 만 허용. 나머지 저주는 tossCheck { ok:false, reason:\"curseAuto\" }",
+    "relicPools": {
+      "RELIC_RARITY_WEIGHTS": {
+        "common": {
+          "common": 58,
+          "uncommon": 32,
+          "rare": 10
+        },
+        "boss": {
+          "uncommon": 30,
+          "rare": 70
+        },
+        "event": "해당 없음(이벤트가 id 또는 rarity 로 지정)"
+      },
+      "bossRewardRule": "후보 3 중 rare ≥ 1 (없으면 하나를 rare 로 다시 뽑기)",
+      "curseWeight": 0
+    },
+    "shop": {
+      "relicPriceByRarity": {
+        "common": 120,
+        "uncommon": 160,
+        "rare": 220
+      },
+      "dealerSlot": {
+        "price": 0,
+        "bonusGold": 45,
+        "replaces": "coins[0](일반 진열 1칸)",
+        "pick": "주머니 저주 수 < CURSE_POUCH_SOFTCAP 일 때만, 저주 18종 균등"
+      },
+      "removeService": "「코인 제거」 서비스가 저주 코인(35 고정)·저주 유물(90 고정)도 받는다"
+    },
+    "reward": {
+      "curseOffer": "후보 3 중 마지막 1장을 { curse: id, upgrades: 1 } 로 교체(검은 봉투). 고르면 저주가 주머니에 들어가고 면 강화 1회 pending",
+      "curseRelicOffer": "정예·보스 유물 후보 끝에 { relic: <curse relic>, coinChoice: rare } 묶음 추가(전당표)",
+      "bossRelease": "보유 저주 유물 ≥ 1 이면 보스 유물 보상에 「저주 유물 1 해제」 선택지 추가(유물을 받지 않는 대신)"
+    }
+  },
+  "curses": [
+    {
+      "id": "CUR_lead_slug",
+      "name": "납 조각",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "firstToss",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [],
+          "text": "🔥1 없음"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 징크스 2"
+        }
+      },
+      "art": "coin_cur_lead_slug",
+      "flavor": "무겁다. 던지면 바닥에 박힌다. 박힌 채로 정산된다."
+    },
+    {
+      "id": "CUR_bad_vibe",
+      "name": "나쁜 기운",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "firstToss",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥1 약화 1"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "self"
+            },
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 징크스 1 · 취약 1"
+        }
+      },
+      "art": "coin_cur_bad_vibe",
+      "flavor": "카지노가 네 주머니에 몰래 넣고 간 기분이다. 꺼내려고 하면 주머니 쪽에서 먼저 손을 잡는다."
+    },
+    {
+      "id": "CUR_hot_coal",
+      "name": "뜨거운 숯",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "firstToss",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 2,
+          "instant": [],
+          "payout": [],
+          "text": "🔥2 없음"
+        },
+        "T": {
+          "heat": 3,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "ember",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥3 불씨 2"
+        }
+      },
+      "art": "coin_cur_hot_coal",
+      "flavor": "주머니 안에서 아직 탄다. 꺼내면 손이 뜨겁고 넣어 두면 바지가 뜨겁다. 셋째 선택지는 없다."
+    },
+    {
+      "id": "CUR_mimic_mold",
+      "name": "따라쟁이 곰팡이",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "firstToss",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "payout": [],
+          "text": "🔥1 앞 코인 복제"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "flip",
+              "target": "prev"
+            },
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 앞 코인 뒤집기 · 징크스 1"
+        }
+      },
+      "art": "coin_cur_mimic_mold",
+      "flavor": "앞사람이 하는 걸 똑같이 한다. 앞사람이 넘어지면 같이 넘어진다. 앞사람이 잭팟이면, 글쎄."
+    },
+    {
+      "id": "CUR_moth_hole",
+      "name": "좀먹은 구멍",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "firstToss",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "loseHp",
+              "n": 1,
+              "target": "player"
+            }
+          ],
+          "payout": [],
+          "text": "🔥1 체력 −1"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "vanishCoin",
+              "from": "hand",
+              "select": "random",
+              "n": 1
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 손 코인 1장 소멸"
+        }
+      },
+      "art": "coin_cur_moth_hole",
+      "flavor": "주머니에 구멍이 났다. 작은 건 빠져나가고 큰 건 걸린다. 큰 것부터 빠져나가는 날도 있다."
+    },
+    {
+      "id": "CUR_tab_ledger",
+      "name": "외상 장부",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "cashoutEnd",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 2,
+          "instant": [],
+          "payout": [],
+          "text": "🔥2 없음"
+        },
+        "T": {
+          "heat": 3,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "ember",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥3 불씨 2"
+        }
+      },
+      "art": "coin_cur_tab_ledger",
+      "flavor": "정산이 끝나면 장부가 펼쳐진다. 이번 판 값은 다음 판에 열로 갚는다. 이자는 불씨로 붙는다."
+    },
+    {
+      "id": "CUR_late_fee",
+      "name": "연체 고지서",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "cashoutEnd",
+        "mode": "fixed",
+        "effects": [
+          {
+            "op": "gold",
+            "n": -15
+          },
+          {
+            "op": "loseHp",
+            "n": 4,
+            "target": "player"
+          }
+        ]
+      },
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "정산 끝: 별빛 조각 −15 · 체력 −4"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "정산 끝: 별빛 조각 −15 · 체력 −4"
+        }
+      },
+      "type": "prep",
+      "art": "coin_cur_late_fee",
+      "flavor": "봉투가 얇다. 금액은 두껍다. 정산할 때마다 한 장씩 더 온다."
+    },
+    {
+      "id": "CUR_leech_seal",
+      "name": "거머리 도장",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "cashoutEnd",
+        "mode": "fixed",
+        "effects": [
+          {
+            "op": "loseHp",
+            "n": 2,
+            "target": "player"
+          },
+          {
+            "op": "heal",
+            "n": 3,
+            "target": "allEnemies"
+          }
+        ]
+      },
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "정산 끝: 체력 −2 · 모든 적 회복 3"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "정산 끝: 체력 −2 · 모든 적 회복 3"
+        }
+      },
+      "type": "prep",
+      "art": "coin_cur_leech_seal",
+      "flavor": "정산서 끝에 도장이 찍힌다. 도장은 네 피를 쓰고, 찍힌 자리는 적이 가져간다."
+    },
+    {
+      "id": "CUR_mold_spread",
+      "name": "번지는 곰팡이",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "cashoutEnd",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [],
+          "text": "🔥1 없음"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_mold_spread",
+              "to": "discard",
+              "temp": true
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 번지는 곰팡이 추가"
+        }
+      },
+      "art": "coin_cur_mold_spread",
+      "flavor": "한 점이었다. 다음 정산에 두 점. 닦아도 자국이 남고 자국에서 또 핀다."
+    },
+    {
+      "id": "CUR_gnaw_interest",
+      "name": "좀먹는 이자",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "cashoutEnd",
+        "mode": "fixed",
+        "effects": [
+          {
+            "op": "loseHp",
+            "n": 2,
+            "target": "player"
+          },
+          {
+            "op": "maxHp",
+            "n": -1,
+            "target": "player"
+          }
+        ]
+      },
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "정산 끝: 체력 −2 · 최대 체력 −1"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "정산 끝: 체력 −2 · 최대 체력 −1"
+        }
+      },
+      "type": "prep",
+      "art": "coin_cur_gnaw_interest",
+      "flavor": "원금은 그대로다. 이자가 뼈를 갉는다. 갚을수록 뼈가 얇아진다."
+    },
+    {
+      "id": "CUR_ominous_clap",
+      "name": "불길한 박수",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "onBust",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [],
+          "text": "🔥1 없음"
+        },
+        "T": {
+          "heat": 3,
+          "instant": [
+            {
+              "op": "loseHp",
+              "n": 3,
+              "target": "player"
+            }
+          ],
+          "payout": [],
+          "text": "🔥3 체력 −3"
+        }
+      },
+      "art": "coin_cur_ominous_clap",
+      "flavor": "판이 날아가면 어디선가 박수가 난다. 한 번 치면 또 친다. 앙코르는 사절해도 온다."
+    },
+    {
+      "id": "CUR_ash_pile",
+      "name": "재 더미",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "onBust",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 2,
+          "instant": [],
+          "payout": [],
+          "text": "🔥2 없음"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "ember",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 불씨 2"
+        }
+      },
+      "art": "coin_cur_ash_pile",
+      "flavor": "다 탔다고 생각한 자리에 손을 넣으면 아직 뜨겁다. 다음 턴에도 뜨겁다."
+    },
+    {
+      "id": "CUR_salt_wound",
+      "name": "소금 뿌린 상처",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "onBust",
+        "mode": "toss"
+      },
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "loseHp",
+              "n": 2,
+              "target": "player"
+            }
+          ],
+          "payout": [],
+          "text": "체력 −2"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "loseHp",
+              "n": 4,
+              "target": "player"
+            },
+            {
+              "op": "apply",
+              "status": "weak",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "체력 −4 · 약화 2"
+        }
+      },
+      "art": "coin_cur_salt_wound",
+      "flavor": "터진 자리에 소금. 누가 뿌리는지는 아무도 못 봤다. 소금통은 항상 가득하다."
+    },
+    {
+      "id": "CUR_double_bill",
+      "name": "이중 청구서",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "onBust",
+        "mode": "fixed",
+        "effects": [
+          {
+            "op": "loseHp",
+            "n": 4,
+            "target": "player"
+          },
+          {
+            "op": "gold",
+            "n": -15
+          }
+        ]
+      },
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "터질 때: 체력 −4 · 별빛 조각 −15"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [],
+          "text": "터질 때: 체력 −4 · 별빛 조각 −15"
+        }
+      },
+      "type": "prep",
+      "art": "coin_cur_double_bill",
+      "flavor": "터진 판 값을 한 번 더 받는다. 영수증은 두 장이고 둘 다 네 이름이다."
+    },
+    {
+      "id": "CUR_rust_lock",
+      "name": "녹슨 자물쇠",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "endTurnHeld",
+        "mode": "toss",
+        "effects": [
+          {
+            "op": "vanishCoin",
+            "from": "hand",
+            "select": "random",
+            "n": 1
+          }
+        ],
+        "heldText": "손에 남으면: 손 코인 1장 소멸"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [],
+          "text": "🔥1 없음"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 징크스 2"
+        }
+      },
+      "art": "coin_cur_rust_lock",
+      "flavor": "열쇠는 없다. 손에 쥐고 턴을 넘기면 옆에 있던 코인을 물고 녹슨다."
+    },
+    {
+      "id": "CUR_wet_fuse",
+      "name": "젖은 도화선",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "endTurnHeld",
+        "mode": "toss",
+        "effects": [
+          {
+            "op": "apply",
+            "status": "ember",
+            "n": 3,
+            "target": "self"
+          }
+        ],
+        "heldText": "손에 남으면: 불씨 3"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [],
+          "text": "🔥1 없음"
+        },
+        "T": {
+          "heat": 3,
+          "instant": [
+            {
+              "op": "loseHp",
+              "n": 2,
+              "target": "player"
+            }
+          ],
+          "payout": [],
+          "text": "🔥3 체력 −2"
+        }
+      },
+      "art": "coin_cur_wet_fuse",
+      "flavor": "불이 안 붙는다. 그래서 안심하고 넣어 두면 밤새 마른다. 아침에 붙는다."
+    },
+    {
+      "id": "CUR_staring_eye",
+      "name": "빤히 보는 눈",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "endTurnHeld",
+        "mode": "toss",
+        "effects": [
+          {
+            "op": "apply",
+            "status": "strength",
+            "n": 1,
+            "target": "allEnemies"
+          }
+        ],
+        "heldText": "손에 남으면: 모든 적 힘 +1"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥1 취약 1"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "vulnerable",
+              "n": 2,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 취약 2"
+        }
+      },
+      "art": "coin_cur_staring_eye",
+      "flavor": "보고 있다. 턴이 끝날 때까지 들고 있으면 적도 보기 시작한다. 적은 배우는 게 빠르다."
+    },
+    {
+      "id": "CUR_shadow_debt",
+      "name": "그림자 빚",
+      "rarity": "curse",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "curse"
+      ],
+      "curse": {
+        "timing": "endTurnHeld",
+        "mode": "toss",
+        "effects": [
+          {
+            "op": "loseHp",
+            "n": 4,
+            "target": "player"
+          }
+        ],
+        "heldText": "손에 남으면: 체력 −4"
+      },
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "self"
+            }
+          ],
+          "payout": [],
+          "text": "🔥1 징크스 1"
+        },
+        "T": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "loseHp",
+              "n": 2,
+              "target": "player"
+            }
+          ],
+          "payout": [],
+          "text": "🔥2 징크스 2 · 체력 −2"
+        }
+      },
+      "art": "coin_cur_shadow_debt",
+      "flavor": "눌의 그림자가 반 박자 늦게 오는 이유. 그림자도 외상을 긋는다. 수금은 턴 끝에 온다."
+    }
+  ],
+  "curseRewrite": {
+    "CUR_lead_slug": {
+      "prev": "H 🔥0 없음 / T 🔥1 징크스 1",
+      "now": "H 🔥1 없음 / T 🔥2 징크스 2",
+      "decision": "강화",
+      "why": "뒷면 징크스를 2 로. 앞면은 열기 세금 1."
+    },
+    "CUR_bad_vibe": {
+      "prev": "H 🔥1 약화 1 / T 🔥2 징크스 1",
+      "now": "H 🔥1 약화 1 / T 🔥2 징크스 1 · 취약 1",
+      "decision": "강화",
+      "why": "뒷면에 취약 1 추가. 상태 저주의 기준형."
+    },
+    "CUR_hot_coal": {
+      "prev": "H 🔥1 없음 / T 🔥2 불씨 1",
+      "now": "H 🔥2 없음 / T 🔥3 불씨 2",
+      "decision": "강화",
+      "why": "양면 열기 +1 씩, 불씨 2. 열기 덱(무그·숯 집게)에서만 연료."
+    },
+    "CUR_mimic_mold": {
+      "prev": "H 🔥1 앞 코인 복제 / T 🔥1 앞 코인 뒤집기",
+      "now": "H 🔥1 앞 코인 복제 / T 🔥2 앞 코인 뒤집기 · 징크스 1",
+      "decision": "강화(뒷면 불이익)",
+      "why": "유일한 \"가끔 이득\" 저주(앞 코인이 좋고 앞면일 때만). 뒷면은 🔥2 + 징크스 1 로 확실히 나쁘게."
+    }
+  },
+  "supportCoins": [
+    {
+      "id": "COM_curse_candle",
+      "name": "저주 양초",
+      "rarity": "common",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "🔥1 피해 2+판의 저주×3"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "방어 3+판의 저주×2"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "🔥1 피해 4+판의 저주×3"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "방어 5+판의 저주×2"
+        }
+      },
+      "art": "coin_com_curse_candle",
+      "flavor": "저주가 가까이 있으면 심지가 길어진다. 멀어지면 평범한 양초다. 평범한 양초도 방은 밝힌다."
+    },
+    {
+      "id": "COM_ash_broom",
+      "name": "재 빗자루",
+      "rarity": "common",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "vanishCoin",
+                  "from": "hand",
+                  "tag": "curse",
+                  "select": "random",
+                  "n": 1
+                },
+                {
+                  "op": "draw",
+                  "n": 2
+                }
+              ],
+              "else": [
+                {
+                  "op": "draw",
+                  "n": 1
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "저주 소멸: 뽑기 2 / 뽑기 1"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "cleanse",
+              "status": "debuffs"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "나쁜 상태 제거 · 방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "vanishCoin",
+                  "from": "hand",
+                  "tag": "curse",
+                  "select": "random",
+                  "n": 1
+                },
+                {
+                  "op": "draw",
+                  "n": 3
+                }
+              ],
+              "else": [
+                {
+                  "op": "draw",
+                  "n": 2
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "저주 소멸: 뽑기 3 / 뽑기 2"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "cleanse",
+              "status": "debuffs"
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "나쁜 상태 제거 · 방어 5"
+        }
+      },
+      "art": "coin_com_ash_broom",
+      "flavor": "쓸면 저주가 한 장 사라지고 그 자리에서 코인이 두 장 나온다. 빗자루는 어디서 나는지 묻지 말라고 한다."
+    },
+    {
+      "id": "UNC_hex_mortar",
+      "name": "저주 절구",
+      "rarity": "uncommon",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "scale": {
+                "by": "curses",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 5+저주 수×2"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "vanishCoin",
+                  "from": "hand",
+                  "tag": "curse",
+                  "select": "random",
+                  "n": 1
+                },
+                {
+                  "op": "cool",
+                  "n": 2
+                }
+              ],
+              "else": [
+                {
+                  "op": "cool",
+                  "n": 1
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "저주 소멸: 식히기 2 / 식히기 1"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 7,
+              "scale": {
+                "by": "curses",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 7+저주 수×2"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "vanishCoin",
+                  "from": "hand",
+                  "tag": "curse",
+                  "select": "random",
+                  "n": 1
+                },
+                {
+                  "op": "cool",
+                  "n": 3
+                }
+              ],
+              "else": [
+                {
+                  "op": "cool",
+                  "n": 2
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "저주 소멸: 식히기 3 / 식히기 2"
+        }
+      },
+      "art": "coin_unc_hex_mortar",
+      "flavor": "저주를 넣고 빻으면 가루가 된다. 가루는 식는다. 절구는 전투 안의 저주 수를 센다. 셈이 빠르다."
+    },
+    {
+      "id": "UNC_debt_bell",
+      "name": "빚 종",
+      "rarity": "uncommon",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_lead_slug",
+              "to": "hand",
+              "temp": true
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 9
+            }
+          ],
+          "text": "🔥2 납 조각 추가 · 피해 9"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_mold_spread",
+              "to": "discard",
+              "temp": true
+            }
+          ],
+          "payout": [],
+          "text": "뽑기 2 · 번지는 곰팡이 추가"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 2,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_lead_slug",
+              "to": "hand",
+              "temp": true
+            }
+          ],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 12
+            }
+          ],
+          "text": "🔥2 납 조각 추가 · 피해 12"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 3
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_mold_spread",
+              "to": "discard",
+              "temp": true
+            }
+          ],
+          "payout": [],
+          "text": "뽑기 3 · 번지는 곰팡이 추가"
+        }
+      },
+      "art": "coin_unc_debt_bell",
+      "flavor": "울리면 빚이 하나 생긴다. 대신 세게 운다. 빚은 이번 전투까지만 남는다고 종이 보증한다. 종의 보증이다."
+    },
+    {
+      "id": "RAR_black_ledger",
+      "name": "검은 장부",
+      "rarity": "rare",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 2,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "curses",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "🔥2 피해 3+저주 수×3"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 2,
+              "scale": {
+                "by": "curses",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "뽑기 1 · 방어 2+저주 수×2"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 2,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "scale": {
+                "by": "curses",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "🔥2 피해 5+저주 수×3"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "draw",
+              "n": 2
+            }
+          ],
+          "payout": [
+            {
+              "op": "block",
+              "n": 4,
+              "scale": {
+                "by": "curses",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "뽑기 2 · 방어 4+저주 수×2"
+        }
+      },
+      "art": "coin_rar_black_ledger",
+      "flavor": "이번 전투의 저주를 전부 적어 두는 장부. 적힌 줄마다 세게 친다. 글씨가 작아서 많이 적힌다."
+    },
+    {
+      "id": "COM_cold_ashes",
+      "name": "식은 재",
+      "rarity": "common",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesOnTable",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "cool",
+                  "n": 3
+                }
+              ],
+              "else": [
+                {
+                  "op": "cool",
+                  "n": 1
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "판에 저주: 식히기 3 / 식히기 1"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 3
+            }
+          ],
+          "text": "방어 3"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesOnTable",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "cool",
+                  "n": 4
+                }
+              ],
+              "else": [
+                {
+                  "op": "cool",
+                  "n": 2
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "판에 저주: 식히기 4 / 식히기 2"
+        },
+        "T": {
+          "heat": 0,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "방어 5"
+        }
+      },
+      "art": "coin_com_cold_ashes",
+      "flavor": "저주가 판에 있으면 재가 더 빨리 식는다. 이유는 모른다. 재도 모른다."
+    },
+    {
+      "id": "UNC_scapegoat",
+      "name": "희생양 인형",
+      "rarity": "uncommon",
+      "species": null,
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "vanishCoin",
+                  "from": "hand",
+                  "tag": "curse",
+                  "select": "random",
+                  "n": 1
+                },
+                {
+                  "op": "apply",
+                  "status": "vulnerable",
+                  "n": 2,
+                  "target": "allEnemies"
+                }
+              ],
+              "else": [
+                {
+                  "op": "apply",
+                  "status": "vulnerable",
+                  "n": 1,
+                  "target": "enemy"
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "저주 소멸: 전체 취약 2 / 적 취약 1"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 5
+            }
+          ],
+          "text": "🔥1 방어 5"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "vanishCoin",
+                  "from": "hand",
+                  "tag": "curse",
+                  "select": "random",
+                  "n": 1
+                },
+                {
+                  "op": "apply",
+                  "status": "vulnerable",
+                  "n": 3,
+                  "target": "allEnemies"
+                }
+              ],
+              "else": [
+                {
+                  "op": "apply",
+                  "status": "vulnerable",
+                  "n": 2,
+                  "target": "enemy"
+                }
+              ]
+            }
+          ],
+          "payout": [],
+          "text": "저주 소멸: 전체 취약 3 / 적 취약 2"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "block",
+              "n": 7
+            }
+          ],
+          "text": "🔥1 방어 7"
+        }
+      },
+      "art": "coin_unc_scapegoat",
+      "flavor": "저주를 인형에게 넘기면 인형이 대신 아프다. 인형은 아픈 걸 적에게 넘긴다. 돌고 돈다."
+    },
+    {
+      "id": "NUL_shadow_tab",
+      "name": "그림자 외상",
+      "rarity": "uncommon",
+      "species": "SP_null",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 2,
+              "target": "self"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_shadow_debt",
+              "to": "hand",
+              "temp": true
+            }
+          ],
+          "payout": [],
+          "text": "징크스 2 · 그림자 빚 추가"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 4,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 4
+              }
+            }
+          ],
+          "text": "🔥1 피해 4+판의 저주×4"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 3,
+              "target": "self"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_shadow_debt",
+              "to": "hand",
+              "temp": true
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [],
+          "text": "징크스 3 · 그림자 빚 추가 · 뽑기 1"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 4
+              }
+            }
+          ],
+          "text": "🔥1 피해 6+판의 저주×4"
+        }
+      },
+      "art": "coin_nul_shadow_tab",
+      "flavor": "눌은 외상을 그림자에게 긋는다. 그림자는 눌보다 기억력이 좋다."
+    },
+    {
+      "id": "MOG_coal_bed",
+      "name": "숯불 자리",
+      "rarity": "uncommon",
+      "species": "SP_moog",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "strike"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "heat",
+              "n": 1
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_hot_coal",
+              "to": "hand",
+              "temp": true
+            }
+          ],
+          "payout": [],
+          "text": "열기 +1 · 뜨거운 숯 추가"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "heat",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 3+열기×2"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "heat",
+              "n": 1
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_hot_coal",
+              "to": "hand",
+              "temp": true
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "payout": [],
+          "text": "열기 +1 · 뜨거운 숯 추가 · 뽑기 1"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 5,
+              "scale": {
+                "by": "heat",
+                "mul": 2
+              }
+            }
+          ],
+          "text": "🔥1 피해 5+열기×2"
+        }
+      },
+      "art": "coin_mog_coal_bed",
+      "flavor": "무그는 숯 위에서 잔다. 뜨거운 숯이 하나 더 굴러 나와도 돌아눕지 않는다."
+    },
+    {
+      "id": "ECH_mold_twin",
+      "name": "곰팡이 쌍둥이",
+      "rarity": "uncommon",
+      "species": "SP_echo",
+      "heads": 50,
+      "jackpot": 2,
+      "tags": [
+        "trick"
+      ],
+      "faces": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_mimic_mold",
+              "to": "hand",
+              "temp": true
+            },
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [],
+          "text": "따라쟁이 곰팡이 추가 · 자신 복제"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 3
+              }
+            }
+          ],
+          "text": "🔥1 피해 3+판의 저주×3"
+        }
+      },
+      "up": {
+        "H": {
+          "heat": 0,
+          "instant": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_mimic_mold",
+              "to": "hand",
+              "temp": true
+            },
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ],
+          "payout": [],
+          "text": "따라쟁이 곰팡이 추가 · 자신 복제"
+        },
+        "T": {
+          "heat": 1,
+          "instant": [],
+          "payout": [
+            {
+              "op": "damage",
+              "n": 6,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 4
+              }
+            }
+          ],
+          "text": "🔥1 피해 6+판의 저주×4"
+        }
+      },
+      "art": "coin_ech_mold_twin",
+      "flavor": "하나가 자기를 복제하고, 곰팡이가 그걸 따라 한다. 셋이 됐다. 누가 원본인지는 넷째가 와야 안다."
+    }
+  ],
+  "relics": [
+    {
+      "id": "REL_curse_furnace",
+      "name": "저주 화로",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "저주가 발동할 때마다 방어 4.",
+      "triggers": [
+        {
+          "on": "curseFired",
+          "effects": [
+            {
+              "op": "block",
+              "n": 4,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "저주를 던져 넣으면 불이 붙는다. 불은 춥지 않다. 저주도 쓸모가 있다고 화로가 말하지만 화로는 뭐든 태운다.",
+      "art": "relic_curse_furnace"
+    },
+    {
+      "id": "REL_tithe_box",
+      "name": "헌금함",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "저주가 던져질 때마다 식히기 1, 뽑기 1(턴당 2회).",
+      "triggers": [
+        {
+          "on": "tossed",
+          "effects": [
+            {
+              "op": "cool",
+              "n": 1
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ],
+          "filter": {
+            "tag": "curse"
+          },
+          "perTurn": 2
+        }
+      ],
+      "flavor": "저주를 넣으면 딸랑 소리가 나고 열이 조금 식는다. 영수증은 없다. 영수증을 달라고 하면 저주가 하나 더 나온다는 소문이 있다.",
+      "art": "relic_tithe_box"
+    },
+    {
+      "id": "REL_curse_whetstone",
+      "name": "저주 숫돌",
+      "rarity": "rare",
+      "kind": "common",
+      "text": "정산 시 판의 저주 1장마다 무작위 적에게 피해 6.",
+      "triggers": [
+        {
+          "on": "beforeCashout",
+          "effects": [
+            {
+              "op": "damage",
+              "n": 0,
+              "scale": {
+                "by": "cursesOnTable",
+                "mul": 6
+              },
+              "target": "randomEnemy"
+            }
+          ]
+        }
+      ],
+      "flavor": "저주로 칼을 간다. 저주가 많을수록 날이 선다. 숫돌은 닳지 않는다. 닳는 건 저주 쪽이라고 한다.",
+      "art": "relic_curse_whetstone"
+    },
+    {
+      "id": "REL_grudge_ledger",
+      "name": "원한 장부",
+      "rarity": "rare",
+      "kind": "common",
+      "text": "저주가 발동할 때마다 힘 +1.",
+      "triggers": [
+        {
+          "on": "curseFired",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "strength",
+              "n": 1,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "flavor": "당한 걸 전부 적는다. 한 줄마다 주먹이 무거워진다. 마지막 장까지 가 본 사람은 없다.",
+      "art": "relic_grudge_ledger"
+    },
+    {
+      "id": "REL_lead_lining",
+      "name": "납 안감",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "저주 면의 열기가 1 낮다.",
+      "modifiers": {
+        "curseHeat": -1
+      },
+      "flavor": "주머니 안쪽에 납을 댔다. 저주가 덜 뜨겁다. 주머니는 무거워졌고 아무도 그 얘기는 안 한다.",
+      "art": "relic_lead_lining"
+    },
+    {
+      "id": "REL_curse_bond",
+      "name": "보증 도장",
+      "rarity": "rare",
+      "kind": "common",
+      "text": "손에 저주가 있을 때 터지면 판의 절반을 정산한다.",
+      "triggers": [
+        {
+          "on": "beforeBust",
+          "effects": [
+            {
+              "op": "if",
+              "cond": {
+                "var": "cursesInHand",
+                "op": ">=",
+                "value": 1
+              },
+              "then": [
+                {
+                  "op": "keepTable"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "flavor": "저주가 보증을 선다. 터져도 반은 건진다. 보증인이 저주라는 게 마음에 걸리면 안 쓰면 된다.",
+      "art": "relic_curse_bond"
+    },
+    {
+      "id": "REL_debt_octopus",
+      "name": "수금 문어",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "정산 끝 저주가 발동할 때마다 체력 4 회복.",
+      "triggers": [
+        {
+          "on": "curseFired",
+          "effects": [
+            {
+              "op": "heal",
+              "n": 4,
+              "target": "player"
+            }
+          ],
+          "filter": {
+            "timing": "cashoutEnd"
+          }
+        }
+      ],
+      "flavor": "정산 끝에 나타나 저주를 받아 가고 거스름돈으로 체력을 준다. 팔이 여덟이라 계산이 빠르다.",
+      "art": "relic_debt_octopus"
+    },
+    {
+      "id": "REL_moon_debt",
+      "name": "달빛 차용증",
+      "rarity": "rare",
+      "kind": "common",
+      "text": "저주가 발동할 때마다 징크스 1, 뽑기 1.",
+      "triggers": [
+        {
+          "on": "curseFired",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "jinx",
+              "n": 1,
+              "target": "player"
+            },
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "flavor": "달빛으로 쓴 차용증. 눌은 읽을 수 있고 남들은 밤에만 읽을 수 있다. 조건은 둘 다 같다.",
+      "art": "relic_moon_debt"
+    },
+    {
+      "id": "REL_coal_tongs",
+      "name": "숯 집게",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "저주가 발동할 때마다 무작위 적에게 피해 2+열기.",
+      "triggers": [
+        {
+          "on": "curseFired",
+          "effects": [
+            {
+              "op": "damage",
+              "n": 2,
+              "scale": {
+                "by": "heat"
+              },
+              "target": "randomEnemy"
+            }
+          ]
+        }
+      ],
+      "flavor": "뜨거운 걸 집어서 던진다. 열기가 높을수록 멀리 날아간다. 집게는 무그의 것이었다. 무그는 손으로 집는다.",
+      "art": "relic_coal_tongs"
+    },
+    {
+      "id": "REL_echo_mold",
+      "name": "메아리 곰팡이",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "턴마다 첫 저주가 던져지면 그 앞 코인을 복제한다.",
+      "triggers": [
+        {
+          "on": "tossed",
+          "effects": [
+            {
+              "op": "clone",
+              "target": "prev"
+            }
+          ],
+          "filter": {
+            "tag": "curse"
+          },
+          "perTurn": 1
+        }
+      ],
+      "flavor": "저주가 떨어진 자리에서 앞 코인이 한 번 더 울린다. 곰팡이가 소리를 먹고 자란다.",
+      "art": "relic_echo_mold"
+    },
+    {
+      "id": "REL_dealer_card",
+      "name": "뒷골목 명함",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "상점에 저주 진열 1칸이 생긴다(저주 코인을 받으면 별빛 조각 +45). 일반 코인 진열 1칸이 줄어든다.",
+      "modifiers": {
+        "curseShopSlot": true
+      },
+      "flavor": "명함에 주소는 없고 화살표만 있다. 화살표를 따라가면 문어가 있다. 문어는 저주를 판다. 돈을 얹어서.",
+      "art": "relic_dealer_card"
+    },
+    {
+      "id": "REL_black_envelope",
+      "name": "검은 봉투",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "코인 보상 선택지 하나가 저주 묶음(저주 코인 1 + 면 강화 1회)으로 바뀐다.",
+      "modifiers": {
+        "curseRewardOffer": true
+      },
+      "flavor": "전투가 끝나면 봉투가 하나 더 놓여 있다. 안에는 저주와 숫돌. 뜯지 않으면 다음 전투에 또 온다.",
+      "art": "relic_black_envelope"
+    },
+    {
+      "id": "REL_hexed_compass",
+      "name": "홀린 나침반",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "이벤트에 저주 거래 선택지가 열리고, 저주 시장이 나타난다.",
+      "modifiers": {
+        "curseEvents": true
+      },
+      "flavor": "북쪽을 가리키지 않는다. 저주가 있는 쪽을 가리킨다. 가끔 네 주머니를 가리킨다.",
+      "art": "relic_hexed_compass"
+    },
+    {
+      "id": "REL_pawn_ticket",
+      "name": "전당표",
+      "rarity": "uncommon",
+      "kind": "common",
+      "text": "정예·보스의 유물 보상에 \"저주 유물 + 희귀 코인 1택\" 묶음이 추가된다.",
+      "modifiers": {
+        "curseRelicOffer": true
+      },
+      "flavor": "맡긴 적 없는 물건의 전당표. 찾으러 가면 뭔가를 준다. 뭔가는 늘 두 개다.",
+      "art": "relic_pawn_ticket"
+    },
+    {
+      "id": "REL_lead_boots",
+      "name": "납 장화",
+      "text": "최대 체력 −8.",
+      "modifiers": {
+        "maxHp": -8
+      },
+      "flavor": "튼튼하다. 벗으면 더 튼튼하다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_lead_boots"
+    },
+    {
+      "id": "REL_dull_dial",
+      "name": "무딘 다이얼",
+      "text": "정산 배수 −0.1.",
+      "modifiers": {
+        "multBonus": -10
+      },
+      "flavor": "눈금이 하나 뭉개졌다. 하필 네가 쓰는 눈금이다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_dull_dial"
+    },
+    {
+      "id": "REL_tight_glove",
+      "name": "꽉 끼는 장갑",
+      "text": "전투 첫 턴 뽑기 −1. 손 상한 −2.",
+      "modifiers": {
+        "firstTurnDraw": -1,
+        "handMax": -2
+      },
+      "flavor": "한 치수 작다. 벗을 때가 더 아프다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_tight_glove"
+    },
+    {
+      "id": "REL_rip_off_tag",
+      "name": "바가지 가격표",
+      "text": "상점 가격 +25%.",
+      "modifiers": {
+        "shopDiscountPct": -25
+      },
+      "flavor": "가격표 밑에 가격표가 또 붙어 있다. 밑의 것이 원래 가격이다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_rip_off_tag"
+    },
+    {
+      "id": "REL_oily_rag",
+      "name": "기름 걸레",
+      "text": "터질 확률이 열기 1칸 높아진다.",
+      "modifiers": {
+        "safeHeat": -1
+      },
+      "flavor": "닦을수록 미끄럽다. 불 옆에서는 쓰지 말라고 적혀 있다. 여긴 전부 불 옆이다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_oily_rag"
+    },
+    {
+      "id": "REL_leaky_canteen",
+      "name": "새는 물통",
+      "text": "휴식 회복 −12.",
+      "modifiers": {
+        "restHealBonus": -12
+      },
+      "flavor": "마개는 멀쩡하다. 바닥이 문제다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_leaky_canteen"
+    },
+    {
+      "id": "REL_thin_shell",
+      "name": "얇은 껍질",
+      "text": "받는 공격 피해 +15%.",
+      "modifiers": {
+        "damageTakenPct": 115
+      },
+      "flavor": "가볍다. 그게 장점이라고 적혀 있다. 적은 그렇게 생각한다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_thin_shell"
+    },
+    {
+      "id": "REL_blocked_slot",
+      "name": "막힌 칸",
+      "text": "소모품 칸 −1.",
+      "modifiers": {
+        "itemSlots": -1
+      },
+      "flavor": "칸은 있다. 뭔가 끼어 있다. 꺼내려면 칸을 부숴야 하고 칸은 네 것이다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_blocked_slot"
+    },
+    {
+      "id": "REL_tax_stamp",
+      "name": "세금 도장",
+      "text": "별빛 조각 보상 −30%.",
+      "modifiers": {
+        "goldBonusPct": -30
+      },
+      "flavor": "전투가 끝날 때마다 도장이 찍힌다. 세무서는 없다. 도장만 있다.",
+      "rarity": "curse",
+      "kind": "event",
+      "art": "relic_tax_stamp"
+    }
+  ],
+  "relicMeta": {
+    "REL_curse_furnace": {
+      "group": "연료",
+      "arch": "저주 활용 · 방어 반격",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_tithe_box": {
+      "group": "면역",
+      "arch": "저주 활용 · 뽑기 순환",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_curse_whetstone": {
+      "group": "연료",
+      "arch": "저주 활용 · 복제 군단",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_grudge_ledger": {
+      "group": "연료",
+      "arch": "저주 활용",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_lead_lining": {
+      "group": "면역",
+      "arch": "저주 활용 · 열기 줄타기",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_curse_bond": {
+      "group": "타이밍(터질 때)",
+      "arch": "저주 활용 · 열기 줄타기",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_debt_octopus": {
+      "group": "타이밍(정산 끝)",
+      "arch": "저주 활용",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_moon_debt": {
+      "group": "종족 연결(눌)",
+      "arch": "저주 활용 · 뒷면 전문",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_coal_tongs": {
+      "group": "종족 연결(무그)",
+      "arch": "저주 활용 · 열기 줄타기",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_echo_mold": {
+      "group": "종족 연결(에코)",
+      "arch": "저주 활용 · 복제 군단",
+      "risk": null,
+      "why": null,
+      "release": null
+    },
+    "REL_dealer_card": {
+      "group": "노출",
+      "arch": null,
+      "risk": "비저주 덱: 상점 선택지 1칸을 잃고, 돈이 급할 때 저주를 받기 쉽다.",
+      "why": null,
+      "release": null
+    },
+    "REL_black_envelope": {
+      "group": "노출",
+      "arch": null,
+      "risk": "비저주 덱: 보상 3택이 사실상 2택이 된다.",
+      "why": null,
+      "release": null
+    },
+    "REL_hexed_compass": {
+      "group": "노출",
+      "arch": null,
+      "risk": "비저주 덱: 이벤트의 유혹이 늘어날 뿐 직접 손해는 없다(거절 가능). 저주 시장이 일반 이벤트 자리를 하나 차지한다.",
+      "why": null,
+      "release": null
+    },
+    "REL_pawn_ticket": {
+      "group": "노출",
+      "arch": null,
+      "risk": "비저주 덱: 묶음을 고르면 영구 페널티 유물이 붙는다(해제 비용 90).",
+      "why": null,
+      "release": null
+    },
+    "REL_lead_boots": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "체력만 줄고 얻는 것이 없다.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_dull_dial": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "모든 정산 피해가 깎인다. 어떤 덱에도 보상 없음.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_tight_glove": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "첫 턴 손이 4장. 뽑기 덱은 손 상한에도 막힌다.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_rip_off_tag": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "상점 전 품목·서비스가 비싸진다. 할인 유물과 상쇄만 될 뿐 이득 없음.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_oily_rag": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "모든 열기 칸의 터짐 확률이 한 칸 위로. 무그의 안전 1칸도 지운다.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_leaky_canteen": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "휴식마다 회복량이 깎인다. 회복 덱도 손해.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_thin_shell": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "적 공격이 전부 아프다. 방어 덱도 방어가 더 빨리 깎인다.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_blocked_slot": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "소모품 하나를 덜 든다. 여분 주머니와 상쇄만 될 뿐.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    },
+    "REL_tax_stamp": {
+      "group": "저주 유물",
+      "arch": null,
+      "risk": null,
+      "why": "전투 보상이 전부 줄어 상점·제거가 늦어진다.",
+      "release": [
+        "상점 「코인 제거」 서비스에서 저주 유물도 제거(90)",
+        "이벤트 「연체 독촉장」(70)",
+        "보스 보상 「저주 유물 1 해제」(무료, 유물 대신)"
+      ]
+    }
+  },
+  "relicRarity": {
+    "REL_lucky_antenna": "common",
+    "REL_spore_cap": "common",
+    "REL_chitin_plate": "common",
+    "REL_eel_coil": "common",
+    "REL_void_pupil": "common",
+    "REL_twin_bell": "common",
+    "REL_insurance": "uncommon",
+    "REL_chill_stone": "uncommon",
+    "REL_hot_sauce": "common",
+    "REL_weighted_coin": "common",
+    "REL_tails_charm": "common",
+    "REL_rabbit_foot": "common",
+    "REL_crystal_ball": "common",
+    "REL_callers_ring": "common",
+    "REL_double_or_nothing": "uncommon",
+    "REL_edge_grinder": "common",
+    "REL_fat_wallet": "common",
+    "REL_discount_card": "common",
+    "REL_extra_pocket": "common",
+    "REL_big_hand": "uncommon",
+    "REL_mojo_jar": "uncommon",
+    "REL_first_sip": "common",
+    "REL_neon_heart": "common",
+    "REL_snack_bag": "common",
+    "REL_lucky_cat": "common",
+    "REL_pair_pin": "common",
+    "REL_triple_crown": "common",
+    "REL_pattern_book": "common",
+    "REL_spike_bracelet": "common",
+    "REL_slime_armor": "uncommon",
+    "REL_moon_dust": "common",
+    "REL_laser_pointer": "common",
+    "REL_tail_lamp": "common",
+    "REL_flip_glove": "common",
+    "REL_retoss_token": "common",
+    "REL_spare_change": "common",
+    "REL_gilded_frame": "uncommon",
+    "REL_fourth_choice": "uncommon",
+    "REL_hex_breaker": "common",
+    "REL_tilt_guard": "common",
+    "REL_bust_battery": "uncommon",
+    "REL_shadow_dice": "uncommon",
+    "REL_sun_dice": "common",
+    "REL_merge_glue": "common",
+    "REL_house_chip": "uncommon",
+    "REL_loaded_pouch": "uncommon",
+    "REL_void_dial": "uncommon",
+    "REL_greed_engine": "rare",
+    "REL_monks_calm": "rare",
+    "REL_edge_lord": "rare",
+    "REL_prophets_tongue": "uncommon",
+    "REL_echo_chamber": "rare",
+    "REL_infinite_bag": "rare",
+    "REL_blood_chips": "rare",
+    "REL_time_loop": "rare",
+    "REL_croupier_badge": "uncommon",
+    "REL_cracked_mirror": "rare",
+    "REL_moth_wings": "common",
+    "REL_dealers_eye": "uncommon",
+    "REL_lucky_sevens": "rare",
+    "REL_fever_dial": "uncommon",
+    "REL_metronome": "common",
+    "REL_loaded_cup": "common",
+    "REL_echo_locator": "common",
+    "REL_turtle_cannon": "uncommon",
+    "REL_rot_bell": "common",
+    "REL_bottomless_cup": "common",
+    "REL_moon_mask": "uncommon",
+    "REL_hex_jar": "rare",
+    "REL_jelly_stamp": "common",
+    "REL_chalk_line": "common",
+    "REL_copy_stamp": "uncommon",
+    "REL_curse_furnace": "uncommon",
+    "REL_tithe_box": "uncommon",
+    "REL_curse_whetstone": "rare",
+    "REL_grudge_ledger": "rare",
+    "REL_lead_lining": "uncommon",
+    "REL_curse_bond": "rare",
+    "REL_debt_octopus": "uncommon",
+    "REL_moon_debt": "rare",
+    "REL_coal_tongs": "uncommon",
+    "REL_echo_mold": "uncommon",
+    "REL_dealer_card": "uncommon",
+    "REL_black_envelope": "uncommon",
+    "REL_hexed_compass": "uncommon",
+    "REL_pawn_ticket": "uncommon",
+    "REL_lead_boots": "curse",
+    "REL_dull_dial": "curse",
+    "REL_tight_glove": "curse",
+    "REL_rip_off_tag": "curse",
+    "REL_oily_rag": "curse",
+    "REL_leaky_canteen": "curse",
+    "REL_thin_shell": "curse",
+    "REL_blocked_slot": "curse",
+    "REL_tax_stamp": "curse"
+  },
+  "relicRarityReason": {
+    "rare": "런을 바꾸는 규칙 변경(배수·판·시간·면 교환) 또는 보스급 대가형",
+    "uncommon": "조건부 강효과·수치형 큰 보너스(뽑기 +1·보험·배수 변환)·대가가 가벼운 보스 유물",
+    "common": "작은 수치 보너스·한 시점의 소소한 효과·시작 유물"
+  },
+  "relicRarityCount": {
+    "common": 42,
+    "uncommon": 30,
+    "rare": 14,
+    "curse": 9
+  },
+  "events": [
+    {
+      "id": "EV_backalley_dealer",
+      "name": "뒷골목 딜러",
+      "art": "event_backalley_dealer",
+      "acts": [
+        1,
+        2
+      ],
+      "text": [
+        "골목 끝 접이식 탁자. 문어 하나가 팔 여덟 개로 코인을 닦고 있다. 전부 보라색이다.",
+        "“사는 게 아니야. 받아 가는 거지. 돈은 내가 줘.”",
+        "탁자 밑에 ‘환불 불가’ 가 세 번 적혀 있다."
+      ],
+      "choices": [
+        {
+          "label": "저주 코인 1장을 받는다 (+60)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": 60
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_lead_slug",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "납 조각이 손바닥에 떨어진다. 별빛 조각 예순 개가 그 위에 쌓인다. 문어는 벌써 다음 손님을 보고 있다."
+        },
+        {
+          "label": "저주 코인 2장을 받는다 (고급 유물 1)",
+          "effects": [
+            {
+              "op": "relic",
+              "kind": "common",
+              "rarity": "uncommon"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_bad_vibe",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_late_fee",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 6
+          },
+          "resultText": "나쁜 기운과 연체 고지서. 그리고 반짝이는 것 하나. “세트야. 세트는 원래 하나가 쓸모없어.”"
+        },
+        {
+          "label": "거절한다",
+          "effects": [],
+          "resultText": "문어가 어깨를 여덟 번 으쓱한다. “다음 골목에도 있어.” 정말 있다."
+        }
+      ]
+    },
+    {
+      "id": "EV_overdue_notice",
+      "name": "연체 독촉장",
+      "art": "event_overdue_notice",
+      "acts": [
+        2,
+        3
+      ],
+      "text": [
+        "붉은 봉투가 발밑에 떨어져 있다. 네 이름이 적혀 있고 그 밑에 숫자가 길다.",
+        "“밀린 게 있으시죠.” 봉투 뒤에 수금원이 서 있다. 얼굴은 영수증 모양이다."
+      ],
+      "choices": [
+        {
+          "label": "저주 유물 하나를 해제한다 (−70)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": -70
+            },
+            {
+              "op": "loseRelic",
+              "scope": "choose",
+              "rarity": "curse"
+            }
+          ],
+          "require": {
+            "all": [
+              {
+                "var": "gold",
+                "op": ">=",
+                "value": 70
+              },
+              {
+                "var": "curseRelics",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resultText": "수금원이 유물을 받아 봉투에 넣고 봉투를 삼킨다. 영수증이 한 장 나온다. ‘완납’."
+        },
+        {
+          "label": "저주 코인을 전부 넘긴다 (−60)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": -60
+            },
+            {
+              "op": "removeCoin",
+              "scope": "allCurses"
+            }
+          ],
+          "require": {
+            "all": [
+              {
+                "var": "gold",
+                "op": ">=",
+                "value": 60
+              },
+              {
+                "var": "curses",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resultText": "어두운 코인들이 봉투로 빨려 들어간다. 주머니가 가벼워진다. 수금원은 만족한 영수증 얼굴이다."
+        },
+        {
+          "label": "연체를 더 받는다 (저주 유물 1, +120)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": 120
+            },
+            {
+              "op": "relic",
+              "kind": "any",
+              "rarity": "curse"
+            }
+          ],
+          "resultText": "“그럼 이자로 하죠.” 별빛 조각이 두둑하다. 봉투가 하나 더 생겼고 봉투는 네 것이다."
+        },
+        {
+          "label": "봉투를 밟고 지나간다",
+          "effects": [],
+          "resultText": "수금원이 “다음 막에 뵙겠습니다” 하고 접힌다. 정말 접힌다. 종이니까."
+        }
+      ]
+    },
+    {
+      "id": "EV_curse_shrine",
+      "name": "저주 코인 사찰",
+      "art": "event_curse_shrine",
+      "acts": [
+        2,
+        3
+      ],
+      "text": [
+        "보라색 기와. 처마 밑에 저주 코인이 풍경처럼 매달려 흔들린다.",
+        "승려는 눈이 없고 손이 넷이다. “정화, 변환, 공양. 하나만.”"
+      ],
+      "choices": [
+        {
+          "label": "정화한다 (저주 코인 1장 제거)",
+          "effects": [
+            {
+              "op": "removeCoin",
+              "scope": "choose",
+              "tag": "curse",
+              "n": 1
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": ">=",
+            "value": 1
+          },
+          "resultText": "저주 하나가 풍경이 되어 처마에 걸린다. 바람이 불자 소리가 난다. 나쁘지 않은 소리다."
+        },
+        {
+          "label": "변환한다 (저주 1장 → 고급 코인, −40)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": -40
+            },
+            {
+              "op": "transformCoin",
+              "scope": "choose",
+              "tag": "curse",
+              "rarity": "uncommon"
+            }
+          ],
+          "require": {
+            "all": [
+              {
+                "var": "gold",
+                "op": ">=",
+                "value": 40
+              },
+              {
+                "var": "curses",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resultText": "승려가 저주를 네 손으로 감싼다. 펴 보니 다른 코인이다. 어디서 났는지는 묻지 않기로 한다."
+        },
+        {
+          "label": "공양한다 (저주 코인 1장 받고 희귀 코인 1택)",
+          "effects": [
+            {
+              "op": "coinChoice",
+              "count": 1,
+              "rarity": "rare"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_gnaw_interest",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "희귀한 것 하나와, 좀먹는 이자 하나. “공양은 원래 둘이 한 쌍이지.”"
+        }
+      ]
+    },
+    {
+      "id": "EV_ominous_gift",
+      "name": "불길한 선물 상자",
+      "art": "event_ominous_gift",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "text": [
+        "길 한가운데 리본 묶인 상자. 리본은 검고 상자는 숨을 쉰다.",
+        "카드가 붙어 있다. ‘너에게. 누구로부터인지는 열어 보면 안다.’"
+      ],
+      "choices": [
+        {
+          "label": "열어 본다 (50%: 희귀 코인 1택 + 저주 코인 1 / 50%: 저주 유물 1 + +90)",
+          "effects": [],
+          "chance": {
+            "p": 0.5,
+            "effects": [
+              {
+                "op": "coinChoice",
+                "count": 1,
+                "rarity": "rare"
+              },
+              {
+                "op": "addCoin",
+                "coin": "CUR_mimic_mold",
+                "to": "pouch",
+                "n": 1,
+                "temp": false
+              }
+            ],
+            "resultText": "빛나는 코인 하나. 그 밑에 곰팡이 핀 코인 하나. 상자가 만족한 듯 납작해진다.",
+            "else": [
+              {
+                "op": "relic",
+                "kind": "any",
+                "rarity": "curse"
+              },
+              {
+                "op": "gold",
+                "n": 90
+              }
+            ],
+            "elseText": "별빛 조각이 쏟아지고 마지막에 무거운 것이 하나 떨어진다. 카드 뒷면: ‘반품 불가’.",
+            "tossFx": true
+          },
+          "resultText": ""
+        },
+        {
+          "label": "흔들어 본다 (저주 코인 1, 소모품 2)",
+          "effects": [
+            {
+              "op": "item"
+            },
+            {
+              "op": "item"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_rust_lock",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "덜그럭. 소모품 두 개와 녹슨 자물쇠가 굴러 나온다. 자물쇠는 네 주머니로 기어 들어간다."
+        },
+        {
+          "label": "두고 간다",
+          "effects": [],
+          "resultText": "상자가 한숨을 쉰다. 뒤돌아보니 리본이 손을 흔든다. 보지 않은 걸로 한다."
+        }
+      ]
+    },
+    {
+      "id": "EV_curse_market",
+      "name": "저주 시장",
+      "art": "event_curse_market",
+      "acts": [
+        2,
+        3
+      ],
+      "text": [
+        "나침반 바늘이 멈춘 곳에 천막이 열린다. 진열대 전부가 보라색이다.",
+        "“여긴 저주를 사면 다른 게 싸져. 안 사면 아무것도 안 싸져.”"
+      ],
+      "choices": [
+        {
+          "label": "흥정한다 (저주 코인 1, 상점 50% 할인 — 하나만)",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_tab_ledger",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "shop",
+              "discountPct": 50,
+              "single": true
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "외상 장부를 받자 천막 안쪽이 밝아진다. 하나만 고르라고 한다. 두 개 고르면 장부가 둘이 된단다.",
+          "shopEndText": "산 것을 품에 안고 천막을 나온다. 장부가 품 안에서 한 줄 적는 소리가 난다.",
+          "shopLeaveText": "아무것도 사지 않았다. 장부는 그래도 네 것이다. 상인이 웃는다."
+        },
+        {
+          "label": "통째로 산다 (저주 코인 2, 희귀 코인 1택 + 일반 유물)",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_mold_spread",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_ominous_clap",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "coinChoice",
+              "count": 1,
+              "rarity": "rare"
+            },
+            {
+              "op": "relic",
+              "kind": "common"
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 6
+          },
+          "resultText": "천막이 통째로 접혀 네 주머니로 들어간다. 안에 뭐가 있는지는 다음 전투에 안다."
+        },
+        {
+          "label": "나간다",
+          "effects": [],
+          "resultText": "나침반 바늘이 서운한 듯 한 바퀴 돈다. 천막은 다음 모퉁이에 또 있을 것이다."
+        }
+      ]
+    },
+    {
+      "id": "EV_debt_octopus",
+      "name": "수금 문어의 밤",
+      "art": "event_debt_octopus",
+      "acts": [
+        3
+      ],
+      "text": [
+        "문어가 장부를 펼친다. 네 주머니의 저주가 전부 적혀 있다. 글씨가 네 것이다.",
+        "“팔 거야, 더 빌릴 거야, 아니면 서명할 거야.”"
+      ],
+      "choices": [
+        {
+          "label": "전부 판다 (저주 코인 전부 제거, +50)",
+          "effects": [
+            {
+              "op": "removeCoin",
+              "scope": "allCurses"
+            },
+            {
+              "op": "gold",
+              "n": 50
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": ">=",
+            "value": 1
+          },
+          "resultText": "문어가 저주를 한 장씩 세어 팔 여덟 개에 나눠 쥔다. 별빛 조각은 한 팔로 준다. 그 팔이 제일 짧다."
+        },
+        {
+          "label": "서명한다 (저주 유물 1, 보스 유물 1)",
+          "effects": [
+            {
+              "op": "relic",
+              "kind": "any",
+              "rarity": "curse"
+            },
+            {
+              "op": "relic",
+              "kind": "boss"
+            }
+          ],
+          "resultText": "잉크가 보라색이다. 서명이 마르기 전에 무거운 것 하나와 빛나는 것 하나가 탁자에 놓인다."
+        },
+        {
+          "label": "더 빌린다 (저주 코인 2, 희귀 코인 2택1)",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_double_bill",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_staring_eye",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "coinChoice",
+              "count": 2,
+              "rarity": "rare"
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 6
+          },
+          "resultText": "문어가 두 장을 더 얹는다. “이자는 터질 때랑 턴 끝에.” 희귀한 걸 하나 고르라고 한다."
+        },
+        {
+          "label": "거절한다",
+          "effects": [],
+          "resultText": "문어가 장부를 덮는다. “다음 보스 뒤에 또 봐.” 장부는 덮여도 네 이름은 그대로다."
+        }
+      ]
+    },
+    {
+      "id": "EV_hex_tattoo",
+      "name": "저주 문신 가게",
+      "art": "event_hex_tattoo",
+      "acts": [
+        2
+      ],
+      "text": [
+        "네온 간판이 깜빡인다. ‘지워지지 않음’. 안에서 바늘 소리.",
+        "문신사는 팔이 하나뿐이다. “나머지는 문신값으로 냈어.”"
+      ],
+      "choices": [
+        {
+          "label": "큰 문신 (정산 배수 +0.2, 저주 유물 1)",
+          "effects": [
+            {
+              "op": "modifier",
+              "key": "multBonus",
+              "n": 20
+            },
+            {
+              "op": "relic",
+              "kind": "any",
+              "rarity": "curse"
+            }
+          ],
+          "resultText": "등에 뭔가 새겨진다. 거울로 보니 숫자다. 그 옆에 작은 글씨로 대가가 적혀 있다."
+        },
+        {
+          "label": "작은 문신 (최대 체력 +6, 저주 코인 1)",
+          "effects": [
+            {
+              "op": "maxHp",
+              "n": 6
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_salt_wound",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "손목에 소금 결정 하나. 몸이 단단해진 기분인데 상처가 나면 쓰라릴 것 같다."
+        },
+        {
+          "label": "구경만 한다",
+          "effects": [],
+          "resultText": "벽에 걸린 도안을 본다. 전부 보라색이다. 문신사가 “다음에” 하고 바늘을 닦는다."
+        }
+      ]
+    }
+  ],
+  "eventMeta": {
+    "EV_backalley_dealer": {
+      "cond": "막 1~2 · 주머니 저주 ≤ 7",
+      "weight": "기본 1(홀린 나침반 보유 시 ×2)",
+      "risk": "받는 쪽 둘은 영구 저주. 거절은 손해 없음.",
+      "chips": [
+        "+60 · 저주 코인 1",
+        "고급 유물 1 · 저주 코인 2",
+        "변화 없음"
+      ]
+    },
+    "EV_overdue_notice": {
+      "cond": "막 2~3 · 저주 유물 ≥ 1 또는 저주 코인 ≥ 2 (보유 시 등장 가중 ×3)",
+      "weight": "조건 충족 시 ×3",
+      "risk": "해제 선택지는 돈이 든다(갇힘 방지). 3번은 영구 페널티.",
+      "chips": [
+        "−70 · 저주 유물 제거 1",
+        "−60 · 저주 코인 전부 제거",
+        "+120 · 저주 유물 1",
+        "변화 없음"
+      ]
+    },
+    "EV_curse_shrine": {
+      "cond": "막 2~3 · 저주 코인 ≥ 1",
+      "weight": "기본 1",
+      "risk": "정화는 무료(갇힘 방지). 공양은 영구 저주.",
+      "chips": [
+        "저주 코인 제거 1",
+        "−40 · 저주 1장 → 고급 코인",
+        "희귀 코인 1택 · 저주 코인 1"
+      ]
+    },
+    "EV_ominous_gift": {
+      "cond": "전 막 · 주머니 저주 ≤ 7",
+      "weight": "기본 1",
+      "risk": "열기는 도박(둘 다 저주가 딸림). 두고 가기는 손해 없음.",
+      "chips": [
+        "희귀 1택·저주 1 / 저주 유물·+90",
+        "소모품 2 · 저주 코인 1",
+        "변화 없음"
+      ]
+    },
+    "EV_curse_market": {
+      "cond": "막 2~3 · 유물 「홀린 나침반」 보유 시에만",
+      "weight": "나침반 보유 시 1(없으면 0)",
+      "risk": "저주 메인의 보급 이벤트. 거절 가능.",
+      "chips": [
+        "저주 코인 1 · 50% 할인 상점",
+        "희귀 1택·유물 1 · 저주 코인 2",
+        "변화 없음"
+      ]
+    },
+    "EV_debt_octopus": {
+      "cond": "막 3 · 저주 코인 ≥ 3",
+      "weight": "기본 1(저주 ≥ 5 면 ×2)",
+      "risk": "막 3 의 마지막 정화 창구(50 을 받으며 전부 제거). 서명은 영구 페널티.",
+      "chips": [
+        "+50 · 저주 코인 전부 제거",
+        "보스 유물 1 · 저주 유물 1",
+        "희귀 2택1 · 저주 코인 2",
+        "변화 없음"
+      ]
+    },
+    "EV_hex_tattoo": {
+      "cond": "막 2",
+      "weight": "기본 1",
+      "risk": "둘 다 큰 영구 이득 + 영구 페널티. 구경은 손해 없음.",
+      "chips": [
+        "정산 배수 +0.2 · 저주 유물 1",
+        "최대 체력 +6 · 저주 코인 1",
+        "변화 없음"
+      ]
+    }
+  },
+  "acquisition": {
+    "sources": [
+      {
+        "source": "이벤트(기존 4분기 + 신규 7)",
+        "coins": "런당 0~4장",
+        "note": "기존 분기(모래 점쟁이·고해소·글리치 제단)의 고정 ID 를 저주 18종 중 타이밍 균등 무작위로 바꾼다"
+      },
+      {
+        "source": "상점 저주 진열(뒷골목 명함)",
+        "coins": "상점당 0~1장",
+        "note": "받으면 +45. 저주 수 ≥ 8 이면 진열 없음"
+      },
+      {
+        "source": "코인 보상 저주 묶음(검은 봉투)",
+        "coins": "전투당 0~1장",
+        "note": "고르면 면 강화 1회"
+      },
+      {
+        "source": "적의 저주 걸기",
+        "coins": "전투 중 임시(temp) 1장",
+        "note": "막 2 「주술사 민달팽이」류 2종의 방해 행동 addCoin to:discard temp:true — 영구 저주는 보스 「말 없는 입」(막 3) 1회 뿐(temp:false, 의도 아이콘 방해 + 문구 \"저주 1\")"
+      },
+      {
+        "source": "도즈 8 시작 저주",
+        "coins": "1장",
+        "note": "유지"
+      },
+      {
+        "source": "보스 보상(전당표)",
+        "coins": "—",
+        "note": "저주 유물 + 희귀 코인 묶음"
+      }
+    ],
+    "caps": {
+      "pouchSoftcap": 8,
+      "rule": "주머니 저주 ≥ 8 이면 딜러 진열·보상 묶음·이벤트의 \"저주 받기\" 선택지가 비활성(require curses <= 7). 적의 임시 저주·코인 효과의 temp 저주는 제한 없음(전투 안에서만)"
+    },
+    "cleanse": [
+      {
+        "path": "상점 「코인 제거」",
+        "cost": "저주 코인 35 고정(일반 제거 60+20n 과 별도 계산, 횟수 제한 공유)",
+        "always": true
+      },
+      {
+        "path": "저주 코인 사찰(막 2~3)",
+        "cost": "1장 무료 / 변환 40",
+        "always": false
+      },
+      {
+        "path": "고해소(막 3, 기존)",
+        "cost": "전부 무료",
+        "always": false
+      },
+      {
+        "path": "수금 문어의 밤(막 3, 저주 ≥ 3)",
+        "cost": "전부 제거 + 50",
+        "always": false
+      },
+      {
+        "path": "연체 독촉장",
+        "cost": "저주 유물 해제 70 / 저주 코인 전부 60",
+        "always": false
+      },
+      {
+        "path": "보스 보상 「저주 유물 1 해제」",
+        "cost": "유물 대신",
+        "always": true
+      }
+    ]
+  },
+  "decks": [
+    {
+      "name": "눌 · 그림자 빚",
+      "species": "SP_null",
+      "arch": "curse",
+      "relics": [
+        "REL_moon_debt",
+        "REL_curse_furnace"
+      ],
+      "coins": [
+        "BAS_jab",
+        "BAS_jab",
+        "BAS_shell",
+        "NUL_shade_blade",
+        "NUL_inverse_coin",
+        "NUL_void_drum",
+        "NUL_moth",
+        "NUL_black_cat",
+        "NUL_hush",
+        "NUL_shadow_tab",
+        "COM_curse_candle",
+        "COM_salt_line",
+        "UNC_hex_doll",
+        "RAR_black_ledger",
+        "UNC_debt_bell",
+        "COM_tinderbox",
+        "CUR_shadow_debt",
+        "CUR_lead_slug",
+        "CUR_rust_lock",
+        "CUR_mimic_mold"
+      ],
+      "path": "저주가 발동할 때마다 달빛 차용증이 징크스 1·뽑기 1 → 징크스는 눌의 뒷면 확률(그림자 나방·먹통 북·그림자 외상 뒷면). 그림자 빚은 던지면 징크스 2, 남기면 체력 −4 — 눌은 던진다. 저주 화로가 매 저주마다 방어 4 로 체력 70 을 지킨다."
+    },
+    {
+      "name": "무그 · 숯불 자리",
+      "species": "SP_moog",
+      "arch": "curse",
+      "relics": [
+        "REL_coal_tongs",
+        "REL_lead_lining"
+      ],
+      "coins": [
+        "BAS_jab",
+        "BAS_shell",
+        "BAS_shell",
+        "MOG_spore_bomb",
+        "MOG_mushroom_drum",
+        "MOG_chill_spore",
+        "MOG_ember_cap",
+        "MOG_slow_burn",
+        "MOG_fireworks",
+        "MOG_hot_stone",
+        "MOG_coal_bed",
+        "COM_cold_ashes",
+        "UNC_hex_mortar",
+        "COM_curse_candle",
+        "RAR_black_ledger",
+        "CUR_hot_coal",
+        "CUR_hot_coal",
+        "CUR_ash_pile",
+        "CUR_tab_ledger",
+        "CUR_mold_spread"
+      ],
+      "path": "뜨거운 숯·외상 장부·재 더미가 열기를 깔고(납 안감으로 −1), 숯 집게가 저주마다 피해 2+열기. 불씨 갓·포자 불꽃놀이가 열기 6~7 에서 정산. 터져도 자해 0 이라 재 더미(터질 때)의 열기 2 가 다음 턴 연료. 식은 재·저주 절구 뒷면이 비상 식히기."
+    },
+    {
+      "name": "에코 · 곰팡이 합창",
+      "species": "SP_echo",
+      "arch": "curse",
+      "relics": [
+        "REL_echo_mold",
+        "REL_curse_whetstone"
+      ],
+      "coins": [
+        "BAS_jab",
+        "BAS_jab",
+        "BAS_shell",
+        "ECH_twin_coin",
+        "ECH_jelly_wall",
+        "ECH_echo_bell",
+        "ECH_resonator",
+        "ECH_chorus",
+        "ECH_jelly_drop",
+        "ECH_jelly_cube",
+        "ECH_mold_twin",
+        "COM_curse_candle",
+        "RAR_cursed_crown",
+        "UNC_debt_bell",
+        "UNC_scapegoat",
+        "CUR_mimic_mold",
+        "CUR_mimic_mold",
+        "CUR_mold_spread",
+        "CUR_lead_slug",
+        "CUR_moth_hole"
+      ],
+      "path": "따라쟁이 곰팡이가 첫 토스 뒤 앞 코인(울림통·쌍둥이 코인)을 복제, 메아리 곰팡이가 한 번 더 복제 → 판 코인 수가 8~10. 저주 숫돌이 판의 저주 1장당 피해 6, 저주 양초가 판의 저주 수로 피해. 곰팡이 쌍둥이 앞면은 저주+복제를 한 번에."
+    },
+    {
+      "name": "카라파스 · 보증 서는 껍질(공통형)",
+      "species": "SP_carapace",
+      "arch": "curse",
+      "relics": [
+        "REL_curse_furnace",
+        "REL_curse_bond"
+      ],
+      "coins": [
+        "BAS_jab",
+        "BAS_jab",
+        "BAS_shell",
+        "BAS_shell",
+        "CAR_shell_slam",
+        "CAR_spike_curl",
+        "CAR_tide_pool",
+        "CAR_claw",
+        "CAR_shell_toss",
+        "CAR_barnacle",
+        "COM_curse_candle",
+        "COM_curse_candle",
+        "COM_ash_broom",
+        "COM_salt_line",
+        "UNC_scapegoat",
+        "UNC_hex_mortar",
+        "CUR_rust_lock",
+        "CUR_staring_eye",
+        "CUR_salt_wound",
+        "CUR_double_bill"
+      ],
+      "path": "종족 패시브에 기대지 않는 공통 경로: 저주 화로(저주마다 방어 4)와 방어 유지 40% 가 방어를 쌓고 등껍질 투척·껍질 박치기가 피해로 바꾼다. 터질 때 저주 2장은 보증 도장(손에 저주 있으면 절반 정산)으로 보험이 된다. 재 빗자루·희생양 인형이 저주를 뽑기·취약으로 변환."
+    }
+  ],
+  "textRules": [
+    "gold op(전투·이벤트): \"별빛 조각 −n / +n\"",
+    "heal target enemy|allEnemies: \"적 회복 n\" / \"모든 적 회복 n\"",
+    "vanishCoin tag:curse: \"저주 소멸\"; vanishCoin from:hand select:random: \"손 코인 n장 소멸\"",
+    "scale.by cursesOnTable: \"+판의 저주\"; curses: \"+저주 수\"; 조건 cursesInHand ≥1: \"손에 저주:\"; cursesOnTable ≥1: \"판에 저주:\"",
+    "apply strength allEnemies: \"모든 적 힘 +n\"",
+    "고정형 저주 면 문구: \"<타이밍 칩>: 효과 · 효과\" (양면 동일)",
+    "endTurnHeld 토스형: 코인 카드 하단 한 줄 \"손에 남으면: …\"(curse.heldText)"
+  ],
+  "balance": {
+    "normalEv": 3.6,
+    "evScale": {
+      "damage": 1,
+      "allMul": 1.5,
+      "block": 0.7,
+      "heal": 1,
+      "draw": 2,
+      "cool": 1.2,
+      "heatOp": -1,
+      "blessed": 1.2,
+      "jinx": -1.2,
+      "weak": -2,
+      "vulnerable": -2.5,
+      "ember": -1,
+      "clone": 3.5,
+      "flipPrev": 0.5,
+      "strengthEnemy": -3,
+      "loseHp": -1,
+      "maxHp": -1.5,
+      "gold": -0.08,
+      "vanishHandRandom": -3.5,
+      "addCurseSelf": -2.5,
+      "enemyHeal": -1,
+      "faceHeat": -0.9,
+      "src": {
+        "heat": 3,
+        "streak": 1.5,
+        "headsOnTable": 2,
+        "tailsOnTable": 2,
+        "tableCount": 3.5,
+        "block": 4,
+        "handSize": 3,
+        "cursesOnTable": {
+          "none": 0,
+          "curse": 1.2
+        },
+        "curses": {
+          "none": 0,
+          "curse": 5
+        }
+      },
+      "condP": {
+        "cursesInHand": {
+          "none": 0,
+          "curse": 0.6
+        },
+        "cursesOnTable": {
+          "none": 0,
+          "curse": 0.7
+        }
+      }
+    },
+    "benefitCurses": [
+      "CUR_mimic_mold"
+    ],
+    "benefitPct": 5.6
+  },
+  "meta": {
+    "CUR_lead_slug": {
+      "timing": "firstToss",
+      "chip": "첫 토스 뒤",
+      "mode": "toss",
+      "status": "강화",
+      "prev": "H 🔥0 없음 / T 🔥1 징크스 1",
+      "benefit": false,
+      "art": [
+        "null/violet_3/i",
+        "anvil/magenta_3/i"
+      ],
+      "why": "뒷면 징크스를 2 로. 앞면은 열기 세금 1.",
+      "evH": -0.9,
+      "evT": -4.2,
+      "evToss": -2.6,
+      "evFire": -2.6,
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -2.6,
+      "relPct": -72,
+      "dilution": -3.6,
+      "evTotal": -6.2
+    },
+    "CUR_bad_vibe": {
+      "timing": "firstToss",
+      "chip": "첫 토스 뒤",
+      "mode": "toss",
+      "status": "강화",
+      "prev": "H 🔥1 약화 1 / T 🔥2 징크스 1",
+      "benefit": false,
+      "art": [
+        "swirl/lime_3/i",
+        "crack/magenta_3"
+      ],
+      "why": "뒷면에 취약 1 추가. 상태 저주의 기준형.",
+      "evH": -2.9,
+      "evT": -5.5,
+      "evToss": -4.2,
+      "evFire": -4.2,
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -4.2,
+      "relPct": -117,
+      "dilution": -3.6,
+      "evTotal": -7.8
+    },
+    "CUR_hot_coal": {
+      "timing": "firstToss",
+      "chip": "첫 토스 뒤",
+      "mode": "toss",
+      "status": "강화",
+      "prev": "H 🔥1 없음 / T 🔥2 불씨 1",
+      "benefit": false,
+      "art": [
+        "flame/violet_3/i",
+        "coal/magenta_3/i"
+      ],
+      "why": "양면 열기 +1 씩, 불씨 2. 열기 덱(무그·숯 집게)에서만 연료.",
+      "evH": -1.8,
+      "evT": -4.7,
+      "evToss": -3.2,
+      "evFire": -3.2,
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -3.2,
+      "relPct": -89,
+      "dilution": -3.6,
+      "evTotal": -6.8
+    },
+    "CUR_mimic_mold": {
+      "timing": "firstToss",
+      "chip": "첫 토스 뒤",
+      "mode": "toss",
+      "status": "강화(뒷면 불이익)",
+      "prev": "H 🔥1 앞 코인 복제 / T 🔥1 앞 코인 뒤집기",
+      "benefit": true,
+      "art": [
+        "spore/violet_3/i",
+        "cycle/magenta_3/i"
+      ],
+      "why": "유일한 \"가끔 이득\" 저주(앞 코인이 좋고 앞면일 때만). 뒷면은 🔥2 + 징크스 1 로 확실히 나쁘게.",
+      "evH": 2.6,
+      "evT": -2.5,
+      "evToss": 0.1,
+      "evFire": 0.1,
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": 0.1,
+      "relPct": 3,
+      "dilution": -3.6,
+      "evTotal": -3.5
+    },
+    "CUR_moth_hole": {
+      "timing": "firstToss",
+      "chip": "첫 토스 뒤",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "moth/violet_3",
+        "husk/magenta_3/i"
+      ],
+      "why": "뒷면이 손의 코인 한 장을 이번 전투에서 지운다 — 판 칸·열기 위에 \"코인 상실\".",
+      "evH": -1.9,
+      "evT": -5.3,
+      "evToss": -3.6,
+      "evFire": -3.6,
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -3.6,
+      "relPct": -100,
+      "dilution": -3.6,
+      "evTotal": -7.2
+    },
+    "CUR_tab_ledger": {
+      "timing": "cashoutEnd",
+      "chip": "정산 끝",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "card/violet_3/i",
+        "thermo/magenta_3"
+      ],
+      "why": "정산 뒤에 던져져 열기만 남긴다(터짐 판정 없음). 절반이 다음 턴으로 넘어간다.",
+      "evH": -1.8,
+      "evT": -3.7,
+      "evToss": -2.7,
+      "evFire": -2.7,
+      "pFire": 0.85,
+      "implicitTax": 0,
+      "evDraw": -2.3,
+      "relPct": -64,
+      "dilution": -3.6,
+      "evTotal": -5.9
+    },
+    "CUR_late_fee": {
+      "timing": "cashoutEnd",
+      "chip": "정산 끝",
+      "mode": "fixed",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "scales/violet_3",
+        "coin/magenta_3/i"
+      ],
+      "why": "고정형. 별빛 조각 −15 · 체력 −4. 피할 길은 빈 턴뿐. 경제 저주 — 제거·상점이 늦어진다.",
+      "evFire": -2.8,
+      "evT": -2.8,
+      "evH": -2.8,
+      "pFire": 0.85,
+      "implicitTax": 0,
+      "evDraw": -2.4,
+      "relPct": -67,
+      "dilution": -3.6,
+      "evTotal": -6
+    },
+    "CUR_leech_seal": {
+      "timing": "cashoutEnd",
+      "chip": "정산 끝",
+      "mode": "fixed",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "worm/violet_3/i",
+        "heart/magenta_3/i"
+      ],
+      "why": "고정형. 내 체력 −2, 모든 적 회복 3 — 긴 전투·다수전에서 가장 아프다.",
+      "evFire": -6.5,
+      "evT": -6.5,
+      "evH": -6.5,
+      "pFire": 0.85,
+      "implicitTax": 0,
+      "evDraw": -5.5,
+      "relPct": -153,
+      "dilution": -3.6,
+      "evTotal": -9.1
+    },
+    "CUR_mold_spread": {
+      "timing": "cashoutEnd",
+      "chip": "정산 끝",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "spore/violet_4/d",
+        "spore/magenta_3/d"
+      ],
+      "why": "뒷면이 자기 사본을 버린 더미에 넣는다(이번 전투만). 증식 저주 — 연료 유물이 있으면 연료가 된다.",
+      "evH": -0.9,
+      "evT": -4.3,
+      "evToss": -2.6,
+      "evFire": -2.6,
+      "pFire": 0.85,
+      "implicitTax": 0,
+      "evDraw": -2.2,
+      "relPct": -61,
+      "dilution": -3.6,
+      "evTotal": -5.8
+    },
+    "CUR_gnaw_interest": {
+      "timing": "cashoutEnd",
+      "chip": "정산 끝",
+      "mode": "fixed",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "skull/violet_3",
+        "hourglass/magenta_3/i"
+      ],
+      "why": "고정형. 정산마다 체력 −2 · 최대 체력 −1(영구). 작지만 쌓인다 — 빨리 정화하고 싶게. maxHp op 는 I 단계 금지라 고정형(T 단계)으로만 가능.",
+      "evFire": -3.5,
+      "evT": -3.5,
+      "evH": -3.5,
+      "pFire": 0.85,
+      "implicitTax": 0,
+      "evDraw": -3,
+      "relPct": -83,
+      "dilution": -3.6,
+      "evTotal": -6.6
+    },
+    "CUR_ominous_clap": {
+      "timing": "onBust",
+      "chip": "터질 때",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "fist/violet_3/s",
+        "thunder/magenta_3"
+      ],
+      "why": "터진 빈 판에 던져져 열기를 되살리고(판정 있음) 연쇄 터짐을 부른다.",
+      "evH": -0.9,
+      "evT": -5.7,
+      "evToss": -3.3,
+      "evFire": -3.3,
+      "pFire": 0.25,
+      "implicitTax": -3,
+      "evDraw": -3.8,
+      "relPct": -106,
+      "dilution": -3.6,
+      "evTotal": -7.4
+    },
+    "CUR_ash_pile": {
+      "timing": "onBust",
+      "chip": "터질 때",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "logs/violet_3/i",
+        "ember/magenta_3"
+      ],
+      "why": "터짐이 열기를 0 으로 만든 직후 다시 2 를 올리고 불씨를 남긴다.",
+      "evH": -1.8,
+      "evT": -3.8,
+      "evToss": -2.8,
+      "evFire": -2.8,
+      "pFire": 0.25,
+      "implicitTax": -3,
+      "evDraw": -3.7,
+      "relPct": -103,
+      "dilution": -3.6,
+      "evTotal": -7.3
+    },
+    "CUR_salt_wound": {
+      "timing": "onBust",
+      "chip": "터질 때",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "salt/violet_3",
+        "needle/magenta_3/i"
+      ],
+      "why": "열기 없음 — 순수 자해 + 약화. 터짐 자해 0 인 무그에게도 아프다.",
+      "evH": -2,
+      "evT": -8,
+      "evToss": -5,
+      "evFire": -5,
+      "pFire": 0.25,
+      "implicitTax": -3,
+      "evDraw": -4.2,
+      "relPct": -117,
+      "dilution": -3.6,
+      "evTotal": -7.8
+    },
+    "CUR_double_bill": {
+      "timing": "onBust",
+      "chip": "터질 때",
+      "mode": "fixed",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "card/violet_3/d",
+        "scales/magenta_3/i"
+      ],
+      "why": "고정형. 터지면 체력 −4 · 별빛 조각 −15. 터질 때 저주는 그 턴 내내 \"안전 운전 세금\"이다.",
+      "evFire": -2.8,
+      "evT": -2.8,
+      "evH": -2.8,
+      "pFire": 0.25,
+      "implicitTax": -3,
+      "evDraw": -3.7,
+      "relPct": -103,
+      "dilution": -3.6,
+      "evTotal": -7.3
+    },
+    "CUR_rust_lock": {
+      "timing": "endTurnHeld",
+      "chip": "손에 남으면",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "lock/violet_3",
+        "key/magenta_3/i"
+      ],
+      "why": "남기면 손의 다른 코인 1장이 이번 전투에서 사라진다. 던지면 열기·징크스. 선택은 네 몫.",
+      "evH": -0.9,
+      "evT": -4.2,
+      "evToss": -2.6,
+      "evHeld": -3.5,
+      "evFire": -2.6,
+      "evNote": "던지기/남기기 중 덜 나쁜 쪽(플레이어 선택)",
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -2.6,
+      "relPct": -72,
+      "dilution": -3.6,
+      "evTotal": -6.2
+    },
+    "CUR_wet_fuse": {
+      "timing": "endTurnHeld",
+      "chip": "손에 남으면",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "fuse/violet_3/i",
+        "rain/magenta_3"
+      ],
+      "why": "남기면 불씨 3(턴 종료 감소 뒤 2 → 다음 턴 열기 2 로 시작). 던지면 🔥1/🔥3 도박.",
+      "evH": -0.9,
+      "evT": -4.7,
+      "evToss": -2.8,
+      "evHeld": -2,
+      "evFire": -2,
+      "evNote": "던지기/남기기 중 덜 나쁜 쪽(플레이어 선택)",
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -2,
+      "relPct": -56,
+      "dilution": -3.6,
+      "evTotal": -5.6
+    },
+    "CUR_staring_eye": {
+      "timing": "endTurnHeld",
+      "chip": "손에 남으면",
+      "mode": "toss",
+      "status": "신규",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "eye/violet_3/i",
+        "third_eye/magenta_3"
+      ],
+      "why": "남기면 적 전부 힘 +1(전투 내내). 던지면 취약. 어느 쪽이든 맞는 쪽이 아프다.",
+      "evH": -3.4,
+      "evT": -6.8,
+      "evToss": -5.1,
+      "evHeld": -4.5,
+      "evFire": -4.5,
+      "evNote": "던지기/남기기 중 덜 나쁜 쪽(플레이어 선택)",
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -4.5,
+      "relPct": -125,
+      "dilution": -3.6,
+      "evTotal": -8.1
+    },
+    "CUR_shadow_debt": {
+      "timing": "endTurnHeld",
+      "chip": "손에 남으면",
+      "mode": "toss",
+      "status": "신규(눌 색)",
+      "prev": null,
+      "benefit": false,
+      "art": [
+        "void/violet_4",
+        "tear/magenta_3/i"
+      ],
+      "why": "던지면 징크스(눌에겐 연료, 남에겐 짐). 남기면 체력 −4. 종족 색이 있는 저주.",
+      "evH": -2.1,
+      "evT": -6.2,
+      "evToss": -4.1,
+      "evHeld": -4,
+      "evFire": -4,
+      "evNote": "던지기/남기기 중 덜 나쁜 쪽(플레이어 선택)",
+      "pFire": 1,
+      "implicitTax": 0,
+      "evDraw": -4,
+      "relPct": -111,
+      "dilution": -3.6,
+      "evTotal": -7.6
+    },
+    "COM_curse_candle": {
+      "role": "연료 · 보상",
+      "arch": [
+        "curse",
+        "clone"
+      ],
+      "art": [
+        "candle/magenta_3",
+        "candle/violet_3/f"
+      ],
+      "pairs": "납 조각, 따라쟁이 곰팡이, 빚 종, 저주 숫돌",
+      "evNoCurse": 1.6,
+      "evCurseDeck": 3.8
+    },
+    "COM_ash_broom": {
+      "role": "변환 · 엔진",
+      "arch": [
+        "curse",
+        "draw"
+      ],
+      "art": [
+        "feather/lime_3",
+        "shield/violet_4"
+      ],
+      "pairs": "좀먹은 구멍, 소금 선, 저주 화로, 재 더미",
+      "evNoCurse": 2.8,
+      "evCurseDeck": 3.7
+    },
+    "UNC_hex_mortar": {
+      "role": "변환 · 보상",
+      "arch": [
+        "curse",
+        "heat"
+      ],
+      "art": [
+        "hammer/magenta_3/i",
+        "cup/violet_3"
+      ],
+      "pairs": "검은 장부, 뜨거운 숯, 납 안감, 번지는 곰팡이",
+      "evNoCurse": 2.7,
+      "evCurseDeck": 8.3
+    },
+    "UNC_debt_bell": {
+      "role": "증식 · 보상",
+      "arch": [
+        "curse"
+      ],
+      "art": [
+        "bell/magenta_3/i",
+        "bell/violet_3/f"
+      ],
+      "pairs": "저주 화로, 원한 장부, 저주 양초, 헌금함",
+      "evNoCurse": 3.1,
+      "evCurseDeck": 6.1
+    },
+    "RAR_black_ledger": {
+      "role": "보상",
+      "arch": [
+        "curse"
+      ],
+      "art": [
+        "card/magenta_3/i",
+        "card/violet_4/d"
+      ],
+      "pairs": "빚 종, 번지는 곰팡이, 저주 절구, 뒷골목 명함",
+      "evNoCurse": 2.3,
+      "evCurseDeck": 13.3
+    },
+    "COM_cold_ashes": {
+      "role": "면역 · 엔진",
+      "arch": [
+        "curse",
+        "heat"
+      ],
+      "art": [
+        "snowflake/cyan_3",
+        "logs/violet_3/i"
+      ],
+      "pairs": "뜨거운 숯, 재 더미, 외상 장부, 숯 집게",
+      "evNoCurse": 1.7,
+      "evCurseDeck": 2.5
+    },
+    "UNC_scapegoat": {
+      "role": "변환 · 점화",
+      "arch": [
+        "curse",
+        "status"
+      ],
+      "art": [
+        "doll/magenta_3",
+        "doll/violet_3/i"
+      ],
+      "pairs": "빤히 보는 눈, 집게 두 번, 도화선, 저주 인형",
+      "evNoCurse": 2.6,
+      "evCurseDeck": 4.4
+    },
+    "NUL_shadow_tab": {
+      "role": "종족 연결 · 엔진",
+      "arch": [
+        "curse",
+        "tails"
+      ],
+      "art": [
+        "card/violet_3",
+        "void/violet_4/i"
+      ],
+      "pairs": "그림자 빚, 검은 고양이, 달빛 차용증, 그림자 나방",
+      "evNoCurse": -0.9,
+      "evCurseDeck": 2.6
+    },
+    "MOG_coal_bed": {
+      "role": "종족 연결 · 엔진",
+      "arch": [
+        "curse",
+        "heat"
+      ],
+      "art": [
+        "coal/magenta_3",
+        "flame/lime_3"
+      ],
+      "pairs": "뜨거운 숯, 숯 집게, 불씨 갓, 식은 재",
+      "evNoCurse": 2.3,
+      "evCurseDeck": 3.8
+    },
+    "ECH_mold_twin": {
+      "role": "종족 연결 · 점화",
+      "arch": [
+        "curse",
+        "clone"
+      ],
+      "art": [
+        "twin/magenta_3/s",
+        "spore/violet_3"
+      ],
+      "pairs": "따라쟁이 곰팡이, 메아리 곰팡이, 울림통, 저주 양초",
+      "evNoCurse": 1.6,
+      "evCurseDeck": 4.6
+    }
+  },
+  "stats": {
+    "curses": 18,
+    "byTiming": {
+      "firstToss": 5,
+      "cashoutEnd": 5,
+      "onBust": 4,
+      "endTurnHeld": 4
+    },
+    "byMode": {
+      "toss": 14,
+      "fixed": 4
+    },
+    "supportCoins": 10,
+    "relics": {
+      "strategy": 10,
+      "exposure": 4,
+      "curse": 9
+    },
+    "events": 7,
+    "relicRarityCount": {
+      "common": 42,
+      "uncommon": 30,
+      "rare": 14,
+      "curse": 9
+    },
+    "longTexts": [],
+    "validationErrors": 0
+  }
+}

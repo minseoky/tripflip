@@ -11095,14 +11095,14 @@
           "payout": [
             {
               "op": "heal",
-              "n": 12
+              "n": 10
             },
             {
               "op": "cleanse",
               "status": "debuffs"
             }
           ],
-          "text": "회복 12 · 나쁜 상태 제거"
+          "text": "회복 10 · 나쁜 상태 제거"
         },
         "T": {
           "heat": 0,
@@ -11110,10 +11110,10 @@
           "payout": [
             {
               "op": "heal",
-              "n": 6
+              "n": 5
             }
           ],
-          "text": "회복 6"
+          "text": "회복 5"
         }
       },
       "type": "safe",
@@ -11123,24 +11123,24 @@
           "payout": [
             {
               "op": "heal",
-              "n": 16
+              "n": 14
             },
             {
               "op": "cleanse",
               "status": "debuffs"
             }
           ],
-          "text": "회복 16 · 나쁜 상태 제거"
+          "text": "회복 14 · 나쁜 상태 제거"
         },
         "T": {
           "heat": 0,
           "payout": [
             {
               "op": "heal",
-              "n": 9
+              "n": 8
             }
           ],
-          "text": "회복 9"
+          "text": "회복 8"
         }
       },
       "art": "coin_rar_phoenix",

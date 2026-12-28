@@ -116,6 +116,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
 
   // ── 입력 동작 ──
   function selectCoin(inst) {
+    if (S.handInfo(inst).reason === 'curseCoin') { S.reject('curseCoin'); return; } // FX22: 저주는 고를 수 없다(이유를 토스트로)
     S.sel = S.sel === inst ? null : inst;
     ctx.audio.playSfx('sfx_ui_click');
   }
@@ -209,7 +210,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
   function onDrag(ev) {
     if (!drag) return;
     const ds = dragState(drag.sx, drag.sy, ev.x, ev.y);
-    if (!drag.active && Math.hypot(ev.x - drag.sx, ev.y - drag.sy) > 4) { drag.active = true; hold.cancel(); S.sel = drag.inst; }
+    if (!drag.active && Math.hypot(ev.x - drag.sx, ev.y - drag.sy) > 4 && S.handInfo(drag.inst).reason !== 'curseCoin') { drag.active = true; hold.cancel(); S.sel = drag.inst; }
     if (!drag.active) return;
     drag.x = Math.max(8, Math.min(632, drag.cx + ds.dx));
     drag.y = Math.max(40, Math.min(352, drag.cy + ds.dy));

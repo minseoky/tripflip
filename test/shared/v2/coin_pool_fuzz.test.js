@@ -40,7 +40,9 @@ function run({ subject, face, heat, seed, relics = [], mates = [], up = false })
   const curse = byId.get(subject).rarity === 'curse'; // 저주 코인은 손에 들지 않고 자동 토스된다 — 주머니에 섞어 두고 손의 첫 코인을 던진다
   if (!curse) s = arrangeHand(s, [subject, ...mates.slice(0, 4)]);
   const where = `${subject}/${face}/열기${heat}/seed${seed}${up ? '/강화' : ''}`;
-  const first = tossAs(V, C, s, s.hand[0].inst, face, { bust: false });
+  // FX22: 저주는 직접 던질 수 없으므로 손의 첫 일반 코인을 던진다(저주는 그 직후 따라 던져진다)
+  const firstCoin = s.hand.find((c) => byId.get(c.id).rarity !== 'curse') ?? s.hand[0];
+  const first = tossAs(V, C, s, firstCoin.inst, face, { bust: false });
   assert.ok(!(first.events[0] && first.events[0].t === 'rejected'), `${where}: 첫 토스 거부 ${first.events[0] && first.events[0].reason}`);
   assert.deepEqual([...checkV2Invariants(first.state, { pouchInsts: insts }), ...orderErrs({ type: 'toss' }, first.events)], [], where);
   s = first.state;

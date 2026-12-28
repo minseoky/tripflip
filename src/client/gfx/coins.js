@@ -135,6 +135,7 @@ export function drawCoin(g, view, opts = {}) {
 }
 
 // ───────── 툴팁 ─────────
+const CURSE_TIP = '손에 있는 저주는 이번 턴 첫 토스 직후 저절로 던져져요';
 const TIP_W = 168;
 const INNER = TIP_W - 16;
 
@@ -218,8 +219,8 @@ function coinTipModelV2(view, { odds = null, compact = false } = {}) {
     if (['H', 'T'].some((f) => view.faces[f] && (view.faces[f].heat || 0) > 0)) { rows.push({ y: y + 2, kind: 'tags', text: '🔥2 = 열기. 던지면 이만큼 올라요' }); y += 15; }
   }
   if (view.rarity === 'curse' && !compact) {
-    rows.push({ y, kind: 'tags', text: '뽑히면 저절로 던져져요' });
-    y += 11;
+    for (const text of wrapText(CURSE_TIP, INNER, 'sm')) { rows.push({ y, kind: 'tags', text }); y += 10; }
+    y += 1;
   }
   if (view.tags && view.tags.length && !compact) {
     rows.push({ y, kind: 'tags', text: tagText(view.tags) });

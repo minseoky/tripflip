@@ -114,7 +114,7 @@
     "EV_sand_oracle": { "set": [
       { "path": "text.1", "value": "“다음 판의 운을 미리 당겨 줄까, 희귀 코인을 하나 넣어 줄까.”" },
       { "path": "text.2", "value": "“희귀한 것엔 저주가 딸려 있지. 세트 상품이야.”" },
-      { "path": "choices.1.label", "value": "세트를 받는다 (희귀 코인 1택 + 저주 코인 1 — 뽑히면 저절로 던져짐)" }
+      { "path": "choices.1.label", "value": "세트를 받는다 (희귀 코인 1택 + 저주 코인 1 — 첫 토스 뒤 저절로 던져짐)" }
     ] },
     "EV_glitch_altar": { "set": [{ "path": "choices.0.label", "value": "코인 한 장을 올린다 (희귀 코인으로 변환, 최대 체력 −8)" }] },
     "EV_glass_desert": { "set": [{ "path": "choices.1.label", "value": "맨발로 건넌다 (피해 12, 고급 코인 3택1)" }] }

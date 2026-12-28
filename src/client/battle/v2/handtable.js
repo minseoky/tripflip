@@ -259,6 +259,16 @@ export function createHandTable({ ctx, content, viewOf }) {
       if (!dragging) drawCoinShadow(g, cx, cy + 15, lift ? 12 : 0, 0.8);
       else drawCoinShadow(g, cx, s.cy + 15, 30, 0.7);
       drawCoin(g, view, { x: cx - 16, y: cy - 16 + (dragging ? 0 : -lift) + idle, frame: 0, scale: 1, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock, aura: 'subtle', hover: hov });
+      if (view.rarity === 'curse' && !dragging) { // FX22: 아직 안 던져진 저주 — 첫 토스 뒤 자동 토스 칩
+        const tw = measureText('저주 · 곧', 'sm') + 8;
+        const bx = Math.round(cx - tw / 2);
+        const by = cy - 19 - lift + idle;
+        g.fillStyle = PAL[0];
+        g.fillRect(bx - 1, by - 1, tw + 2, 13);
+        g.fillStyle = C.violet_3;
+        g.fillRect(bx, by, tw, 11);
+        drawText(g, '저주 · 곧', bx + 4, by + 1, { font: 'sm', color: C.white });
+      }
       if (!dragging) { // 앞/뒤 두 줄 요약
         const lines = linesOf(c);
         const dim = !!disabled;

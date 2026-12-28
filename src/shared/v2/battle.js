@@ -1599,7 +1599,7 @@ function validateAction(content, s, a) {
       if (typeof a.inst !== 'string' || 'call' in a) return 'badArg';
       if (!s.hand.some((c) => c.inst === a.inst)) return 'noCoin';
       if (!validTarget(s, a.target)) return 'badTarget';
-      const chk = tossCheck(content, s, a.inst);
+      const chk = canToss(content, s, a.inst);
       return chk.ok ? null : chk.reason;
     }
     case 'useItem': {
@@ -1670,6 +1670,7 @@ export function legalActions(content, state) {
   const targets = live.length >= 2 ? live.map((e) => e.instId) : [null];
   if (s.table.length < content.constants.TABLE_MAX + s.modifiers.tableMax) {
     for (const c of s.hand) {
+      if (isCurseInHand(content, s, c.inst)) continue;
       for (const t of targets) out.push({ type: 'toss', inst: c.inst, ...(t ? { target: t } : {}) });
     }
   }
@@ -1689,7 +1690,15 @@ export function legalActions(content, state) {
 export function canToss(content, state, inst) {
   if (state.phase === 'over') return { ok: false, reason: 'wrongPhase' };
   if (state.pending !== null) return { ok: false, reason: 'pendingChoice' };
-  return tossCheck(content, state, inst);
+  const chk = tossCheck(content, state, inst);
+  // FX22: 저주 코인은 직접 던질 수 없다(그 턴 첫 토스 직후 저절로 던져진다).
+  if (chk.ok && isCurseInHand(content, state, inst)) return { ok: false, reason: 'curseCoin' };
+  return chk;
+}
+
+function isCurseInHand(content, s, inst) {
+  const c = s.hand.find((x) => x.inst === inst);
+  return !!c && content.getCoin(c.id).rarity === 'curse';
 }
 
 // ── 미리보기(상태·rng 불변, 드라이런은 사본에서) ─────────────────
@@ -1776,7 +1785,7 @@ function dryToss(content, state, inst, face, target) {
 export function tossOdds(content, state, { inst, target = null, skipCashout = false } = {}) {
   if (state.phase !== 'toss' || state.pending !== null) return null;
   const c = state.hand.find((x) => x.inst === inst);
-  if (!c || !tossCheck(content, state, inst).ok) return null;
+  if (!c || !canToss(content, state, inst).ok) return null;
   const K = content.constants;
   const { pH, pJ } = tossChances({ s: state, content, K }, c);
   const odds = faceOdds(pH, pJ);

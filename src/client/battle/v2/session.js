@@ -4,6 +4,7 @@
 import { dispatchRun, canToss, tossOdds, cashoutPreview, heatView, legalActions } from '../../../shared/v2/index.js';
 import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../../story.js';
 import { isFreshBattle } from '../model.js';
+import { cantTossLine } from '../cant_toss.js';
 import { makeDisp, makeDispAtStart, coinIndex, countStep, flickAmount, introEvents, bustStage } from './model.js';
 import { createStage } from './stage.js';
 import { createOverlay } from '../overlay.js';
@@ -284,6 +285,7 @@ export function createSessionV2(ctx, params = {}) {
   S.reject = (reason) => {
     S.ctx.audio.playSfx('sfx_ui_cancel');
     if (reason === 'tableFull') ctx.ui.toast('판이 가득 찼어요. 정산해서 비워요', { tone: 'warn', frames: 60 });
+    else if (reason === 'curseCoin') ctx.ui.toast(cantTossLine('curseCoin'), { tone: 'warn', frames: 80 });
     else if (reason === 'pendingChoice') ctx.ui.toast('먼저 선택을 끝내 주세요', { tone: 'warn', frames: 60 });
   };
 

@@ -1,7 +1,15 @@
 // C2 밸런스 계산기 — 유물·소모품의 기대값을 RULES 수식(coin_ev.js)으로 계산해 마크다운 표로 출력한다.
 // 실행: node tools/bot/relic_ev.mjs > /dev/stdout   (의존성 0). 결과는 docs/BALANCE_NOTES_C2.md 에 붙인다.
+//
+// BAL5 `--causal`: 시뮬레이션 기반 인과 효과(유물 없음 vs 그 유물 1개 시작 보유, 같은 시드·정책·종족) — relic_causal.mjs 에 구현.
+//   node tools/bot/relic_ev.mjs --causal [--relics all|REL_a,REL_b] [--policies c|d|c,d] [--seeds 60] [--seed0 1000] [--species SP_..,]
+//        [--workers 3] [--label 이름] [--out out/bal5/<이름>.json] [--tuningfile 경로]      (이어 달리기: 같은 --out 을 다시 주면 끝난 조각은 건너뜀)
+//   node tools/bot/relic_ev.mjs --causal --report out/bal5/<이름>.json [--sort clear|boss1|boss2|boss3] [--min 12]
+//   출력: 유물별 클리어·막1/2/3 격파 Δ(%p) 표. relics.json 에 새 유물(F4·F5/D3)을 넣으면 `--relics all` 이 자동 포함(starter 제외). 상세는 relic_causal.mjs 머리말.
 import { coinEv, faceProbs, pBust, pHeads, tripMul, turnEv } from './coin_ev.js';
-
+const CAUSAL = process.argv.includes('--causal');
+if (CAUSAL) await import('./relic_causal.mjs');
+if (!CAUSAL) {
 const f = (n, d = 1) => Number(n).toFixed(d);
 const JAB = { heads: 50, H: 6, T: 3 };          // 기준 코인: 네온 잽(기대 4.6)
 const BASE_EV = coinEv(JAB);                     // 행운 0, 가장자리 2%
@@ -107,3 +115,4 @@ console.log(`| ITM_hype_pepper | 45 | 안전 정산 13.8 → ${f(safePay(3))} | 
 console.log(`| ITM_luck_drop | 45 | 잽 4.6 → ${f(coinEv(JAB, { luck: 20 }))} ×4토스 | ${f((coinEv(JAB, { luck: 20 }) - BASE_EV) * 4 / 45, 2)} 피해 | 콜 손익분기(67%) 즉시 도달 |`);
 console.log(`| ITM_trip_candy | 40 | 트립 −3 = 푸시 1.5회분 안전 | — | 트립 7(60%) → 4(0%) |`);
 console.log(`| ITM_mojo_soda | 50 | 모조 +2 = 토스 2회(9.2 피해) | ${f(9.2 / 50, 2)} 피해 | 트립 +2 동반 |`);
+}

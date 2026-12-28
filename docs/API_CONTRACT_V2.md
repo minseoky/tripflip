@@ -886,6 +886,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 > [메모 Q10] REDESIGN §6.2 표의 "비전 코인 6"·§6.8 "코인 수동 11 / 합계 33" 은 실제 `data/coins.json` 과 1 차이(D3). REDESIGN 개정 시 반영 바람.
 
 ## 변경 이력
+- 2026-12-28 sonnet(FX22): **저주 자동 토스 시점 변경**. `flushCurses` 는 판(`table`)이 비어 있으면 저주를 던지지 않는다(턴 시작엔 손에 남고, 그 턴 첫 수동 토스의 `conclude` 에서 이어 던진다). 예외: 손에 저주뿐이면 빈 판에서도 던진다. 판이 빈 채 `cashout` 하면 손의 저주는 던져지지 않고 정상 규칙으로 버려진다. 저주 코인을 직접 `toss` 하면 `rejected: curseCoin`(`canToss`·`legalActions`·`tossOdds` 도 같은 기준). `toss` 이벤트 형태(`auto:true`)·열기·터짐 판정은 불변.
 - 2026-12-28 sonnet(FX18): `cashoutPreview.coins[i]` 에 필드 **추가만**(`calc`·`over`·`wouldDamage`, §9.2) — 기존 필드·값 불변. 엔진 내부에 드라이런 전용 `env.trace`(payout 피해의 산식 재료 기록; 실제 정산에서는 꺼져 있다).
 - 2026-12-27 opus(Q10): v2.0 최초 작성(REDESIGN_V2 추천안 B, 테스트 `test/shared/v2/*` 와 동시 작성).
 - 2026-12-27 sonnet(E1): 구현 확정에 따른 차이(구현이 아니라 문서에 기록).
