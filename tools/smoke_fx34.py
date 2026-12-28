@@ -115,7 +115,7 @@ def go(s):
         if n == 5:
             settle_scenario(s)
     n = len(L.LUMPS)
-    print('LUMP 덩어리', n, '개 중 compact', sum(1 for _, l in L.LUMPS if l['compact']), '· 키워드 줄임', sum(1 for _, l in L.LUMPS if l['kwN'] < l['kwAll']))
+    print('LUMP 덩어리', n, '개 중 compact', sum(1 for _, l in L.LUMPS if l['compact']), '· 키워드 줄임', sum(1 for _, l in L.LUMPS if l['kwN'] < l['kwAll']), '· 모드', sorted({l.get('mode', '?') for _, l in L.LUMPS}), [l.get('mode') for _, l in L.LUMPS])
     print('FAILS', FAILS)
     sys.exit(1 if FAILS else 0)
 

@@ -19,4 +19,12 @@ for (const [name, v] of Object.entries(V)) {
 const t2 = JSON.parse(readFileSync('out/bal7/tun_v2.json', 'utf8'));
 t2.actHpPct = { 1: 90, 2: 97, 3: 109 };
 writeFileSync('out/bal7/tun_v2b.json', JSON.stringify(t2, null, 1));
-console.log(Object.keys(V).join(' '), 'v2b');
+// v2c: v2 + 적 체력 크게 보정 / v2m: 배수 완만(v2 의 절반 폭) + 체력 보정
+const t3 = JSON.parse(readFileSync('out/bal7/tun_v2.json', 'utf8'));
+t3.actHpPct = { 1: 97, 2: 106, 3: 120 };
+writeFileSync('out/bal7/tun_v2c.json', JSON.stringify(t3, null, 1));
+const t4 = JSON.parse(readFileSync('out/bal7/tun_v2.json', 'utf8'));
+t4.constants.MULT_PCT = [100, 110, 120, 140, 165, 190, 220, 245, 265, 285, 300];
+t4.actHpPct = { 1: 93, 2: 100, 3: 112 };
+writeFileSync('out/bal7/tun_v2m.json', JSON.stringify(t4, null, 1));
+console.log(Object.keys(V).join(' '), 'v2b v2c v2m');

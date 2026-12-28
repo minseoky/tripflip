@@ -68,7 +68,7 @@ export function createSettingsScene(ctx) {
       ui.tipRegion({ x: ca.x, y: ca.y, w: 160, h: 24 }, '앞면/뒷면을 색뿐 아니라 모양 아이콘으로도 강조해요.', 'ca');
       ui.toggle({ x: X, y: 232, label: '확률 표시', value: s().showProb, onChange: (v) => set({ showProb: v }) });
       ui.tabs({ x: 358, y: 264, items: SCALES.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SCALES.findIndex(([v]) => v === s().scale)), onChange: (id) => set({ scale: id }) });
-      ui.tabs({ x: 358, y: 200, items: TIP_SIZES.map(([v, l]) => ({ id: v, label: l })), active: s().tipSize === 'large' ? 1 : 0, onChange: (id) => set({ tipSize: id }) });
+      ui.tabs({ x: 454, y: 201, font: 'sm', items: TIP_SIZES.map(([v, l]) => ({ id: v, label: l })), active: s().tipSize === 'large' ? 1 : 0, onChange: (id) => set({ tipSize: id }) });
       ui.toggle({ x: 410, y: 232, label: '상황 해설', value: hintsOn(s()), onChange: (v) => {
         // 켜면 처음 일어나는 일을 한 번씩 카드로 알려 주고(본 기록은 유지), 끄면 일절 뜨지 않는다
         set({ tutorialHints: v });
@@ -116,7 +116,8 @@ export function createSettingsScene(ctx) {
       const cap = (txt, y) => drawText(g, txt, 250, y + 9, { font: 'sm', color: C.mauve_2, shadow: true });
       cap('번쩍임·화면 깨짐·흔들림·색 순환을 줄여요', 168);
       drawRfPreview(g);
-      cap('앞/뒷면을 모양 아이콘으로도 구분해요', 200);
+      cap('앞/뒷면을 모양으로도 구분해요', 200);
+      drawText(g, '툴팁 글자', 398, 209, { font: 'sm', color: C.mauve_2, shadow: true });
       cap('코인 툴팁에 확률을 보여 줘요', 232);
       drawText(g, '화면 배율', 296, 268, { font: 'sm', color: C.mauve_2, shadow: true });
       ui.render(g);

@@ -208,7 +208,7 @@ function kwLadder(entries) {
 function drawCoinLump(g, tip, anchor, plan) {
   // 전체 상세로 hard 를 안 덮는 자리가 없으면 면 설명만(compact)으로 줄여 다시 찾는다 — 그래도 없으면 덜 덮는 쪽.
   let pick = null;
-  for (const compact of [false, true]) {
+  for (const compact of [false, 'mid', true]) { // FX36: 전부 → 확률·잭팟·면 설명(mid) → 면 설명만
     const copts = { level: 'detail', odds: tip.odds, counts: tip.counts ?? null, bust: tip.bust ?? null, compact };
     const cm = coinTipModel(tip.coin, copts);
     const entries = keywordsFor(tipKeywordTexts('detail', cm));
@@ -219,7 +219,7 @@ function drawCoinLump(g, tip, anchor, plan) {
     if (pl.hard === 0 && (!kw || pl.kw)) break;
   }
   const { copts, cm, entries, em, kw, pl } = pick;
-  if (globalThis.__tf) globalThis.__tf.lumpLast = { compact: !!copts.compact, hard: pl.hard, kwOpt: pl.kwOpt, kwN: kw && pl.kwOpt >= 0 ? kw[pl.kwOpt].n : 0, kwAll: entries.length, at: Date.now() }; // 디버그 훅(?debug=1): FX34 검수
+  if (globalThis.__tf) globalThis.__tf.lumpLast = { compact: !!copts.compact, mode: String(copts.compact), hard: pl.hard, kwOpt: pl.kwOpt, kwN: kw && pl.kwOpt >= 0 ? kw[pl.kwOpt].n : 0, kwAll: entries.length, at: Date.now() }; // 디버그 훅(?debug=1): FX34 검수
   const r = drawCoinTip(g, tip.coin, anchor, { ...copts, at: { x: pl.coin.x, y: pl.coin.y }, panel: false });
   if (em && pl.extra) {
     drawPanel(g, 'ui_frame_tooltip', pl.extra.x, pl.extra.y, pl.extra.w, pl.extra.h);

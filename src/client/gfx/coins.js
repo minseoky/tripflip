@@ -183,8 +183,10 @@ const curF = () => { const f = tipFonts(); return { ...f, lh: tipLh(f.body), slh
 export function coinTipModel(view, { odds = null, compact = false, counts = null, bust = null, diff = null } = {}) {
   if (isV2View(view)) {
     const m = coinTipModelV2(view, { odds, compact, counts, bust, diff });
-    // FX36: 글자가 커져 화면(360)을 넘는 상세는 면 설명만(compact)으로 줄인다 — 잘리는 것보다 낫다
-    return !compact && m.h > 360 - 8 ? coinTipModelV2(view, { odds, compact: true, counts, bust, diff }) : m;
+    // FX36: 글자가 커져 화면(360)을 넘는 상세는 'mid' → 면 설명만(true) 순으로 줄인다 — 잘리는 것보다 낫다
+    if (compact || m.h <= 360 - 8) return m;
+    const mid = coinTipModelV2(view, { odds, compact: 'mid', counts, bust, diff });
+    return mid.h <= 360 - 8 ? mid : coinTipModelV2(view, { odds, compact: true, counts, bust, diff });
   }
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
@@ -237,6 +239,7 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   const LH = F.lh;
   const INNER = F.w - 16;
   const SUB = F.sub;
+  const none = compact === true; // FX36: compact = true(면 설명만) | 'mid'(확률·잭팟·면 설명 — 전략·태그·풀어쓴 문장 생략) | false(전부)
   const tp = tipParts(view, { odds });
   const pct = faceOddsPct(tp.pH, tp.pJ);
   const rows = [];
@@ -254,11 +257,11 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
     if (view.job && view.jobInfo) add('job', jobTipText(view));
     if (view.deckMark) add('mark', MARK_TIP);
   }
-  if (!compact) {
+  if (!none) {
     rows.push({ y, kind: 'odds', pct, live: !!odds });
     y += F.num === 'lg' ? 19 : 14;
   }
-  if (!compact && bust && bust.lines.length) { // FX26: 손패 코인 — 이 코인을 던지면 터질 확률(앞·뒤 분해)
+  if (!none && bust && bust.lines.length) { // FX26: 손패 코인 — 이 코인을 던지면 터질 확률(앞·뒤 분해)
     for (const text of bust.lines) { rows.push({ y, kind: 'tags', text, tone: bust.kind, font: B }); y += LH; }
     y += 3;
   }
@@ -272,13 +275,13 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
     const d = diff && diff[f]; // FX30: 강화 전 → 후(바뀐 수치만 색 강조)
     if (d && d.parts && d.parts.length) { rows.push({ y: y - 2, kind: 'diff', from: d.from, parts: d.parts, pre: d.pre || '강화 전', post: d.post || '강화 후' }); y += 2 * LH + 2; }
   }
-  if (!compact) {
+  if (!none && !(compact === 'mid' && !jackpotRowText(view))) { // mid 는 잭팟 분기가 없는 코인의 안내 문구(dim)를 뺀다
     const jt = jackpotRowText(view); // FX44: 잭팟 분기 코인은 안내 문구 대신 잭팟 때 일어나는 총 결과(★ 금색)
     const lines = jt ? wrapDots(jt, INNER - 16, B) : wrapText(JACKPOT_TIP, INNER - 16, B);
     rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: jt || JACKPOT_TIP, ...(jt ? { jackpot: true } : { dim: true }) });
     y += LH * lines.length + 5;
     // FX33: 조건·소멸·복제가 있는 면은 풀어쓴 문장(이면 …, 아니면 …·이번 전투 동안·정산하면 사라져요)
-    const sents = ['H', 'T'].map((f) => [f, faceSentence(view.faces[f].text || '', view.faces[f])]).filter(([, s]) => s);
+    const sents = compact ? [] : ['H', 'T'].map((f) => [f, faceSentence(view.faces[f].text || '', view.faces[f])]).filter(([, s]) => s);
     if (sents.length) {
       y += 2;
       for (const [f, s] of sents) { const ls = wrapText(`${f === 'H' ? '앞면' : '뒷면'}: ${s}`, INNER, B); rows.push({ y, kind: 'tags', text: ls.join('\n'), tone: 'sentence', font: B }); y += LH * ls.length + 1; }
