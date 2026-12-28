@@ -1,4 +1,4 @@
-// FX26: data/v2/concepts_schedule.json 생성(개념 40개 = 키워드 36 + UI 개념 4). 숫자·조건은 여기서만 고친다.
+// FX26: data/v2/concepts_schedule.json 생성(개념 41개 = 키워드 37 + UI 개념 4). 숫자·조건은 여기서만 고친다.
 // stage: core(첫 전투부터 노출) | occurrence(그 상황이 처음 일어날 때 1회 한 줄 힌트) | demand(맥락 밖 — 상점·지도 등 해당 화면에서 처음 만날 때만)
 // trigger: 힌트를 띄우는 사건(src/client/explain/schedule.js 의 hintCandidates 가 읽는 이름). maxShows 는 자동 노출 상한(0 = 자동 노출 없음, 수동 열람만).
 // manual: 언제든 다시 읽는 곳(도움말 1화면 = help, 키워드 탭 = help.keywords, 코인 상세 = coindetail).
@@ -15,7 +15,7 @@ const RUN = { shard: 'shardGain', relic: 'relicGain', item: 'itemGain', elite: '
 const out = [];
 for (const k of kws) {
   let stage; let trigger; let maxShows;
-  if (k.id === 'oneshot') { stage = 'demand'; trigger = 'manual'; maxShows = 0; } // 감지할 사건이 없다 — 수동 열람만
+  if (k.id === 'oneshot' || k.id === 'consume') { stage = 'demand'; trigger = 'manual'; maxShows = 0; } // 감지할 사건이 없다 — 수동 열람만
   else if (CORE.has(k.id)) { stage = 'core'; trigger = k.id === 'intent_attack' ? 'intentSeen' : 'battleStart'; maxShows = 0; }
   else if (STATUS.has(k.id)) { stage = 'occurrence'; trigger = `status:${k.id}`; maxShows = 1; }
   else if (OCC[k.id]) { stage = 'occurrence'; trigger = OCC[k.id]; maxShows = 1; }

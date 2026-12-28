@@ -203,6 +203,25 @@ def fx41():
     sys.exit(1 if L.FAILS else 0)
 
 
+def fx34():
+    """FX34: 시간 경과 시나리오(호버 후 0.2/1/2.5/4초에 모든 툴팁·패널 rect 수집 → 서로·버튼·핵심 정보와 교차하면 실패).
+    전투: 판 위 코인 1·3·5장 × 앞/뒤 × (왼/가운데/오른쪽 코인) × 강화·저주·키워드 면 × 기본/상세 × 손패·판·정산 중, PC 1280×720 · 터치 844×390.
+    화면: 보상·상점·주머니·도감·종족 선택·이벤트·코인 상세 전 툴팁 대상. + 보상 독침 핀 left/mid/right(--fx41 시나리오).
+    usage: ... tooltip_audit.py [BASE] --fx34   → 위반 0 이어야 통과(smoke_fx34.py 를 모드별로 돌린다)."""
+    import subprocess
+    rc = 0
+    for args in (['pc'], ['touch'], ['pc', '--screens'], ['touch', '--screens']):
+        r = subprocess.run([sys.executable, f'{ROOT}/tools/smoke_fx34.py', BASE, *args, '--tag', 'audit'], capture_output=True, text=True)
+        tail = [ln for ln in r.stdout.splitlines() if ln.startswith(('FAIL', 'LUMP', 'FAILS'))]
+        print(f'fx34 {" ".join(args)}: rc={r.returncode}', *tail[:12], sep='\n  ' if tail else '')
+        rc |= r.returncode
+    r = subprocess.run([sys.executable, f'{ROOT}/tools/tooltip_audit.py', BASE, '--fx41'], capture_output=True, text=True)
+    print('fx41 reward 시나리오 rc=', r.returncode, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else '')
+    sys.exit(rc | r.returncode)
+
+
+if '--fx34' in FLAGS:
+    fx34()
 if '--fx41' in FLAGS:
     fx41()
 main()

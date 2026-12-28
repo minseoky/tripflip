@@ -23,7 +23,10 @@ while true; do
       2) GATE_FAILS=$((GATE_FAILS+1)); echo "[watch] 게이트 실패 #$GATE_FAILS (배포 안 함) — 15분 뒤 재시도"
          if [ $GATE_FAILS -ge 12 ]; then echo "[watch] 중단: 게이트가 3시간 연속 실패 — 수동 확인 필요"; exit 2; fi
          sleep 900; continue;;
-      *) echo "[watch] 중단: 릴리스 rc=$RC (CI/롤아웃/공개 스모크 문제) — 수동 확인 필요"; exit $RC;;
+      3) GATE_FAILS=$((GATE_FAILS+1)); echo "[watch] CI/푸시 실패(rc=3) #$GATE_FAILS (prod 반영 안 함) — 10분 뒤 재시도"
+         if [ $GATE_FAILS -ge 12 ]; then echo "[watch] 중단: CI 연속 실패 — 수동 확인 필요"; exit 3; fi
+         sleep 600; continue;;
+      *) echo "[watch] 중단: 릴리스 rc=$RC (롤아웃/공개 스모크 문제) — 수동 확인 필요"; exit $RC;;
     esac
   fi
   ALLDONE=1; for t in $TASKS; do grep -qx "$t" $HANDLED || ALLDONE=0; done

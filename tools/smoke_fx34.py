@@ -114,6 +114,8 @@ def go(s):
             hand_scenarios(s)
         if n == 5:
             settle_scenario(s)
+    n = len(L.LUMPS)
+    print('LUMP 덩어리', n, '개 중 compact', sum(1 for _, l in L.LUMPS if l['compact']), '· 키워드 줄임', sum(1 for _, l in L.LUMPS if l['kwN'] < l['kwAll']))
     print('FAILS', FAILS)
     sys.exit(1 if FAILS else 0)
 

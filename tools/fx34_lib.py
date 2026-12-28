@@ -25,6 +25,7 @@ def session(fn, base, tag, mode):
 
 SECS = (0.2, 1, 2.5, 4)
 CORE = ('hp', 'player', 'enemy', 'intent', 'gauge', 'settleLine', 'oddsBar', 'status', 'throw', 'cashout')
+LUMPS = []  # (이름, lumpLast) — 상세가 압축(compact)·키워드 줄이기로 내려간 비율 보고용
 ROWS = []  # (이름, 시각, 통과, 설명) — 표 출력용
 
 
@@ -85,6 +86,10 @@ def timeline(s, name, skip_key=None, secs=SECS, t0=None, shot=None, want=True, a
             time.sleep(wait)
         tips, ws, core = probe(s, skip_key)
         ok, _ = judge(name, sec, tips, ws, core, want_tips=want)
+        if sec == secs[-1]:
+            lump = s.page.evaluate("() => { const l = window.__tf.lumpLast; return l && Date.now() - l.at < 400 ? l : null; }")
+            if lump:
+                LUMPS.append((name, lump))
         failed = failed or not ok
         if shot and (not ok or (always and sec == secs[-1])):
             s.shot(f'{shot}_{sec}s' if not ok else shot)

@@ -59,6 +59,17 @@ def check(state, d):
         info = next((x for x in log if x['id'] == nm), None)
         if tip and info and info['rect'] and tip['rect'] and inter(info['rect'], tip['rect']):
             bad.append({'state': state, 'under': nm, 'over': 'tooltip', 'why': '툴팁 아래 안내 줄이 겹쳐 그려짐(쉬어야 함)'})
+    # FX34 규칙: 한 대상의 툴팁은 한 덩어리 — 지연 등장 패널(키워드 패널·공식 상자)은 부모 툴팁 rect 와 겹치지 않고 서로도 겹치지 않는다(맞닿기만)
+    tips = []
+    for x in d.get('tips', []):  # tipDrawn 은 프레임마다 쌓인다 — 같은 종류·같은 rect 는 한 번만(최신 프레임 기준)
+        if not any(x['kind'] == y['kind'] and (x['x'], x['y'], x['w'], x['h']) == (y['x'], y['y'], y['w'], y['h']) for y in tips):
+            tips.append(x)
+    last = max((x['at'] for x in tips), default=0)
+    tips = [x for x in tips if x['at'] >= last - 40]  # 가장 최근 프레임에서 그려진 것만
+    for i, a in enumerate(tips):
+        for b in tips[i + 1:]:
+            if inter(a, b):
+                bad.append({'state': state, 'under': a['kind'], 'over': b['kind'], 'why': '지연 등장 패널이 부모(또는 다른) 툴팁 rect 와 겹침 — 부모 rect 를 회피해야 함'})
     p2 = [x['id'] for x in log if x['id'] in P2_IDS and x['rect']]
     if len(p2) > 1:
         bad.append({'state': state, 'under': p2[0], 'over': p2[1], 'why': f'동시 P2 {len(p2)}개({", ".join(p2)}) — 학습·맥락 정보는 한 번에 1개'})
