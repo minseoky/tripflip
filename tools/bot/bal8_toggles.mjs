@@ -17,6 +17,7 @@ const BAL5 = ['REL_insurance', 'REL_chill_stone', 'REL_pair_pin', 'REL_void_dial
 const EXPOSE = ['REL_dealer_card', 'REL_black_envelope', 'REL_hexed_compass', 'REL_pawn_ticket'];
 const CURSE_EV = ['EV_backalley_dealer', 'EV_overdue_notice', 'EV_curse_shrine', 'EV_ominous_gift', 'EV_curse_market', 'EV_debt_octopus', 'EV_hex_tattoo'];
 
+const readCurrentCoins = () => JSON.parse(readFileSync(join(ROOT, 'data', 'v2', 'coins.json'), 'utf8')).coins;
 const isCurseEff = (e) => e && e.op === 'addCoin' && (e.coin === 'randomCurse' || String(e.coin).startsWith('CUR_'));
 function stripEnemyCurse(o) {
   if (Array.isArray(o)) { for (let i = o.length - 1; i >= 0; i--) { if (isCurseEff(o[i])) o.splice(i, 1); else stripEnemyCurse(o[i]); } }
@@ -26,6 +27,15 @@ function stripEnemyCurse(o) {
 export function applyToggles(raw, list = process.env.BAL8_TOGGLE) {
   if (!list) return raw;
   const t = new Set(list.split(',').map((s) => s.trim()).filter(Boolean));
+  // bal3data: 수치 데이터 전부를 12c8357(BAL3 최종 코인 153종 시점)로 되돌린다 — 엔진만 현재. 데이터 대 엔진 분리용
+  if (t.has('bal3data')) {
+    const cur = raw.coins.coins.filter((c) => c.rarity === 'curse'); // 옛 저주 코인은 새 검증을 못 넘는다 → 현재 저주 코인 18종은 유지
+    for (const n of ['coins', 'relics', 'enemies', 'events', 'bosses', 'items', 'constants', 'tuning']) raw[n] = old(n);
+    t.add('oldpouch'); // species 는 직업 정보(jobClasses) 때문에 통째로 못 바꾼다 → 시작 주머니만
+    const now = new Map(JSON.parse(JSON.stringify(cur)).map((c) => [c.id, c]));
+    for (const c of readCurrentCoins()) now.set(c.id, c);
+    raw.coins.coins = raw.coins.coins.filter((c) => c.rarity !== 'curse').map((c) => (now.get(c.id)?.strat ? { ...c, strat: now.get(c.id).strat } : c)).concat(cur);
+  }
   const relics = raw.relics.relics;
   if (t.has('enemycurse')) stripEnemyCurse(raw.enemies.enemies);
   if (t.has('oldpouch')) {
