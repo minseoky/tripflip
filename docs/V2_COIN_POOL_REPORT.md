@@ -42,3 +42,18 @@ v1 데이터(`data/*.json`)는 수정하지 않았다(구세이브 호환).
 - 밸런스(BAL3)는 이 작업 범위 밖: 종족 승률·EV 는 `docs/COIN_POOL_V2.md` 의 시나리오(`decks`)로 검증할 것.
 
 - FX22: 저주 코인(`CUR_*`)의 자동 토스 시점이 "턴 시작"에서 "판이 있을 때, 그 턴 첫 수동 토스 직후"로 바뀌었다(`docs/RULES_V2.md` CUR1). 따라쟁이 곰팡이는 이제 방금 던진 코인을 복제/뒤집는다.
+
+## D3 · 저주 재설계 반영 (2026-12-28)
+`docs/CURSE_V2.md`·`data/v2/curse_spec.json`(F5)을 반영했다. 코인 **153 → 177**: 저주 4 → **18**(첫 토스 뒤 5 · 정산 끝 5 · 터질 때 4 · 손에 남으면 4, 토스형 14·고정형 4), 저주 지원 코인 +10(저주 양초·재 빗자루·저주 절구·빚 종·검은 장부·식은 재·희생양 인형 + 종족 연결 그림자 외상(눌)·숯불 자리(무그)·곰팡이 쌍둥이(에코)). 종족 전용 코인은 눌·무그·에코가 12 → 13.
+- 기존 4종(납 조각·나쁜 기운·뜨거운 숯·따라쟁이 곰팡이)은 ID 를 유지한 채 spec 대로 **강화**(납 조각은 데이터 실제값이 문서와 달랐음: H 🔥0/T 🔥1 → H 🔥1/T 🔥2·징크스 2). 문서(`RULES_V2` CUR1 절·`BALANCE_V2 §7`)의 옛 수치는 이번에 갱신/대체됐다.
+- 도구: `tools/d3_apply_coins.mjs`(코인 28 + manifest `coin_*` 56항목 `pending:true`, 멱등), `tools/d3_apply_relics_events.mjs`(유물 23·등급 95·이벤트 7), `tools/d3_apply_enemies.mjs`(막 2 적 2종: 주술사 민달팽이·징크스 상인, `addCoin randomCurse` 임시 저주). 면 텍스트는 전부 `faceText(face,{names,curse})` 출력과 일치(`tools/v2_text_check.mjs` 불일치 0).
+- 테스트: `test/shared/v2/curse_engine.test.js`(4시점 시나리오·상한·연쇄 터짐·치명·결정성·수정자·적 저주 27), `curse_fuzz.test.js`(1,000판 불변식), `curse_run.test.js`(런 쪽), `test/client/cursechip.test.js`. `coin_pool.test.js` 의 F4 spec 대조는 D3 코인을 따로 뺐다(정본은 curse_spec.json).
+- 보류: 영구 저주 보스 「말 없는 입」(막 3)은 `bosses.json` 에 없어 구현하지 않았다(결정 필요). 막 2 적 2종의 아트(`alien_hex_slug`·`alien_jinx_peddler`)는 manifest `pending:true` — 클라이언트는 절차적 폴백.
+- 밸런스(BAL4)는 이 작업 범위 밖: `tools/bot/depth_audit_v2.mjs --deck` 로 S1~S7(`CURSE_V2 §8`)을 측정할 것.
+
+## D4 · 직업 코인·전략 태그 반영 (2026-12-28)
+`docs/JOB_COINS_V2.md`·`data/v2/job_spec.json`(F6)을 반영했다(주인님 결정: F6·F5 의 결정 필요 항목은 각 설계서 추천안, 직업 코인 비율은 저주 포함 분모). 코인 **177 → 186**(신규 직업 코인 9), 직업 코인 **72 / 183 = 39.3%**(종족당 12, 격차 0), 다리 코인 12.
+- 데이터: 전 코인 `strat`(주·보조)·`job`·`jobClass`(`tools/d4_apply_job.mjs` — spec 에서 멱등 생성, 숫자 손편집 금지), 종족 `jobClasses` 2개씩, 시작 주머니 교체 3건(첫 손 공격 보장 유지: 공격 코인 ≥ 5), `tuning.json jobBias`, `tips.json` 도움말 1건, manifest `coin_*` 18항목 `pending:true`(A7 이 해제). 신규 코인 면 문구는 `faceText()` 로 다시 만들었다(그림자 흥정 뒷면은 24자 규칙으로 `피해 8 / 3`).
+- 검증: `tools/v2_content_check.mjs`(strat 전수·직업 비율 40±2·종족별 격차 ≤ 1·직업군 2개·직업 표지 규칙) 오류 0 · `validateContent` 오류 0 · 면 문구 24자 초과 0 · 구조 중복률 8.1%.
+- 테스트: `test/shared/v2/job_weights.test.js`(F6 계약 예시 E1~E5·불변식·퍼저·런 통합·스키마) · `test/client/strat.test.js`. `coin_pool.test.js` 의 F4 spec 대조는 F6 신규 코인·시작 주머니(job_spec.pouches)를 따로 뺐다.
+- 알려진 것: `coin_pool_fuzz.test.js`(코인 풀 v2 — 엔진 무작위 퍼저)는 D3 저주 자동 토스가 만드는 "한 토스에 bustCheck 2회"(GLM_fortune_dart/H/열기5/seed1073)로 이 작업 전부터 실패한다(시작 주머니를 F4 로 되돌려도 같음 — D4 와 무관).

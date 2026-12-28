@@ -25,7 +25,16 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 
 **턴 시작**(순서 고정): ① `turn+1` ② 열기 = `clamp(floor(열기×50/100) + 불씨, 0..10)`(턴 1 은 불씨만, `noHeat` 면 0) ③ 방어 = `floor(방어 × keepBlockPct/100)` ④ 용해 틱 ⑤ `turnStart` 트리거 ⑥ 손 보충 `HAND_SIZE + drawPerTurn (+ firstTurnDraw)`(손 상한 10) → **공격 코인 보장(FX17)**: 보충 뒤 손에 공격 코인(어느 면의 instant/payout 에 적 대상 `damage` 가 있는 코인)이 0장이면, 뽑을 더미에서 **가장 먼저 뽑힐 공격 코인 1장**을 손의 마지막 보충 코인과 맞바꾼다(바뀐 코인은 더미 같은 자리로). 난수 소비 없음·더미에 공격 코인이 없으면 그대로·`draw` 이벤트의 inst/id 를 바꿔 새 이벤트는 없다. 끄기: 상수 `ATTACK_HAND_GUARANTEE: false`.
 
-**저주 코인 강제 토스(CUR1)**: 손에 있는 `rarity: curse` 코인은 **판에 코인이 있을 때 자동으로 토스된다**(비용·조작 없음, 대상은 기본 대상; 직접 던지는 것은 거부 `curseCoin`). 발동 시점 = **판이 있을 때, 그 턴의 첫 수동 토스 직후 — 턴 시작이 아님**(FX22, 결정 A). 턴 시작(⑥ 손 보충 직후)에 판이 비어 있으면 저주는 손에 남아 있다가 첫 토스가 끝나는 순간 이어서 던져진다. 전투 중 `draw`·`addCoin` 으로 판이 있는 상태에서 손에 들어왔거나 판에 자리가 생겼을 때는 행동 직후 즉시. 예외 둘: ① 손에 저주가 아닌 코인이 하나도 없으면(저주뿐) 판이 비어도 던진다(소프트락 방지) ② 판이 빈 채 정산(턴 넘기기)하면 손의 저주는 던져지지 않고 정상 규칙으로 버려진다. 터짐으로 판이 비면 남은 저주는 다음 토스까지 대기. 던질 때는 던져지는 저주는 손(앞쪽)부터 차례로 **일반 토스 절차 1~8 단계 그대로**(열기 가산·`tossed` 트리거·터짐 판정 포함, `toss` 이벤트에 `auto: true`). 터짐이 자동 토스 중에 나면 규칙대로 판이 사라지고, 남은 저주는 이어서 토스된다. 판이 가득이면 남은 저주는 손에 남고 다음 기회(자리가 생길 때·다음 턴 시작)에 토스된다. 저주는 payout 이 없어 판의 한 자리를 차지하고 면 효과(열기·상태)만 낸다 — 정산 시 판 코인과 같이 버려진다. 면: `CUR_bad_vibe` H = 🔥1 + 약화 1 / T = 🔥2 + 징크스 1, `CUR_lead_slug` H = 🔥1 / T = 🔥2 + 징크스 1(`data/v2/coins.json`). 구현 `flushCurses`(`src/shared/v2/battle.js`).
+**저주(CURSE_V2, D3)**: `rarity: curse` 코인은 코인마다 **발동 시점 `curse.timing`** 과 **형 `curse.mode`** 를 가진다(설계 정본 `docs/CURSE_V2.md`, 기계 판독 `data/v2/curse_spec.json`). 저주는 직접 던지지 못한다(`rejected reason curseAuto`) — 단 `endTurnHeld` 저주만 직접 던질 수 있다(`toss` 에 `auto` 없음, `curseFired auto:false`, 상한에 세지 않음). 한 플레이어 턴의 자동 발동(네 시점 합, 토스형·고정형)은 **`CURSE_AUTO_CAP`(3)** 회이고 넘는 저주는 손에 남아 턴 종료에 보통 코인처럼 버려진다(상한에 걸린 순간 `curseCapped {turn, remaining}` 한 번). 같은 순간의 저주는 손 앞쪽부터.
+
+| `curse.timing` (칩) | 언제 | 토스형 | 고정형(`mode:fixed`, 면 효과 없음·`curse.effects`) |
+|---|---|---|---|
+| `firstToss` 첫 토스 뒤 | 판에 코인이 있을 때 행동이 끝난 직후(`flushCurses`, FX22). 판이 비면 기다린다 — 단 손에 저주가 아닌 코인이 없으면 빈 판에도 던진다 | 일반 토스 1~8 단계(`toss{auto,timing}`, 열기·`tossed`·터짐 판정 포함). 판이 가득이면 손에 남는다 | 효과 → 버린 더미(`coinMoved reason curseFixed`) |
+| `cashoutEnd` 정산 끝 | `cashoutEnd` 뒤·턴 종료 앞. **빈 판 정산에는 없음** | 빈 판에 토스 1~6 단계(**터짐 판정 없음**) → 모든 정산 끝 저주 뒤 `clearTable('curseEnd')`. 열기는 다음 턴 잔열로 넘어간다 | 효과 → 버린 더미 |
+| `onBust` 터질 때 | 실제 터짐(보험 `cancelBust` 취소는 제외, `keepTable` 은 포함)이 끝나 판·열기가 비워진 직후, 플레이어 생존 시 | 빈 판에 일반 토스 1~8 단계 — 열기가 되살아나고 **판정이 다시 있어 연쇄 터짐 가능**(상한 3·손의 저주 수로 유한) | 효과 → 버린 더미 |
+| `endTurnHeld` 손에 남으면 | `turnEnd` 트리거 뒤·손 버림 앞(빈 판 정산에도 발동) | 직접 던지면 일반 토스. 던지지 않고 남기면 `curse.effects`(남기면 효과) 실행 → 버린 더미 | 해당 없음 |
+
+모든 발동은 `curseFired {inst,id,timing,mode,face?,auto}` 이벤트와 같은 이름의 트리거(`filter.timing` 가능)를 낸다 — 토스형은 `tossed` 트리거 직후, 고정형은 효과 직후. 통계 `stats.cursesFired`·`stats.cursesHeld`, 턴 카운터 `turnStats.curseAuto`. 저주 효과로 플레이어가 죽거나 마지막 적이 죽으면 남은 저주는 멈춘다. 저주 코인의 면·효과에는 선택(`choose`)이 없다(로더 `CURSE_CHOOSE`) — 저주 처리 중 `pending` 이 생기는 경로가 없다. 저주 면의 열기는 `max(0, 면 열기 + modifiers.curseHeat)`. 전투 안에서 들어온 저주(`addCoin temp:true`, 적·지원 코인)는 전투 안에서만 존재한다. 적이 거는 저주: `addCoin coin:'randomCurse'`(시점 4종 균등 → 그 시점 저주 중 하나, `rng.combat`), 의도 문구 "저주 n". 새 변수: 스케일 `cursesOnTable`·`curses`, 조건 `cursesInHand`·`cursesOnTable`·`curses`(전투)·`curseRelics`(런), `vanishCoin.tag:'curse'`. 18종 면·시점·EV 는 `docs/CURSE_V2.md §2` 표.
 
 **행동**: `toss{inst,target?}`(손에 있고 판이 가득이 아니면 항상 가능 — 비용·횟수 없음) · `cashout`(항상, 빈 판이면 정산 없이 턴 종료) · `useItem` · `useRelic` · `choose`.
 
@@ -38,7 +47,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 
 **코인별 피해(FX18)**: 정산에서 코인 하나의 피해 = **(면 피해 + 힘) × 열기 배수**(열기 칸의 ×배수 + 종족·유물 `multBonus`) 에 약화 ×0.75·적 취약 ×1.5 를 차례로 적용하고 소수점은 내린다. 판은 **왼쪽(놓은 순서)부터** 한 장씩 정산하며, 앞 코인들로 적이 쓰러지면 **남은 코인은 초과**(정산되지 않음 — 화면에는 회색 `초과`와 "원래 N"). 방어·회복에는 배수가 없다. 화면: 판 코인 아래 숫자 = "지금 정산하면 이 코인이 내는 피해", 코인 호버 = 산식 툴팁, 합계 줄 호버 = "각 코인의 면 피해 합 × 열기 배수". 구현 `cashoutPreview().coins[].{calc,over,wouldDamage}`.
 
-**정산**: `cashoutStart` → `beforeCashout` → `mult = MULT_PCT[열기] + multBonus`, `stats.maxHeat` 갱신 → 판을 `order` 순으로 payout(첫 `damage|block|heal` 의 `n` 에 보너스: `payoutBonus` + 앞면 `headsPayoutBonus` / 뒷면 `tailsBonus`) → `afterCashout`·적 `playerCashout` → 판 정리 → `cashoutEnd` → 턴 종료.
+**정산**: `cashoutStart` → `beforeCashout` → `mult = MULT_PCT[열기] + multBonus`, `stats.maxHeat` 갱신 → 판을 `order` 순으로 payout(첫 `damage|block|heal` 의 `n` 에 보너스: `payoutBonus` + 앞면 `headsPayoutBonus` / 뒷면 `tailsBonus`) → `afterCashout`·적 `playerCashout` → 판 정리 → `cashoutEnd` → **정산 끝 저주 발동(손의 `cashoutEnd` 저주, 손 순서·상한 3, 토스형은 터짐 판정 없이 던져진 뒤 판 정리)** → 턴 종료(`turnEnd` 트리거 → 남은 `endTurnHeld` 저주 발동 → 손 버림 → 상태 −1).
 - 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(**배수는 코인 payout 의 피해에만**, 방어 흡수 → `damageTaken` → 가시 반사). 방어: `n+보너스`, 약화면 ×3/4(배수 없음). 회복: `n+보너스`.
 - keepTable(터짐 시): 기본 수치 `floor(/2)` 한 뒤 그 시점 열기 배수.
 
@@ -70,3 +79,10 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 
 ## 6. 런
 `src/shared/v2/run.js`(v1 `run.js` 의 전투 경계만 v2 로 바꾼 사본) + `src/shared/rules.js`(`rulesVersion` 디스패처). 상점 서비스는 강화(75)만, `restMerge/buyMerge/buyReforge` 는 `unknownAction`. 요약 통계는 v1 별칭(`edges = jackpots`, `maxTrip = maxHeat`, …)을 포함한다.
+
+## D4 · 코인 등장 보정 (2026-12-28, F6 `docs/JOB_COINS_V2.md`)
+**규칙(플레이어가 보는 것)**: 주머니에 많은 전략의 코인이 보상·상점·선택지에 **조금 더** 자주 나온다. 다른 전략도 항상 나오므로 도중에 갈아탈 수 있다. 전략 태그는 9종(열기·연속·잭팟·복제·방어·상태·뽑기·뒷면·저주) — 코인마다 주 태그 1 + 보조 ≤ 1. 종족마다 직업군 2개(F6 §1)가 있고, 그 종족 전용 코인 중 주 태그가 직업군 태그인 코인이 **직업 코인**(72장 = 기본 제외 183장의 39.3%, 종족당 12).
+**계산(결정론)**: 점유율 `share[t] = (Σ[주=t] + 0.5·Σ[보조=t]) / Σ(1 + 0.5·[보조 있음])`(빈 주머니 = 전부 1/9) → 코인 점수 `S = (share[주] + 0.5·share[보조]) / (1 + 0.5·[보조 있음])` → 배율 `m = clamp(1 + A·k_막·(S − 1/9), 0.85, 1.35)`, A = 1.0, 막 계수 k = 0.5 / 1 / 1. 가중치 = `round(1000·m)`. **희귀도 추첨은 그대로**, 같은 희귀도 후보 안에서만 `g.weighted` 로 뽑는다(난수 1개 — 슬롯당 2개 소비는 보정 ON/OFF 가 같다). 덜 쓰는 직업군 태그(종족 직업군 둘 중 점유율이 낮은 쪽)의 코인은 `m ≥ 1`. 저주 등급은 `m = 1`. **자유 슬롯**: 후보 묶음의 마지막 슬롯은 보정 없이 균등, 단 지배 태그(점유율 ≥ 40%)가 있고 앞 슬롯이 전부 그 태그면 비지배 코인에서 고른다(묶음에 비지배 ≥ 1 보장).
+**적용 범위**: 전투 보상 코인·상점 코인 진열·이벤트 코인 선택. 제외: 이벤트 `addCoin randomPool`(강제 지급)·저주 딜러·검은 봉투·변환 후보. **v1 런은 보정 없음**(`rulesVersion 1` — `coinBias` 가 null).
+**표시**: 코인 카드·툴팁·도감·보상·상점·주머니에 태그 칩(주=채움·보조=윤곽) + 직업 코인 별(종족 색), `m ≥ 1.15` 인 코인에 "내 덱 방향" 반짝 마커(툴팁 `내 덱 방향이에요. 조금 더 자주 나와요`), 주머니 화면에 태그 분포 막대·상위 3 태그·방향 한 줄(`열기 쪽으로 기울었어요 (불장난꾼)`), 보상 제목 옆 ⓘ 도움말, 종족 선택의 직업군 2줄, 코인 도감의 전략 필터(태그 9 + `직업만`).
+**상수** `tuning.json jobBias`: `{enabled, A, LOW, HIGH, actScale, dominantShare, secondaryWeight, classFloor, freeSlot, markThreshold}`. BAL6 가 ON/OFF 대조로 검증한다(조정 순서 F6 §7).

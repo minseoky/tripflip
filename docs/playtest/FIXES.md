@@ -274,3 +274,14 @@ FX20 UI 레이어 정리 | 고침(전투 v1·v2 한정) | gfx/zlayers.js(신규)
 
 ## FX21
 - 열기 숫자 "불꽃 아이콘 안에 숫자" | 고침 | gfx/heaticon.js(신규), text.js(🔥n 토큰·폭·줄바꿈·글리프), battle/v2/{hud,director,tips}.js, handtable.js, keywords/draw.js, gfx/coins.js, runscreens/cards.js, scenes/stats.js, tutorial/v2/{copy,steps}.js, battle/v2/explain.js, data/v2/help.json | test/client/heaticon.test.js(12), c1_ui 갱신, 캡처 out/fx21/*.png(PC·터치·효과 줄이기), 튜토리얼·전투·보상·상점·도감·상세·도움말
+
+## FX23
+FX23-1 저주 코인 4단 오라 | 고침 | src/client/gfx/aura.js(SPEC[4]·crackGap·RING_COUNT) | test/client/aura_curse.test.js, out/fx23/coins_*·hand_*
+FX23-2 유물 등급 표시(common/uncommon/rare/curse, 값 없으면 common) | 고침 | src/client/gfx/relicrarity.js(+cards·battle/hud·relictray·meta/draw·reward·shop·picker·codex·relicview·tips·runscreens/hud) | out/fx23/relics_*·real_*
+
+## D3 (전투 화면 저주 UI)
+- D3-UI1 | 고침 | gfx/cursechip.js, battle/v2/handtable.js | 손패 타이밍 칩(겹치면 아이콘만, 호버 시 라벨) — 캡처 out/d3/*_hand.png
+- D3-UI2 | 고침 | gfx/coins.js, battle/v2/tips.js, tags.js | 툴팁 칩·시점 한 줄·heldText·지원 코인 "저주 n장 보유"
+- D3-UI3 | 고침 | battle/v2/director.js, battle/overlay.js | 정산 끝 줄무늬·터질 때 지연 배너·고정형 코인 연출·손에 남은 저주 가라앉기·curseCapped 문구
+- D3-UI4 | 고침 | battle/v2/buttons.js, scenes/battle_v2.js | 정산 버튼 "저주 n장 발동" 경고, 손에 남으면 칩 1.5/s 점멸(효과 줄이기 정적)
+- D3-UI5 | 고침 | battle/cant_toss.js, battle/v2/session.js | curseAuto(+curseCoin) 시점별 토스트, battle/hud.js 음수 별빛 조각 표기
