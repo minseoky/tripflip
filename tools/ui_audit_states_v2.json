@@ -32,6 +32,8 @@
     {"id": "coindetail", "js": "await __ua.node('rest', {}); const c = __ua.tf().ctx.state.run.pouch.cards[0]; __ua.tf().scenes.push('coinDetail', {card: c}); await __ua.sleep(500);"},
     {"id": "reward", "js": "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900);"},
     {"id": "reward_elite", "js": "await __ua.node('elite', {act: 2}); __ua.tf().autoWin(); await __ua.sleep(900);"},
+    {"id": "reward_relic_auto_worst", "js": "await __ua.node('elite', {act: 2}); __ua.tf().autoWin(); await __ua.sleep(900); __ua.tf().ctx.state.run.reward.relics = ['REL_dealer_card']; __ua.tf().scenes.go('reward'); await __ua.sleep(900);"},
+    {"id": "reward_relic_pick_worst", "js": "await __ua.node('boss', {act: 1}); __ua.tf().autoWin(); await __ua.sleep(900); __ua.tf().ctx.state.run.reward.relics = ['REL_dealer_card', 'REL_time_loop', 'REL_double_or_nothing']; __ua.tf().scenes.go('reward'); await __ua.sleep(900);"},
     {"id": "reward_skipmodal", "js": "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900); await __ua.clickLabel('건너뛰기'); await __ua.sleep(400);"},
     {"id": "result_lose", "js": "await __ua.node('combat', {}); const tf = __ua.tf(); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, hp: 0, outcome: 'defeat', screen: 'over'}); tf.scenes.go('result'); await __ua.sleep(900);"}
   ]

@@ -4,8 +4,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const [label, patchJson = '{}'] = process.argv.slice(2);
 const t = JSON.parse(readFileSync('data/v2/tuning.json', 'utf8'));
 const p = JSON.parse(patchJson);
-const { speciesHp, ...rest } = p;
+const { speciesHp, extraPatch, ...rest } = p;
 Object.assign(t, rest);
+if (extraPatch) t.patch = [...t.patch, ...extraPatch]; // 예: [{"file":"relics","id":"REL_monks_calm","set":{"modifiers.heatCap":6}}]
 if (speciesHp) for (const e of t.patch) if (e.file === 'species' && speciesHp[e.id] !== undefined) e.set.maxHp = speciesHp[e.id];
 writeFileSync(`out/bal8/tun_${label}.json`, JSON.stringify(t, null, 1));
 console.log(`out/bal8/tun_${label}.json`, JSON.stringify(t.actHpPct), t.patch.filter((e) => e.file === 'species').map((e) => `${e.id.slice(3)}:${e.set.maxHp}`).join(' '));
