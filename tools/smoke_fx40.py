@@ -1,4 +1,4 @@
-"""FX40 스모크: 보상 유물 카드 클릭=수령 — 엘리트 자동 유물, 보스 선택형, 받지 않기(별빛 조각 변화 0), PC·터치.
+"""FX40 스모크: 보상 유물 카드 클릭=수령 — 엘리트 자동 유물, 보스 선택형, 받지 않고 계속(확인 없음·별빛 조각 변화 0), PC·터치.
 usage: bash tools/fx40_srv.sh start; docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx40.py [BASE] [pc|touch]"""
 import sys
 import time
@@ -56,8 +56,7 @@ def go(s):
     st = state(s)
     check('elite_screen', st['screen'] == 'reward' and st['rw']['auto'], str(st))
     ls = labels(s)
-    check('no_take_button', '받기' not in ls and any(l.startswith('받지 않기') for l in ls), str(ls))
-    check('skip_label_no_gold', all('+' not in l for l in ls if l.startswith('받지 않기')), str(ls))
+    check('no_take_button', '받기' not in ls and not any(l.startswith('받지 않기') for l in ls), str(ls))  # 주인님 결정: 받지 않기 버튼 없음
     s.move(536, 120)
     s.shot(f'elite_hover_{MODE}')
     n0 = st['relics']
@@ -65,18 +64,15 @@ def go(s):
     st = state(s)
     check('elite_card_click_takes', st['relics'] == n0 + 1 and st['rw']['taken']['relic'], str(st))
     s.shot(f'elite_taken_{MODE}')
-    # 2) 정예: 받지 않기 = 보상 없이 닫힘, 별빛 조각 변화 0
+    # 2) 정예: 받지 않고 「계속」 = 묻지 않고 그냥 넘어감, 유물·별빛 조각 변화 0
     reward(s, 'elite', 7)
     st = state(s)
     n0, g0 = st['relics'], st['gold']
-    s.wclick('받지 않기')
-    time.sleep(0.5)
-    s.shot(f'elite_confirm_{MODE}')
-    modal_click(s, '받지 않기')
-    time.sleep(0.8)
+    s.wclick('계속')
+    time.sleep(0.9)
+    s.shot(f'elite_continue_{MODE}')
     st = state(s)
-    check('elite_skipped_no_gold', st['rw']['skipped'] and st['relics'] == n0 and st['gold'] == g0, str(st))
-    s.shot(f'elite_skipped_{MODE}')
+    check('elite_continue_no_modal', st['screen'] != 'reward' and st['relics'] == n0 and st['gold'] == g0, str(st))
     # 3) 보스 선택형: 카드 클릭=수령
     reward(s, 'boss', 7)
     st = state(s)
@@ -87,24 +83,21 @@ def go(s):
     st = state(s)
     check('boss_card_click_takes', st['relics'] == n0 + 1 and st['rw']['taken']['relic'], str(st))
     s.shot(f'boss_taken_{MODE}')
-    # 4) 보스 받지 않기
+    # 4) 보스: 받지 않고 「계속」 = 확인 없이 넘어감
     reward(s, 'boss', 9)
     st = state(s)
     n0, g0 = st['relics'], st['gold']
-    s.wclick('받지 않기')
-    time.sleep(0.5)
-    modal_click(s, '받지 않기')
-    time.sleep(0.8)
+    s.wclick('계속')
+    time.sleep(0.9)
     st = state(s)
-    check('boss_skipped_no_gold', st['rw']['skipped'] and st['relics'] == n0 and st['gold'] == g0, str(st))
-
+    check('boss_continue_no_modal', st['screen'] != 'reward' and st['relics'] == n0 and st['gold'] == g0, str(st))
 
 fx30_lib.S.__init__.__defaults__ = None
 orig = fx30_lib.S.__init__
 
 
 def init(self, page, touch, base, out, tag):
-    orig(self, page, touch, base, '/w/out/fx40' if fx30_lib.ROOT == '/w' else out.replace('fx30', 'fx40'), tag)
+    orig(self, page, touch, base, '/w/out/fx40u' if fx30_lib.ROOT == '/w' else out.replace('fx30', 'fx40'), tag)
 
 
 fx30_lib.S.__init__ = init

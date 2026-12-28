@@ -38,7 +38,7 @@ def core_rects(s, skip_key=None):
       const tf = window.__tf; const cur = tf.scenes.current(); const out = [];
       if (!(cur && cur.id === 'battle' && tf.c1)) return out;
       const r = tf.c1.rects();
-      for (const h of r.hot || []) if (['hp','player','enemy','intent','gauge','settleLine','oddsBar','status'].includes(h.kind) && h.w > 0 && h.h > 0) out.push({ x: h.x, y: h.y, w: h.w, h: h.h, label: 'core:' + h.kind });
+      for (const h of r.hot || []) if (['hp','player','enemy','intent','gauge','settleLine','oddsBar','status','pile','speed','menu','item','relic'].includes(h.kind) && h.w > 0 && h.h > 0 && h.h < 100) out.push({ x: h.x, y: h.y, w: h.w, h: h.h, label: 'core:' + h.kind });
       (r.table || []).forEach((t, i) => { if (!(skip && skip[0] === 'table' && skip[1] === i)) out.push({ x: t.x, y: t.y, w: 32, h: 32, label: 'table' + i }); });
       (r.hand || []).forEach((t, i) => { if (!(skip && skip[0] === 'hand' && skip[1] === i)) out.push({ x: t.cx - 16, y: t.cy - 16, w: 32, h: 32, label: 'hand' + i }); });
       if (r.oddsBar) out.push({ ...r.oddsBar, label: 'oddsBar' });
@@ -75,22 +75,31 @@ def judge(name, t, tips, ws, core, want_tips=True):
     return ok, why
 
 
-def timeline(s, name, skip_key=None, secs=SECS, t0=None, shot=None):
-    """이미 호버/롱프레스를 시작한 시점 t0(time.time()) 기준으로 secs 마다 판정."""
+def timeline(s, name, skip_key=None, secs=SECS, t0=None, shot=None, want=True, always=True):
+    """이미 호버/롱프레스를 시작한 시점 t0(time.time()) 기준으로 secs 마다 판정. shot: 마지막 시점(always=False 면 실패했을 때만)에 캡처."""
     t0 = t0 or time.time()
+    failed = False
     for sec in secs:
         wait = sec - (time.time() - t0)
         if wait > 0:
             time.sleep(wait)
         tips, ws, core = probe(s, skip_key)
-        judge(name, sec, tips, ws, core)
-        if shot and sec == secs[-1]:
-            s.shot(shot)
+        ok, _ = judge(name, sec, tips, ws, core, want_tips=want)
+        failed = failed or not ok
+        if shot and (not ok or (always and sec == secs[-1])):
+            s.shot(f'{shot}_{sec}s' if not ok else shot)
 
 
-def battle_with_table(s, n):
-    """전투를 열고 코인 n 장을 판 위에 던진다(터짐은 막는다). 반환 실제 판 위 장수."""
-    s.js("await __ua.node('combat', {}); await __ua.sleep(2500);")
+POUCH = ['UNC_venom_pin', 'CUR_hot_coal', 'GLM_halo', 'BAS_jab', 'MOG_spore_bomb', 'UNC_venom_pin', 'UNC_triple_threat', 'CAR_claw', 'GLM_comet', 'BAS_penny']
+
+
+def open_battle(s, n):
+    """전투를 열고(키워드 게이트 해제 · 강화/저주/키워드 면이 섞인 주머니) 코인 n 장을 판 위에 앞/뒤 번갈아 던진다(터짐은 막는다). 반환 실제 판 위 장수."""
+    s.js("const m = await import('/src/client/explain/schedule.js'); const tf = __ua.tf();"
+         " for (const id of ['firstBattle', 'secondBattle']) { tf.ctx.state.patchSettings(m.hintSeenPatch(tf.ctx.state.settings, id)); }")
+    s.js(f"await __ua.newRun({{pouch: {POUCH!r}}}); const run = __ua.tf().ctx.state.run;"
+         " run.pouch.cards[0].up = {H: 1, T: 1}; run.pouch.cards[2].up = {H: 1, T: 0}; __ua.tf().ctx.state.commitRun(run);"
+         " await __ua.node('combat', {keep: true}); await __ua.sleep(2500);")
     for _ in range(20):
         if s.page.evaluate("() => window.__tf.c1 ? window.__tf.c1.rects().hand.length : 0"):
             break
@@ -99,9 +108,9 @@ def battle_with_table(s, n):
     time.sleep(0.8)
     got = 0
     for i in range(n):
-        ok = s.page.evaluate("""async () => {
+        ok = s.page.evaluate("""async ([face]) => {
           const c = window.__tf.c1; const h = c.rects().hand[0]; if (!h) return false;
-          c.force({ inst: h.inst, face: 'H', bust: false }); c.throwCoin(h.inst); return true; }""")
+          c.force({ inst: h.inst, face, bust: false }); c.throwCoin(h.inst); return true; }""", ['H' if i % 2 == 0 else 'T'])
         if not ok:
             break
         for _ in range(40):
