@@ -1,4 +1,4 @@
-"""FX32 스모크: ① 코인 이름 참조 카드(저주 인형 「나쁜 기운」·화로 상자 「납 조각」 면, 유물 저주 단지, 이벤트 결과)가 호버/탭으로 뜨고 가려지지 않는다
+"""FX32 스모크: ① 코인 이름 참조 카드(저주 인형 「나쁜 기운」·부싯깃 통 「납 조각」 면, 유물 저주 단지, 이벤트 결과)가 호버/탭으로 뜨고 가려지지 않는다
 ② "(소진)" 면 호버 → 소진 키워드 설명. PC 1280×720 / 터치 844×390.
 usage: bash tools/fx32_srv.sh start; docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx32.py [BASE] [pc|touch]
 결과 캡처: out/fx32/<mode>_*.png · 표준출력 PASS/FAIL · 위반 있으면 종료코드 1"""
