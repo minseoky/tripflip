@@ -180,7 +180,7 @@ describe('레이아웃 충돌(640×360)', () => {
   test('열기 게이지 툴팁 줄: 열기·터질 확률·배수·잔열·터짐 설명(변수 n 없음)', () => {
     const hv = V2.heatView(contentV2(), battleRun().battle);
     const lines = gaugeTipLines({ heat: 5, row: hv.table[5], carryNext: 2, safeHeat: 1, ember: 1, roll: null, runLine: null }).map((l) => l.text);
-    assert.equal(lines[0], '열기 5 · 이 열기에서 터질 확률 25%');
+    assert.equal(lines[0], '열기 🔥5 · 이 열기에서 터질 확률 25%');
     assert.ok(lines.some((t) => t.includes('×1.8')));
     assert.ok(lines.some((t) => t.includes('다음 턴 3')), '잔열 2 + 불씨 1');
     assert.ok(lines.some((t) => t.includes('안전선 +1')));
@@ -281,9 +281,11 @@ describe('저장 설정 rulesVersion', () => {
 
 describe('🔥 글리프', () => {
   useMeasure(MEASURE);
-  test('불꽃은 폰트와 무관한 8px 고정 폭이고 숫자와 이어 쓴다', () => {
-    assert.equal(measureText('🔥', 'sm'), 8);
-    assert.equal(measureText('🔥2', 'sm'), 13);
+  test('열기 배지: 숫자는 불꽃 안에 들어가 폭이 같다(sm 14 · lg 18)', () => {
+    assert.equal(measureText('🔥', 'sm'), 14);
+    assert.equal(measureText('🔥2', 'sm'), 14);
+    assert.equal(measureText('🔥10', 'sm'), 14);
+    assert.equal(measureText('🔥2', 'lg'), 18);
     assert.equal(measureText('🔥→3 (10%)', 'sm') > measureText('→3 (10%)', 'sm'), true);
   });
   test('data/v2 면 문구의 🔥 는 접두 한 번뿐(24자 이하)', () => {

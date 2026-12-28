@@ -14,7 +14,7 @@ const SELF_KW = { gauge: ['heat'], pile: ['pouch'] };
 export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, roll = null, runLine = null }) {
   const st = bustStage(row.bust);
   const lines = [
-    { text: `열기 ${heat} · 이 열기에서 터질 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
+    { text: `열기 🔥${heat} · 이 열기에서 터질 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
     { text: '던질 때마다 면에 적힌 만큼 열기가 먼저 오르고, 오른 열기로 터짐을 판정해요. 이번 토스의 정확한 확률은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
     { text: `열기 배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
     { text: `턴이 바뀌면 열기가 반만 남아요(다음 턴 ${Math.min(10, carryNext + ember)}).`, color: C.mauve_2 },

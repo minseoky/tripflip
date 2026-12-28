@@ -1332,9 +1332,9 @@
       "name": "저주 단지",
       "kind": "boss",
       "art": "relic_hex_jar",
-      "text": "전투 시작 시 더미에 납 조각 1장. 정산 배수 +0.4.",
+      "text": "전투 시작 시 더미에 납 조각 1장. 정산 배수 +0.5.",
       "modifiers": {
-        "multBonus": 40
+        "multBonus": 50
       },
       "triggers": [
         {

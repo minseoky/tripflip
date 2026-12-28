@@ -83,6 +83,8 @@ export function drawCoinCard(g, view, x, y, o = {}) {
   return { x, y: yy, w: CARD_W * s, h: CARD_H * s };
 }
 
+const badgePad = (text) => (String(text || '').includes('🔥') ? 2 : 0);
+
 /** 면 효과 줄(앞/뒤/에지). faces 에 없는 면·null 면은 건너뜀. 반환 그려진 높이. */
 export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font = 'sm', gap = 3, color = null } = {}) {
   let cy = y;
@@ -92,9 +94,11 @@ export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font 
     if (!fv) continue;
     const kl = layoutKeywordText(plainText(fv.text || '효과 없음'), w - 15, font);
     const lines = kl.lines;
+    const bd = badgePad(fv.text); // 열기 배지(15px)가 윗줄·아랫줄을 먹지 않게 위아래 2px 여유
+    cy += bd;
     drawIcon(g, `icon_face_${f.toLowerCase()}`, x, cy - 1);
     drawKeywordLayout(g, kl, x + 15, cy, { font, color: color || (fv.up ? C.lime_3 : C.white), shadow: true, lineHeight: lh });
-    cy += Math.max(12, lines.length * lh) + gap;
+    cy += Math.max(12, lines.length * lh) + gap + bd;
   }
   return cy - y;
 }
@@ -106,7 +110,7 @@ export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm',
   for (const f of faces) {
     const fv = view.faces[f];
     if (!fv) continue;
-    h += Math.max(12, wrapText(plainText(fv.text || '효과 없음'), w - 15, font).length * lh) + gap;
+    h += Math.max(12, wrapText(plainText(fv.text || '효과 없음'), w - 15, font).length * lh) + gap + badgePad(fv.text) * 2;
   }
   return h;
 }

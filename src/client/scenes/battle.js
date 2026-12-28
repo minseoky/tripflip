@@ -24,6 +24,7 @@ import { battleTargets, resolveDeadSubject } from '../explain/targets.js';
 import { createBattleTutorial } from '../tutorial/battle_tutorial.js';
 import { makeTutorialCtx } from '../tutorial/sandbox.js';
 import { createBattleSceneV2 } from './battle_v2.js';
+import { Z, createLayers } from '../gfx/zlayers.js';
 import { hasV2, pickRulesVersion } from '../rules.js';
 
 const NEED_ART = (content, run, bosses) => {
@@ -62,6 +63,8 @@ function createBattleSceneV1(baseCtx) {
   let exCard = null; // 상황 해설 카드("방금 일어난 일")
   let exCalm = 0;
   let tray = null; // 유물 트레이(+N)
+  const layers = createLayers();
+  let tipUp = false; // 이번 프레임에 툴팁이 그려지는가 — 안내 줄이 비켜 준다(FX20)
 
   const keyOf = (p) => {
     if (!p) return null;
@@ -449,6 +452,8 @@ function createBattleSceneV1(baseCtx) {
       drawText(g, line, 320, INFO_Y, { font: 'sm', align: 'center', color: info.ok ? C.white : C.mauve_2, outline: PAL[0] });
       if (S.callSel) drawText(g, `콜: ${S.callSel === 'H' ? '앞면' : '뒷면'} — 맞으면 ×1.5, 틀리면 무효`, 320, INFO_Y + 11, { font: 'sm', align: 'center', color: S.callSel === 'H' ? C.orange_3 : C.cyan_3, outline: PAL[0] });
       else if (S.sel) drawText(g, '위로 끌어 던지거나, 테이블을 눌러 던지세요', 320, INFO_Y + 11, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
+    } else if (tipUp) {
+      // 툴팁이 떠 있는 동안 안내 줄은 쉰다(FX20).
     } else if (S.resolving && S.dir.busy && !S.ending) {
       drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 320, INFO_Y + 4, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
     } else if (d.hand.length && !S.locked() && d.table.length === 0) {
@@ -592,17 +597,18 @@ function createBattleSceneV1(baseCtx) {
       tray.render(g);
       drawResBubbles(g, V);
       drawStreakNote(g, V, 256, 234, hot);
-      S.overlay.draw(g);
-      if (tut && tut.active && !ui.hasModal()) tut.render(g);
+      layers.add(Z.BANNER, (gg) => S.overlay.draw(gg), { id: 'overlay' });
+      if (tut && tut.active && !ui.hasModal()) layers.add(Z.TUTORIAL_SPOT, (gg) => tut.render(gg), { id: 'tutorial' });
       // 드래그 안내(던질 수 있는 거리)
-      if (drag && drag.active) {
+      if (drag && drag.active) layers.add(Z.HINT_LINE, (g) => {
         if (!S.reduce()) {
           g.fillStyle = drag.armed ? PAL[27] : PAL[29];
           for (let y = drag.y - 20; y > 152; y -= 8) g.fillRect(drag.x, y, 1, 3);
         }
         drawText(g, drag.armed ? '놓으면 던져요!' : '위로 더 끌어요', drag.x, drag.y - 34, { font: 'sm', align: 'center', color: drag.armed ? C.yellow_4 : C.mauve_2, outline: PAL[0] });
-      }
+      }, { id: 'dragHint' });
       const hs = hold.state();
+      tipUp = false;
       // 툴팁이 덮으면 안 되는 조작 버튼(정산·콜·메뉴·건너뛰기)을 배치기에 알린다
       // (주머니·유물 보기 같은 오버레이가 맨 위면 아래 전투 버튼은 눌리지 않으므로 등록하지 않는다 — 위 화면의 키워드 패널이 쓸데없이 밀려난다)
       const cur = ctx.scenes.current();
@@ -612,11 +618,13 @@ function createBattleSceneV1(baseCtx) {
         if (target) {
           const tip = tipFor(V, target);
           if (tipKey !== (target.key || target.kind + target.id)) { tipKey = target.key || target.kind + target.id; if (ctx.explain) ctx.explain.noteTip(tip); }
-          drawTip(g, tip, target.rect || target, hs.touch ? 'above' : 'right');
+          if (tip) tipUp = true;
+          layers.add(Z.TOOLTIP, (gg) => drawTip(gg, tip, target.rect || target, hs.touch ? 'above' : 'right'), { id: 'tooltip' });
         } else tipKey = '';
       }
-      if (exCard && exCard.active) exCard.render(g);
-      ui.render(g);
+      if (exCard && exCard.active) layers.add(Z.EXPLAIN_CARD, (gg) => exCard.render(gg), { id: 'explain' });
+      layers.add(Z.MODAL, (gg) => ui.render(gg), { id: 'ui' });
+      layers.flush(g);
     },
     onInput(ev) {
       if (loading) return;

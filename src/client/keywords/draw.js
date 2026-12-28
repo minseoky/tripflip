@@ -1,5 +1,6 @@
 // 키워드 표시: 본문 강조(청록 + 점선 밑줄)와 툴팁 옆 "키워드 패널"(ui_frame_tooltip 작은 박스).
 import { drawText, measureText, C } from '../text.js';
+import { drawHeatBadge } from '../gfx/heaticon.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { STATUS_INFO } from '../battle/model.js';
 import { kwIndex } from './index.js';
@@ -132,7 +133,8 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
   for (const r of m.rows) {
     const ry = p.y + r.y;
     const ix = p.x + 6;
-    if (r.k.icon) drawIcon(g, r.k.icon, ix, ry);
+    if (r.k.id === 'heat') drawHeatBadge(g, ix - 1, ry - 2, 'sm', 5, { reduce: true }); // 열기 항목은 본문과 같은 불꽃 배지
+    else if (r.k.icon) drawIcon(g, r.k.icon, ix, ry);
     else { g.fillStyle = headColor(r.k); g.fillRect(ix + 4, ry + 4, 4, 4); }
     const tx = ix + 14;
     r.lines.forEach((ln, i) => {

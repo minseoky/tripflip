@@ -308,3 +308,29 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - **막대·안내**: `oddsbar.heatLeftNote(od)`(열기를 안 올리는 코인 + 열기 남음 → "열기가 남아서 N%로 터질 수 있어요"), `model.nextGoalLine(table, heat)`(다음 목표 한 줄), "안전!" 배너는 25% 미만이면 작게.
 - **쉬운 말**: `src/client/plain_v2.js` `plainText/plainVibe`(징크스·약화·취약·용해·축복 줄) — 보상·상점 코인 줄(`runscreens/cards.js`), 보스 카드(`runmap.js`·`codex.js`).
 - **데이터 개명**(ID·아트 유지): `tools/fx16_rename.mjs`(트립 캔디→식힘 캔디 등), 폐기어 스캔 `tools/fx16_terms.mjs`.
+
+## 17. UI 레이어 규약 (FX20 — `src/client/gfx/zlayers.js`)
+씬의 `render` 는 임의 순서로 그리지 않고 `layers.add(Z.X, fn, {id})` 로 등록한 뒤 프레임 끝에서 `layers.flush(g)` 한다(계층 오름차순, 같은 계층은 등록 순). 디버그(`?debug=1`)에서는 `window.__tf.layerLog()` 가 프레임마다 {layer,id,rect,order} 를 돌려주고 `tools/layer_audit.py` 가 규약 위반을 검사한다.
+
+| 계층(위→아래) | 값 | 내용 |
+|---|---|---|
+| SYSTEM_TOAST | 90 | 시스템 알림 |
+| MODAL | 80 | 확인 창·선택 팝업(`ui.render`) |
+| TUTORIAL_SPOT | 70 | 스포트라이트·코치 |
+| TOOLTIP | 60 | 코인/유물/상태/키워드 패널 — 모달이 없으면 항상 일반 UI 위 |
+| EXPLAIN_CARD | 50 | 해설 카드 |
+| BANNER | 40 | 턴/터짐/결과 배너(`overlay.draw`) |
+| HINT_LINE | 30 | 안내 한 줄·"코인을 던지세요"·정산 안내·드래그 안내 |
+| TRAY | 20 | 유물 트레이 |
+| HUD | 10 | HUD |
+| WORLD | 0 | 적·플레이어·판·손패 |
+
+규칙: 툴팁이 그려지는 프레임에는 안내 줄(`drawInfo`)을 쉰다(반쯤 가려진 글자 방지). 적용: `battle.js`·`battle_v2.js`(전투 v1·v2). 다른 씬은 이미 툴팁·모달이 마지막에 그려지며, 새 화면은 이 상수를 쓴다.
+
+## 18. 열기 배지 (FX21 — `src/client/gfx/heaticon.js`)
+불꽃 모양 안에 숫자(0~10)가 든 픽셀 배지. 시트 없이 **런타임 합성 + 캐시**(키 `size|n|frame` — `badgeCacheKey`). 코인 엠블럼에는 굽지 않는다.
+- 크기 `SIZES`: `sm` 13×15(텍스트 줄 인라인·손패·막대) · `md` 17×20(`lg` 폰트 줄 인라인) · `lg` 23×27(게이지 현재 열기). 숫자는 흰색 + 어두운 외곽선(3×5 / 5×7 / 3×5×2 비트 폰트), 몸통 가장 넓은 줄에 중앙 정렬, `10` 도 같은 상자에 든다.
+- 단계 `heatStage(n)`: 0 꺼짐(회색) · 1~3 낮음(한 가닥, 노랑) · 4~6 중간(두 가닥, 주황) · 7~10 높음(세 가닥, 마젠타). 색 없이도 가닥 수·숫자로 구분된다(`strandCount`).
+- 순수: `chars(str)`(토큰 분리) · `badgeOf(ch)` · `badgeGrid(size, n, frame)`(팔레트 인덱스 격자, 외곽선 0·숫자 31·바깥 −1). 그리기: `paintBadge(ctx2d, x, y, size, n, {frame, color})`(글리프 캐시 안), `drawHeatBadge(g, x, y, size, n, {t, reduce, align})`(캐시된 캔버스). 7+ 는 `reduce` 가 아닐 때만 약 0.23초마다 프레임이 바뀌는 1px 일렁임(맨 윗줄이 한 칸 낮아짐 — 점멸 아님, 초당 3회 미만).
+- **텍스트 통합**(`text.js`): `drawText`·`measureText`·`wrapText`·`clampText`·`drawKeywordText` 가 `🔥n`(n=0~10)을 배지 한 칸(폭 = 배지폭+1, `lg` 폰트는 `md` 배지)으로 그린다. 단독 `🔥` = 숫자 없는 불꽃, `🔥→3` = `[불꽃]→[배지 3]`(내부적으로 `🔥→🔥3`; 줄바꿈 뒤 재파싱해도 같다). 데이터·`faceText()` 문자열 형식은 그대로. 배지(15px)가 줄(10px)보다 크므로 글리프 캔버스에 위쪽 여백(`_pad`)을 두고, 배지가 든 면 줄은 행 높이에 위아래 2px 를 더한다(`gfx/coins.js`·`runscreens/cards.js`), 손패 앞/뒤 줄 간격은 12.
+- 쓰는 곳: 손패 앞/뒤 요약, 던지기 직전 막대, 게이지(현재 칸 옆 `sm` + 하단 `lg`), 게이지 툴팁 제목, 코인 툴팁·도감·보상·상점·상세 면 문구, 원인 말풍선, 열기 변화 팝업(`+2 🔥5`), 튜토리얼 문구, 도움말 §10, 키워드 패널의 「열기」 아이콘, 통계 「최고 열기」.

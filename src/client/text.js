@@ -1,5 +1,6 @@
 // 텍스트: 픽셀 폰트를 안티앨리어싱 없이 그린다(글리프를 임계값 처리한 비트맵 캐시). dsr32 색 토큰 export.
 // 최상위에서 DOM 접근 없음(Node 테스트가 wrapText 를 import 할 수 있다).
+import { FLAME, chars, badgeOf, badgeWidth, sizeForFont, SIZES, paintBadge } from './gfx/heaticon.js';
 
 // trip32(ART_BIBLE §2.1) — 인덱스 = palette/trip32.hex 줄 번호. 색을 직접 쓰지 말고 C 토큰(램프 이름)·인덱스를 쓴다.
 export const PAL = Object.freeze([
@@ -50,13 +51,13 @@ function heuristicWidth(ch, f) {
   return isWide(ch) ? f.size : Math.ceil(f.size / 2);
 }
 
-// 🔥(열기 아이콘, Rules v2): 폰트에 이모지가 없어도 같은 모양이 나오도록 7×10 픽셀 불꽃을 직접 그린다(주황 바깥·노랑 속, 글자색과 무관).
-export const FLAME = '🔥';
-const FLAME_W = 8;
-const FLAME_ROWS = ['...1...', '..11...', '..111.1', '.11111.', '.11211.', '1112111', '1122211', '1122211', '.11211.', '..111..'];
+// 🔥n(열기 배지, Rules v2): 폰트에 이모지가 없어도 같은 모양이 나오도록 불꽃 안에 숫자가 든 픽셀 배지를 직접 그린다(gfx/heaticon.js, 글자색과 무관).
+export { FLAME };
+/** 테스트·gfx 용 캔버스 팩토리 래퍼 */
+export const makeCanvas = () => canvasFactory();
 
 function charWidth(ch, key) {
-  if (ch === FLAME) return FLAME_W;
+  if (ch.length > 1 || ch === FLAME) { const b = badgeOf(ch); if (b) return badgeWidth(sizeForFont(key)); }
   const k = key + ch;
   let w = widthCache.get(k);
   if (w !== undefined) return w;
@@ -83,7 +84,7 @@ export function measureText(text, font = 'md') {
   let max = 0;
   for (const line of String(text).split('\n')) {
     let w = 0;
-    for (const ch of line) w += charWidth(ch, font);
+    for (const ch of chars(line)) w += charWidth(ch, font);
     if (w > max) max = w;
   }
   return max;
@@ -96,7 +97,7 @@ function toUnits(para) {
   const units = [];
   let word = '';
   const flush = () => { if (word) { units.push(word); word = ''; } };
-  for (const ch of para) {
+  for (const ch of chars(para)) {
     if (ch === ' ') {
       flush();
       units.push(' ');
@@ -128,7 +129,7 @@ export function wrapText(text, maxWidth, font = 'md') {
       if (w(line + u) <= maxWidth || !line.trim()) {
         if (w(u) > maxWidth) {
           // 긴 단어: 글자 단위로 쪼갠다
-          for (const ch of u) {
+          for (const ch of chars(u)) {
             if (w(line + ch) > maxWidth && line) { out.push(line.trimEnd()); line = ''; }
             line += ch;
           }
@@ -150,7 +151,7 @@ export function clampText(text, maxWidth, font = 'md', maxLines = 2) {
   const lines = wrapText(text, maxWidth, font);
   if (lines.length <= maxLines) return lines.join('\n');
   const out = lines.slice(0, maxLines);
-  let last = [...out[maxLines - 1]];
+  let last = chars(out[maxLines - 1]);
   while (last.length && measureText(`${last.join('')}…`, font) > maxWidth) last.pop();
   out[maxLines - 1] = `${last.join('').trimEnd()}…`;
   return out.join('\n');
@@ -185,26 +186,32 @@ function glyph(text, key, color) {
   const f = FONTS[key];
   const m = ink(key);
   const w = Math.max(1, measureText(text, key)) + 2;
-  const h = Math.max(f.lh, m.asc + m.desc) + 2;
+  const list = chars(text);
+  const bsz = text.includes(FLAME) && list.some(badgeOf) ? SIZES[sizeForFont(key)] : null;
+  // 배지(줄보다 키가 큼)는 글자 바닥 선 아래 2px 에서 끝나도록 놓고, 위로 넘치면 캔버스 위쪽 여백을 늘린다.
+  const bTop = bsz ? 1 + m.asc + 2 - bsz.h + 1 : 1;
+  const pad = bsz ? Math.max(0, 1 - bTop) : 0;
+  const h = Math.max(f.lh, m.asc + m.desc, bsz ? bsz.h : 0) + 2 + pad;
   c = canvasFactory();
   c.width = w;
   c.height = h;
+  c._pad = pad;
   const x = c.getContext('2d', { willReadFrequently: true });
   x.font = `${f.size}px ${f.family}`;
   x.textBaseline = 'alphabetic';
   x.fontKerning = 'none';
   x.fillStyle = color;
   let cx = 1;
-  for (const ch of text) { // 글자별 정수 위치(측정값 기준)에 찍어 서브픽셀 누적 오차 방지
-    if (ch === FLAME) {
-      const top = 1 + m.asc - FLAME_ROWS.length + 1;
-      const dark = color === PAL[0] || color === PAL[6]; // 외곽선·그림자 패스는 실루엣만
-      FLAME_ROWS.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) { const c = row[rx]; if (c === '.') continue; x.fillStyle = dark ? color : c === '2' ? PAL[27] : PAL[24]; x.fillRect(cx + rx, top + ry, 1, 1); } });
+  const dark = color === PAL[0] || color === PAL[6]; // 외곽선·그림자 패스는 실루엣만
+  for (const ch of list) { // 글자별 정수 위치(측정값 기준)에 찍어 서브픽셀 누적 오차 방지
+    const b = badgeOf(ch);
+    if (b) {
+      paintBadge(x, cx, bTop + pad, sizeForFont(key), b.n, dark ? { color } : {});
       x.fillStyle = color;
-      cx += FLAME_W;
+      cx += charWidth(ch, key);
       continue;
     }
-    x.fillText(ch, cx, 1 + m.asc);
+    x.fillText(ch, cx, 1 + m.asc + pad);
     cx += charWidth(ch, key);
   }
   const img = x.getImageData(0, 0, w, h);
@@ -262,10 +269,10 @@ export function drawText(g, text, x, y, opts = {}) {
     const ly = y + i * lh;
     if (outline) {
       const og = glyph(s, font, outline);
-      for (const [dx, dy] of OUT_OFFS) g.drawImage(og, lx - 1 + dx, ly - 1 + dy);
+      for (const [dx, dy] of OUT_OFFS) g.drawImage(og, lx - 1 + dx, ly - 1 + dy - og._pad);
     }
-    if (shadowColor) g.drawImage(glyph(s, font, shadowColor), lx, ly);
-    g.drawImage(glyph(s, font, color), lx - 1, ly - 1); // 글리프 캔버스는 1px 여백 → 그림자(lx,ly)는 우하 +1
+    if (shadowColor) { const sg = glyph(s, font, shadowColor); g.drawImage(sg, lx, ly - sg._pad); }
+    { const cg = glyph(s, font, color); g.drawImage(cg, lx - 1, ly - 1 - cg._pad); } // 글리프 캔버스는 1px 여백 → 그림자(lx,ly)는 우하 +1
   }
   if (alpha !== undefined) g.globalAlpha = prevAlpha;
   return { w: wmax, h: lines.length * lh, lines: lines.length };

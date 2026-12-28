@@ -74,7 +74,7 @@ export class DirectorV2 extends Director {
     const st = bustStage(E.heatBust(ev.value));
     const y = gaugeRowY(Math.max(0, Math.min(10, ev.value))) - 5;
     const delta = `${ev.delta > 0 ? '+' : '−'}${Math.abs(ev.delta)}`;
-    E.ctx.fx.text(`🔥${delta}`, 70, y, { font: 'md', color: ev.delta > 0 ? stageText(st) : C.cyan_4, ticks: 40, rise: E.reduce() ? 0 : 6 });
+    E.ctx.fx.text(`${delta} 🔥${Math.max(0, Math.min(10, ev.value))}`, 70, y, { font: 'md', color: ev.delta > 0 ? stageText(st) : C.cyan_4, ticks: 40, rise: E.reduce() ? 0 : 6 });
     if (cause && cause.label && cause.kind !== 'bust') E.ctx.fx.text(cause.label, 150, y + 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
     if (cause && cause.ref && cause.kind === 'relic') E.pulse.relic[cause.ref] = 40;
     yield 3;

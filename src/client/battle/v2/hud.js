@@ -2,6 +2,7 @@
 // 모조 구슬·행운 막대·콜 토글·더미 숫자는 없다. 상단 줄(체력·유물·소모품·메뉴)은 v1 hud.js 의 것을 그대로 쓴다.
 import { drawIcon, drawPanel } from '../../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../../text.js';
+import { drawHeatBadge } from '../../gfx/heaticon.js';
 import { drawTopBar, drawRelicCell } from '../hud.js';
 import { DRAW_PILE, touchRect } from '../geom.js';
 import { bustStage, multText, gaugeRows } from './model.js';
@@ -54,6 +55,7 @@ export function drawHeatGauge(g, v, hot) {
     drawText(g, r.label, GAUGE2.labelX, y - 1, { font: 'sm', color: here ? C.white : TEXT[st], outline: PAL[0] });
     g.globalAlpha = 1;
     if (here && k > 0) { g.fillStyle = PAL[31]; g.fillRect(GAUGE2.x - 2, y + 3, 1, 3); } // 현재 칸 표식
+    if (here) drawHeatBadge(g, GAUGE2.labelX + measureText(r.label, 'sm') + 3, y - 3, 'sm', k, { t: v.t, reduce: v.reduceFx }); // 현재 열기 배지(칸 옆)
   }
   // 다음 던지기로 늘어날 칸(점선 외곽): 선택한 코인의 면별 최종 열기 범위
   const nx = v.nextHeat;
@@ -71,8 +73,9 @@ export function drawHeatGauge(g, v, hot) {
   const by = GAUGE_BOTTOM + 4;
   drawText(g, '현재 터짐', 3, by, { font: 'md', color: C.mauve_2, outline: PAL[0] });
   drawText(g, `${cur.bust}%`, 3, by + 12, { font: 'lg', color: TEXT[st], outline: PAL[0] });
-  drawText(g, `열기 ${heat} ${multText(cur.mult)}`, 3, by + 31, { font: 'sm', color: TEXT[st], outline: PAL[0] });
-  hot.push({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: by + 42 - (GAUGE2.y - 4), kind: 'gauge' });
+  drawHeatBadge(g, 3, by + 28, 'lg', heat, { t: v.t, reduce: v.reduceFx }); // 현재 열기: 큰 불꽃 배지 + 배수
+  drawText(g, multText(cur.mult), 30, by + 34, { font: 'lg', color: TEXT[st], outline: PAL[0] });
+  hot.push({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: by + 58 - (GAUGE2.y - 4), kind: 'gauge' });
 }
 
 /** 판 아래 합계 한 줄(우측 정렬): "지금 정산하면  피해 24 · 방어 6 · ×1.6" — 배수는 열기와 같은 색. 판이 비면 안내. */

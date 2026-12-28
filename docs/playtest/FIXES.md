@@ -268,3 +268,9 @@ KID2(하준 v2 재플레이) 막힌 지점 TOP 10 + 스릴. 서버 8279, pt 세�
 
 ## FX19
 FX19 사용형 유물 구분 | 고침 | gfx/relicfx.js(신규 공용 렌더러)·battle/hud.js·battle/tips.js·runscreens/{cards,hud,picker}.js·gfx/relictray.js·scenes/{shop,reward,relicview,codex,battle_v2}.js·main.js | test/client/relicfx.test.js 7건, ui_audit·tooltip_audit·smoke k13/c1/sw1 통과, out/fx19/*.png
+
+## FX20
+FX20 UI 레이어 정리 | 고침(전투 v1·v2 한정) | gfx/zlayers.js(신규)·scenes/battle.js·scenes/battle_v2.js·tools/layer_audit.py·test/client/zlayers.test.js·docs/UI_AUDIT.md | npm test·layer_audit 0건·캡처(out/pt/fx20). 다른 씬 큐 전환·전·후 캡처 일부는 보류
+
+## FX21
+- 열기 숫자 "불꽃 아이콘 안에 숫자" | 고침 | gfx/heaticon.js(신규), text.js(🔥n 토큰·폭·줄바꿈·글리프), battle/v2/{hud,director,tips}.js, handtable.js, keywords/draw.js, gfx/coins.js, runscreens/cards.js, scenes/stats.js, tutorial/v2/{copy,steps}.js, battle/v2/explain.js, data/v2/help.json | test/client/heaticon.test.js(12), c1_ui 갱신, 캡처 out/fx21/*.png(PC·터치·효과 줄이기), 튜토리얼·전투·보상·상점·도감·상세·도움말

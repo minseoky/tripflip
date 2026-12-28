@@ -12,7 +12,7 @@ import { THROW_BTN, THROW_HIT, CASHOUT_BTN, CASHOUT_HIT } from '../../battle/v2/
 export const intentRect2 = (cx, headY) => ({ x: cx - 50, y: Math.max(54, headY) - 10 - 28, w: 100, h: 26 });
 
 /** 열기 게이지 전체(칸·라벨·"터짐 n%" 큰 글씨까지). battle/v2/explain.js 의 gaugeRectV2 와 같은 영역. */
-export const gaugeRect2 = () => ({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: gaugeRowY(0) + GAUGE2.h + 44 - (GAUGE2.y - 4) });
+export const gaugeRect2 = () => ({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: gaugeRowY(0) + GAUGE2.h + 60 - (GAUGE2.y - 4) });
 /** "지금 정산하면 피해 · 방어 · ×배수" 한 줄(판 아래 오른쪽 정렬, 폭은 내용에 따라 다르니 넉넉히). */
 export const settleLineRect = () => ({ x: 150, y: 232, w: 204, h: 17 });
 export const throwBtnRect = () => padRect(THROW_BTN, 3);

@@ -173,8 +173,9 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
     }
     const kl = keywordLines(fv.text || '효과 없음', INNER - 16, 'sm', kwSpans);
     const lines = kl.lines;
-    rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines, kl, text: fv.text || '', from: fv.from && fv.from !== view.id ? fv.from : null });
-    y += 10 * lines.length + 5;
+    const bd = (fv.text || '').includes('🔥') ? 2 : 0;
+    rows.push({ y: y + bd, kind: 'face', face: f, up: !!fv.up, lines, kl, text: fv.text || '', from: fv.from && fv.from !== view.id ? fv.from : null });
+    y += 10 * lines.length + 5 + bd * 2;
   }
   if (view.rarity === 'curse' && !compact) {
     rows.push({ y, kind: 'tags', text: '뽑히면 저절로 던져져요' });
@@ -205,15 +206,16 @@ function coinTipModelV2(view, { odds = null, compact = false } = {}) {
     const fv = view.faces[f];
     const text = faceTipText(view, f);
     const kl = keywordLines(text, INNER - 16, 'sm', kwSpans);
-    rows.push({ y, kind: 'face', face: f, up: !!fv.up, lines: kl.lines, kl, text, from: fv.from && fv.from !== view.id ? fv.from : null });
-    y += 10 * kl.lines.length + 5;
+    const bd = text.includes('🔥') ? 2 : 0; // 열기 배지(15px)가 윗줄·아랫줄을 먹지 않게 2px 여유
+    rows.push({ y: y + bd, kind: 'face', face: f, up: !!fv.up, lines: kl.lines, kl, text, from: fv.from && fv.from !== view.id ? fv.from : null });
+    y += 10 * kl.lines.length + 5 + bd * 2;
   }
   if (!compact) {
     const lines = wrapText(JACKPOT_TIP, INNER - 16, 'sm');
     rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: JACKPOT_TIP, dim: true });
     y += 10 * lines.length + 5;
     // KID(T1): 면 문구의 🔥n 이 무엇인지 모른다 → 불꽃이 있는 코인에만 한 줄로 알려 준다.
-    if (['H', 'T'].some((f) => view.faces[f] && (view.faces[f].heat || 0) > 0)) { rows.push({ y, kind: 'tags', text: '🔥 = 열기. 던지면 이만큼 올라요' }); y += 11; }
+    if (['H', 'T'].some((f) => view.faces[f] && (view.faces[f].heat || 0) > 0)) { rows.push({ y: y + 2, kind: 'tags', text: '🔥2 = 열기. 던지면 이만큼 올라요' }); y += 15; }
   }
   if (view.rarity === 'curse' && !compact) {
     rows.push({ y, kind: 'tags', text: '뽑히면 저절로 던져져요' });

@@ -263,7 +263,7 @@ export function createHandTable({ ctx, content, viewOf }) {
         const lines = linesOf(c);
         const dim = !!disabled;
         drawFaceLine(g, lines[0], cx, cy + 19 - lift, { dim, strong: sel });
-        drawFaceLine(g, lines[1], cx, cy + 29 - lift, { dim, strong: sel });
+        drawFaceLine(g, lines[1], cx, cy + 31 - lift, { dim, strong: sel }); // 열기 배지(15px)가 위·아랫줄에서 겹치지 않게 줄 간격 12
       }
     }
   }

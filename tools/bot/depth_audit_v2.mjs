@@ -345,12 +345,14 @@ function applyDeck(run, deck) {
 }
 const bump = (o, id, k, n = 1) => { const it = (o[id] ??= {}); it[k] = (it[k] ?? 0) + n; };
 
-function playRun(content, ctx, st, { seed, speciesId, policy, deck }) {
+function playRun(content, ctx, st, { seed, speciesId, policy, deck, extra }) {
   const rng = rngOf(seed * 7919 + policy.charCodeAt(0) * 31 + policy.length);
   const polName = policy;
   const randomMetaOn = policy === 'a';
   let { run } = V.createRun(content, { seed, speciesId, dose: Number(process.env.CUR1_DOSE ?? 0) }); // CUR1: 도즈 지정(저주 시작 시나리오)
   if (deck) applyDeck(run, deck);
+  // BAL3 보유/미보유 대조: --extra <코인ID,..> 를 시작 주머니에 더해 같은 시드로 비교한다
+  for (const id of extra ?? []) run.pouch.cards.push({ inst: `x${run.pouch.cards.length + 1}`, id, up: { H: 0, T: 0 }, merged: false });
   st.coin ??= {};
   st.offer ??= {};
   let curKind = null;
@@ -441,7 +443,7 @@ async function runJob(job) {
   const ctx = makeBattleCtx(content, { k1: job.k1, k2: job.k2 });
   const st = newStats();
   for (const seed of job.seeds) {
-    try { playRun(content, ctx, st, { seed, speciesId: job.species, policy: job.policy, deck: job.deck }); } catch (err) { st.errors += 1; console.error(`CRASH ${job.species} ${job.policy} ${seed}: ${err.stack}`); }
+    try { playRun(content, ctx, st, { seed, speciesId: job.species, policy: job.policy, deck: job.deck, extra: job.extra }); } catch (err) { st.errors += 1; console.error(`CRASH ${job.species} ${job.policy} ${seed}: ${err.stack}`); }
   }
   return st;
 }
@@ -613,7 +615,7 @@ async function audit({ label, tuning, outPath }) {
   }
   const keys = decks ? decks.map((d) => ({ key: d.name, species: d.species, deck: d })) : species.map((sp) => ({ key: sp, species: sp }));
   for (const policy of policies) for (const kk of keys) {
-    for (let k = 0; k < seeds; k += chunk) jobs.push({ policy, species: kk.species, deck: kk.deck, key: kk.key, tuning, k1: Number(arg('--k1', 6)), k2: Number(arg('--k2', 2)), seeds: Array.from({ length: Math.min(chunk, seeds - k) }, (_, i) => seed0 + k + i) });
+    for (let k = 0; k < seeds; k += chunk) jobs.push({ policy, species: kk.species, deck: kk.deck, key: kk.key, extra: arg('--extra') ? arg('--extra').split(',') : undefined, tuning, k1: Number(arg('--k1', 6)), k2: Number(arg('--k2', 2)), seeds: Array.from({ length: Math.min(chunk, seeds - k) }, (_, i) => seed0 + k + i) });
   }
   jobs.sort((x, y) => (y.policy === 'd' ? 1 : 0) - (x.policy === 'd' ? 1 : 0));
   const agg = {};
