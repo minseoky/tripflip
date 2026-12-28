@@ -1919,7 +1919,7 @@
       "name": "저주 화로",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주가 발동할 때마다 방어 4.",
+      "text": "저주가 발동할 때마다 방어 8.",
       "triggers": [
         {
           "on": "curseFired",
@@ -1939,7 +1939,7 @@
       "name": "헌금함",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주가 던져질 때마다 식히기 1, 뽑기 1(턴당 2회).",
+      "text": "저주가 던져질 때마다 식히기 1, 뽑기 1(턴당 3회).",
       "triggers": [
         {
           "on": "tossed",
@@ -1966,7 +1966,7 @@
       "name": "저주 숫돌",
       "rarity": "rare",
       "kind": "common",
-      "text": "정산 시 판 위의 저주 코인 1장마다 무작위 적에게 피해 6.",
+      "text": "정산 시 판 위의 저주 코인 1장마다 무작위 적에게 피해 11.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -1991,7 +1991,7 @@
       "name": "원한 장부",
       "rarity": "rare",
       "kind": "common",
-      "text": "저주가 발동할 때마다 힘 +1.",
+      "text": "저주가 발동할 때마다 힘 +2.",
       "triggers": [
         {
           "on": "curseFired",
@@ -2051,7 +2051,7 @@
       "name": "수금 문어",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "정산 끝 저주가 발동할 때마다 체력 4 회복.",
+      "text": "정산 끝 저주가 발동할 때마다 체력 8 회복.",
       "triggers": [
         {
           "on": "curseFired",
@@ -2074,7 +2074,7 @@
       "name": "달빛 차용증",
       "rarity": "rare",
       "kind": "common",
-      "text": "저주가 발동할 때마다 징크스 1, 뽑기 1.",
+      "text": "저주가 발동할 때마다 징크스 1, 뽑기 2.",
       "triggers": [
         {
           "on": "curseFired",
@@ -2099,7 +2099,7 @@
       "name": "숯 집게",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "저주가 발동할 때마다 무작위 적에게 피해 2+열기.",
+      "text": "저주가 발동할 때마다 무작위 적에게 피해 4+열기.",
       "triggers": [
         {
           "on": "curseFired",

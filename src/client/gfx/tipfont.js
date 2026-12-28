@@ -13,7 +13,7 @@ export const TIP_LH = Object.freeze({ normal: Object.freeze({ sm: 11, md: 13, lg
 /** 폰트 키 → 제목 줄 높이. */
 export const TIP_TITLE_H = Object.freeze({ sm: 12, md: 14, lg: 19 });
 /** 툴팁 폭(레벨별): 글자가 커지면 한 줄에 들어가는 글자가 줄어드니 폭을 조금 넓혀 줄바꿈 증가를 줄인다. */
-export const TIP_W = Object.freeze({ normal: 196, large: 200, legacy: 168 });
+export const TIP_W = Object.freeze({ normal: 184, large: 188, legacy: 168 });
 /** 키워드 패널 폭. */
 export const KW_W = Object.freeze({ normal: 200, large: 206, legacy: 190 });
 /** 키워드 패널 높이 합이 화면(360)의 이 비율을 넘으면 뒤 항목부터 접는다. */
