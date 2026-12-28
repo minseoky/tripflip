@@ -39,6 +39,11 @@
     {"id": "b35", "label": "bad", "kind": "flavor:item", "name": "응급 젤리", "source": "2차 리뷰 응급 젤리 / data/v2/items.json ITM_heal_jelly.flavor(TXT3 교체 전 — 1차 보존 목록에서 제외)", "text": "삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.", "rules": ["S37"], "primary": "S37", "note": "앞 문장과 연결 안 되는 마지막 기괴 문장(새 근거 '딸기 맛' + 불특정 행위자)"},
     {"id": "b36", "label": "bad", "kind": "flavor:screen", "key": "rest.upgrade[2]", "source": "2차 리뷰 코인 강화 / data/flavor.json rest.upgrade[2](TXT3 삭제)", "text": "코인에 작은 ▲가 새겨졌다. 손톱으로 긁어도 안 지워진다.", "rules": ["S38"], "primary": "S38", "note": "반복 행동마다 나오는 분위기 문구 — 결과 화면은 강화된 코인·효과 변화만"},
 
+    {"id": "b37", "label": "bad", "kind": "system:face", "source": "TERM1 주인님 지적 / data/v2/coins.json ECH_resonator.faces.H.text(교체 전)", "text": "🔥1 피해 2+판 코인 수×2", "rules": ["S40"], "primary": "S40", "note": "'판 코인' — 판매한 코인인지 판 위의 코인인지. 교체: '판 위 코인 수'"},
+    {"id": "b38", "label": "bad", "kind": "ui:scene", "source": "TERM1 / src/client/scenes/result.js(교체 전)", "text": "이번 판 해금", "rules": ["S41"], "primary": "S41", "note": "게임 뜻의 '판' — 이번 런"},
+    {"id": "b39", "label": "bad", "kind": "event:choice", "source": "TERM1 / data/v2/events.json EV_curse_shrine.choices[1].label(교체 전)", "text": "변환한다 (저주 1장 → 고급 코인, −40)", "rules": ["S39"], "primary": "S39", "note": "'저주 1장' — 상태 징크스(별칭 '저주')인지 저주 코인인지. 교체: '저주 코인 1장'"},
+    {"id": "b40", "label": "bad", "kind": "ui:battle", "source": "TERM1 / src/client/battle/v2/tips.js(교체 전)", "text": "피해에만 열기 배수가 곱해져요.", "rules": ["S39"], "primary": "S39", "note": "같은 값에 이름 셋(열기 배수·정산 배수·배수) — '배수'"},
+
     {"id": "g01", "label": "good", "kind": "flavor:narr", "source": "리뷰 §3 / data/flavor.json intro.scenes", "text": "토요일 밤이었다. 트립 캔디는 한 알만 먹기로 했다. 세 알째에 룰렛 소리가 났다.", "note": "'트립 캔디'는 인트로 고유명. S25 는 flavor 에 적용되지 않는다"},
     {"id": "g02", "label": "good", "kind": "event:body", "source": "리뷰 §3 / data/v2/events.json EV_coin_well.text[2]", "text": "표지판: 『한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.』", "note": "『』 안 합쇼체는 인용이라 S12 예외"},
     {"id": "g03", "label": "good", "kind": "dialogue:shop", "source": "리뷰 §3 / data/flavor.json shop.greet[0]", "text": "어서 와. 팔이 여덟이라 여덟 명까지는 동시에 응대해. 지금은 너 하나니까 전부 네 거야."},
@@ -57,6 +62,9 @@
     {"id": "g15", "label": "good", "kind": "dialogue:shop", "source": "2차 리뷰 잘 쓴 문구 / data/flavor.json shop.greet", "text": "앉지 마. 거기 내 다리야. 의자는 저쪽에 있는데 그것도 유료야.", "note": "캐릭터 생김새·상업주의"},
     {"id": "g16", "label": "good", "kind": "flavor:relic", "name": "레이저 포인터", "source": "2차 리뷰 잘 쓴 문구 / data/v2/relics.json", "text": "고양이용이었다. 외계인도 똑같이 반응한다.", "note": "마지막 문장이 짧고 앞과 낱말이 안 겹치지만 '외계인도'(연결 조사)·인과 없음 — S37 warn 이 아니어야 한다"},
     {"id": "g17", "label": "good", "kind": "dialogue:enemy", "name": "거울 기사", "source": "data/v2/enemies.json EL_mirror_knight.quote", "text": "반사. 반사. 반사.", "note": "같은 낱말 반복은 S34 제외(말버릇)"},
-    {"id": "g18", "label": "good", "kind": "flavor:screen", "key": "rest.enter[2]", "source": "2차 리뷰 수정 예시 / data/flavor.json rest.enter[2](TXT3)", "text": "문을 닫자 룰렛 소리가 희미해졌다.", "note": "입장 문구(rest.enter)는 S38 대상이 아니다"}
+    {"id": "g18", "label": "good", "kind": "flavor:screen", "key": "rest.enter[2]", "source": "2차 리뷰 수정 예시 / data/flavor.json rest.enter[2](TXT3)", "text": "문을 닫자 룰렛 소리가 희미해졌다.", "note": "입장 문구(rest.enter)는 S38 대상이 아니다"},
+    {"id": "g19", "label": "good", "kind": "system:face", "source": "TERM1 교체 후 / data/v2/coins.json ECH_resonator.faces.H.text", "text": "🔥1 피해 2+판 위 코인 수×2", "note": "'판 위' 로 자리를 가리킨다(S40 통과). 24자 안"},
+    {"id": "g20", "label": "good", "kind": "system:relic", "source": "TERM1 교체 후 / data/v2/relics.json REL_curse_whetstone.text", "text": "정산 시 판 위의 저주 코인 1장마다 무작위 적에게 피해 6.", "note": "'판 위의'·'저주 코인' — 조사와 정식 이름"},
+    {"id": "g21", "label": "good", "kind": "system:mechanic", "source": "TERM1 / data/v2/enemies.json EL_pit_boss.mechanic", "text": "터진 다음 턴에 판돈 회수 20. 부추기기(불씨 1)가 와도 터지지 않는 것이 유일한 대응.", "note": "'판돈' 은 별개 낱말(적 행동 이름) — S40·S41 이 잡지 않는다. '판정'·'판매' 도 같다"}
   ]
 }

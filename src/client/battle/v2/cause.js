@@ -9,7 +9,7 @@ const nameOfRelic = (content, id) => { try { return content.getRelic(id).name; }
 export function causeLabel(c) {
   switch (c.kind) {
     case 'face': return `← 코인 「${c.name}」 🔥${c.heat}`;
-    case 'carry': return `← 잔열${c.from !== undefined ? ` ${c.from} → ${c.to}` : ''}${c.ember ? ' · 불씨' : ''}`; // 줄어든 턴만 8 → 5 (RULE1)
+    case 'carry': return `← 넘어온 열기${c.from !== undefined ? ` ${c.from} → ${c.to}` : ''}${c.ember ? ' · 불씨' : ''}`; // 줄어든 턴만 8 → 5 (RULE1)
     case 'ember': return '← 불씨';
     case 'coin': return `← 코인 「${c.name}」`;
     case 'relic': return `← 유물 「${c.name}」`;

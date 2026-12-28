@@ -10,7 +10,7 @@ import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect, drawInflowChip } from '../runscreens/cards.js';
 import { drawRelicChips } from '../gfx/relicrarity.js';
-import { splitRelicText, removeTargets } from '../runscreens/model.js';
+import { removeTargets } from '../runscreens/model.js';
 import { curseChipOf, drawCurseChip, chipWidth, synergyLine, curseCounts } from '../gfx/cursechip.js';
 import { relicRarity } from '../gfx/relicrarity.js';
 import { startCoach } from '../tutorial/run_coach.js';
@@ -18,7 +18,8 @@ import { tagText } from '../tags.js';
 import { drawStratRow, drawStratIcons } from '../gfx/stratchip.js';
 import { MARK_TIP, stratChips } from '../strat.js';
 import { coinSubline } from '../gfx/coinfaces.js';
-import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { detailStack } from '../runscreens/relic_fit.js';
+import { drawKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할 때마다 20 비싸져요. 이번 상점에서는 1번.', '저주 코인은 35에, 저주 유물 해제는 90.'] },
@@ -151,7 +152,7 @@ export function createShopScene(ctx) {
       if (!sh.dealer || sh.dealer.taken) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
       const res = runAct(ctx, { type: 'takeDealer' });
       afterBuy(res, 'coin', { x: rect.x + (rect.w >> 1), y: rect.y + (rect.h >> 1) });
-      if (res) ctx.ui.toast(`저주를 받고 별빛 조각 +${sh.dealer.bonusGold}`, { tone: 'warn', frames: 120 });
+      if (res) ctx.ui.toast(`저주 코인을 받고 별빛 조각 +${sh.dealer.bonusGold}`, { tone: 'warn', frames: 120 });
       return;
     }
     const list = sh[kind === 'coin' ? 'coins' : kind === 'relic' ? 'relics' : 'items'];
@@ -347,13 +348,14 @@ export function createShopScene(ctx) {
       if (syn) drawText(g, syn.text.replace('보유', '보유 중'), 176, 286 + fh + (extra ? 11 : 0), { font: 'sm', color: syn.active ? C.lime_3 : C.mauve_2, shadow: true });
       if (d.mark) drawText(g, MARK_TIP, 176, 286 + fh + (extra ? 11 : 0) + (syn ? 11 : 0), { font: 'sm', color: C.lime_3, shadow: true, maxWidth: 344 });
     } else if (d.kind === 'relic') {
-      const { gain, cost } = splitRelicText(d.def.text);
+      // FX38: 본문·대가·설명을 잰 높이로 쌓는다(고정 y 로 겹치지 않게). 바닥(338)을 넘으면 설명(flavor)부터 뺀다.
+      const L = detailStack(d.def, 340, { y0: 17, limit: 70 });
       drawText(g, d.def.name, 176, 268, { font: 'md', color: C.yellow_3, shadow: true });
       const chw = drawRelicChips(g, 176 + measureText(d.def.name, 'md') + 6, 269, d.def);
       drawInflowChip(g, 176 + measureText(d.def.name, 'md') + 12 + chw, 269, d.def);
-      drawKeywordText(g, gain.join(', ') || d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
-      if (cost.length) drawKeywordText(g, `대가: ${cost.join(', ')}`, 176, 311, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 340 });
-      if (d.def.flavor) drawText(g, d.def.flavor, 176, 325, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });
+      drawKeywordLayout(g, L.body.kl, 176, 268 + L.body.y, { font: 'sm', color: C.white, shadow: true });
+      if (L.cost) drawKeywordLayout(g, L.cost.kl, 176, 268 + L.cost.y, { font: 'sm', color: C.orange_3, shadow: true });
+      if (L.flavor) drawText(g, d.def.flavor, 176, 268 + L.flavor.y, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });
     } else if (d.kind === 'item') {
       drawText(g, d.def.name, 176, 268, { font: 'md', color: C.cyan_3, shadow: true });
       drawKeywordText(g, d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });

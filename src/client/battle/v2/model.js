@@ -2,6 +2,7 @@
 // "표시 상태(disp)"를 한 이벤트씩 앞으로 돌리며 보여 준다 → 연출을 건너뛰어도(reconcile) 상태는 같다.
 // v1 model.js 와 같은 모양(player/enemies/hand/table/…)에 열기(heat)·잭팟(J)·의도 v2 를 더한 것.
 import { intentView, heatView } from '../../../shared/v2/index.js';
+import { statusExplainer } from '../../keywords/status_explain.js';
 
 export const KNOWN_EVENTS_V2 = new Set([
   'battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'heat', 'jackpot', 'streak', 'bustCheck', 'bust', 'bustCancelled', 'flip', 'clone',
@@ -17,8 +18,8 @@ export const STATUS_INFO_V2 = Object.freeze({
   vulnerable: { name: '취약', kind: 'debuff', desc: '받는 공격 피해가 1.5배가 돼요.' },
   melt: { name: '용해', kind: 'debuff', desc: '턴 시작에 수치만큼 체력을 잃고 1 줄어요.' },
   spikes: { name: '가시', kind: 'buff', desc: '맞을 때마다 상대에게 수치만큼 피해를 돌려줘요.' },
-  blessed: { name: '축복', kind: 'buff', desc: '겹마다 앞면 확률 +10%.' },
-  jinx: { name: '징크스', kind: 'debuff', desc: '겹마다 앞면 확률 −10%.' },
+  blessed: { name: '축복', kind: 'buff', desc: '겹마다 앞면 확률 +10%p.' },
+  jinx: { name: '징크스', kind: 'debuff', desc: '겹마다 앞면 확률 −10%p.' },
   ember: { name: '불씨', kind: 'debuff', desc: '다음 턴 열기가 수치만큼 높게 시작해요.' },
 });
 export const STATUS_ORDER_V2 = Object.freeze(['strength', 'spikes', 'blessed', 'weak', 'vulnerable', 'melt', 'jinx', 'ember']);
@@ -30,7 +31,11 @@ export const TIMED_STATUS_V2 = Object.freeze(['weak', 'vulnerable', 'melt', 'ble
 export const isTimedStatusV2 = (key) => TIMED_STATUS_V2.includes(key);
 
 /** 상태 한 줄 설명(FX29a): "이름 수치: 효과. 얼마나 남았는지". 호버 툴팁·적 툴팁이 같이 쓴다(순수). */
-export function statusLineV2(key, n) {
+export function statusLineV2(key, n, side = 'player') {
+  if (side === 'enemy') { // FX31: 적이 가진 상태는 "적이 행동한 뒤" 기준 — 풀이는 statusExplainer 한 곳
+    const x = statusExplainer(key, n, { side: 'enemy' });
+    if (x) return `${x.head}: ${x.lines.filter((l) => l.kind === 'now' || l.kind === 'decay').map((l) => l.text).join(' · ')}`;
+  }
   const left = `${n}턴 남음`;
   switch (key) {
     case 'strength': return `힘 ${n}: 공격 한 번마다 피해 +${n}. 사라지지 않아요.`;
@@ -40,7 +45,7 @@ export function statusLineV2(key, n) {
     case 'melt': return `용해 ${n}: 다음 턴 시작에 체력 −${n}, 그 뒤 ${n - 1}. ${left}.`;
     case 'blessed': return `축복 ${n}: 앞면 확률 +${10 * n}%p. ${left}.`;
     case 'jinx': return `징크스 ${n}: 앞면 확률 −${10 * n}%p. ${left}.`;
-    case 'ember': return `불씨 ${n}: 다음 턴 열기 +${n}로 시작해요. ${left}.`;
+    case 'ember': return `불씨 ${n}: 턴 시작 열기 +${n}. ${left}.`;
     default: return `${key} ${n}`;
   }
 }
@@ -121,7 +126,7 @@ export function describeEffectsV2(effects) {
         case 'heal': parts.push(`회복 ${e.n}`); break;
         case 'apply': { const s = STATUS_INFO_V2[e.status]; parts.push(`${s ? s.name : e.status} ${e.n > 0 ? '+' : ''}${e.n}${e.target === 'self' ? '(자신)' : ''}`); break; }
         case 'summon': parts.push('소환'); break;
-        case 'cleanse': parts.push('정화'); break;
+        case 'cleanse': parts.push('나쁜 상태 제거'); break;
         case 'loseHp': parts.push(`체력 −${e.n}`); break;
         case 'if': walk(e.then); break;
         case 'repeat': walk(e.effects); break;
@@ -167,12 +172,12 @@ export function coinFormulaLines(pv, { name = '', face = 'H' } = {}) {
   if (c) {
     const hits = c.hits || 1;
     const baseTxt = c.strength ? `(면 피해 ${c.base - c.strength * hits} + 힘 ${c.strength})` : `면 피해 ${c.base}`;
-    let f = `${baseTxt} × 열기 배수 ${multExact(c.mult)}`;
+    let f = `${baseTxt} × 배수 ${multExact(c.mult)}`;
     if (c.weak > 0) f += ' × 약화 0.75';
     if (c.vulnerable > 0) f += ' × 적 취약 1.5';
     const val = pv.over ? pv.wouldDamage : pv.damage;
     lines.push(head, `${f} = ${val}${hits > 1 ? ` (${hits}번 합)` : ''}`);
-    if (pv.over) lines.push(`초과: 앞 코인들이 이미 적을 쓰러뜨렸어요. 이 코인의 피해(${pv.wouldDamage})는 쓰이지 않아요.`);
+    if (pv.over) lines.push(`초과: 앞서 놓인 코인들이 이미 적을 쓰러뜨렸어요. 이 코인의 피해(${pv.wouldDamage})는 쓰이지 않아요.`);
     else if (c.blocked > 0) lines.push(`방어 ${c.blocked} 흡수 → 체력 피해 ${Math.max(0, pv.damage - c.blocked)}`);
     if (pv.block) lines.push(`방어 ${pv.block}${pv.heal ? ` · 회복 ${pv.heal}` : ''} (배수 없음)`);
   } else {
@@ -194,7 +199,7 @@ export function settleFormulaLines(coins, total, mult) {
     const coinDmg = coins.filter((x) => !x.over).reduce((a, x) => a + x.damage, 0);
     const extra = Math.max(0, total.damage - coinDmg); // 코인 밖 트리거(유물·저주)가 더한 피해 — 합계에는 든다(FX28)
     const exact = Math.floor((sum * mult) / 100) === coinDmg;
-    lines.push(`각 코인의 면 피해 합 ${sum} × 열기 배수 ${multExact(mult)} = ${coinDmg}${exact ? '' : ' (코인마다 소수점을 내려서 더해요)'}${extra > 0 ? ` + 효과 ${extra} = ${total.damage}` : ''}`);
+    lines.push(`각 코인의 면 피해 합 ${sum} × 배수 ${multExact(mult)} = ${coinDmg}${exact ? '' : ' (코인마다 소수점을 내려서 더해요)'}${extra > 0 ? ` + 효과 ${extra} = ${total.damage}` : ''}`);
   }
   const over = coins.filter((x) => x.over);
   if (over.length) lines.push(`초과 ${over.reduce((a, x) => a + x.wouldDamage, 0)} — 적이 쓰러져서 남은 코인 ${over.length}장은 쓰이지 않아요.`);

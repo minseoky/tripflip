@@ -142,6 +142,11 @@ export function drawCoin(g, view, opts = {}) {
 }
 
 // ───────── 툴팁 ─────────
+/** 16×16 미니 코인(칩·목록용). 면 그림은 절반 크기로, 희귀도 링·강화 배지는 그대로 따라 그려진다. */
+export function drawMiniCoin(g, view, x, y, opts = {}) {
+  return drawCoin(g, view, { x, y, frame: 0, scale: 0.5, typeRing: false, ...opts });
+}
+
 const TIP_W = 168;
 const INNER = TIP_W - 16;
 
@@ -149,8 +154,8 @@ const INNER = TIP_W - 16;
  * 툴팁 레이아웃(순수). view = CoinView, opts.odds = { pH, pE } 현재 확률(행운 반영, 생략 시 코인 기본값),
  * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
  */
-export function coinTipModel(view, { odds = null, compact = false, counts = null, bust = null } = {}) {
-  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts, bust });
+export function coinTipModel(view, { odds = null, compact = false, counts = null, bust = null, diff = null } = {}) {
+  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts, bust, diff });
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
   const pct = faceOddsPct(pH, pE);
@@ -196,7 +201,7 @@ export function coinTipModel(view, { odds = null, compact = false, counts = null
 }
 
 /** v2 코인 툴팁: 제목 · 유형·희귀도 줄 · 확률(앞/뒤/잭팟) · 앞/뒤 두 줄(🔥 접두는 문구에 들어 있다) · 잭팟 한 줄 · 태그. 모조·트립은 없다. */
-function coinTipModelV2(view, { odds = null, compact = false, counts = null, bust = null } = {}) {
+function coinTipModelV2(view, { odds = null, compact = false, counts = null, bust = null, diff = null } = {}) {
   const tp = tipParts(view, { odds });
   const pct = faceOddsPct(tp.pH, tp.pJ);
   const rows = [];
@@ -229,6 +234,8 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
     const bd = text.includes('🔥') ? 2 : 0; // 열기 배지(15px)가 윗줄·아랫줄을 먹지 않게 2px 여유
     rows.push({ y: y + bd, kind: 'face', face: f, up: !!fv.up, lines: kl.lines, kl, text, from: fv.from && fv.from !== view.id ? fv.from : null });
     y += 10 * kl.lines.length + 5 + bd * 2;
+    const d = diff && diff[f]; // FX30: 강화 전 → 후(바뀐 수치만 색 강조)
+    if (d && d.parts && d.parts.length) { rows.push({ y: y - 2, kind: 'diff', from: d.from, parts: d.parts, pre: d.pre || '강화 전', post: d.post || '강화 후' }); y += 22; }
   }
   if (!compact) {
     const lines = wrapText(JACKPOT_TIP, INNER - 16, 'sm');
@@ -334,7 +341,13 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       else drawMarkSpark(g, x + 9, ry + 1, { tick: nowTick(), reduceFx: reduceNow() });
       drawText(g, r.lines.join('\n'), x + 8 + 14, ry, { font: 'sm', color: r.mark === 'mark' ? C.lime_3 : C.cream, shadow: true });
     } else if (r.kind === 'chip') drawCurseChip(g, r.chip, x + 8, ry, { drawText, measure: measureText });
-    else if (r.kind === 'bust') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.tone === 'risk' ? C.magenta_3 : r.tone === 'safe' ? C.cyan_3 : C.white, shadow: true });
+    else if (r.kind === 'diff') { // 강화 전(흐림) 한 줄 + 강화 후(바뀐 수치만 강조) 한 줄
+      drawText(g, `${r.pre} ${r.from}`, x + 8 + 16, ry, { font: 'sm', color: C.mauve_2 });
+      let dx = x + 8 + 16;
+      drawText(g, r.post, dx, ry + 10, { font: 'sm', color: C.lime_3 });
+      dx += measureText(`${r.post} `, 'sm');
+      for (const pt of r.parts) { drawText(g, pt.text, dx, ry + 10, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
+    } else if (r.kind === 'bust') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.tone === 'risk' ? C.magenta_3 : r.tone === 'safe' ? C.cyan_3 : C.white, shadow: true });
     else if (r.kind === 'note') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.yellow_4, lineHeight: 10 });
     else if (r.kind === 'hint') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.mauve_2 });
     else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.warn ? C.magenta_4 : r.synergy ? C.lime_3 : TONE_COLOR[r.tone] ? TONE_COLOR[r.tone]() : C.violet_3 });

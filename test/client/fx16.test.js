@@ -190,8 +190,8 @@ describe('FX16-4 툴팁 1개', () => {
 describe('FX16-9 쉬운 말', () => {
   test('징크스·약화·취약·용해·축복 줄', () => {
     assert.equal(plainText('🔥2 징크스 1'), '🔥2 내 앞면 확률 −10%p');
-    assert.equal(plainText('🔥2 피해 6 · 적 약화 1'), '🔥2 피해 6 · 적 공격 −25%');
-    assert.equal(plainText('적 취약 2'), '적이 받는 피해 +50%');
+    assert.equal(plainText('🔥2 피해 6 · 적 약화 1'), '🔥2 피해 6 · 적 공격 ×0.75');
+    assert.equal(plainText('적 취약 2'), '적이 받는 피해 ×1.5');
     assert.equal(plainText('모든 적 용해 4'), '모든 적 체력 −4(턴마다 줄어듦)');
     assert.equal(plainText('축복 2 · 뽑기 1'), '내 앞면 확률 +20%p · 뽑기 1');
     assert.equal(plainText('피해 6'), '피해 6');

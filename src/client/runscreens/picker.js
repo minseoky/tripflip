@@ -8,9 +8,10 @@ import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { drawInflowChip, drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
-import { drawUseChip } from '../gfx/relicfx.js';
-import { drawRarityChip, drawRelicAura, relicRarity } from '../gfx/relicrarity.js';
+import { placePanel, noteTipRect } from '../tooltip.js';
+import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
 import { splitRelicText } from './model.js';
+import { pickRowLayout } from './relic_fit.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { coinColumns, coinDescLayout } from './reward_layout.js';
 import { coinSubline } from '../gfx/coinfaces.js';
@@ -238,20 +239,26 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     if (compact) drawIcon(g, art, c.x + dx + 8, c.y + ((c.h - 24) >> 1) + bob, { scale: 1, recolor: dis ? 'mauve' : undefined });
     else drawIcon(g, art, c.x + dx + 10, c.y + ((c.h - 48) >> 1) + bob, { scale: 2, recolor: dis ? 'mauve' : undefined });
     const tx = c.x + dx + (compact ? 40 : 68);
-    const tw = c.w - (compact ? 48 : 76);
-    drawText(g, name, tx, c.y + 7, { font: 'md', color: dis ? C.mauve_1 : e.kind === 'relic' ? C.yellow_3 : C.cyan_3, shadow: true });
-    if (e.kind === 'relic') { const cw = drawRarityChip(g, tx + measureText(name, 'md') + 5, c.y + 8, relicRarity(v.rel)); let ex = tx + measureText(name, 'md') + 8 + cw; if (v.rel.manual) ex += 3 + drawUseChip(g, ex, c.y + 8); drawInflowChip(g, ex, c.y + 8, v.rel); }
-    let ty = c.y + (compact ? 20 : 22);
-    if (e.tag && e.kind === 'relic') { drawText(g, e.tag, tx, ty, { font: 'sm', color: e.release ? C.cyan_3 : C.orange_3, shadow: true, maxWidth: tw }); ty += 10; }
-    else if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+    if (e.kind !== 'relic') {
+      drawText(g, name, tx, c.y + 7, { font: 'md', color: C.cyan_3, shadow: true });
+      if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+    }
     if (e.kind === 'relic') {
-      const gain = v.gain.join(', ');
-      const gl = clipKw(layoutKeywordText(compact && e.tag ? '' : gain || (v.cost.length ? '' : v.rel.text), tw, 'sm'), compact || e.tag ? (e.tag && !compact ? 2 : 1) : 3);
-      drawKeywordLayout(g, gl, tx, ty, { font: 'sm', color: C.white, shadow: true });
-      ty += gl.lines.length * 10 + 2;
-      if (v.cost.length && !(compact && (e.tag || gl.lines.length))) drawKeywordLayout(g, clipKw(layoutKeywordText(`대가: ${v.cost.join(', ')}`, tw, 'sm'), compact || e.tag ? 1 : 2), tx, ty, { font: 'sm', color: C.orange_3, shadow: true });
+      // FX38: relic_fit 이 잰 좌표 — 이름·칩 줄 아래에서 태그·본문·대가가 시작해 서로 겹치지 않고, 행에 안 들어가는 줄은 호버 패널로 접는다.
+      const L = pickRowLayout(v.rel, c.w, c.h, { tag: !!(e.tag) });
+      v.fit = L;
+      const ox = c.x + dx;
+      drawText(g, L.head.nameLines.join('\n'), ox + L.name.x, c.y + L.name.y + 1, { font: 'md', color: dis ? C.mauve_1 : C.yellow_3, shadow: true, lineHeight: 12 });
+      const cx = ox + L.chips.x;
+      const cy = c.y + L.chips.y;
+      const cw = drawRelicChips(g, cx, cy, v.rel);
+      drawInflowChip(g, cx + cw + 3, cy, v.rel);
+      if (L.tag) drawText(g, e.tag, ox + L.tag.x, c.y + L.tag.y, { font: 'sm', color: e.release ? C.cyan_3 : C.orange_3, shadow: true, maxWidth: L.tw });
+      if (L.body.n) drawKeywordLayout(g, clipKw(L.gainL, L.body.n), ox + L.body.x, c.y + L.body.y, { font: 'sm', color: C.white, shadow: true });
+      if (L.cost) drawKeywordLayout(g, clipKw(L.costL, L.cost.n), ox + L.cost.x, c.y + L.cost.y, { font: 'sm', color: C.orange_3, shadow: true });
+      if (L.truncated) drawText(g, '…', ox + c.w - 12, c.y + c.h - 11, { font: 'sm', color: C.mauve_2, shadow: true });
     } else {
-      drawKeywordLayout(g, clipKw(layoutKeywordText(v.item.text, tw, 'sm'), 3), tx, ty, { font: 'sm', color: C.white, shadow: true });
+      drawKeywordLayout(g, clipKw(layoutKeywordText(v.item.text, c.w - (compact ? 48 : 76), 'sm'), 3), tx, c.y + (compact ? 20 : 22), { font: 'sm', color: C.white, shadow: true });
     }
     g.globalAlpha = 1;
   }
@@ -320,7 +327,18 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     } else if (!anim && tipI >= 0 && entries[tipI] && layout === 'rows') {
       // 유물·소모품 행: 본문 전체의 키워드 패널을 행 옆에
       const v = views[tipI];
-      drawKeywordPanel(g, keywordsFor([entries[tipI].kind === 'relic' ? v.rel.text : v.item.text]), cells[tipI], null);
+      const text = entries[tipI].kind === 'relic' ? v.rel.text : v.item.text;
+      let main = cells[tipI];
+      if (v.fit && v.fit.truncated) { // FX38: 행에서 접힌 설명은 호버 패널에 전부 보인다
+        const lines = wrapText(v.fit.tagHidden && entries[tipI].tag ? `${entries[tipI].tag}\n${text}` : text, 168, 'sm');
+        const size = { w: 184, h: lines.length * 10 + 10 };
+        const p = placePanel(size, cells[tipI], { prefer: 'left' });
+        drawPanel(g, 'ui_frame_tooltip', p.x, p.y, size.w, size.h);
+        drawText(g, lines.join('\n'), p.x + 8, p.y + 5, { font: 'sm', color: C.white, lineHeight: 10 });
+        noteTipRect('relicfull', { x: p.x, y: p.y, w: size.w, h: size.h });
+        main = { x: p.x, y: p.y, w: size.w, h: size.h };
+      }
+      drawKeywordPanel(g, keywordsFor([text]), main, main === cells[tipI] ? null : cells[tipI]);
     }
   }
 

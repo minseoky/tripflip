@@ -4,6 +4,7 @@
 // 사람이 다듬은 대체안은 data/v2/manual_resolved.json → applyResolved(content, resolved) 로 덮어쓴다(tools/migrate_v2.mjs).
 import { buildKeywordsJson, buildHelpJson, RETIRED_TERMS } from './keywords.js';
 import { CURSE_CHIPS } from './constants.js';
+import { TERM, SOURCE_TERM } from './terms.js';
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -42,8 +43,9 @@ const MODIFIER_MAP = {
 };
 const MODIFIER_DROPPED = new Set(['calls', 'callMulPct', 'streakBonus', 'dazedOnBust', 'startForesight']);
 const SOURCE_NAME = {
-  heat: '열기', streak: '연속', streakAt: '연속', headsOnTable: '앞면 수', tailsOnTable: '뒷면 수', jackpotsOnTable: '잭팟 수', tableCount: '판 코인 수',
-  block: '방어', missingHp: '잃은 체력', strength: '힘', handSize: '손 코인 수', cursesOnTable: '판의 저주', curses: '저주 수',
+  // TERM1: 장소 변수(판·손)는 terms.js 의 조사 붙은 형태('판 위 코인 수'·'손의 코인 수')만 쓴다 — '판 코인 수' 류 명사 묶음 금지(docs/TERMS.md)
+  heat: '열기', streak: '연속', streakAt: '연속', headsOnTable: '앞면 수', tailsOnTable: '뒷면 수', jackpotsOnTable: '잭팟 수', tableCount: SOURCE_TERM.tableCount,
+  block: '방어', missingHp: '잃은 체력', strength: '힘', handSize: SOURCE_TERM.handSize, cursesOnTable: SOURCE_TERM.cursesOnTable, curses: '저주 수',
 };
 const VAR_NAME = { ...SOURCE_NAME, hp: '체력', hpPct: '체력%', turn: '턴', enemyCount: '적 수', targetHp: '적 체력', face: '면', gold: '별빛 조각' };
 const CMP_NAME = { '>=': '이상', '<=': '이하', '>': '초과', '<': '미만', '==': '같음', '!=': '아님' };
@@ -122,7 +124,7 @@ export function coinType(coin) {
 }
 
 // ---------------------------------------------------------------- §15.1 faceText
-const FLIP_TEXT = { last: '이 코인 뒤집기', prev: '앞 코인 뒤집기', choose: '코인 하나 뒤집기', allTails: '뒷면 전부 뒤집기', allHeads: '앞면 전부 뒤집기', all: '판 전부 뒤집기' };
+const FLIP_TEXT = { last: `${TERM.thisCoin} 뒤집기`, prev: `${TERM.prevCoin} 뒤집기`, choose: '코인 하나 뒤집기', allTails: '뒷면 전부 뒤집기', allHeads: '앞면 전부 뒤집기', all: `${TERM.onTable} 전부 뒤집기` };
 function amountText(base, e) {
   let t = base;
   const s = e.scale;
@@ -174,10 +176,10 @@ function effectText(e, names) {
     case 'heat': return `열기 +${n}`;
     case 'cool': return `식히기 ${n}`;
     case 'flip': return FLIP_TEXT[e.target] || '뒤집기';
-    case 'clone': return `${e.target === 'prev' ? '앞 코인 복제' : '자신 복제'}${e.n > 1 ? ` ${e.n}` : ''}`;
+    case 'clone': return `${e.target === 'prev' ? `${TERM.prevCoin} 복제` : '자신 복제'}${e.n > 1 ? ` ${e.n}` : ''}`;
     case 'vanishCoin':
       if (e.tag === 'curse') return '저주 소멸';
-      if (e.from === 'hand' && e.select === 'random') return `손 코인 ${e.n ?? 1}장 소멸`;
+      if (e.from === 'hand' && e.select === 'random') return `${TERM.hand}에서 코인 ${e.n ?? 1}장 소멸`;
       return e.from === 'self' || !e.from ? '소멸' : `코인 소멸 ${e.n ?? 1}`;
     case 'addCoin': return `${(names && names[e.coin]) || '코인'} 추가${e.n > 1 ? ` ${e.n}` : ''}`;
     case 'summon': return '소환';
@@ -187,7 +189,7 @@ function effectText(e, names) {
       const els = e.else && e.else.length ? ` / ${listText(e.else, names)}` : '';
       if (c && c.op === '>=' && c.value === 1 && first && first.op === 'vanishCoin' && first.tag === 'curse') return `저주 소멸: ${listText(e.then.slice(1), names)}${els}`;
       if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesInHand') return `손에 저주: ${listText(e.then, names)}${els}`;
-      if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable') return `판에 저주: ${listText(e.then, names)}${els}`;
+      if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable') return `${TERM.table}에 저주: ${listText(e.then, names)}${els}`;
       return `${condText(e.cond)}: ${listText(e.then, names)}${els}`;
     }
     case 'repeat': return `(${listText(e.effects, names)})×${n}`;

@@ -21,7 +21,7 @@ export const stratName = (tag) => STRAT_META[tag]?.name ?? String(tag);
 export const SPECIES_STAR = Object.freeze({ SP_glim: 27, SP_moog: 24, SP_carapace: 13, SP_zizi: 17, SP_null: 20, SP_echo: 9 });
 export const speciesStarColor = (speciesId) => SPECIES_STAR[speciesId] ?? 28;
 
-export const MARK_TIP = '내 덱 방향이에요. 조금 더 자주 나와요';
+export const MARK_TIP = '내 주머니 방향이에요. 조금 더 자주 나와요';
 export const HELP_LINE = '주머니에 많은 전략의 코인이 조금 더 자주 나와요.';
 
 /** 코인 뷰 → 표시할 태그 칩 목록 [{tag, primary}]. v1 뷰·strat 없는 뷰는 []. */

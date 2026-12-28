@@ -321,11 +321,11 @@ export function summarizeEvents(events, content) {
       case 'hp': out.push({ text: `${e.max ? '최대 체력' : '체력'} ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
       case 'relicGained': { const cur = relicIsCurse(content, e.id); out.push({ text: `${cur ? '저주 ' : ''}유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
       case 'relicLost': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」 잃음`, tone: 'bad' }); break;
-      case 'coinAdded': { const cur = e.id.startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
+      case 'coinAdded': { const cur = e.id.startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: cur ? 'bad' : 'good', coin: { id: e.id, inst: e.inst } }); break; }
       case 'coinRemoved': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」 제거`, tone: 'info' }); break;
-      case 'coinUpgraded': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good' }); break;
-      case 'coinMerged': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 합성`, tone: 'good' }); break;
-      case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${nameOf((i) => content.getCoin(i), e.to)}」`, tone: 'info' }); break;
+      case 'coinUpgraded': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good', coin: { id: e.id, inst: e.inst, face: e.face } }); break;
+      case 'coinMerged': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 합성`, tone: 'good', coin: { id: e.id, inst: e.inst } }); break;
+      case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${nameOf((i) => content.getCoin(i), e.to)}」`, tone: 'info', coin: { id: e.to, inst: e.inst } }); break;
       case 'itemGained': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」`, tone: 'good' }); break;
       case 'modifierAdded': out.push(modifierChip(e)); break;
       case 'foresightQueued': out.push({ text: `다음 전투 예지 +${e.n}`, tone: 'good' }); break;
@@ -383,7 +383,7 @@ export function rewardRelicEntries(rw) {
 }
 
 /** 묶음 카드 아래 한 줄(위험 고지). */
-export const COIN_BUNDLE_LINE = '면 강화 1회와 함께 저주가 쌓여요';
+export const COIN_BUNDLE_LINE = '면 강화 1회와 함께 저주 코인이 쌓여요';
 export const RELIC_BUNDLE_LINE = '저주 유물이 같이 붙어요';
 
 /** 상점 「코인 제거」: 일반 코인은 removeCost, 저주 코인은 고정 가격. gold 가 일반 가격에 모자라도 저주 코인은 대상이 된다. */

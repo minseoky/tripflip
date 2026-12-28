@@ -5,7 +5,9 @@ import { createUi } from '../gfx/widgets.js';
 import { josaQ } from '../josa.js';
 import { dimScreen } from './common.js';
 import { drawPanel } from '../gfx/sprites.js';
-import { drawCoin } from '../gfx/coins.js';
+import { drawCoin, drawCoinTip } from '../gfx/coins.js';
+import { avoidRects } from '../tooltip.js';
+import { diffParts } from '../coininfo.js';
 import { drawNumber } from '../gfx/sprites.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
@@ -115,7 +117,7 @@ export function createPouchViewScene(ctx) {
     if (spec.mode === 'merge') {
       if (!selA) selA = inst;
       else if (inst === selA) { selA = null; selB = null; } else selB = inst;
-    } else selA = inst;
+    } else selA = selA === inst ? null : inst; // 같은 코인을 다시 누르면 선택 해제(확정 전 되돌리기)
     syncButtons();
   }
 
@@ -243,24 +245,74 @@ export function createPouchViewScene(ctx) {
     drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: atX, y: 302, w: 620 - atX, maxH: 50 } });
   }
 
+  /** 강화 후보 면별 {face, ok, from, to, parts}: 후보가 아닌 면(이미 강화됨 등)은 ok=false. */
+  function faceRows(e) {
+    const ent = spec.entries.find((x) => x.inst === e.card.inst);
+    return ['H', 'T'].map((f) => {
+      if (!ent || !ent.faces.includes(f)) return { face: f, ok: false, from: e.view.faces[f] ? e.view.faces[f].text : '' };
+      const p = upgradePreview(ctx.content, e.card, f);
+      return { face: f, ok: true, from: p.from, to: p.to, parts: diffParts(p.from, p.to) };
+    });
+  }
+
+  /** 호버(또는 고른) 코인 기준 미리보기: 고르기 전에도 후보에 올리면 항상 보인다(툴팁에만 의존하지 않는다 — 터치는 탭으로 고르면 고정). */
+  function previewInst() { return selA || (spec && spec.mode === 'face' && mouse.inst && candidateAfter(mouse.inst) ? mouse.inst : null); }
+
   function previewPanel(g) {
-    if (!spec || !selA) return;
-    const e = entryOf(selA);
-    if (!e) return;
+    if (!spec) return;
+    const inst = previewInst();
+    const e = inst && entryOf(inst);
+    if (!e) {
+      if (spec.mode === 'face' && spec.kind !== 'reforge') { drawPanel(g, 'ui_frame_popup', 368, 232, 248, 66, { alpha: 0.9 }); drawText(g, '코인을 가리키거나 누르면\n강화 전 ▸ 후를 보여 줘요', 380, 248, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 11 }); }
+      return;
+    }
     const tall = spec.mode === 'merge' && selB; // 합성 미리보기는 5줄이라 위로 키운다(HW-09)
     const py = tall ? 216 : 232;
     drawPanel(g, 'ui_frame_popup', 368, py, 248, tall ? 82 : 66, { alpha: 0.96 });
+    if (spec.mode === 'face' && spec.kind !== 'reforge') {
+      drawText(g, e.view.name, 380, py + 6, { font: 'sm', color: rarityColor(e.view.rarity), shadow: true, maxWidth: 228 });
+      let ly = py + 19;
+      for (const r of faceRows(e)) {
+        const lab = r.face === 'H' ? '앞' : '뒤';
+        const lc = r.face === 'H' ? C.orange_3 : C.cyan_3;
+        drawText(g, lab, 380, ly, { font: 'sm', color: lc, shadow: true });
+        if (!r.ok) { drawText(g, `${r.from} · 이미 강화됨`, 394, ly, { font: 'sm', color: C.mauve_2, maxWidth: 216 }); ly += 21; continue; }
+        drawText(g, `지금 ${r.from}`, 394, ly, { font: 'sm', color: C.mauve_2, maxWidth: 216 });
+        let dx = 394;
+        drawText(g, '강화 ▸', dx, ly + 10, { font: 'sm', color: C.lime_3 });
+        dx += measureText('강화 ▸ ', 'sm');
+        for (const pt of r.parts) { drawText(g, pt.text, dx, ly + 10, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
+        ly += 21;
+      }
+      return;
+    }
     let line = '';
-    if (spec.mode === 'face') {
-      const faces = spec.entries.find((x) => x.inst === selA).faces;
-      line = faces.map((f) => { const p = upgradePreview(ctx.content, e.card, f); return `${f === 'H' ? '앞' : '뒤'}: ${p.from} ▸ ${p.to}`; }).join('\n');
-      if (spec.kind === 'reforge') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
-    } else if (spec.mode === 'merge') {
+    if (spec.mode === 'face') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
+    else if (spec.mode === 'merge') {
       if (selB) { const m = mergeSummary(ctx.content, e.card); line = `「${m.name}」 합성 · ${m.count}\n${m.odds}\n${m.faces.join('\n')}${m.warn ? `\n※ ${m.warn}` : ''}`; } else line = '같은 코인을 하나 더 골라요';
     } else if (spec.kind === 'remove') line = `${josaQ(e.view.name, '을/를')} 주머니에서 영구히 제거해요.${e.view.rarity === 'curse' && spec.curseCost ? `\n저주 코인은 ${spec.curseCost}에 없앨 수 있어요.` : ''}`;
     else if (spec.kind === 'transform') line = '같은 희귀도의 다른 코인으로 바뀌어요.';
     else if (spec.kind === 'swap') line = `「${e.view.name}」의 앞면과 뒷면이 서로 바뀌어요.`;
     drawText(g, line, 380, py + 10, { font: 'sm', color: C.white, shadow: true, maxWidth: 228, lineHeight: 11 });
+  }
+
+  // ── 코인 툴팁(FX30): 호버(마우스) · 길게 누름(터치) — 칸 옆에, 하단 정보창·미리보기·버튼은 가리지 않는다 ──
+  let pinTip = null;
+  function cellRect(inst) {
+    for (let ri = 0; ri < list.items.length; ri++) {
+      const j = list.items[ri].findIndex((e) => e.card.inst === inst);
+      if (j >= 0) return { x: list.x + 6 + j * CELL_W, y: list.y + ri * CELL_H - list.scroll, w: CELL_W, h: CELL_H };
+    }
+    return null;
+  }
+  function renderTip(g) {
+    const inst = mouse.touch ? pinTip : mouse.inst;
+    const e = inst && entryOf(inst);
+    const r = e && cellRect(inst);
+    if (!r || r.y + r.h < list.y || r.y > list.y + list.h) return;
+    const block = [{ x: 24, y: 57, w: 592, h: 40 }, { x: 24, y: 302, w: 340, h: 46 }, { x: 368, y: 228, w: 252, h: 124 }]; // 필터 줄·하단 정보창·미리보기/버튼
+    const spots = [{ x: r.x + r.w + 4, y: 100 }, { x: r.x - 4 - 168, y: 100 }, { x: r.x + r.w + 4, y: 110 }];
+    drawCoinTip(g, { ...e.view, up: e.card.up }, r, { prefer: mouse.touch ? 'above' : 'right', avoid: [...avoidRects(), ...block], spots });
   }
 
   return {
@@ -271,6 +323,7 @@ export function createPouchViewScene(ctx) {
       selA = null;
       selB = null;
       focusInst = null;
+      pinTip = null;
       cand = new Map();
       groupOf = new Map();
       if (spec) {
@@ -319,7 +372,7 @@ export function createPouchViewScene(ctx) {
       if (!ui) return;
       dimScreen(g);
       drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346);
-      const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑기 더미', discard: '버림 더미', exhaust: '소멸 더미' }[tab];
+      const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑을 더미', discard: '버린 더미', exhaust: '소멸 더미' }[tab];
       drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
       if (spec && spec.required && !spec.price) drawText(g, '하나를 골라야 넘어갈 수 있어요', 616, 20, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       const sc = spec && spec.kind === 'remove' && spec.curseCost && selA && entryOf(selA) && entryOf(selA).view.rarity === 'curse' ? spec.curseCost : spec && spec.price;
@@ -332,11 +385,13 @@ export function createPouchViewScene(ctx) {
       infoPanel(g);
       previewPanel(g);
       ui.render(g);
+      renderTip(g);
     },
     onInput(ev) {
       if (!ui) return;
       if (ev.type === 'pointermove' || ev.type === 'pointerdown') mouse = { ...mouse, x: ev.x, y: ev.y, touch: ev.pointerType === 'touch' };
-      if (ev.type === 'longpress') { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } return; }
+      if (ev.type === 'longpress') { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; pinTip = e.card.inst; syncButtons(); } return; }
+      if (ev.type === 'pointerdown') pinTip = null;
       if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } }
       if (ev.type === 'keydown' && ev.key === 'Escape' && !(spec && spec.required) && !ui.hasModal()) { finish(null); return; }
       ui.onInput(ev);

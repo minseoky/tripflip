@@ -3,7 +3,9 @@ import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { createUi } from '../gfx/widgets.js';
-import { drawText, C, PAL } from '../text.js';
+import { drawText, measureText, C, PAL } from '../text.js';
+import { drawCoinTip } from '../gfx/coins.js';
+import { diffParts } from '../coininfo.js';
 import { upgradableFaces, mergeCandidates } from '../../shared/pouch.js';
 import { doseEffects } from '../../shared/run.js';
 import { createRunHud } from '../runscreens/hud.js';
@@ -36,6 +38,7 @@ export function createRestScene(ctx) {
   const rl = (tag, data, urgent) => dlog(ctx, `rest:${tag}`, data, urgent);
   const warn = (kind, data) => rl('warn', { kind, ...data }, true);
   const kinds = (events) => [...new Set(events.map((e) => e.t))];
+  let cardHot = false;
   function leave(why) {
     const r = run();
     rl('route', { why, screen: r ? r.screen : null }, true);
@@ -65,7 +68,11 @@ export function createRestScene(ctx) {
   /** 선택 카드(제목+설명)·결과 문구의 키워드 패널을 HUD 툴팁과 함께 다시 건다. */
   function restTips(u) {
     if (!result) options().forEach((o, i) => u.tipRegion({ x: CARD.xs[i], y: CARD.y, w: CARD.w, h: CARD.h }, keywordPanelTip([o.title, o.line]), `rest_opt${i}`));
-    else if (result.text) u.tipRegion({ x: 160, y: 236, w: 320, h: 96 }, keywordPanelTip([result.text]), 'rest_result');
+    else {
+      if (result.text) u.tipRegion({ x: 160, y: 236, w: 320, h: 96 }, keywordPanelTip([result.text]), 'rest_result');
+      // FX30: 결과 코인 카드를 가리키면(터치는 길게 누르면) 코인 전체 정보 — 강화 전 ▸ 후 포함
+      if (result.view) u.tipRegion({ x: 170, y: 216, w: 58, h: 84 }, (g, anchor) => drawCoinTip(g, result.view, anchor, { prefer: ctx.touch ? 'above' : 'right', diff: result.diff }), 'rest_coin');
+    }
   }
   const refreshHud = () => hud.refresh(restTips);
 
@@ -137,7 +144,15 @@ export function createRestScene(ctx) {
     } else {
       drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(rs.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
       drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
-      drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
+      if (rs.parts) { // 강화: 바뀐 수치만 강조한 전 ▸ 후(길면 두 줄)
+        const lab = `${rs.face === 'H' ? '앞' : '뒤'} `;
+        const two = measureText(`${lab}${rs.from} ▸ ${rs.parts.map((x) => x.text).join('')}`, 'sm') > 236;
+        drawText(g, `${lab}${rs.from}${two ? '' : ' ▸'}`, 236, 272, { font: 'sm', color: C.mauve_2, shadow: true });
+        let dx = two ? 236 : 236 + measureText(`${lab}${rs.from} ▸ `, 'sm');
+        const dy = two ? 284 : 272;
+        if (two) { drawText(g, '▸', 236, dy, { font: 'sm', color: C.mauve_2, shadow: true }); dx += measureText('▸ ', 'sm'); }
+        for (const pt of rs.parts) { drawText(g, pt.text, dx, dy, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: true }); dx += measureText(pt.text, 'sm'); }
+      } else drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       // TXT3: 강화·합성 결과는 코인과 효과 변화(rs.text)만 — 반복 행동마다 뜨던 분위기 문구(flavor.rest.upgrade/merge)는 삭제
     }
     drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 계속해요`, 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
@@ -211,7 +226,7 @@ export function createRestScene(ctx) {
         const pv = upgradePreview(ctx.content, card, res.face);
         out = runAct(ctx, { type: 'restUpgrade', inst: res.inst, face: res.face });
         rl('act', { type: 'restUpgrade', ok: !!out, ev: out ? kinds(out.events) : null });
-        if (out) finishRest(out, { kind: 'upgrade', face: res.face, view: pv.after, text: `${pv.from} ▸ ${pv.to}` });
+        if (out) finishRest(out, { kind: 'upgrade', face: res.face, view: pv.after, text: `${pv.from} ▸ ${pv.to}`, from: pv.from, parts: diffParts(pv.from, pv.to), diff: { [res.face]: { from: pv.from, to: pv.to, parts: diffParts(pv.from, pv.to) } } });
       } else {
         out = runAct(ctx, { type: 'restMerge', a: res.a, b: res.b });
         rl('act', { type: 'restMerge', ok: !!out, ev: out ? kinds(out.events) : null });
@@ -220,7 +235,7 @@ export function createRestScene(ctx) {
           const keepInst = mergedKeepInst(out.events, out.run.pouch.cards, res.a, res.b);
           const merged = out.run.pouch.cards.find((c) => c.inst === keepInst);
           const view = merged ? ctx.content.coinView(merged) : (card ? ctx.content.coinView(card) : null);
-          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면 +5% · 잭팟 +3%' });
+          finishRest(out, { kind: 'merge', face: null, view, text: '양면 강화 · 앞면 +5%p · 잭팟 +3%p' });
         }
       }
     },
@@ -238,7 +253,7 @@ export function createRestScene(ctx) {
       if (!result && cards.length && run() && run().screen !== 'rest') {
         if (++mismatchFrames === 30) warn('screen-mismatch', { screen: run().screen });
       } else mismatchFrames = 0;
-      if (result) { result.t++; if (result.t >= 150) leave('timeout'); }
+      if (result) { if (!(cardHot && result.t >= 20)) result.t++; if (result.t >= 150) leave('timeout'); } // FX30: 결과 코인을 가리키는 동안은 자동으로 넘기지 않는다
       else if (run() && run().screen !== 'rest') { if (!safetyLogged) { safetyLogged = true; leave('safety'); } else routeRun(ctx, run()); }   // 안전망: 엔진은 이미 휴식을 끝냈는데 씬이 결과를 못 만든 경우 갇히지 않게
     },
     render(g) {
@@ -259,7 +274,9 @@ export function createRestScene(ctx) {
     onInput(ev) {
       if (!ui) return;
       if (coach && coach.onInput(ev)) return;
-      if (result) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) leave('tap'); } return; }
+      if (ev.type === 'pointermove' || ev.type === 'pointerdown') cardHot = !!(result && result.view && ev.pointerType !== 'touch' && ev.x >= 170 && ev.x < 228 && ev.y >= 216 && ev.y < 300);
+      if (result && (ev.type === 'pointermove' || ev.type === 'pointerdown' || ev.type === 'longpress')) ui.onInput(ev); // FX30: 결과 코인 카드 툴팁(호버·길게 누르기)
+      if (result) { if ((ev.type === 'pointerup' && !ev.afterLongPress) || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) leave('tap'); } return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'keydown' && /^[1-3]$/.test(ev.key)) { const o = cards[Number(ev.key) - 1]; if (o && o.opt.ok) choose(o.opt.id); return; }
       ui.onInput(ev);

@@ -57,21 +57,21 @@ describe('FX18 산식 문구(순수)', () => {
   test('multExact: 220 → 2.2, 235 → 2.35', () => { assert.equal(multExact(220), '2.2'); assert.equal(multExact(235), '2.35'); });
   test('기본 산식 한 줄', () => {
     const l = coinFormulaLines({ damage: 11, block: 0, heal: 0, calc: calc(), over: false, wouldDamage: 11 }, { name: '수줍은 코인', face: 'T' });
-    assert.deepEqual(l, ['수줍은 코인 · 뒤', '면 피해 5 × 열기 배수 2.2 = 11']);
+    assert.deepEqual(l, ['수줍은 코인 · 뒤', '면 피해 5 × 배수 2.2 = 11']);
   });
   test('힘·약화·취약·방어 흡수 줄', () => {
     const l = coinFormulaLines({ damage: 16, block: 0, heal: 0, calc: calc({ base: 7, strength: 2, weak: 1, vulnerable: 1, blocked: 4 }), over: false, wouldDamage: 16 }, { name: 'A', face: 'H' });
-    assert.equal(l[1], '(면 피해 5 + 힘 2) × 열기 배수 2.2 × 약화 0.75 × 적 취약 1.5 = 16');
+    assert.equal(l[1], '(면 피해 5 + 힘 2) × 배수 2.2 × 약화 0.75 × 적 취약 1.5 = 16');
     assert.equal(l[2], '방어 4 흡수 → 체력 피해 12');
   });
   test('초과 코인: 원래 값과 사유', () => {
     const l = coinFormulaLines({ damage: 0, block: 0, heal: 0, calc: calc({ base: 8, mult: 250 }), over: true, wouldDamage: 20 }, { name: '운세 다트', face: 'H' });
-    assert.equal(l[1], '면 피해 8 × 열기 배수 2.5 = 20');
-    assert.match(l[2], /^초과: 앞 코인들이 이미 적을 쓰러뜨렸어요\. 이 코인의 피해\(20\)는 쓰이지 않아요\.$/);
+    assert.equal(l[1], '면 피해 8 × 배수 2.5 = 20');
+    assert.match(l[2], /^초과: 앞서 놓인 코인들이 이미 적을 쓰러뜨렸어요\. 이 코인의 피해\(20\)는 쓰이지 않아요\.$/);
   });
   test('합계 줄: 면 피해 합 × 배수 = 피해, 초과 안내', () => {
     const coins = [{ calc: calc(), over: false, damage: 11, wouldDamage: 11 }, { calc: calc({ base: 8 }), over: true, damage: 0, wouldDamage: 17 }];
     assert.deepEqual(settleFormulaLines(coins, { damage: 11, block: 0, heal: 0 }, 220), [
-      '각 코인의 면 피해 합 5 × 열기 배수 2.2 = 11', '초과 17 — 적이 쓰러져서 남은 코인 1장은 쓰이지 않아요.']);
+      '각 코인의 면 피해 합 5 × 배수 2.2 = 11', '초과 17 — 적이 쓰러져서 남은 코인 1장은 쓰이지 않아요.']);
   });
 });

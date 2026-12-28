@@ -110,12 +110,6 @@
    "reason": "v1 동결: v1 규칙 전용 분기(isV2Summary·v1 코인·v1 상태 설명). v2 화면에는 나오지 않고 v1 은 수정 금지(TXT1c 결정 ⑧)"
   },
   {
-   "rule": "S25",
-   "src": "src/client/scenes/coindetail.js",
-   "text": "기본 행운 반영",
-   "reason": "v1 동결: v1 규칙 전용 분기(isV2Summary·v1 코인·v1 상태 설명). v2 화면에는 나오지 않고 v1 은 수정 금지(TXT1c 결정 ⑧)"
-  },
-  {
    "rule": "S24",
    "src": "src/client/scenes/credits.js",
    "text": "Neo둥근모 — Eunbin Jeong (SIL Open Font License 1.1)",

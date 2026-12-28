@@ -31,11 +31,11 @@ describe('D3 전투 화면', () => {
     const lock = coinTipModel(view('CUR_rust_lock'), {});
     assert.ok(lock.rows.some((r) => r.kind === 'chip' && r.chip.timing === 'endTurnHeld'));
     assert.ok(tagTexts(lock).includes('직접던질수있어요'));
-    assert.ok(tagTexts(lock).includes('손에남으면:손코인1장소멸'));
+    assert.ok(tagTexts(lock).includes('손에남으면:손에서코인1장소멸'));
     const fee = coinTipModel(view('CUR_late_fee'), {});
     assert.ok(tagTexts(fee).includes('정산이끝난뒤에발동해요'));
     const candle = coinTipModel(view('COM_curse_candle'), { counts: { cursesOnTable: 2, cursesInHand: 0, curses: 4 } });
-    assert.ok(tagTexts(candle).includes('판에저주2장보유'));
+    assert.ok(tagTexts(candle).includes('판위저주코인2장'));
     assert.ok(!tagTexts(coinTipModel(view('COM_curse_candle'), {})).includes('보유'));
     assert.ok(!coinTipModel(view('BAS_jab'), { counts: { curses: 3 } }).rows.some((r) => r.kind === 'chip'));
   });

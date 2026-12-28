@@ -256,9 +256,9 @@
   "events": {
     "EV_tarot_slug": {
       "needsReview": false,
-      "note": "예지 영구 +1 → 앞면 확률 +5% 영구(전투 시작 축복 영구 수정자가 없어 headsBonus 로 대체). 나방 날개 축복 4 → 2. M1: '%p' 표기 제거, 날개 문구 통일.",
+      "note": "예지 영구 +1 → 앞면 확률 +5%p 영구(전투 시작 수정자가 없어 headsBonus 로 대체). 나방 날개 축복 4 → 2. M1: '%p' 표기 제거, 날개 문구 통일.",
       "set": [
-        { "path": "choices.0.label", "value": "미래를 본다 (앞면 확률 +5%, 영구)" },
+        { "path": "choices.0.label", "value": "미래를 본다 (앞면 확률 +5%p, 영구)" },
         { "path": "choices.0.resultText", "value": "민달팽이가 네 눈에 점액을 바른다. 마르면 보인다. 앞면이 조금 더 자주 온다. 가끔은 보고 싶지 않은 것도." },
         { "path": "choices.1.label", "value": "미래가 날 좋아하게 한다 (다음 전투를 축복 2 로 시작)" },
         { "path": "choices.2.label", "value": "날개를 받는다 (나방 날개: 전투 시작마다 축복 2, 최대 체력 −5)" }

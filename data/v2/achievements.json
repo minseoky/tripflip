@@ -331,7 +331,7 @@
     },
     {
       "id": "ACH_daily_7",
-      "name": "매일 한 판",
+      "name": "매일 한 런",
       "text": "일일 도전을 7회 완료한다.",
       "icon": "badge_ach_daily_7",
       "cond": {

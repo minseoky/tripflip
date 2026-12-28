@@ -20,6 +20,7 @@ import { stubFactory } from './scenes/stub.js';
 import { createContent } from '../shared/content.js';
 import { createContent as createContentV2 } from '../shared/v2/index.js';
 import { setRulesContent, pickRulesVersion } from './rules.js';
+import { createFrameGuard } from './watchdog.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './scenes/title.js';
 import { installAchievementWatcher } from './meta/achwatch.js';
 import { bgmPlan } from './bgm_plan.js';
@@ -58,6 +59,7 @@ export const SCENE_MODULES = {
   account: ['./scenes/account.js', 'createAccountScene', '계정'],
   help: ['./scenes/help.js', 'createHelpScene', '도움말'],
   cutscene: ['./scenes/cutscene.js', 'createCutsceneScene', '서사 컷'],
+  safe: ['./scenes/safe.js', 'createSafeScene', '안전 화면'],
 };
 
 // 부팅 데이터 요청: 15초 안에 안 끝나면 끊고 한 번 더(첫 접속 로딩 정지 방지, ART1). 4xx 는 재시도 안 함.
@@ -263,27 +265,38 @@ export async function start() {
   // 메인 루프
   let last = win.performance.now();
   let lastSceneId = null;
+  // FX39: update·render 예외가 rAF 루프를 죽이지 못하게 한다(루프가 죽으면 화면은 굳고 소리만 난다). 3프레임 연속 실패하면 안전 화면.
+  const guard = createFrameGuard({
+    log: (tag, d) => diag.urgent(tag, { ...d, scene: lastSceneId }),
+    onFallback: () => { try { scenes.go('safe', { summary: ctx.lastSummary || null }); } catch { /* 안전 화면도 실패하면 더는 못 한다 */ } },
+  });
   function frame(t) {
+    win.requestAnimationFrame(frame);
     const dt = (t - last) / 1000;
     last = t;
-    scenes.update(dt);
+    guard.beginFrame();
+    const okUpdate = guard.run('update', () => scenes.update(dt));
     const cur = scenes.current();
     if (cur && cur.id !== lastSceneId) {
       lastSceneId = cur.id;
+      guard.reset();
       // 곧 쓸 BGM 을 한 화면 앞서 렌더(렌더 2~5초 → 곡이 바뀔 때 끊김 방지)
       const sid = cur.id;
       win.setTimeout(() => { if (scenes.current() && scenes.current().id === sid) audio.preloadBgm(bgmPlan(sid, state.run)); }, 900);
     }
     const g = renderer.g;
-    g.fillStyle = '#05030f';
-    g.fillRect(0, 0, 640, 360);
-    auraBeginFrame();
-    scenes.render(g);
-    fx.render(g);
-    toasts.render(g);
-    drawCursor(g);
+    const okRender = guard.run('render', () => {
+      g.fillStyle = '#05030f';
+      g.fillRect(0, 0, 640, 360);
+      auraBeginFrame();
+      scenes.render(g);
+      fx.render(g);
+      toasts.render(g);
+      drawCursor(g);
+    });
+    if (!okRender) g.globalAlpha = 1;
     renderer.present();
-    win.requestAnimationFrame(frame);
+    guard.endFrame(okUpdate && okRender);
   }
   function drawCursor(g) {
     const p = input.pointer;

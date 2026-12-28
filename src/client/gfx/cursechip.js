@@ -106,8 +106,8 @@ export function synergyLine(view, counts = {}) {
   if (reads.length === 0) return null;
   const k = reads[0];
   const n = counts[k] ?? 0;
-  const label = k === 'cursesOnTable' ? '판에 저주' : k === 'cursesInHand' ? '손에 저주' : '저주';
-  return { var: k, n, text: `${label} ${n}장 보유`, active: n > 0 };
+  const label = k === 'cursesOnTable' ? '판 위 저주 코인' : k === 'cursesInHand' ? '손의 저주 코인' : '저주 코인';
+  return { var: k, n, text: `${label} ${n}장`, active: n > 0 };
 }
 
 /** 전투 상태 → 저주 수 3종(손·더미·판). content 로 rarity 를 읽는다. */

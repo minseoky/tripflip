@@ -229,12 +229,12 @@ describe('원인 표시(cause)', () => {
     ];
     const m = attributeCausesV2(evs, content, { coinIdx: idx });
     const heats = evs.filter((e) => e.t === 'heat');
-    assert.equal(m.get(heats[0]).label, '← 잔열 · 불씨');
+    assert.equal(m.get(heats[0]).label, '← 넘어온 열기 · 불씨');
     assert.equal(m.get(heats[1]).label, '← 코인 「네온 잽」 🔥2');
     assert.equal(m.get(heats[2]).label, '← 코인 「네온 잽」');
     assert.equal(m.get(heats[3]).kind, 'relic');
     assert.ok(m.get(heats[3]).label.startsWith('← 유물 「'));
-    assert.equal(causeLabel({ kind: 'carry' }), '← 잔열');
+    assert.equal(causeLabel({ kind: 'carry' }), '← 넘어온 열기');
     assert.equal(causeLabel({ kind: 'ember' }), '← 불씨');
   });
   test('실전 이벤트: 모든 열기 상승에 원인이 붙는다', () => {
@@ -263,6 +263,6 @@ describe('원인 표시(cause) · 열기 감소', () => {
   test('잔열로 줄어든 턴은 전→후 값을 보인다', () => {
     const evs = [{ t: 'turnStart', side: 'player', turn: 2 }, { t: 'heat', value: 5, delta: -3, cause: 'carry' }];
     const m = attributeCausesV2(evs, contentV2(), {});
-    assert.equal(m.get(evs[1]).label, '← 잔열 8 → 5');
+    assert.equal(m.get(evs[1]).label, '← 넘어온 열기 8 → 5');
   });
 });

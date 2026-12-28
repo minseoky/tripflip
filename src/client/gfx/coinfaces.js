@@ -1,6 +1,7 @@
 // 코인 표시 어댑터(Rules v2 · C1): v1(`faces.H/T/E {text,trip…}`·`cost`)과 v2(`faces.H/T {heat,text}`·`jackpot`·`type`) 코인 뷰를
 // 한 곳에서 흡수한다. 코인 카드·툴팁·손패 요약이 이 모듈의 순수 함수만 읽는다(DOM 없음 → 단위 테스트).
 import { PAL } from '../text.js';
+import { findGrants, STATUS_NAMES } from '../keywords/status_explain.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { headsChance as headsV2, jackpotChance as jackpotV2 } from '../../shared/v2/toss.js';
 
@@ -70,7 +71,7 @@ export function faceSummary(view, face) {
   const kind = effectKind(clause);
   let value = num(clause);
   if (kind === 'other') { // 피해·방어·회복이 아닌 효과는 짧은 동사 + 수치: "뽑기1" · "뒤집" · "징크1" · "용해3"
-    const words = clause.replace(/^(모든 적|적|앞 코인|자신|코인 하나)\s+/, '').split(/\s+/).filter(Boolean);
+    const words = clause.replace(/^(모든 적|적|직전 코인|자신|코인 하나|손에서 코인)\s+/, '').split(/\s+/).filter(Boolean);
     const raw = value === null ? words[words.length - 1] || '' : words.find((w) => !/\d/.test(w)) || '';
     const verb = SHORT[raw] || [...raw].slice(0, 3).join('');
     value = value === null ? verb : `${verb}${value}`;
@@ -130,7 +131,22 @@ export function unfoldFace(view, face) {
 export function unfoldLines(view) {
   if (!isV2View(view)) return [];
   const need = ['H', 'T'].some((k) => { const t = view.faces[k] && view.faces[k].text; return t && (HEAT_LEAD.test(t) || /(피해|방어|회복) \d+×\d+/.test(t)); });
-  return need ? ['H', 'T'].map((k) => unfoldFace(view, k)).filter(Boolean) : [];
+  return [...(need ? ['H', 'T'].map((k) => unfoldFace(view, k)).filter(Boolean) : []), ...statusGrantLines(view)];
+}
+
+/** FX31: 면 효과 속 상태 부여("축복 2"·"적 약화 1")를 겹당 수치·줄어드는 시점까지 풀어쓴 줄. 두 면에 같은 부여면 한 번만, 다르면 "앞면 효과 ·"/"뒷면 효과 ·" 를 붙인다. 없으면 []. */
+export function statusGrantLines(view) {
+  if (!isV2View(view)) return [];
+  const byKey = new Map();
+  for (const k of ['H', 'T']) {
+    for (const g of findGrants(faceTipText(view, k))) {
+      const id = `${g.key}|${g.n}|${g.who}`;
+      if (!byKey.has(id)) byKey.set(id, { g, faces: [] });
+      byKey.get(id).faces.push(k);
+    }
+  }
+  const both = [...byKey.values()].every((x) => x.faces.length === 2);
+  return [...byKey.values()].map(({ g, faces }) => `${both || faces.length === 2 ? '' : `${faces[0] === 'H' ? '앞면' : '뒷면'} 효과 · `}${STATUS_NAMES[g.key]} ${g.n} = ${g.text}`);
 }
 
 /** 코인 상세 "기호 해설" 한 줄씩(구조 설명만). */

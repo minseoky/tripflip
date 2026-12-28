@@ -35,6 +35,8 @@ import { hintSeen } from '../explain/schedule.js';
 import { createTipPolicy, coreAvoidRects, coinTipSpots } from '../battle/v2/tipmode.js';
 import { drawBustPanel, PANEL_HOLD, PANEL_RECT, bustPanelLayout } from '../battle/v2/bustresult.js';
 import { setupProgressive as setupProg, clearProgressive, markBattleDone } from '../battle/v2/hints.js';
+import { dlog } from '../diag.js';
+import { createWatchdog } from '../watchdog.js';
 
 /** 튜토리얼 전투용 해설 카드 자리표(해설 없음). */
 const NO_EXPLAIN = Object.freeze({ active: false, update: () => false, render() {}, onInput() {}, tick() {}, endingTick: () => false, debug: () => null });
@@ -353,6 +355,13 @@ export function createBattleSceneV2(baseCtx, self = null) {
     baseCtx.scenes.go('hub', { tutorial: result });
   }
 
+  const endWd = createWatchdog({ // FX39: 종료 연출이 10초 안에 안 넘어가면 해설·연출을 접고 강제로 넘긴다
+    onSuspect: () => {
+      dlog(ctx, 'freeze_suspect', { scene: 'battle', ending: S.ending ? S.ending.screen : null, busy: !!S.dir.busy, pending: !!S.disp.pending, card: !!(ex && ex.active), t: S.ending ? S.ending.t : 0 }, true);
+      try { ctx.explain.clearQueue(); if (S.dir.busy) S.dir.skip(); } catch { /* 건너뛰기 실패 */ }
+      leave();
+    },
+  });
   function leave() {
     if (leaving) return;
     if (isTutorial) { endTutorial('skipped'); return; }
@@ -419,7 +428,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     oddsRect = null;
     const pend = d.pending;
     if (pend) {
-      const txt = { flip: '뒤집을 판 코인을 골라요', vanish: '소멸시킬 코인을 골라요' }[pend.kind] || '코인을 골라요';
+      const txt = { flip: '뒤집을 판 위 코인을 골라요', vanish: '소멸시킬 코인을 골라요' }[pend.kind] || '코인을 골라요';
       drawPanel(g, 'ui_frame_neon', 112, PENDING_Y, 416, 24);
       drawText(g, txt, 300, PENDING_Y + 6, { font: 'md', align: 'center', color: C.yellow_4, shadow: true });
       const r = { x: 448, y: PENDING_Y + 3, w: 74, h: 18 };
@@ -587,7 +596,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
         if (!isTutorial && needsV2Prompt(ctx.state.settings) && !tutorialSuppressed(ctx)) askV2Tutorial();
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.fx26 = { state: () => ({ battleNo, p2: S.p2Now || null, hint: hintQ && hintQ.head() ? hintQ.head().text : null, hintRect, tier: p2Tier() }), offer: (evs) => (hintQ ? hintQ.offer(evs) : 0) }; // FX26 검수 훅
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
-        if (ctx.debug) installDebugV2(ctx, S, scene, { oddsBar: () => oddsRect, hot: () => hot.map((h) => ({ kind: h.kind, x: h.x, y: h.y, w: h.w, h: h.h })) });
+        if (ctx.debug) installDebugV2(ctx, S, scene, { oddsBar: () => oddsRect, hot: () => hot.map((h) => ({ kind: h.kind, x: h.x, y: h.y, w: h.w, h: h.h, status: h.status, n: h.n, owner: h.owner, id: h.id })) });
       };
       if (need.length) { const ids2 = new Set(need.map((a) => a.id)); Promise.race([ctx.assets.load((a) => ids2.has(a.id), { priority: 8 }), new Promise((r) => setTimeout(r, 5000))]).then(go) /* 5초 상한: 늦는 에셋은 폴백 실루엣으로 시작하고 도착하면 바뀐다(ART1) */; } else go();
     },
@@ -616,7 +625,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       if (S.style.bgm === 'bgm_house') ctx.audio.setBgmStage(ctx.cycle.stage);
       if (S.buffered === 'cashout' && S.canAct()) { S.buffered = null; if (!S.disp.pending) S.cashout(); }
       if (S.sel && !S.disp.hand.some((c) => c.inst === S.sel)) S.sel = null;
-      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) { if (S.ending.quiet === undefined) S.ending.quiet = 0; if (!ex.endingTick(S.ending)) leave(); } }
+      if (S.ending) { S.ending.t++; if (S.ending.t >= 16 && !S.dir.busy) { if (S.ending.quiet === undefined) S.ending.quiet = 0; if (!ex.endingTick(S.ending)) leave(); } endWd.tick(); }
       if (tut && !ui.hasModal()) tut.update();
       ex.tick(ui.hasModal());
     },

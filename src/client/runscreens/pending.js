@@ -55,6 +55,8 @@ export function createPendingFlow(ctx, owner) {
     colsPicker.close();
     rowsPicker.close();
     if (owner.refresh) owner.refresh();
+    // 선택이 이어질 때(면 강화 2회 등) 중간 단계의 이벤트도 놓치지 않도록 매 단계 알린다(결과 칩 누락 방지).
+    if (owner.onStep) owner.onStep(res);
     if (!check() && owner.onSettled) owner.onSettled(res);
   }
 

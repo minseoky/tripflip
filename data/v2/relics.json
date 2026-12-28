@@ -241,7 +241,7 @@
       "name": "추 달린 코인",
       "kind": "common",
       "art": "relic_weighted_coin",
-      "text": "앞면 확률 +5%.",
+      "text": "앞면 확률 +5%p.",
       "modifiers": {
         "headsBonus": 5
       },
@@ -252,7 +252,7 @@
       "name": "뒷면 부적",
       "kind": "common",
       "art": "relic_tails_charm",
-      "text": "앞면 확률 −5%. 뒷면 효과 첫 수치 +1.",
+      "text": "앞면 확률 −5%p. 뒷면 효과 첫 수치 +1.",
       "modifiers": {
         "headsBonus": -5,
         "tailsBonus": 1
@@ -264,7 +264,7 @@
       "name": "토끼 발",
       "kind": "common",
       "art": "relic_rabbit_foot",
-      "text": "앞면 확률 +5%.",
+      "text": "앞면 확률 +5%p.",
       "modifiers": {
         "headsBonus": 5
       },
@@ -359,7 +359,7 @@
       "name": "잭팟 연마기",
       "kind": "common",
       "art": "relic_edge_grinder",
-      "text": "잭팟 확률 +5%.",
+      "text": "잭팟 확률 +5%p.",
       "modifiers": {
         "jackpotBonus": 5
       },
@@ -531,7 +531,7 @@
       "name": "패턴 노트",
       "kind": "common",
       "art": "relic_pattern_book",
-      "text": "정산 시 판 끝 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 회복 3.",
+      "text": "정산 시 판 위 마지막 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 회복 3.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -670,7 +670,7 @@
       "name": "플립 장갑",
       "kind": "common",
       "art": "relic_flip_glove",
-      "text": "전투마다 1회: 판 코인 하나를 뒤집어요.",
+      "text": "전투마다 1회: 판 위 코인 하나를 뒤집어요.",
       "manual": {
         "label": "뒤집기",
         "perCombat": 1,
@@ -689,7 +689,7 @@
       "name": "리토스 토큰",
       "kind": "common",
       "art": "relic_retoss_token",
-      "text": "전투마다 1회: 판 코인 하나를 뒤집어요.",
+      "text": "전투마다 1회: 판 위 코인 하나를 뒤집어요.",
       "manual": {
         "label": "뒤집기",
         "perCombat": 1,
@@ -850,7 +850,7 @@
       "name": "합성 접착제",
       "kind": "common",
       "art": "relic_merge_glue",
-      "text": "잭팟 확률 +5%.",
+      "text": "잭팟 확률 +5%p.",
       "modifiers": {
         "jackpotBonus": 5
       },
@@ -875,7 +875,7 @@
       "name": "납 주머니",
       "kind": "boss",
       "art": "relic_loaded_pouch",
-      "text": "앞면 확률 +15%. 턴당 뽑기 −1.",
+      "text": "앞면 확률 +15%p. 턴당 뽑기 −1.",
       "modifiers": {
         "headsBonus": 15,
         "drawPerTurn": -1
@@ -887,7 +887,7 @@
       "name": "왼끝 다이얼",
       "kind": "boss",
       "art": "relic_void_dial",
-      "text": "앞면 확률 −15%. 뒷면 효과 첫 수치 +2.",
+      "text": "앞면 확률 −15%p. 뒷면 효과 첫 수치 +2.",
       "modifiers": {
         "headsBonus": -15,
         "tailsBonus": 2
@@ -927,7 +927,7 @@
       "name": "잭팟 왕관",
       "kind": "boss",
       "art": "relic_edge_lord",
-      "text": "잭팟 확률 +10%. 앞면 확률 −10%.",
+      "text": "잭팟 확률 +10%p. 앞면 확률 −10%p.",
       "modifiers": {
         "jackpotBonus": 10,
         "headsBonus": -10
@@ -1330,7 +1330,7 @@
       "name": "밑 빠진 컵",
       "kind": "common",
       "art": "relic_bottomless_cup",
-      "text": "더미를 다시 섞을 때마다 뽑기 1.",
+      "text": "뽑을 뽑을 뽑을 뽑을 뽑을 뽑을 뽑을 더미를 다시 섞을 때마다 뽑기 1.",
       "triggers": [
         {
           "on": "shuffle",
@@ -1374,7 +1374,7 @@
       "name": "저주 단지",
       "kind": "boss",
       "art": "relic_hex_jar",
-      "text": "전투 시작 시 더미에 납 조각 1장. 정산 배수 +0.5.",
+      "text": "전투 시작 시 뽑을 더미에 납 조각 1장. 정산 배수 +0.5.",
       "modifiers": {
         "multBonus": 50
       },
@@ -1518,7 +1518,7 @@
       "name": "저주 숫돌",
       "rarity": "rare",
       "kind": "common",
-      "text": "정산 시 판의 저주 1장마다 무작위 적에게 피해 6.",
+      "text": "정산 시 판 위의 저주 코인 1장마다 무작위 적에게 피해 6.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -1675,7 +1675,7 @@
       "name": "메아리 곰팡이",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "턴마다 첫 저주가 던져지면 그 앞 코인을 복제해요.",
+      "text": "턴마다 첫 저주가 던져지면 그 직전 코인을 복제해요.",
       "triggers": [
         {
           "on": "tossed",

@@ -369,3 +369,52 @@ FX23-2 유물 등급 표시(common/uncommon/rare/curse, 값 없으면 common) | 
 - FX29b-5 자판기 외계인 안내↔보상 불일치 | 고침(무작위 소모품 2개로 정정, 같은 종류 3건 라벨 정정) + 자동 검출 | data/v2/events.json·text_diet_new_TXT1b1_events.json·slop_cases.json·test/shared/v2/event_text_consistency.test.js | 32종 전수 검사(이름 고정/무작위·소모품·저주 코인·유물 개수)
 - FX29b-6 캐릭터 선택 패시브 수치 | 고침(species 데이터에서 수치 문장 생성: 한 줄 요약 + 「자세히」 조건 전체, 터짐 뒤 턴 유지는 모든 종족 공통이라고 명시) | client/species_passives.js·scenes/speciesselect.js | test 전 종족, 캡처 *_species_*
 - FX29b | 결정 필요 | 종족 선택 수치는 data/v2/tuning 이 덮은 값(예: 글림 86·무그 52)을 보여 준다 — 의도한 튜닝인지는 BAL 쪽 확인
+
+## FX30
+코인 노출 지점 감사(전: 툴팁 유무 / 정보 → 후). 모델은 `client/coininfo.js`(coinTooltipModel·diffParts·coinTipFor) 한 곳, 그림은 기존 `drawCoinTip`(FX29a 일반/상세 구조 재사용 — 새 위젯 없음).
+
+| 지점 | 전 | 후 |
+|---|---|---|
+| 전투 손패·판·더미 | 일반/상세(FX29a) | 그대로 |
+| 보상 코인 고르기(picker) | 툴팁+카드 아래 풀어쓰기 | 그대로 |
+| 보상 — 주머니에 넣은 뒤 카드 | **없음** | 가리키면(터치 길게) 전체 정보(강화 묶음은 주머니 속 모습) |
+| 상점 코인·딜러 | 오른쪽 상세 패널 | 그대로 |
+| 상점 종료창(이벤트 시장) 산 코인 | **없음(아이콘만)** | 코인 툴팁 |
+| 주머니·더미 격자 | **툴팁 없음**, 아래 정보창은 면 2줄 잘림 | 호버(터치 길게 누름) 전체 툴팁 — 하단 정보창·미리보기·버튼은 피해서 배치 |
+| 면 강화(휴식·상점·이벤트 대장간 공통 pouchView) | 코인 고른 뒤에만 「앞: a ▸ b」 평문 | 후보에 올리기만 해도 미리보기 카드 상시 표시(지금/강화 ▸ 바뀐 수치 강조·이미 강화된 면 표시), 같은 코인 다시 누르면 선택 해제, 확정은 버튼(닫기=취소) |
+| 이벤트 결과 칩(획득·강화·합성·변환) | **텍스트만, 호버 없음** | 미니 코인+칩 호버/탭(고정) 툴팁(강화 전→후 포함), 강화 칩 아래 「앞 a ▸ b」 상시 표시, 이어하기 복원 동일 |
+| 휴식 강화 결과 | 코인 카드+평문 전▸후, 툴팁 없음, 2.5초 뒤 자동 이동 | 바뀐 수치 강조(길면 두 줄), 카드 호버/길게 누르면 전체 툴팁(+전→후), 가리키는 동안 자동 이동 정지 |
+| 종족 선택 시작 주머니·도감·코인 상세 | 툴팁/상세 있음 | 그대로 |
+| 유물 해금 카드(결과) | 제목+문구 툴팁 | 그대로(코인 아님) |
+- FX30-1 이벤트 획득 코인 정보 부족 | 고침 | client/runscreens/model.js(chip.coin)·scenes/event.js·coininfo.js·gfx/coins.js(drawMiniCoin·diff 행) | test/client/fx30.test.js, 캡처 out/fx30/{before,after*}_*_event_result*
+- FX30-2 면 강화 화면 코인/면 정보 부족 | 고침 | scenes/pouchview.js | 캡처 *_forge_hover/selected, *_rest_upgrade_selected
+- FX30-3 휴식 강화 결과·보상 선택 뒤·상점 종료창 코인 툴팁 | 고침 | scenes/{rest,reward,event}.js | 캡처 *_rest_result_hover, smoke_pc_reward_chosen_card
+- FX30-4 검증 | coinTooltipModel 코인 전수×4상태 필수 필드 누락 0, diff·칩 참조·폴백 | tools/smoke_fx30.py(PC·터치), fx30_checks.sh
+- 남은 것 | 터치 길게 누르기는 Playwright 가 지원하지 않아 코드 경로(longpress→pinTip)만 확인, 터치 스모크는 탭(칩 고정 툴팁·선택 미리보기 카드) 위주
+
+## FX31 (상태·키워드: 얼마나·얼마 동안·어떻게 쌓이는지)
+- FX31-1 정본 `data/v2/status_spec.json`(상태 8종 + 열기·방어·연속·일회용·복제·판·잭팟·배수의 단위/겹당/상한/감소/범위/전투 간 유지/획득처) | 고침 | data/v2/status_spec.json | test/shared/v2/status_spec.test.js(엔진 상수·RULES_V2 표·PLAYER_DECAY/ENEMY_DECAY·용해 틱·실제 토스/턴 종료 동작과 대조, 획득처 실재 확인)
+- FX31-2 키워드 사전 `long`/`short` 를 효과(겹당) · 지속/감소 · 상한 3요소로 재작성(축복 "겹마다 앞면 확률이 +10%p … 내 턴이 끝날 때마다 1겹 줄고, 전투가 끝나면 사라져요 … 확률은 5~95%, 최대 6겹") | 고침 | data/v2/keywords.json·src/shared/v2/keywords.js(내장 복사본, tools/fx31/apply_keywords.mjs 로 재생성)·data/v2/tips.json | test/shared/v2/status_text_consistency.test.js (c)
+- FX31-3 실시간 수치 풀이 `statusExplainer(status, value, ctx)`(순수) — 상태 아이콘 호버(플레이어·적), 고른 코인 "앞면 60% → 90%", 턴 끝 감소 예고, 약화/취약 예시(정산 20→15 / 공격 20→30), 용해 총합, 불씨 다음 턴 열기(잔열 반영), 힘/가시 의미 | 고침 | src/client/keywords/status_explain.js·battle/v2/tips.js(statusTipLines·headsStatusLine)·battle/v2/model.js(statusLineV2 enemy)·scenes/battle_v2.js(디버그 hot 필드) | test/client/fx31.test.js, 캡처 out/fx31/{pc,touch}_*
+- FX31-4 코인 면 속 상태 부여("축복 2"·"적 약화 1") 풀어쓰기 — 코인 상세 툴팁에 "축복 1 = 앞면 확률 +10%p(내 턴이 끝날 때마다 1겹 줄어요)" 줄 | 고침 | src/client/gfx/coinfaces.js(statusGrantLines → unfoldLines) | test/client/fx31.test.js, 캡처 pc_3_hand_coin_4
+- FX31-5 단위 통일 — 앞면·잭팟 확률 가감은 %p(적 대사·유물·이벤트·휴식 합성·flavor 46건), 약화/취약 쉬운말은 ×0.75/×1.5, 불씨 설명 오류(내 턴엔 이미 반영·턴 끝 −1) 정정 | 고침 | data/v2/{enemies,events,relics,manual_resolved,text_resolved}.json·data/flavor.json·client/plain_v2.js·scenes/rest.js(tools/fx31/fix_units.mjs) | status_text_consistency (a)(b), test/client/fx16.test.js
+- FX31-6 보류 | 상태 아이콘 옆 숫자는 FX29a 표기(지속형 "n턴") 유지 — 축복·징크스·불씨는 n겹=n턴이라 일치. 유물·종족 패시브 짧은 문구("전투 시작 시 축복 1.")는 40자 규칙상 그대로 두고 키워드 패널·툴팁이 풀이. v1 전용 `keywords/status_tip.js` 는 v1 동결로 미수정.
+
+## FX37
+- FX37-1 보상 유물 "받지 않기" — 엔진 `skipRelic`(자동·선택형·해제형, `RELIC_SKIP_GOLD`=5, 이벤트 `relicSkipped`), 자동 유물은 보상 화면에서 보류(받기/받지 않기) | 고침 | src/shared/v2/{run,constants}.js·data/v2/constants.json·client/scenes/reward.js·runscreens/reward_layout.js·docs/RULES_V2.md | test/shared/v2/relic_skip.test.js(13), tools/smoke_fx37.py(pc·touch), 캡처 out/fx37/*
+
+## FX38
+- FX38-1 보상 자동 유물 카드 — 칩(등급·사용형·저주 유입)과 본문이 같은 y 근처에서 겹치고 고정 높이 76 을 설명이 넘치던 것을 `relic_fit.autoCardLayout`(측정 후 배치: 이름·칩 줄 → 본문 → 대가 줄)로 교체, 패널 높이는 `panelHeightFor` 로 늘리고 `rewardRight({relicH})` 가 버튼·소모품 자리를 다시 계산 | 고침 | client/runscreens/relic_fit.js(신규)·scenes/reward.js·runscreens/reward_layout.js | test/client/relic_card_fit.test.js(유물 95종), tools/smoke_fx38.py, ui_audit `reward_relic_*_worst`, 캡처 out/fx38/auto_*
+- FX38-2 선택형(보스)·해제형 유물 행 — 이름/칩 줄 아래에서 태그·본문·대가 시작, 대가 줄이 먼저 자리를 얻고 접힌 줄은 "…" 표시 + 호버/탭 때 전체 문구 패널(`picker.renderTip`) | 고침 | runscreens/picker.js·relic_fit.pickRowLayout | 같은 테스트(행 높이 63·52·44·36 × 태그 유무)
+- FX38-3 상점 상세 — 본문·대가·설명 고정 y(285·311·325)를 잰 높이로 쌓고(`detailStack`) 바닥을 넘으면 설명(flavor)부터 뺀다 | 고침 | scenes/shop.js | 같은 테스트, 캡처 out/fx38/shop_*
+- FX38-4 표시 지점 전수(아래 표) 중 유물 트레이 호버 툴팁(`drawLinesTip`/`measureLines`)·유물 상세(`relicview`, 줄 쌓기)·도감(`codex lines()`)은 이미 측정 배치라 변경 없음(머리줄 폭만 테스트로 고정) | 이미 해결
+- FX38-5 보류 | 상점 우측 진열 칸의 유물 이름(2줄)이 아이콘 쪽으로 겹쳐 보임(`shop.js` 진열 칸, 이번 보고 범위 밖) · 이벤트 결과 유물 칩은 이름 텍스트만(설명 없음)이라 겹침 없음 · 이전(before) 캡처는 작업 트리가 FX37 과 섞여 있어 수정 전 재현 샷을 따로 만들지 못함
+
+| 표시 지점 | 파일 | 칩 | 본문 | 박스 높이 | 측정 | 최악 문구 결과 |
+|---|---|---|---|---|---|---|
+| 보상 자동 카드 | scenes/reward.js | 이름 옆/아래 | 칩 아래 | 가변(`panelHeightFor`) | 예 | 뒷골목 명함(60자)·저주 유입 칩 OK |
+| 보스 선택형·해제형 행 | runscreens/picker.js | 이름 옆/아래 | 칩 아래 | 행 36~64 | 예 | 접힘 + 호버 전체 문구 |
+| 상점 상세 | scenes/shop.js | 이름 옆 | 쌓기 | 바닥 338 | 예 | flavor 만 생략 |
+| 유물 트레이 툴팁 | battle/tips.js `drawLinesTip` | 제목줄 | 줄바꿈 | 측정 | 예(기존) | OK |
+| 유물 상세 | scenes/relicview.js | 이름 옆 | 쌓기 | 폭 330 | 기존 | 머리줄 폭 테스트 |
+| 도감 상세 | scenes/codex.js | 이름 옆 | `lines()` | 패널 | 기존 | OK |

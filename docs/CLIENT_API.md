@@ -379,3 +379,5 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - `species_passives.js`: `speciesPassives(species, constants, statusName)` → `{hp, short, facts:[{short,text}], common}` — 종족 선택 화면의 수치 문장을 데이터(modifiers·triggers)에서 만든다. `BUST_COMMON` = 터짐 뒤 턴 유지는 모든 종족 공통.
 - `scenes/reward.js`: `skipRewardLine(reward)` → 건너뛰기 보상 한 줄(엔진 `coinResult.gold`), 없으면 null.
 - 상점: 칸 누름 = 선택만, 구매는 「구매」 버튼; 소모품 칸이 가득이면 `buyItem{index, replaceSlot}`(API_CONTRACT_V2 §reward 아래).
+
+- **상태 풀이(FX31, `client/keywords/status_explain.js`, 순수)**: `statusExplainer(key, n, {side, phase, coinBase, heat, carryHeat, sample})` → `{head, lines:[{kind: now|example|coin|decay|next|cap|end, text}], text[]}`. 상태 아이콘 호버(`battle/v2/tips.js statusTipLines`)·적 툴팁 한 줄(`model.statusLineV2(key,n,'enemy')`)·코인 면 상태 부여 풀이(`grantExplainer`·`findGrants` → `gfx/coinfaces.statusGrantLines`)가 모두 이 함수 하나를 쓴다. 정본 수치는 `data/v2/status_spec.json`(엔진 상수와 `test/shared/v2/status_spec.test.js` 가 대조), 문구 규칙은 `test/shared/v2/status_text_consistency.test.js`(%p·×·지속/감소 어휘).

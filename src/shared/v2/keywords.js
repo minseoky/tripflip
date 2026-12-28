@@ -27,7 +27,7 @@ export const RETIRED_TERMS = F([
 
 // data/v2/keywords.json · help.json 의 내용(D1 원본 빌더의 출력). E1 이 복원 — D1 이 원본으로 교체해도 된다.
 const KEYWORDS_JSON = {
-  "_doc": "키워드 사전 v2(36항목, REDESIGN_V2 §5.2). group = core(13)|status(8)|coin(5)|intent(5)|run(5). short ≤ 24자, long = 1~2문장(변수 n 금지). 폐기어는 aliases 에만 둔다. 방어는 core·intent 에 각각 있다(id 다름).",
+  "_doc": "키워드 사전 v2(36항목, REDESIGN_V2 §5.2). group = core(13)|status(8)|coin(5)|intent(5)|run(5). short ≤ 24자, long = 1~3문장(변수 n 금지; 상태·지속 키워드는 효과(겹당) · 지속/감소 · 상한 3요소, FX31). 폐기어는 aliases 에만 둔다. 방어는 core·intent 에 각각 있다(id 다름).",
   "keywords": [
     {
       "id": "coin",
@@ -36,7 +36,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "던져서 효과를 내는 것",
-      "long": "손에서 골라 던지는 동전이에요. 앞면과 뒷면에 서로 다른 효과가 있어요."
+      "long": "손에서 골라 던지는 동전이에요. 앞면과 뒷면에 서로 다른 효과가 있어요.",
+      "scan": false
     },
     {
       "id": "face",
@@ -50,7 +51,8 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_face_h",
       "short": "앞면·뒷면 한 쪽",
-      "long": "코인의 한 쪽이에요. 앞면은 주황, 뒷면은 파랑. 면마다 열기와 효과가 적혀 있어요."
+      "long": "코인의 한 쪽이에요. 앞면은 주황, 뒷면은 파랑. 면마다 열기와 효과가 적혀 있어요.",
+      "scan": false
     },
     {
       "id": "jackpot",
@@ -64,7 +66,7 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_face_e",
       "short": "앞·뒷면 효과가 둘 다 나옴",
-      "long": "아주 가끔 코인이 옆으로 서요. 앞면과 뒷면 효과가 둘 다 나오고, 열기는 오르지 않아요."
+      "long": "아주 가끔 코인이 옆으로 서요(기본 2%). 앞면과 뒷면 효과가 둘 다 나오고, 열기는 오르지 않아요."
     },
     {
       "id": "toss",
@@ -77,7 +79,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "코인을 위로 끌어 던짐",
-      "long": "코인 하나를 던지면 면이 정해지고, 열기가 오르고, 판 위에 놓여요."
+      "long": "코인 하나를 던지면 면이 정해지고, 열기가 오르고, 판 위에 놓여요.",
+      "scan": false
     },
     {
       "id": "table",
@@ -88,7 +91,7 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "던진 코인이 쌓이는 곳",
-      "long": "던진 코인이 정산 때까지 놓이는 곳이에요. 터지면 판 위의 코인이 모두 사라져요."
+      "long": "던진 코인이 정산 때까지 놓이는 곳이에요. 최대 10장이에요. 정산하면 효과를 내고 비워지고, 터지면 모두 사라져요."
     },
     {
       "id": "heat",
@@ -102,7 +105,7 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_res_trip",
       "short": "높을수록 세고, 더 잘 터짐",
-      "long": "던질 때마다 면에 적힌 만큼 올라요. 열기가 높을수록 정산이 세지고 터질 확률도 커져요. 턴이 바뀌면 3 줄어서 8 이 5 가 돼요."
+      "long": "던질 때마다 면에 적힌 만큼 올라요. 열기가 높을수록 정산이 세지고 터질 확률도 커져요. 턴이 바뀌면 3 줄어서 8이 5가 돼요. 최대 10."
     },
     {
       "id": "mult",
@@ -113,8 +116,8 @@ const KEYWORDS_JSON = {
       ],
       "category": "term",
       "group": "core",
-      "short": "정산 피해에 곱해지는 수",
-      "long": "열기에 따라 정해지는 정산 배수예요. 피해에만 곱해지고 방어와 회복은 그대로예요."
+      "short": "정산 때 피해에 곱해지는 수",
+      "long": "열기에 따라 정해지는 정산 배수예요(열기 10에서 ×3이 최대). 피해에만 곱해지고 방어와 회복은 그대로예요."
     },
     {
       "id": "bust",
@@ -126,7 +129,7 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_face_shock",
       "short": "판이 전부 사라지고 체력을 잃음",
-      "long": "열기가 있을 때 던지면 터질 수 있어요. 터지면 판 위의 코인이 모두 사라지고 체력을 조금 잃고, 열기는 0이 돼요."
+      "long": "열기가 있을 때 던지면 터질 수 있어요. 터지면 판 위의 코인이 모두 사라지고 체력을 잃고 열기는 0이 돼요."
     },
     {
       "id": "cashout",
@@ -158,7 +161,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "0이 되면 쓰러짐",
-      "long": "내가 버틸 수 있는 양이에요. 방어로 막지 못한 피해가 여기서 깎여요."
+      "long": "내가 버틸 수 있는 양이에요. 방어로 막지 못한 피해가 여기서 깎여요.",
+      "scan": false
     },
     {
       "id": "block",
@@ -169,7 +173,7 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "피해를 먼저 막아 줌",
-      "long": "받는 피해를 먼저 막아 줘요. 턴이 바뀌면 사라져요.",
+      "long": "받는 피해를 먼저 막아 줘요. 턴이 바뀌면 사라져요. 방어 유지 효과가 있으면 그 비율만큼만 남아요.",
       "scan": false
     },
     {
@@ -181,7 +185,7 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "core",
       "short": "적의 체력을 깎음",
-      "long": "정산할 때 적에게 들어가는 양이에요. 열기 배수가 곱해져요.",
+      "long": "정산할 때 적에게 들어가는 양이에요. 배수가 곱해져요.",
       "scan": false
     },
     {
@@ -194,8 +198,8 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_strength",
       "statusKey": "strength",
-      "short": "공격 피해 한 번마다 +수치",
-      "long": "공격이 들어갈 때마다 수치만큼 더해져요. 줄어들지 않아요."
+      "short": "피해 +1/겹 · 안 줄어듦",
+      "long": "공격 1타마다 피해가 겹 수만큼 더해져요(힘 2면 +2). 전투 동안 줄지 않아요. 전투가 끝나면 사라져요."
     },
     {
       "id": "weak",
@@ -208,8 +212,8 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_weak",
       "statusKey": "weak",
-      "short": "주는 피해와 얻는 방어 ×3/4",
-      "long": "약화된 쪽이 주는 공격 피해와 얻는 방어가 4분의 3으로 줄어요. 턴이 끝나면 1 줄어요."
+      "short": "주는 피해·방어 ×0.75 · 턴마다 −1",
+      "long": "약화된 쪽의 피해·방어가 겹과 상관없이 ×0.75가 돼요. 내 턴이 끝날 때(적은 행동한 뒤) 1겹 줄어요. 전투가 끝나면 사라져요."
     },
     {
       "id": "vulnerable",
@@ -221,8 +225,8 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_vulnerable",
       "statusKey": "vulnerable",
-      "short": "받는 피해 ×3/2",
-      "long": "취약한 쪽이 받는 공격 피해가 1.5배가 돼요. 턴이 끝나면 1 줄어요."
+      "short": "받는 피해 ×1.5 · 턴마다 −1",
+      "long": "취약한 쪽이 받는 공격 피해가 ×1.5가 돼요(겹이 많아도 같아요). 내 턴이 끝날 때(적은 행동한 뒤) 1겹 줄어요. 전투가 끝나면 사라져요."
     },
     {
       "id": "melt",
@@ -232,8 +236,8 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_melt",
       "statusKey": "melt",
-      "short": "턴 시작에 체력 감소",
-      "long": "턴이 시작될 때 수치만큼 체력을 잃고, 수치가 1 줄어요. 방어로 막을 수 없어요."
+      "short": "턴 시작 체력 −겹수 · 매번 −1",
+      "long": "턴 시작마다 겹 수만큼 체력을 잃고 1겹 줄어요(−3, −2, −1). 방어로 막을 수 없어요. 전투가 끝나면 사라져요."
     },
     {
       "id": "spikes",
@@ -243,8 +247,8 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_spikes",
       "statusKey": "spikes",
-      "short": "맞으면 되갚음",
-      "long": "공격을 한 번 맞을 때마다 수치만큼 공격한 쪽에 피해를 돌려줘요."
+      "short": "맞으면 겹수만큼 되갚음 · 안 줄어듦",
+      "long": "맞을 때마다 겹 수만큼 피해를 돌려줘요(2겹에 3번 맞으면 6). 전투 동안 줄지 않아요. 전투가 끝나면 사라져요."
     },
     {
       "id": "blessed",
@@ -256,22 +260,21 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_blessed",
       "statusKey": "blessed",
-      "short": "앞면이 잘 나옴",
-      "long": "겹마다 앞면이 나올 확률이 10% 올라요. 턴이 끝나면 1 줄어요."
+      "short": "앞면 +10%p/겹 · 턴마다 −1",
+      "long": "겹마다 앞면 확률이 +10%p 올라요(60% 코인에 3겹이면 90%). 내 턴이 끝날 때마다 1겹 줄고, 전투가 끝나면 사라져요. 확률은 5~95%, 최대 6겹."
     },
     {
       "id": "jinx",
       "name": "징크스",
       "aliases": [
-        "글리치",
-        "저주"
+        "글리치"
       ],
       "category": "status",
       "group": "status",
       "icon": "icon_status_jinx",
       "statusKey": "jinx",
-      "short": "앞면이 덜 나옴",
-      "long": "겹마다 앞면이 나올 확률이 10% 내려가요. 턴이 끝나면 1 줄어요."
+      "short": "앞면 −10%p/겹 · 턴마다 −1",
+      "long": "겹마다 앞면 확률이 −10%p 내려가요(60% 코인에 2겹이면 40%). 내 턴이 끝날 때마다 1겹 줄고, 전투가 끝나면 사라져요. 확률은 5~95%, 최대 6겹."
     },
     {
       "id": "ember",
@@ -284,8 +287,8 @@ const KEYWORDS_JSON = {
       "group": "status",
       "icon": "icon_status_tilt",
       "statusKey": "ember",
-      "short": "다음 턴 열기가 더 높게 시작",
-      "long": "다음 턴이 시작될 때 열기가 수치만큼 더 올라 있어요. 턴이 끝나면 1 줄어요."
+      "short": "턴 시작 열기 +1/겹 · 턴마다 −1",
+      "long": "겹 수만큼 턴 시작 열기가 더 올라 있어요(불씨 2면 +2). 내 턴이 끝날 때마다 1겹 줄고, 전투가 끝나면 사라져요. 최대 5겹."
     },
     {
       "id": "flip",
@@ -296,7 +299,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "coin",
       "short": "앞면↔뒷면 바꿈",
-      "long": "판 위 코인의 면을 바꿔요. 새 면의 즉시 효과가 나오고, 열기는 다시 오르지 않아요."
+      "long": "판 위 코인의 면을 바꿔요. 새 면의 즉시 효과가 나오고, 열기는 다시 오르지 않아요.",
+      "scan": false
     },
     {
       "id": "clone",
@@ -305,7 +309,7 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "coin",
       "short": "판 위에 코인이 하나 더",
-      "long": "같은 면의 복제 코인이 판에 놓여요. 복제 코인은 열기를 올리지 않고, 정산하면 사라져요."
+      "long": "같은 면의 복제 코인이 판에 놓여요. 복제 코인은 열기를 올리지 않아요. 정산하면 사라져요."
     },
     {
       "id": "streak",
@@ -316,20 +320,17 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "coin",
       "short": "같은 면이 이어짐",
-      "long": "판 위에서 같은 면이 이어진 수예요. 잭팟은 어느 면과도 이어져요. 연속이 필요한 코인과 유물에만 쓰여요."
+      "long": "판 위에서 같은 면이 이어진 수예요. 잭팟은 어느 면과도 이어져요. 정산하거나 터져 판이 비면 처음부터예요. 연속이 필요한 코인과 유물에만 쓰여요."
     },
     {
       "id": "oneshot",
       "name": "일회용",
-      "aliases": [
-        "소멸",
-        "보유"
-      ],
+      "aliases": [],
       "category": "term",
       "group": "coin",
       "icon": "icon_res_exhaust",
       "short": "정산하면 사라짐",
-      "long": "한 번 쓰면 이번 전투에서 사라져요."
+      "long": "한 번 쓰면 이번 전투에서 사라져요. 다음 전투에는 다시 돌아와요."
     },
     {
       "id": "cool",
@@ -350,7 +351,8 @@ const KEYWORDS_JSON = {
       "group": "intent",
       "icon": "icon_intent_attack",
       "short": "이 턴에 때림",
-      "long": "적이 이번 턴에 때릴 양이에요. 5×2 는 5 씩 두 번."
+      "long": "적이 이번 턴에 때릴 양이에요. 5×2 는 5 씩 두 번.",
+      "scan": false
     },
     {
       "id": "intent_defend",
@@ -440,7 +442,8 @@ const KEYWORDS_JSON = {
       "category": "term",
       "group": "run",
       "short": "막의 마지막 적",
-      "long": "각 막의 끝에서 기다려요. 이기면 다음 막으로 가요."
+      "long": "각 막의 끝에서 기다려요. 이기면 다음 막으로 가요.",
+      "scan": false
     }
   ]
 };

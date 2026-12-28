@@ -73,7 +73,7 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
       assert.equal(T(3, { payout: [d1(3, { times: 3 })] }), '🔥3 피해 3×3');
       assert.equal(T(0, { instant: [{ op: 'draw', n: 1 }, { op: 'cool', n: 1 }] }), '뽑기 1 · 식히기 1');
       assert.equal(T(1, { payout: [d1(4), { op: 'apply', status: 'weak', n: 1 }] }), '🔥1 피해 4 · 적 약화 1');
-      assert.equal(T(0, { instant: [{ op: 'flip', target: 'prev' }] }), '앞 코인 뒤집기');
+      assert.equal(T(0, { instant: [{ op: 'flip', target: 'prev' }] }), '직전 코인 뒤집기');
     });
     test('대상·상태·기타 op 문구', () => {
       assert.equal(T(2, { payout: [d1(4, { target: 'allEnemies' })] }), '🔥2 모든 적 피해 4');

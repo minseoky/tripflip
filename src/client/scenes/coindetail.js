@@ -121,7 +121,7 @@ export function createCoinDetailScene(ctx) {
         drawText(g, `${odds[f]}%`, ox + 14, 80, { font: 'sm', color, shadow: true });
         ox += 56;
       }
-      drawText(g, odds.live ? '지금 전투 기준' : '기본 행운 반영', X + bw, 80, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+      drawText(g, odds.live ? '지금 전투 기준' : '기본 확률 기준', X + bw, 80, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
       // 면 효과
       let y = 100;
       for (const f of ['H', 'T', 'E']) {

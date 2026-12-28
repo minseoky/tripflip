@@ -2,12 +2,13 @@
 import { tipFor as tipForV1, drawTip } from '../tips.js';
 import { C } from '../../text.js';
 import { rollDetailLine, bustRunLine, liveBustStats } from '../bust_text.js';
-import { STATUS_INFO_V2, statusLineV2, isTimedStatusV2, describeEffectsV2, intentChipParts, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
+import { STATUS_INFO_V2, statusLineV2, describeEffectsV2, intentChipParts, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
 import { stageText } from './hud.js';
 import { oddsBarModel, barString } from './oddsbar.js';
 import { badgeSentence, breakdownText, tossBustText } from './bustbadge.js';
 
-import { carryHeat } from '../../../shared/v2/index.js';
+import { carryHeat, headsChance } from '../../../shared/v2/index.js';
+import { statusExplainer } from '../../keywords/status_explain.js';
 import { curseCounts } from '../../gfx/cursechip.js';
 
 export { drawTip };
@@ -21,7 +22,7 @@ export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, r
   const lines = [
     { text: `열기 🔥${heat} · 이 열기에서 터지는 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
     { text: '면에 적힌 만큼 열기가 먼저 오르고, 그 열기로 터짐을 판정해요. 이번 토스 터짐은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
-    { text: `열기 배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
+    { text: `배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
     ...(nextRow ? [{ text: `한 칸 더 오르면 터질 확률 ${row.bust}% → ${nextRow.bust}%`, color: stageText(bustStage(nextRow.bust)) }] : []), // FX26
     { text: `턴이 바뀌면 열기가 3 줄어요. 지금 정산하면 다음 턴 열기 ${Math.min(10, carryNext + ember)}.`, color: C.mauve_2 },
   ];
@@ -29,6 +30,41 @@ export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, r
   lines.push({ text: '터지면 판의 코인이 모두 사라지고 열기는 0이 돼요.', color: C.mauve_2 });
   if (roll) lines.push({ text: rollDetailLine(roll).replace('배드 트립', '터짐'), color: C.mauve_2 });
   if (runLine) lines.push({ text: runLine.replace(/배드 트립/g, '터짐'), color: C.mauve_2 });
+  return lines;
+}
+
+const TIP_COLOR = { now: () => C.white, example: () => C.yellow_4, coin: () => C.yellow_4, decay: () => C.mauve_2, next: () => C.mauve_2, cap: () => C.mauve_2, end: () => C.mauve_2 };
+
+/** 코인의 상태 반영 전 앞면 %(없으면 null) — "이 코인 60% → 90%" 의 앞쪽. */
+function coinBasePct(v, inst) {
+  try {
+    const c = inst != null ? v.disp.hand.find((x) => x.inst === inst) : null;
+    const view = c ? v.viewOf(c) : null;
+    if (!view || view.heads === undefined) return null;
+    return headsChance({ heads: view.heads, merged: view.merged }, { headsBonus: v.real ? v.real.modifiers.headsBonus : 0 }, v.content.constants);
+  } catch { return null; }
+}
+
+/** 손 코인 호버(FX31): 축복·징크스가 이 코인 앞면 확률을 얼마나 바꾸는지 한 줄. 상태가 없으면 null. */
+export function headsStatusLine(v, c) {
+  const st = v.disp.player.statuses || {};
+  const b = st.blessed || 0;
+  const j = st.jinx || 0;
+  if (!b && !j) return null;
+  const base = coinBasePct(v, c.inst);
+  if (base == null) return null;
+  const after = headsChance({ heads: v.viewOf(c).heads, merged: v.viewOf(c).merged }, { blessed: b, jinx: j, headsBonus: v.real ? v.real.modifiers.headsBonus : 0 }, v.content.constants);
+  const tags = [b ? `축복 ${b}겹` : '', j ? `징크스 ${j}겹` : ''].filter(Boolean).join('·');
+  return `${tags}: 앞면 ${base}% → ${after}%`;
+}
+
+/** 상태 호버 툴팁 줄(FX31): 제목 + statusExplainer 줄. 고른 코인이 있으면 그 코인의 확률 변화까지. side='enemy' 면 적이 가진 상태. */
+export function statusTipLines(v, key, n, side = 'player') {
+  const info = STATUS_INFO_V2[key];
+  const heat = v.disp.player.heat;
+  const x = statusExplainer(key, n, { side, phase: 'player', heat, carryHeat: (hh, e) => carryHeat(hh, e, v.content.constants), coinBase: side === 'player' ? coinBasePct(v, v.selInst) : null });
+  const lines = [{ text: x.head, color: info.kind === 'buff' ? C.lime_3 : C.magenta_3, font: 'md' }];
+  for (const l of x.lines) lines.push({ text: l.text, color: (TIP_COLOR[l.kind] || TIP_COLOR.now)(), kw: false });
   return lines;
 }
 
@@ -52,7 +88,7 @@ function tipForV2Raw(v, h, opts = {}) {
       const bd = v.badges && v.showProb ? v.badges.get(c.inst) : null;
       if (opts.level === 'normal') return { coin: v.viewOf(c), level: 'normal', normal: { bust: bd ? { text: tossBustText(bd), kind: bd.kind } : null, hint: opts.hint || null } }; // FX29a
       const bust = bd ? { kind: bd.kind, lines: [badgeSentence(bd), breakdownText(bd)].filter(Boolean) } : null; // FX26
-      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: null, counts: curseCountsOf(v), bust };
+      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: headsStatusLine(v, c), counts: curseCountsOf(v), bust };
     }
     case 'tableCoin': {
       const e = disp.table[h.index];
@@ -71,10 +107,10 @@ function tipForV2Raw(v, h, opts = {}) {
     }
     case 'intent':
     case 'enemy': return enemyTipV2(v, h.id);
-    case 'status': {
+    case 'status': { // FX31: 지금 값 기준 계산(효과·예시·줄어드는 시점·상한) — statusExplainer 한 곳
       const info = STATUS_INFO_V2[h.status];
       if (!info) return null;
-      return { lines: [{ text: `${info.name} ${h.n}${isTimedStatusV2(h.status) ? '턴' : ''}`, color: info.kind === 'buff' ? C.lime_3 : C.magenta_3, font: 'md' }, { text: statusLineV2(h.status, h.n).replace(/^[^:]+: /, ''), color: C.white, kw: false }], exclude: [h.status], panel: false };
+      return { lines: statusTipLines(v, h.status, h.n, String(h.owner || '').startsWith('e:') ? 'enemy' : 'player'), exclude: [h.status], panel: false };
     }
     case 'gauge': {
       const heat = Math.round(v.heatShown);
@@ -85,7 +121,7 @@ function tipForV2Raw(v, h, opts = {}) {
     case 'settleLine': {
       const pvs = v.previewMap ? [...v.previewMap.values()] : [];
       const f = settleFormulaLines(pvs, v.preview || { damage: 0, block: 0, heal: 0 }, v.previewMult || 100).map((text) => ({ text, color: C.yellow_4 }));
-      return { panel: false, lines: [{ text: '지금 정산하면', color: C.yellow_3, font: 'md' }, { text: '판 위의 코인이 왼쪽부터 차례로 효과를 내요. 피해에만 열기 배수가 곱해져요.', color: C.white }, ...f] };
+      return { panel: false, lines: [{ text: '지금 정산하면', color: C.yellow_3, font: 'md' }, { text: '판 위의 코인이 왼쪽부터 차례로 효과를 내요. 피해에만 배수가 곱해져요.', color: C.white }, ...f] };
     }
     case 'throw': return { lines: [{ text: '던지기', color: C.orange_4, font: 'md' }, { text: v.selInst ? '고른 코인을 던져요. 코인을 위로 끌어 올려도 돼요 (Enter).' : '손에서 코인을 먼저 골라요 (1~9).', color: C.white }] };
     case 'cashout': return { panel: false, lines: [{ text: '정산', color: C.yellow_4, font: 'md' }, { text: '판 위의 코인 효과를 한꺼번에 내고 턴을 끝내요 (Space).', color: C.white }, { text: '판이 비어 있어도 누를 수 있어요.', color: C.mauve_2 }] };
@@ -121,7 +157,7 @@ export function enemyTipV2(v, instId) {
   }
   for (const [key, n] of Object.entries(e.statuses || {})) {
     const info = STATUS_INFO_V2[key];
-    if (info && n) lines.push({ text: statusLineV2(key, n), color: info.kind === 'buff' ? C.lime_3 : C.magenta_3, kw: false });
+    if (info && n) lines.push({ text: statusLineV2(key, n, 'enemy'), color: info.kind === 'buff' ? C.lime_3 : C.magenta_3, kw: false });
   }
   if (def.mechanic) lines.push({ text: def.mechanic, color: C.white });
   if (disp.enemies.filter((x) => x.alive).length > 1) lines.push({ text: v.targetId === e.instId ? '← 지금 공격 대상' : '눌러서 공격 대상으로 지정', color: C.yellow_3 });

@@ -14,6 +14,7 @@ import { scoreRows, resultStatCells, countUp, fmtNum, isV2Summary } from '../met
 import { drawAchBadge, rainbowAt } from '../meta/draw.js';
 import { buildUnlockCards, cardIcon } from '../meta/unlockcards.js';
 import { drawCausePanel } from './result_cause.js';
+import { dlog } from '../diag.js';
 import { endingBeats, deathCard, bossesOf, cutsMuted, CUT_END, wrapWords } from '../story.js';
 
 const abandonedRun = (s) => !!(s && s.abandoned);
@@ -53,6 +54,7 @@ export function createResultScene(ctx) {
   let pendingShow = false; // 엔딩 컷이 끝나면 승리 연출을 시작한다
   let defeatInfo = null; // JA-07: 패배 원인·마지막 3턴 { cause:{headline,detail}, tip, turns:[] }
   let causeView = false; // '패인 보기' 토글
+  let content = ctx.content; // FX39: 런을 비운 뒤 ctx.content 는 v1 로 바뀐다 → 시작 시점의 콘텐츠를 고정해 쓴다
 
   const victory = () => summary.victory;
 
@@ -156,28 +158,38 @@ export function createResultScene(ctx) {
   }
 
   return {
-    enter(_c, params) {
+    // FX39: 열다가 던지면(알 수 없는 ID 등) 안전 화면으로 — 소리만 나고 굳는 일이 없게
+    enter(c, params) {
+      try { this.enterImpl(c, params); } catch (e) {
+        dlog(ctx, 'result_enter_error', { msg: String((e && e.message) || e).slice(0, 120) }, true);
+        ctx.scenes.go('safe', { summary: summary || ctx.lastSummary || null });
+      }
+    },
+    enterImpl(_c, params) {
       const p = params || {};
       const run = p.run || ctx.state.run;
-      summary = p.summary || (run && run.outcome ? summarizeRun(ctx.content, run) : null);
+      content = run && run.rulesVersion === 2 && ctx.contentV2 ? ctx.contentV2 : ctx.content;
+      summary = p.summary || (run && run.outcome ? summarizeRun(content, run) : null);
       if (!summary) { ctx.scenes.go('hub'); return; }
+      ctx.lastSummary = summary;
+      if (isV2Summary(summary) && ctx.contentV2) content = ctx.contentV2;
       tipSig = '';
       t = 0; left = false; skipped = false; shown = 0; totalDone = false; page = 0; snap = { ...ctx.cycle.clock };
       ui = createUi(ctx);
       ctx.cycle.stage = 0;
       // 정산: 세이브에 즉시 병합(새로고침해도 이중 정산되지 않도록 런을 비운다)
-      res = settleRun(ctx.content, ctx.state.save, summary, { run, now: Date.now() });
+      res = settleRun(content, ctx.state.save, summary, { run, now: Date.now() });
       ctx.state.setSave(res.save);
       ctx.state.run = null;
       rows = scoreRows(summary);
       cells = resultStatCells(summary);
-      cards = buildUnlockCards(ctx.content, res);
-      species = ctx.content.getSpecies(summary.speciesId);
+      cards = buildUnlockCards(content, res);
+      species = content.getSpecies(summary.speciesId);
       actor = new AlienActor({ id: species.sprite, x: 112, y: 198, scale: 2, seed: 17 });
       rnd = mulberry32(summary.score.total + 7);
       rain = [];
-      const pool = ctx.content.listCoins({ rarity: 'common' }).slice(0, 12);
-      rainViews = pool.map((c) => ctx.content.coinView({ id: c.id }));
+      const pool = content.listCoins({ rarity: 'common' }).slice(0, 12);
+      rainViews = pool.map((c) => content.coinView({ id: c.id }));
       death = null;
       cardT = 0;
       pendingShow = false;
@@ -198,7 +210,7 @@ export function createResultScene(ctx) {
         });
       } else startShow();
       ui.button({ x: 12, y: 328, w: 112, h: 28, label: '로비로', hotkey: 'Escape', onClick: () => leave(() => ctx.scenes.go('hub')) });
-      btnAgain = ui.button({ x: 132, y: 328, w: 140, h: 28, label: '한 판 더', variant: 'primary', hotkey: 'Enter', onClick: again });
+      btnAgain = ui.button({ x: 132, y: 328, w: 140, h: 28, label: '한 번 더', variant: 'primary', hotkey: 'Enter', onClick: again });
       ui.button({ x: 516, y: 328, w: 112, h: 28, label: '도감 보기', onClick: () => ctx.scenes.push('codex') });
       if (defeatInfo) ui.button({ x: 280, y: 328, w: 112, h: 28, label: '패인 보기', onClick: () => { causeView = !causeView; ctx.audio.playSfx('sfx_ui_click'); } });
     },
@@ -262,7 +274,7 @@ export function createResultScene(ctx) {
       drawText(g, species.subtitle, 112, 222, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 190 });
       // 유물 줄
       (summary.relics || []).slice(0, 6).forEach((r, i) => {
-        const art = ctx.content.getRelic(r).art;
+        const art = content.getRelic(r).art;
         drawIcon(g, art, 20 + i * 26, 68);
       });
       // 점수 패널
@@ -307,7 +319,7 @@ export function createResultScene(ctx) {
         if (best.floor && !best.score) extras.push('최고 층');
         if (extras.length) drawText(g, extras.join(' · '), tx, 176, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
         drawText(g, `난이도 ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-        drawText(g, abandonedRun(summary) ? '포기한 판은 기록 제외' : '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, abandonedRun(summary) ? '포기한 런은 기록 제외' : '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
       if (causeView && defeatInfo) drawCausePanel(g, defeatInfo);
       // 스탯 띠
@@ -322,7 +334,7 @@ export function createResultScene(ctx) {
       });
       // 해금 띠
       drawPanel(g, 'ui_frame_neon', 12, 276, 616, 46);
-      drawText(g, cards.length ? '새로 열렸어요' : '이번 판 해금', 22, 291, { font: 'sm', color: C.yellow_3, shadow: true });
+      drawText(g, cards.length ? '새로 열렸어요' : '이번 런 해금', 22, 291, { font: 'sm', color: C.yellow_3, shadow: true });
       if (!cards.length) {
         drawText(g, '새로 열린 것은 없어요.', 104, 292, { font: 'sm', color: C.mauve_2, shadow: true });
       } else {

@@ -298,13 +298,12 @@ function makeReward(content, st, kind, rewards) {
 
   if (rw.gold) addGold(st, rw.gold);
   if (autoRelic && !bundled) {
-    rw.relics = [autoRelic];
+    rw.relics = [autoRelic]; // FX37: 자동 유물도 보상 화면에서는 보류 — takeRelic 으로 받거나 skipRelic 으로 거절한다
     rw.relicAuto = true;
   }
-  rw.taken = { coins: rw.coins.length === 0, item: rw.item === null, relic: (rw.relics.length === 0 && !rw.release) || rw.relicAuto };
+  rw.taken = { coins: rw.coins.length === 0, item: rw.item === null, relic: rw.relics.length === 0 && !rw.release };
   r.reward = rw;
   r.screen = 'reward';
-  if (autoRelic && !bundled) execList(content, st, addRelicDraft(content, st, autoRelic));
   if (fallbackGold) addGold(st, fallbackGold);
   st.events.push({ t: 'rewardReady', reward: rw });
 }
@@ -392,12 +391,12 @@ const fromRes = (res) => ({ run: res.run, events: res.events, pending: res.pendi
 // ---------------------------------------------------------------- dispatchRun
 
 const ACTIONS = [
-  'selectNode', 'battle', 'takeCoin', 'skipCoins', 'takeItem', 'takeRelic', 'proceed', 'restHeal', 'restUpgrade',
+  'selectNode', 'battle', 'takeCoin', 'skipCoins', 'takeItem', 'takeRelic', 'skipRelic', 'proceed', 'restHeal', 'restUpgrade',
   'buyCoin', 'buyRelic', 'buyItem', 'buyRemove', 'buyUpgrade', 'leaveShop', 'eventChoice', 'choose',
   'discardItem', 'time', 'abandon', 'takeDealer', 'releaseRelic',
 ];
 const SCREEN_OF = {
-  selectNode: ['map'], battle: ['battle'], takeCoin: ['reward'], skipCoins: ['reward'], takeItem: ['reward'], takeRelic: ['reward'],
+  selectNode: ['map'], battle: ['battle'], takeCoin: ['reward'], skipCoins: ['reward'], takeItem: ['reward'], takeRelic: ['reward'], skipRelic: ['reward'],
   proceed: ['reward', 'event'], restHeal: ['rest'], restUpgrade: ['rest'],
   takeDealer: ['shop'], releaseRelic: ['reward'], buyCoin: ['shop'], buyRelic: ['shop'], buyItem: ['shop'], buyRemove: ['shop'], buyUpgrade: ['shop'], leaveShop: ['shop'], eventChoice: ['event'],
 };
@@ -542,12 +541,23 @@ export function dispatchRun(content, run, action) {
     }
     case 'takeRelic': {
       const rw = r.reward;
-      if (rw.taken.relic || rw.relicAuto) return rej('alreadyTaken');
+      if (rw.taken.relic) return rej('alreadyTaken');
       if (!isIdx(action.index, rw.relics.length)) return rej('badIndex');
       rw.taken.relic = true;
       const pick = rw.relics[action.index];
       if (typeof pick === 'string') execList(content, st, addRelicDraft(content, st, pick));
       else execList(content, st, [...addRelicDraft(content, st, pick.relic), { op: 'coinChoice', count: 3, rarity: pick.coinChoice }]);
+      break;
+    }
+    case 'skipRelic': {
+      // FX37: 보상의 유물 부분(자동·선택형·해제형)을 받지 않고 닫는다. 이미 받은 뒤·유물 없는 보상은 alreadyTaken
+      const rw = r.reward;
+      if (rw.taken.relic || (!rw.relics.length && !(rw.release ?? []).length)) return rej('alreadyTaken');
+      const gold = content.constants.RELIC_SKIP_GOLD ?? content.constants.SKIP_GOLD;
+      rw.taken.relic = true;
+      rw.relicSkipped = true;
+      if (gold) addGold(st, gold);
+      st.events.push({ t: 'relicSkipped', from: 'reward', auto: !!rw.relicAuto, ids: rw.relics.map((x) => (typeof x === 'string' ? x : x.relic)), gold });
       break;
     }
     case 'releaseRelic': {
@@ -829,9 +839,10 @@ export function legalRunActions(content, run) {
         out.push({ type: 'skipCoins' });
       }
       if (!rw.taken.item && rw.item !== null) out.push({ type: 'takeItem' });
-      if (!rw.taken.relic && !rw.relicAuto) {
+      if (!rw.taken.relic) {
         rw.relics.forEach((_, index) => out.push({ type: 'takeRelic', index }));
         for (const relicId of rw.release ?? []) out.push({ type: 'releaseRelic', relicId });
+        out.push({ type: 'skipRelic' });
       }
       out.push({ type: 'proceed' });
       break;

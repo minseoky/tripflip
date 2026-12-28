@@ -189,8 +189,8 @@ describe('이벤트 안내문·라벨의 이름·개수 ↔ 효과(FX29b)', () =
         // 유물은 라벨에 "유물 N" 이 한 번뿐일 때만(종류가 섞인 "저주 유물 1, 보스 유물 1" 은 종류별로 나눠 셀 수 없어 건너뛴다)
         const m1 = (c.label.match(/유물/g) ?? []).length === 1 && c.label.match(/유물\s*(\d+)(?!\s*%)/);
         if (m1) { const ns = scs.map((ops) => cnt(ops, (o) => o.op === 'relic') + combatRelic); if (!ns.includes(Number(m1[1]))) bad.push(`${e.id}: "${c.label}" — 유물 ${m1[1]} ≠ [${[...new Set(ns)]}]`); }
-        const m2 = c.label.match(/저주 코인\s*(\d+)(?!\s*장\s*제거)/);
-        if (m2 && !/저주 코인\s*\d+\s*장\s*제거/.test(c.label)) { const ns = scs.map((ops) => cnt(ops, (o) => o.op === 'addCoin' && /^CUR_|randomCurse/.test(o.coin))); if (!ns.includes(Number(m2[1]))) bad.push(`${e.id}: "${c.label}" — 저주 코인 ${m2[1]} ≠ [${[...new Set(ns)]}]`); }
+        const m2 = !/제거|→/.test(c.label) && c.label.match(/저주 코인\s*(\d+)/); // 제거·변환("저주 코인 1장 → 고급 코인")은 받는 게 아니라 건너뛴다
+        if (m2) { const ns = scs.map((ops) => cnt(ops, (o) => o.op === 'addCoin' && /^CUR_|randomCurse/.test(o.coin))); if (!ns.includes(Number(m2[1]))) bad.push(`${e.id}: "${c.label}" — 저주 코인 ${m2[1]} ≠ [${[...new Set(ns)]}]`); }
       }
     }
     assert.deepEqual(bad, []);

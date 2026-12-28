@@ -11,9 +11,9 @@ function modifierFacts(m, K) {
   if (m.tailsBonus) out.push({ short: `뒷면 정산 ${sgn(m.tailsBonus)}`, text: `뒷면 코인은 정산할 때 효과 수치가 ${sgn(m.tailsBonus)} 돼요.` });
   if (m.headsPayoutBonus) out.push({ short: `앞면 정산 ${sgn(m.headsPayoutBonus)}`, text: `앞면 코인은 정산할 때 효과 수치가 ${sgn(m.headsPayoutBonus)} 돼요.` });
   const allBonus = m.payoutBonus;
-  if (allBonus) out.push({ short: `정산 ${sgn(allBonus)}`, text: `모든 코인의 정산 효과 수치가 ${sgn(allBonus)} 돼요.` });
+  if (allBonus) out.push({ short: `정산 ${sgn(allBonus)}`, text: `모든 코인이 정산 때 내는 수치가 ${sgn(allBonus)} 돼요.` });
   if (m.multBonus) out.push({ short: `정산 배수 ${sgn(m.multBonus / 100)}`, text: `정산 배수가 ${sgn(m.multBonus / 100)} 달라져요.` });
-  if (m.safeHeat) out.push({ short: `터질 확률 열기 ${m.safeHeat}칸 낮게`, text: `터질 확률을 열기보다 ${m.safeHeat}칸 낮은 표로 계산해요(열기 배수는 그대로).` });
+  if (m.safeHeat) out.push({ short: `터질 확률 열기 ${m.safeHeat}칸 낮게`, text: `터질 확률을 열기보다 ${m.safeHeat}칸 낮은 표로 계산해요(배수는 그대로).` });
   if (m.bustDamagePct !== undefined && m.bustDamagePct !== 100) {
     const cap = K && K.BUST_HP_CAP ? K.BUST_HP_CAP : 10;
     out.push(m.bustDamagePct === 0

@@ -182,6 +182,16 @@ describe('규칙별 단위 테스트(양성·음성)', () => {
     ['S36', 'event:body', '모래시계 모양의 스핑크스가 모래로 문장을 쓴다.', '둘 다 그 쪽이 마음에 드는 모양이다.'],
     ['S37', 'flavor:item', '삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.', '재채기 한 번에 앞면 확률이 떨어진다. 본인은 꽃가루 탓이라 믿는다.', { name: '응급 젤리' }],
     ['S38', 'flavor:screen', '코인에 작은 ▲가 새겨졌다. 손톱으로 긁어도 안 지워진다.', '문을 닫자 룰렛 소리가 희미해졌다.', { key: 'rest.upgrade[2]' }],
+    // TERM1(용어집) 규칙 — 패턴은 data/v2/glossary.json forbidden
+    ['S39', 'system:relic', '턴마다 첫 저주가 던져지면 그 앞 코인을 복제해요.', '턴마다 첫 저주가 던져지면 그 직전 코인을 복제해요.'],
+    ['S39', 'ui:scene', '내 덱 방향이에요. 조금 더 자주 나와요', '내 주머니 방향이에요. 조금 더 자주 나와요'],
+    ['S39', 'ui:battle', '피해에만 열기 배수가 곱해져요.', '피해에만 배수가 곱해져요. 정산 배수 +0.3.'],
+    ['S40', 'system:face', '🔥1 피해 2+판 코인 수×2', '🔥1 피해 2+판 위 코인 수×2'],
+    ['S40', 'system:face', '🔥2 손 코인 1장 소멸', '🔥2 손에서 코인 1장 소멸'],
+    ['S40', 'system:keyword', '정산 피해에 곱해지는 수', '정산 때 피해에 곱해지는 수'],
+    ['S41', 'ui:scene', '이번 판 해금', '이번 런 해금'],
+    ['S41', 'flavor:narr', '아직 너를 못 본다. 판을 이기면 보기 시작할 것이다.', '아직 너를 못 본다. 전투를 이기면 보기 시작할 것이다.'],
+    ['S41', 'system:mechanic', '한 판에 두 번 터지면 판돈 회수.', '터진 다음 턴에 판돈 회수 20. 판 위의 코인이 전부 사라진다.'],
   ];
   for (const [rule, kind, pos, neg, extra] of T) {
     test(`${rule} ${kind} 양성: ${pos.slice(0, 20)}`, () => assert.ok(caught({ text: pos, kind, ...extra }).has(rule), `${[...caught({ text: pos, kind, ...extra })]}`));
@@ -285,7 +295,7 @@ describe('옵션·출력', () => {
     for (const [k, v] of Object.entries(rules.lexicons)) {
       if (k.endsWith('_regex') || k === 'abstract_as_object') for (const p of Array.isArray(v) ? v : typeof v === 'string' ? [v] : Object.values(v)) assert.ok(new RegExp(p, 'u'), k);
     }
-    assert.equal(rules.rules.length, 38); // TXT2a 33 + TXT3(2차 리뷰) S34~S38
+    assert.equal(rules.rules.length, 41); // TXT2a 33 + TXT3(2차 리뷰) S34~S38 + TERM1(용어집) S39~S41
     assert.ok(Object.keys(sev).every((id) => ['error', 'warn', 'info'].includes(sev[id])));
   });
 });

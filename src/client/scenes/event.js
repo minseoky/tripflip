@@ -3,7 +3,8 @@
 import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { startCoach } from '../tutorial/run_coach.js';
-import { drawCoin, drawCoinShadow } from '../gfx/coins.js';
+import { drawCoin, drawCoinShadow, drawCoinTip, drawMiniCoin } from '../gfx/coins.js';
+import { coinTipFor } from '../coininfo.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { eventView } from '../../shared/events.js';
@@ -48,6 +49,8 @@ export function createEventScene(ctx) {
   let contBtn = null;
   let acc = [];
   let hoverChoice = -1;
+  let hoverPt = null;
+  let pinnedChip = -1;
 
   const run = () => ctx.state.run;
   const speed = () => { const s = ctx.state.settings; return s && s.fastAnim ? (s.animSpeed || 1) : 1; };
@@ -58,6 +61,27 @@ export function createEventScene(ctx) {
     u.tipRegion(LEFT, panelOf(() => paras), 'ev_text');
     u.tipRegion(RIGHT, panelOf(() => (phase === 'result' && result ? [result.text] : [])), 'ev_result');
     u.tipRegion({ x: 6, y: CH_Y, w: 460, h: 88 }, panelOf(() => (phase === 'result' && result && result.effects ? result.effects.map((e) => e.text) : [])), 'ev_effects');
+    // FX30: 상점 종료창의 산 코인 아이콘도 코인 툴팁
+    const bc = boughtCoin();
+    if (bc) u.tipRegion({ x: RIGHT.x + (RIGHT.w >> 1) - 20, y: RIGHT.y + 146, w: 40, h: 40 }, (g, anchor) => drawCoinTip(g, ctx.content.coinView({ id: bc.id, up: { H: 0, T: 0 }, merged: false }), anchor, { prefer: ctx.touch ? 'above' : 'left' }), 'ev_bought');
+    // FX30: 획득·강화·합성·변환 코인 칩은 코인 툴팁(칩마다) — 위의 키워드 패널보다 우선
+    for (const c of effectChips()) if (c.e.coin) u.tipRegion(c, (g, anchor) => drawChipTip(g, c, anchor), `ev_coin${c.i}`);
+  }
+  function drawChipTip(g, c, anchor) { const t = coinTipFor(ctx.content, run(), c.e.coin); drawCoinTip(g, t.view, anchor, { prefer: ctx.touch ? 'above' : 'right', diff: t.diff }); }
+  /** 결과 칩 배치(그리기·툴팁·탭 판정이 같이 쓴다). 코인 칩은 앞에 미니 코인 한 칸(18px)이 더 든다. */
+  function effectChips() {
+    if (phase !== 'result' || !result || !result.done) return [];
+    const fx = result.effects.length ? result.effects : [{ text: '변화 없음', tone: 'info' }];
+    const out = [];
+    let x = 16;
+    let y = CH_Y + 24;
+    fx.slice(0, 9).forEach((e, i) => {
+      const w = e.text.length * 11 + 14 + (e.coin ? 18 : 0);
+      if (x + w > 460) { x = 16; y += 18; }
+      out.push({ e, i, x, y, w, h: 16 });
+      x += w + 6;
+    });
+    return out;
   }
   const refreshHud = () => hud.refresh(evTips);
 
@@ -163,6 +187,7 @@ export function createEventScene(ctx) {
     result.effects = summarizeEvents(acc, ctx.content);
     result.nextScreen = r.screen;
     result.done = true;
+    refreshHud(); // FX30: 결과 칩이 정해졌으니 코인 칩 툴팁 영역을 등록
     contBtn.hidden = false;
     contBtn.label = r.screen === 'battle' ? '전투 시작' : r.screen === 'shop' ? '상점으로' : r.screen === 'over' ? '결과 보기' : '계속';
     // 상점으로 이어질 때 이유를 말해 준다(할인율 · 단일 구매)
@@ -280,20 +305,35 @@ export function createEventScene(ctx) {
     if (phase !== 'result' || !result || !result.done) return;
     drawPanel(g, 'ui_frame_neon', 6, CH_Y, 460, 88, { alpha: 0.95 });
     drawText(g, '이번 일의 결과', 16, CH_Y + 6, { font: 'sm', color: C.mauve_2, shadow: true });
-    const fx = result.effects.length ? result.effects : [{ text: '변화 없음', tone: 'info' }];
-    let x = 16;
-    let y = CH_Y + 24;
-    for (const e of fx.slice(0, 9)) {
-      const tw = e.text.length * 11 + 14;
-      if (x + tw > 460) { x = 16; y += 18; }
-      drawPanel(g, 'ui_badge_pill', x, y, tw, 16, { slice: 4 });
-      drawText(g, e.text, x + 7, y + 3, { font: 'sm', color: TONE[e.tone] || C.white, shadow: true });
-      x += tw + 6;
+    for (const c of effectChips()) {
+      const on = c.e.coin && (pinnedChip === c.i || (hoverPt && hoverPt.x >= c.x && hoverPt.x < c.x + c.w && hoverPt.y >= c.y && hoverPt.y < c.y + c.h));
+      drawPanel(g, 'ui_badge_pill', c.x, c.y, c.w, 16, { slice: 4 });
+      if (on) { g.fillStyle = C.yellow_3; g.fillRect(c.x + 3, c.y + 15, c.w - 6, 1); }
+      let tx = c.x + 7;
+      if (c.e.coin) { const t = coinTipFor(ctx.content, run(), c.e.coin); drawMiniCoin(g, t.view, c.x + 2, c.y); tx += 18; }
+      drawText(g, c.e.text, tx, c.y + 3, { font: 'sm', color: TONE[c.e.tone] || C.white, shadow: true });
     }
+    // 강화된 면의 전 ▸ 후(바뀐 수치 강조) — 칩 아래에 늘 보인다(호버가 없는 터치에서도)
+    const chips = effectChips();
+    let dy = Math.max(...chips.map((c) => c.y)) + 20;
+    for (const c of chips) {
+      if (!c.e.coin || !c.e.coin.face || dy > CH_Y + 68) continue;
+      const d = (coinTipFor(ctx.content, run(), c.e.coin).diff || {})[c.e.coin.face];
+      if (!d) continue;
+      const lab = `${c.e.coin.face === 'H' ? '앞' : '뒤'} `;
+      drawText(g, lab, 16, dy, { font: 'sm', color: c.e.coin.face === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
+      let dx = 16 + measureText(lab, 'sm');
+      drawText(g, `${d.from} ▸ `, dx, dy, { font: 'sm', color: C.mauve_2 });
+      dx += measureText(`${d.from} ▸ `, 'sm');
+      for (const pt of d.parts) { drawText(g, pt.text, dx, dy, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
+      dy += 11;
+    }
+    if (effectChips().some((c) => c.e.coin)) drawText(g, ctx.touch ? '코인 칩을 누르면 자세히' : '코인 칩에 마우스를 올리면 자세히', 16, CH_Y + 76, { font: 'sm', color: C.mauve_2, shadow: true });
     if (result.note) drawText(g, result.note, 556, CH_Y + 72, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true });
   }
 
   /** 상점 종료창: 산 물건의 아이콘을 결과 문구 아래에 보여 준다. */
+  const boughtCoin = () => { const r = run(); const b = r && r.event && r.event.shopEnd && (r.event.fx || []).find((e) => e.t === 'purchased' && e.kind === 'coin'); return b || null; };
   function drawBought(g) {
     const b = (run().event && run().event.shopEnd && run().event.fx || []).find((e) => e.t === 'purchased' && (e.kind === 'coin' || e.kind === 'relic' || e.kind === 'item'));
     if (!b) return;
@@ -316,7 +356,7 @@ export function createEventScene(ctx) {
       if (!guardScreen(ctx, 'event')) return;
       ui = createUi(ctx);
       hud = createRunHud(ctx, ui);
-      pending = createPendingFlow(ctx, { ui, refresh: refreshHud, onSettled: (res) => { acc.push(...res.events); finalize(); } });
+      pending = createPendingFlow(ctx, { ui, refresh: refreshHud, onStep: (res) => { acc.push(...res.events); }, onSettled: () => { finalize(); } });
       evDef = ctx.content.getEvent(run().event.id);
       if (ctx.assets.status(evDef.art) !== 'loaded') ctx.assets.load((a) => a.id === evDef.art, { priority: 9 }); // 초상이 아직 안 왔으면 먼저 받는다(오면 get() 이 자동으로 실물)
       view = eventView(ctx.content, run(), run().event.id);
@@ -379,6 +419,8 @@ export function createEventScene(ctx) {
       ui.render(g);
       hud.renderTray(g);
       if (phase === 'choose' && typed < totalChars) drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 빨리 읽어요`, 320, chLayout.top - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      const pin = pinnedChip >= 0 ? effectChips().find((c) => c.i === pinnedChip) : null;
+      if (pin) drawChipTip(g, pin, pin);
       pending.render(g);
       if (coach) coach.render(g);
     },
@@ -390,6 +432,11 @@ export function createEventScene(ctx) {
       if (hud.onPointer(ev)) return;
       if (phase === 'choose' && ev.type === 'keydown' && /^[1-5]$/.test(ev.key)) { const w = chBtns[Number(ev.key) - 1]; if (w) w.activate(); return; }
       if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < chLayout.top) { typed = totalChars; return; }
+      if (ev.type === 'pointermove' || ev.type === 'pointerdown') hoverPt = ev.pointerType === 'touch' ? null : { x: ev.x, y: ev.y };
+      if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) { // 탭/클릭 = 코인 칩 정보 고정 표시(터치엔 호버가 없다), 다시 누르면 닫힘
+        const hit = effectChips().find((c) => c.e.coin && ev.x >= c.x && ev.x < c.x + c.w && ev.y >= c.y && ev.y < c.y + c.h);
+        pinnedChip = hit ? (pinnedChip === hit.i ? -1 : hit.i) : -1;
+      }
       ui.onInput(ev);
     },
     exit() { stopSpin(); ui = null; coach = null; },

@@ -48,7 +48,7 @@ describe('저주 타이밍 칩', () => {
     assert.deepEqual(curseReads(view('CUR_lead_slug')), []);
     assert.equal(synergyLine(view('BAS_jab'), {}), null);
     const l = synergyLine(view('COM_curse_candle'), { cursesOnTable: 2 });
-    assert.equal(l.text, '판에 저주 2장 보유');
+    assert.equal(l.text, '판 위 저주 코인 2장');
     assert.equal(l.active, true);
     assert.equal(synergyLine(view('COM_curse_candle'), {}).active, false);
   });

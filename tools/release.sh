@@ -45,7 +45,7 @@ STORE=$W/out/qa_store_rel; rm -rf $STORE; mkdir -p $STORE
 BUILD_SHA=rel PORT=$PORT HOST=127.0.0.1 STORE_DIR=$STORE DEV_MODE=1 COOKIE_SECURE=false setsid node src/server/server.js >/tmp/relsrv.log 2>&1 < /dev/null &
 SRV=$!; sleep 2
 FAILS=0
-for S in smoke_sw1 smoke_c1; do
+for S in smoke_sw1 smoke_c1 smoke_fx39; do
   docker run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -e BASE=http://127.0.0.1:$PORT -v $W:/w -w /w lunch-pw:1 python3 tools/$S.py http://127.0.0.1:$PORT > $LOG/$TS.$S.log 2>&1
   RC=$?; tail -3 $LOG/$TS.$S.log | sed 's/^/    /' | tee -a "$RLOG"
   if [ $RC -ne 0 ] || grep -qiE "FAILS? *[1-9]|FAILED" $LOG/$TS.$S.log; then FAILS=$((FAILS+1)); say "  $S 실패(rc=$RC)"; fi
