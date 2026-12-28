@@ -66,7 +66,7 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
   });
 
   describe('§15.1 faceText — [🔥n ]효과 · 효과 (한 줄, 🔥0 생략)', () => {
-    const T = (heat, o = {}) => V.faceText({ heat, instant: o.instant || [], payout: o.payout || [] });
+    const T = (heat, o = {}) => V.faceTextPlain({ heat, instant: o.instant || [], payout: o.payout || [] });
     test('REDESIGN §4.6 예시', () => {
       assert.equal(T(2, { payout: [d1(6)] }), '🔥2 피해 6');
       assert.equal(T(0, { payout: [b1(6)] }), '방어 6');

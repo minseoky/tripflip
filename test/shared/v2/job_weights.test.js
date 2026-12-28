@@ -289,7 +289,7 @@ describe('D4 · 데이터 스키마(strat·job·jobClass·직업군)', () => {
       assert.equal(c.job, true);
       for (const f of ['H', 'T']) {
         assert.ok(c.faces[f].text.length <= 24, `${n.id}.${f}`);
-        assert.equal(c.faces[f].text, V.faceText(c.faces[f], { names: NAMES, curse: c.curse ?? null }));
+        assert.equal(c.faces[f].text, V.faceTextPlain(c.faces[f], { names: NAMES, curse: c.curse ?? null }));
       }
     }
   });

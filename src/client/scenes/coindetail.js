@@ -14,6 +14,7 @@ import { jobTipText, stratChips } from '../strat.js';
 import { isV2View, typeLabel, coinOddsFor, readRepeat, SYMBOL_GUIDE } from '../gfx/coinfaces.js';
 import { hintSeen, hintSeenPatch } from '../explain/schedule.js';
 import { curseChipOf, drawCurseChip, synergyLine, curseCounts } from '../gfx/cursechip.js';
+import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const ROT_FRAMES = 12;
@@ -95,9 +96,9 @@ export function createCoinDetailScene(ctx) {
       drawText(g, '끌어서 돌려요', 144, 246, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 정보
       const X = 248;
-      drawText(g, view.name, X, 28, { font: 'lg', color: rarityColor(view.rarity), shadow: true });
+      drawCoinName(g, view, X, 28, { font: 'lg', color: rarityColor(view.rarity) });
       const chip = curseChipOf(view);
-      if (chip) drawCurseChip(g, chip, X + measureText(view.name, 'lg') + 8, 31, { drawText, measure: measureText });
+      if (chip) drawCurseChip(g, chip, X + coinNameWidth(view, 'lg') + 8, 31, { drawText, measure: measureText });
       const flags = [rarityLabel(view.rarity)];
       if (view.merged) flags.push('합성됨');
       if (view.swapped) flags.push('면 교환');

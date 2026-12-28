@@ -81,7 +81,7 @@ export function createSpeciesSelectScene(ctx) {
     ui.clearTips();
     coinViews.forEach((v, k) => {
       const r = { x: 184 + k * 38, y: 244 + SH(), w: 34, h: 34 };
-      ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`);
+      ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`, { coin: true });
     });
     const relic = cont().getRelic(s.relic);
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');

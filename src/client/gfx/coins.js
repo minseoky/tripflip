@@ -5,19 +5,22 @@ import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites
 import { drawText, measureText, wrapText, C, col } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
-import { isV2View, typeRingColor, tipParts, faceTipText, unfoldLines, JACKPOT_TIP } from './coinfaces.js';
+import { isV2View, typeRingColor, tipParts, faceTipText, JACKPOT_TIP } from './coinfaces.js';
 import { tagText } from '../tags.js';
 import { curseChipOf, drawCurseChip, synergyLine } from './cursechip.js';
 import { stratChips, stratTipText, jobTipText, MARK_TIP } from '../strat.js';
 import { drawTagIcon, drawJobStar, drawMarkSpark } from './stratchip.js';
 import { reduceFxNow } from './relicfx.js';
 import { placePanel, noteTipRect } from '../tooltip.js';
+import { currentTipLevel } from '../tipstate.js';
+import { drawCoinName, drawCoinBadge } from './coinname.js';
+import { coinDisplayName } from '../coinname.js';
 import { kwIndex } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
-const TONE_COLOR = { safe: () => C.cyan_3, mid: () => C.white, risk: () => C.magenta_3, unfold: () => C.cream };
+const TONE_COLOR = { safe: () => C.cyan_3, mid: () => C.white, risk: () => C.magenta_3 };
 const nowTick = () => (typeof performance !== 'undefined' ? Math.floor(performance.now() / 33) : 0);
 const reduceNow = () => reduceFxNow();
 
@@ -136,6 +139,7 @@ export function drawCoin(g, view, opts = {}) {
   }
   runDrawOps(g, ops, { x, y, frame, scale, selected, dotFace: side === 'T' ? 'T' : 'H' }, { alpha });
   if (!spinning && opts.rarityMark !== false) drawRarityMark(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
+  if (!spinning && opts.enhBadge !== false && (frame === 0 || frame === 6)) drawCoinBadge(g, view, x, y - (selected ? 2 : 0), 32 * scale, opts.alpha === undefined ? 1 : opts.alpha); // FX35: 강화(+/++)·합성(◆) 모서리 표식
   if (!spinning && opts.typeRing !== false && isV2View(view)) drawTypeRing(g, view, x, y - (selected ? 2 : 0), frame, scale, opts.alpha === undefined ? 1 : opts.alpha);
   if (opts.xfade > 0) drawCoin(g, view, { ...opts, frame: 6, xfade: 0, shadow: null, aura: false, alpha: (opts.alpha === undefined ? 1 : opts.alpha) * opts.xfade }); // 효과 줄이기: 뒷면 크로스페이드
   return ops;
@@ -161,10 +165,10 @@ export function coinTipModel(view, { odds = null, compact = false, counts = null
   const pct = faceOddsPct(pH, pE);
   const rows = [];
   let y = 8;
-  rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: view.cost });
+  rows.push({ y, kind: 'title', name: view.name, view, rarity: view.rarity, cost: view.cost });
   y += 14;
   const flags = [];
-  if (view.merged) flags.push('합성');
+  { const st = coinDisplayName(view).state; if (st) flags.push(st === '합성' ? '합성 · 양면 강화' : st); } // FX35
   if (view.swapped) flags.push('면 교환');
   flags.push(RARITY_LABEL[view.rarity] || view.rarity);
   if (view.vanish) flags.push('소멸');
@@ -206,7 +210,7 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   const pct = faceOddsPct(tp.pH, tp.pJ);
   const rows = [];
   let y = 8;
-  rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: null });
+  rows.push({ y, kind: 'title', name: view.name, view, rarity: view.rarity, cost: null });
   y += 14;
   rows.push({ y, kind: 'sub', flags: tp.subFlags, text: tp.subFlags, tail: '' });
   y += 12;
@@ -241,9 +245,6 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
     const lines = wrapText(JACKPOT_TIP, INNER - 16, 'sm');
     rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: JACKPOT_TIP, dim: true });
     y += 10 * lines.length + 5;
-    // KID(T1): 면 문구의 🔥n 이 무엇인지 모른다 → 불꽃이 있는 코인에만 한 줄로 알려 준다.
-    const unf = unfoldLines(view); // FX26: 압축 표기(🔥·N×M)를 구조로 풀어 쓴 한 줄씩
-    if (unf.length) { y += 2; for (const text of unf) { const ls = wrapText(text, INNER, 'sm'); rows.push({ y, kind: 'tags', text: ls.join('\n'), tone: 'unfold' }); y += 10 * ls.length; } y += 3; }
   }
   if (chip && !compact) {
     for (const text of wrapText(chip.tip, INNER, 'sm')) { rows.push({ y, kind: 'tags', text }); y += 10; }
@@ -260,51 +261,56 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
 }
 
 /**
- * 일반(짧은) 코인 툴팁 모델(FX29a): 이름 · 유형/희귀도 · 면 효과(풀어쓴 한 줄씩) · 이번 토스 터짐 % 한 줄 · "자세히" 안내.
- * 키워드·확률 분해·전략 태그·저주 칩은 상세(coinTipModel)로. face = 판 위 코인이 나온 면이면 그 면만. mini = 이름+터짐 한 줄만(자리가 없을 때 축약).
+ * 기본 코인 툴팁 모델(FX41; FX29a 일반 툴팁을 대체): 이름 · 앞/뒤/잭팟 확률 · (저주면) 발동 조건 칩+한 줄 · 앞/뒤 불꽃 배지+효과 한 줄.
+ * 태그·등급 설명·키워드 설명은 상세(coinTipModel)로. face = 판 위 코인이 나온 면이면 그 면만.
+ * bust·extra 는 지금 상황 한 줄(이번 토스 터짐 %·지금 정산하면·던질 수 없음)이라 코인 정보가 아니다 — 호출부가 줄 때만 붙는다.
+ * diff = 강화 전→후(FX30; 이벤트·휴식 결과 카드). mini = 이름+터짐 한 줄만(테스트·극단적 좁은 자리용).
  */
-export function coinTipModelNormal(view, { bust = null, face = null, extra = null, hint = null, mini = false } = {}) {
+export function coinTipModelBasic(view, { bust = null, face = null, extra = null, diff = null, mini = false } = {}) {
   if (!isV2View(view)) return coinTipModel(view, { compact: true });
   const tp = tipParts(view, {});
+  const pct = view.heads === undefined ? null : faceOddsPct(tp.pH, tp.pJ);
   const rows = [];
   let y = 8;
-  rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: null });
+  rows.push({ y, kind: 'title', name: view.name, view, rarity: view.rarity, cost: null });
   y += 14;
   if (!mini) {
-    rows.push({ y, kind: 'sub', flags: tp.subFlags, text: tp.subFlags, tail: '' });
-    y += 12;
+    if (pct) { rows.push({ y, kind: 'oddsText', pct }); y += 12; }
+    const chip = curseChipOf(view);
+    if (chip) {
+      rows.push({ y: y - 1, kind: 'chip', chip }); y += 14;
+      for (const text of wrapText(chip.tip, INNER, 'sm')) { rows.push({ y, kind: 'tags', text }); y += 10; }
+      y += 2;
+    }
     for (const f of face === 'H' || face === 'T' ? [face] : ['H', 'T']) {
       const text = faceTipText(view, f);
       const lines = wrapText(text, INNER - 16, 'sm');
       const bd = text.includes('🔥') ? 2 : 0;
       rows.push({ y: y + bd, kind: 'face', face: f, up: !!view.faces[f].up, lines, text, from: null });
       y += 10 * lines.length + 5 + bd * 2;
+      const d = diff && diff[f];
+      if (d && d.parts && d.parts.length) { rows.push({ y: y - 2, kind: 'diff', from: d.from, parts: d.parts, pre: d.pre || '강화 전', post: d.post || '강화 후' }); y += 22; }
     }
   }
   if (bust) { rows.push({ y, kind: 'bust', text: bust.text, tone: bust.kind }); y += 12; }
   if (extra) { const ls = wrapText(extra, INNER, 'sm'); rows.push({ y, kind: 'note', text: ls.join('\n') }); y += 10 * ls.length + 2; }
-  if (hint && !mini) { rows.push({ y, kind: 'hint', text: hint }); y += 10; }
   return { w: TIP_W, h: y + 4, rows };
 }
 
 /** 툴팁을 anchor({x,y,w,h}) 옆에 그린다(화면 밖으로 안 나가게 배치). 반환 {x,y,w,h}. */
 export function drawCoinTip(g, view, anchor, opts = {}) {
   const prefer = opts.prefer === 'above' ? 'above' : 'right';
+  const level = opts.level === 'normal' ? 'basic' : opts.level || currentTipLevel(); // FX41: 단계는 호출부가 주거나(전투) 위젯·Shift 상태에서 읽는다
   let m;
   let pp;
-  if (opts.level === 'normal') { // FX29a: 일반 툴팁 — 핵심 정보 영역(opts.avoid)을 피하는 자리만 쓰고, 없으면 축약
-    const n = { ...opts.normal };
-    m = coinTipModelNormal(view, n);
+  if (level === 'basic') { // 기본 툴팁 — 핵심 정보 영역(opts.avoid)을 피하는 자리를 쓰고, 키워드 패널은 만들지 않는다
+    m = coinTipModelBasic(view, { ...opts.normal, diff: opts.diff });
     pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots });
-    if (pp.side !== 'spot') {
-      const m2 = coinTipModelNormal(view, { ...n, mini: true });
-      const p2 = placePanel({ w: m2.w, h: m2.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots });
-      if (p2.side === 'spot') { m = m2; pp = p2; } else { m = m2; pp = placePanel({ w: m2.w, h: m2.h }, anchor, { prefer }); }
-    }
   } else {
     m = coinTipModel(view, opts);
     pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots }); // 조작 버튼(금지 영역)을 피해 배치 — 상세도 핵심 영역을 가능한 한 피한다(FX29a)
   }
+  if (opts.at) pp = { x: opts.at.x, y: opts.at.y, side: 'fixed', clear: true }; // 도감 상세 카드처럼 제자리에 박힌 쓰임 — 배치기가 옮기지 않는다
   const x = pp.x;
   const y = pp.y;
   drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
@@ -312,7 +318,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
   for (const r of m.rows) {
     const ry = y + r.y;
     if (r.kind === 'title') {
-      drawText(g, r.name, x + 8, ry, { font: 'md', color: col(RARITY_COLOR[r.rarity] ?? 31), shadow: true });
+      drawCoinName(g, r.view, x + 8, ry, { font: 'md', color: col(RARITY_COLOR[r.rarity] ?? 31), maxWidth: m.w - 16 - (r.cost != null ? 48 : 0) });
       const cw = 8 + 8 * 3;
       if (r.cost != null) drawText(g, `모조 ${r.cost}`, x + m.w - 8, ry + 1, { font: 'sm', color: C.violet_4, align: 'right' });
       void cw;
@@ -320,7 +326,15 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       drawKeywordText(g, r.flags, x + 8, ry, { font: 'sm', color: C.mauve_2, maxWidth: 400 });
       drawText(g, r.tail, x + 8 + measureText(r.flags, 'sm'), ry, { font: 'sm', color: C.mauve_2 });
     }
-    else if (r.kind === 'odds') {
+    else if (r.kind === 'oddsText') { // FX41: "앞 60% · 뒤 40% · 잭팟 5%" — 면 색으로
+      let cx = x + 8;
+      [['앞', 'H'], ['뒤', 'T'], ['잭팟', 'E']].forEach(([lab, f], i) => {
+        if (i) { drawText(g, ' · ', cx, ry, { font: 'sm', color: C.mauve_2 }); cx += measureText(' · ', 'sm'); }
+        const t = `${lab} ${r.pct[f]}%`;
+        drawText(g, t, cx, ry, { font: 'sm', color: col(FACE_COLOR[f]), shadow: true });
+        cx += measureText(t, 'sm');
+      });
+    } else if (r.kind === 'odds') {
       let cx = x + 8;
       for (const f of ['H', 'T', 'E']) {
         drawIcon(g, `icon_face_${f.toLowerCase()}`, cx, ry - 1);
@@ -352,10 +366,13 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
     else if (r.kind === 'hint') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.mauve_2 });
     else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.warn ? C.magenta_4 : r.synergy ? C.lime_3 : TONE_COLOR[r.tone] ? TONE_COLOR[r.tone]() : C.violet_3 });
   }
-  const rect = { x, y, w: m.w, h: m.h, texts: coinTipTexts(m) };
-  if (opts.panel !== false && opts.level !== 'normal') drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid });
+  const rect = { x, y, w: m.w, h: m.h, texts: tipKeywordTexts(level, m), level };
+  if (opts.panel !== false && level === 'detail') drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid, detail: true }); // 상세는 설명을 바로 보여 준다(머문 시간으로 커지지 않는다 — FX41)
   return rect;
 }
+
+/** 키워드 패널에 넘길 텍스트(FX41): 기본 툴팁에는 없다 — 패널도 본문 밑줄도 상세에서만. */
+export const tipKeywordTexts = (level, m) => (level === 'detail' ? coinTipTexts(m) : []);
 
 /** 키워드 패널 후보 텍스트: 표기 줄(합성·소멸·보유)과 면 효과 문장(트립 +n·태그는 모든 코인에 있어 뺀다). */
 export function coinTipTexts(m) {

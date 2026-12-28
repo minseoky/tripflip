@@ -75,7 +75,12 @@ function checkFaceText(where, f) {
   if (f.heat > 0 ? !t.startsWith(`🔥${f.heat} `) : t.includes('🔥')) err(where, `열기 ${f.heat} 와 텍스트 불일치: ${t}`);
   if (/(^|[\s(+×÷])[nNxX]($|[\s)·])/.test(t)) err(where, `변수 기호: ${t}`);
   for (const w of FACE_FORBIDDEN) if (new RegExp(`(^|[^가-힣])${w}($|[^가-힣]|[은는이가을를의도만과와로으])`).test(t)) err(where, `금지어 ${w}: ${t}`);
-  if ([...t].length > 24) { info.longText.push(`${where}: ${[...t].length}자 ${t}`); if (!args.has('--memory')) err(where, `24자 초과(${[...t].length}): ${t}`); }
+  if (/ \/ /.test(t)) err(where, `슬래시로 효과를 가르지 않는다(FX33: 조건 ▶ 성공 or 실패): ${t}`);
+  if (/ or /.test(t) && !/ ▶ /.test(t)) err(where, `or 는 "조건 ▶ 성공 or 실패" 안에서만: ${t}`);
+  // FX33: 조건 문구는 두 줄("조건 ▶" / "성공 or 실패") — 한도 24자는 줄마다
+  const lines = t.includes(' ▶ ') ? [`${t.slice(0, t.indexOf(' ▶ '))} ▶`, t.slice(t.indexOf(' ▶ ') + 3)] : [t];
+  const longest = Math.max(...lines.map((l) => [...l].length));
+  if (longest > 24) { info.longText.push(`${where}: 줄 ${longest}자 ${t}`); if (!args.has('--memory')) err(where, `24자 초과(줄 ${longest}): ${t}`); }
 }
 
 async function writeReport(info, errors, rawV2) {

@@ -1,5 +1,5 @@
 {
-  "_note": "BAL2 채택 설정 + BAL3 재보정(docs/BALANCE_V2.md). 이 파일을 {} 로 비우면 BAL2 이전 동작(constants.json 기본값)으로 돌아간다.",
+  "_note": "BAL2 채택 설정 + BAL3 재보정 + BAL8 복구(막 체력 87/92/103·글림 84·눌 70·지지 72·에코 66; docs/BALANCE_V2.md). 이 파일을 {} 로 비우면 BAL2 이전 동작(constants.json 기본값)으로 돌아간다.",
   "constants": {
     "ENEMY_HP_PCT": 60,
     "BOSS_HP_PCT": 64,
@@ -19,9 +19,9 @@
     ]
   },
   "actHpPct": {
-    "1": 112,
-    "2": 125,
-    "3": 148
+    "1": 87,
+    "2": 92,
+    "3": 103
   },
   "heatPunish": {
     "when": 4,
@@ -41,7 +41,7 @@
       "id": "SP_glim",
       "set": {
         "modifiers.multBonus": 30,
-        "maxHp": 86
+        "maxHp": 84
       }
     },
     {
@@ -64,21 +64,21 @@
       "id": "SP_null",
       "set": {
         "modifiers.tailsBonus": 3,
-        "maxHp": 64
+        "maxHp": 70
       }
     },
     {
       "file": "species",
       "id": "SP_zizi",
       "set": {
-        "maxHp": 80
+        "maxHp": 72
       }
     },
     {
       "file": "species",
       "id": "SP_echo",
       "set": {
-        "maxHp": 58
+        "maxHp": 66
       }
     }
   ],

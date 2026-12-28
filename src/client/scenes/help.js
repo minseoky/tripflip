@@ -8,6 +8,7 @@ import { CONCEPTS } from '../explain/concepts.js';
 import { createGlossaryTab } from '../keywords/glossary_tab.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { hasV2, pickRulesVersion } from '../rules.js';
+import { TIP_HELP } from '../tipcoach.js';
 
 /** S1: 「규칙」은 1화면 「이것만 알면 돼요」 — 문구는 data/help.json 한 곳(Rules v2 에서 그 파일만 교체). */
 export const HELP_FALLBACK = Object.freeze({ title: '이것만 알면 돼요', lines: [] });
@@ -117,6 +118,7 @@ export function createHelpScene(ctx) {
         drawKeywordText(g, l.text, SLIDE.x + 66, y, { font: 'md', color: C.white, shadow: true, lineHeight: 15, maxWidth: SLIDE.w - 84 });
         y += Math.max(30, wrapped[i].length * 15 + 12);
       });
+      drawText(g, TIP_HELP, 320, SLIDE.y + SLIDE.h + 3, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true });
       ui.render(g);
     },
     onInput(ev) {

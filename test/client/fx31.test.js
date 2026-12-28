@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { statusExplainer, grantExplainer, findGrants, afterTurn, STATUS_NAMES } from '../../src/client/keywords/status_explain.js';
 import { statusTipLines, headsStatusLine } from '../../src/client/battle/v2/tips.js';
 import { statusLineV2 } from '../../src/client/battle/v2/model.js';
-import { statusGrantLines, unfoldLines } from '../../src/client/gfx/coinfaces.js';
 import { carryHeat, DEFAULT_CONSTANTS_V2 as K } from '../../src/shared/v2/index.js';
 
 const texts = (x) => x.text.join(' | ');
@@ -77,16 +76,6 @@ describe('코인 면 상태 부여 풀이', () => {
     const g = findGrants('🔥1 축복 1 · 적 약화 2 · 모든 적 용해 4 · 힘 1');
     assert.deepEqual(g.map((x) => [x.key, x.n, x.who]), [['blessed', 1, 'self'], ['weak', 2, 'enemy'], ['melt', 4, 'enemy'], ['strength', 1, 'self']]);
     assert.deepEqual(findGrants('징크스 제거 · 방어 3'), []);
-  });
-  test('statusGrantLines / unfoldLines: 면 문구의 상태 부여가 풀려서 나온다', () => {
-    const view = { id: 'GLM_wish_bell', name: '소원 종', rarity: 'common', heads: 50, jackpot: 2, faces: { H: { heat: 0, text: '축복 1 · 방어 6' }, T: { heat: 0, text: '축복 1 · 방어 5' } }, tags: [] };
-    const lines = statusGrantLines(view);
-    assert.deepEqual(lines, ['축복 1 = 앞면 확률 +10%p(내 턴이 끝날 때마다 1겹 줄어요)'], '두 면이 같으면 한 번만');
-    const diff = { ...view, faces: { H: { heat: 0, text: '축복 2 · 방어 6' }, T: { heat: 0, text: '적 약화 1' } } };
-    assert.deepEqual(statusGrantLines(diff), ['앞면 효과 · 축복 2 = 앞면 확률 +20%p(내 턴이 끝날 때마다 1겹 줄어요)', '뒷면 효과 · 약화 1 = 적이 주는 피해 ×0.75(적이 행동할 때마다 1겹 줄어요)']);
-    assert.ok(unfoldLines(view).some((l) => l.startsWith('축복 1 =')));
-    const none = { ...view, faces: { H: { heat: 0, text: '피해 6' }, T: { heat: 0, text: '방어 4' } } };
-    assert.deepEqual(statusGrantLines(none), []);
   });
 });
 

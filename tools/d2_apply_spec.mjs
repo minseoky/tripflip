@@ -1,9 +1,9 @@
 // D2: data/v2/coin_pool_spec.json(F4 설계) → data/v2/{coins,species,relics}.json + data/assets_manifest.json 반영. 멱등.
-// 면 text 는 faceText() 로 다시 만든다(이름 치환: addCoin). 사용: node tools/d2_apply_spec.mjs [--dry]
+// 면 text 는 faceTextPlain() 로 다시 만든다(이름 치환: addCoin). 사용: node tools/d2_apply_spec.mjs [--dry]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { faceText } from '../src/shared/v2/migrate.js';
+import { faceTextPlain } from '../src/shared/v2/migrate.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const V2 = path.join(ROOT, 'data', 'v2');
@@ -21,10 +21,10 @@ const report = { coins: 0, textFixed: 0, longText: [], added: 0, retiredRemoved:
 const out = spec.coins.map((c) => {
   const k = JSON.parse(JSON.stringify(c));
   for (const f of ['H', 'T']) {
-    const t = faceText(k.faces[f], { names });
+    const t = faceTextPlain(k.faces[f], { names });
     if (t !== k.faces[f].text) { report.textFixed++; k.faces[f].text = t; }
     if (k.up && k.up[f]) {
-      const ut = faceText({ ...k.faces[f], ...k.up[f] }, { names });
+      const ut = faceTextPlain({ ...k.faces[f], ...k.up[f] }, { names });
       if (ut !== k.up[f].text) { report.textFixed++; k.up[f].text = ut; }
       if ([...ut].length > 24) report.longText.push(`${k.id}.up.${f}: ${ut}`);
     }

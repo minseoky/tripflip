@@ -2,13 +2,13 @@
 // TERM1 모호 용어 일괄 교체(멱등). 정본: data/v2/glossary.json · docs/TERMS.md. 사용: node tools/term_apply.mjs [--dry-run] [--verbose]
 //  1. 키워드 별칭 충돌 해소: jinx 의 '저주', oneshot 의 '소멸'·'보유' 를 data/v2/keywords.json 에서 지우고
 //     src/shared/v2/keywords.js 의 내장 복사본(KEYWORDS_JSON)을 같은 내용으로 맞춘다(tools/fx31/apply_keywords.mjs 와 같은 방식).
-//  2. 면 텍스트 재생성: src/shared/v2/terms.js 의 용어 상수로 faceText() 가 바뀌었으므로 coins.json 과 spec(coin_pool·curse·job)의 face/up 텍스트를 다시 만든다.
+//  2. 면 텍스트 재생성: src/shared/v2/terms.js 의 용어 상수로 faceTextPlain() 가 바뀌었으므로 coins.json 과 spec(coin_pool·curse·job)의 face/up 텍스트를 다시 만든다.
 //  3. 손으로 쓴 데이터·코드·문서·테스트 문구는 아래 표(DATA_RULES·CODE_RULES)로 before → after 치환. before 가 그대로 있어야만 바꾼다(없으면 건너뛰고 보고 —
 //     병렬 작업이 같은 줄을 먼저 바꿨을 때). after 에 before 가 들어 있지 않으므로 두 번 돌려도 같다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { faceText } from '../src/shared/v2/migrate.js';
+import { faceTextPlain } from '../src/shared/v2/migrate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DRY = process.argv.includes('--dry-run');
@@ -56,11 +56,11 @@ function regenFaces() {
       for (const F of ['H', 'T']) {
         const f = c.faces?.[F];
         if (!f) continue;
-        const t = faceText(f, { names, curse: c.curse ?? null });
+        const t = faceTextPlain(f, { names, curse: c.curse ?? null });
         if (f.text !== t) { if (VERBOSE) log(`  ${label} ${c.id}.${F}: ${f.text} → ${t}`); f.text = t; n++; }
         const u = c.up?.[F];
         if (u) {
-          const ut = faceText({ ...f, ...u }, { names });
+          const ut = faceTextPlain({ ...f, ...u }, { names });
           if (u.text !== ut) { if (VERBOSE) log(`  ${label} ${c.id}.up.${F}: ${u.text} → ${ut}`); u.text = ut; n++; }
         }
       }

@@ -125,16 +125,19 @@ export function coinType(coin) {
 
 // ---------------------------------------------------------------- §15.1 faceText
 const FLIP_TEXT = { last: `${TERM.thisCoin} 뒤집기`, prev: `${TERM.prevCoin} 뒤집기`, choose: '코인 하나 뒤집기', allTails: '뒷면 전부 뒤집기', allHeads: '앞면 전부 뒤집기', all: `${TERM.onTable} 전부 뒤집기` };
-function amountText(base, e) {
-  let t = base;
+// FX33: 수치 한 덩어리를 구간별 세그먼트로 — base(기본값) · add(가산항 "+열기×3") · consume("(소진)"). 이어 붙이면 예전 문자열.
+function amountParts(base, e) {
+  const parts = [{ t: 'base', s: base }];
   const s = e.scale;
   if (s && s.by) {
     const tgt = /^targetStatus:/.test(s.by) ? String(s.by).slice(13) : '';
     const src = SOURCE_NAME[s.by] || (tgt ? `적 ${STATUS_NAME[tgt] || tgt}` : String(s.by));
-    t += `+${src}${s.mul > 1 ? `×${s.mul}` : ''}${s.div > 1 ? `÷${s.div}` : ''}${s.consume ? '(소진)' : ''}`;
+    parts.push({ t: 'add', s: `+${src}${s.mul > 1 ? `×${s.mul}` : ''}${s.div > 1 ? `÷${s.div}` : ''}` });
+    if (s.consume) parts.push({ t: 'consume', s: '(소진)' });
   }
-  return t;
+  return parts;
 }
+const joinSegs = (segs) => segs.map((x) => x.s).join('');
 // M1: 패턴 조건을 사람 말로 — 같은 글자만이면 "뒷면 3연속", 섞이면 "앞뒤앞"(판 끝에서 맞춘다)
 const FACE_KO = { H: '앞면', T: '뒷면', J: '잭팟' };
 const FACE_KO1 = { H: '앞', T: '뒤', J: '잭' };
@@ -149,70 +152,99 @@ function condText(c) {
   if (c.all) return c.all.map(condText).join(' & ');
   if (c.any) return c.any.map(condText).join(' 또는 ');
   if (c.not) return `${condText(c.not)} 아님`;
-  if (c.var === 'face' && c.op === '==' && c.value === 3) return '잭팟이면';
+  if (c.var === 'face' && c.op === '==' && c.value === 3) return '잭팟';
   return `${VAR_NAME[c.var] || String(c.var)} ${c.value} ${CMP_NAME[c.op] || ''}`.trim();
 }
-function effectText(e, names) {
-  if (!e || typeof e !== 'object') return '효과';
+const seg = (t, s) => ({ t, s });
+// FX33: 효과 하나 → 세그먼트 배열(순수). 이어 붙이면 면 문구. side = 조건문 안의 자리('good'|'else'|null) — 수치 구간(add·consume)에 붙는다.
+function effectSegs(e, names, side = null) {
+  const tag = (parts) => (side ? parts.map((p) => (p.t === 'base' ? seg(side, p.s) : { ...p, side })) : parts);
+  if (!e || typeof e !== 'object') return [seg(side || 'text', '효과')];
   const n = e.n;
+  const one = (s) => [seg(side || 'text', s)];
   switch (e.op) {
     case 'damage': {
-      const body = e.times > 1 ? `피해 ${n}×${e.times}` : `피해 ${n}`;
-      const pre = e.target === 'allEnemies' ? '모든 적 ' : e.target === 'randomEnemy' ? '무작위 적 ' : '';
-      return pre + amountText(body, e);
+      const pre = e.target === 'allEnemies' ? '모든 적 ' : e.target === 'randomEnemy' ? '무작위 적 ' : e._single ? '적 하나 ' : '';
+      return tag(amountParts(pre + (e.times > 1 ? `피해 ${n}×${e.times}` : `피해 ${n}`), e));
     }
-    case 'block': return amountText(`방어 ${n}`, e);
-    case 'heal': return `${e.target === 'allEnemies' ? '모든 적 ' : e.target === 'enemy' ? '적 ' : ''}회복 ${n}`;
-    case 'gold': return `별빛 조각 ${n < 0 ? '−' : '+'}${Math.abs(n)}`;
-    case 'loseHp': return `체력 −${n}`;
-    case 'maxHp': return n < 0 ? `최대 체력 −${-n}` : `최대 체력 +${n}`;
+    case 'block': return tag(amountParts(`방어 ${n}`, e));
+    case 'heal': return one(`${e.target === 'allEnemies' ? '모든 적 ' : e.target === 'enemy' ? '적 ' : ''}회복 ${n}`);
+    case 'gold': return one(`별빛 조각 ${n < 0 ? '−' : '+'}${Math.abs(n)}`);
+    case 'loseHp': return one(`체력 −${n}`);
+    case 'maxHp': return one(n < 0 ? `최대 체력 −${-n}` : `최대 체력 +${n}`);
     case 'apply': {
       const nm = STATUS_NAME[e.status] || e.status;
-      if (PLAYER_ONLY.has(e.status) || e.target === 'self' || e.target === 'player') return `${nm} ${n}`;
-      return `${e.target === 'allEnemies' ? '모든 적 ' : '적 '}${nm} ${e.status === 'strength' && n > 0 ? '+' : ''}${n}`;
+      if (PLAYER_ONLY.has(e.status) || e.target === 'self' || e.target === 'player') return one(`${nm} ${n}`);
+      return one(`${e.target === 'allEnemies' ? '모든 적 ' : '적 '}${nm} ${e.status === 'strength' && n > 0 ? '+' : ''}${n}`);
     }
-    case 'cleanse': return e.status === 'debuffs' ? '나쁜 상태 제거' : `${STATUS_NAME[e.status] || e.status} 제거`;
-    case 'draw': return `뽑기 ${n}`;
-    case 'heat': return `열기 +${n}`;
-    case 'cool': return `식히기 ${n}`;
-    case 'flip': return FLIP_TEXT[e.target] || '뒤집기';
-    case 'clone': return `${e.target === 'prev' ? `${TERM.prevCoin} 복제` : '자신 복제'}${e.n > 1 ? ` ${e.n}` : ''}`;
+    case 'cleanse': return one(e.status === 'debuffs' ? '나쁜 상태 제거' : `${STATUS_NAME[e.status] || e.status} 제거`);
+    case 'draw': return one(`뽑기 ${n}`);
+    case 'heat': return one(`열기 +${n}`);
+    case 'cool': return one(`식히기 ${n}`);
+    case 'flip': return one(FLIP_TEXT[e.target] || '뒤집기');
+    case 'clone': return one(`${e.target === 'prev' ? `${TERM.prevCoin} 복제` : `${TERM.thisCoin} 복제`}${e.n > 1 ? ` ${e.n}` : ''}`);
     case 'vanishCoin':
-      if (e.tag === 'curse') return '저주 소멸';
-      if (e.from === 'hand' && e.select === 'random') return `${TERM.hand}에서 코인 ${e.n ?? 1}장 소멸`;
-      return e.from === 'self' || !e.from ? '소멸' : `코인 소멸 ${e.n ?? 1}`;
-    case 'addCoin': return `${(names && names[e.coin]) || '코인'} 추가${e.n > 1 ? ` ${e.n}` : ''}`;
-    case 'summon': return '소환';
+      if (e.tag === 'curse') return one(`${TERM.inHand} 저주 코인 ${e.n ?? 1}장 소멸`);
+      if (e.from === 'hand' && e.select === 'random') return one(`${TERM.hand}에서 코인 ${e.n ?? 1}장 소멸`);
+      return one(e.from === 'self' || !e.from ? '소멸' : `코인 소멸 ${e.n ?? 1}`);
+    case 'addCoin': return one(`${(names && names[e.coin]) || '코인'} 추가${e.n > 1 ? ` ${e.n}` : ''}`);
+    case 'summon': return one('소환');
     case 'if': {
       const c = e.cond;
       const first = (e.then || [])[0];
-      const els = e.else && e.else.length ? ` / ${listText(e.else, names)}` : '';
-      if (c && c.op === '>=' && c.value === 1 && first && first.op === 'vanishCoin' && first.tag === 'curse') return `저주 소멸: ${listText(e.then.slice(1), names)}${els}`;
-      if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesInHand') return `손에 저주: ${listText(e.then, names)}${els}`;
-      if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable') return `${TERM.table}에 저주: ${listText(e.then, names)}${els}`;
-      return `${condText(e.cond)}: ${listText(e.then, names)}${els}`;
+      const cost = c && c.op === '>=' && c.value === 1 && first && first.op === 'vanishCoin' && first.tag === 'curse';
+      // 비용이 든 조건("손의 저주 코인 1장 소멸 ▶ …")은 소멸 효과 자체가 조건 칸에 온다(손에 저주가 있어야 일어난다).
+      const condS = cost ? joinSegs(effectSegs(first, names)) : c && c.op === '>=' && c.value === 1 && c.var === 'cursesInHand' ? `${TERM.hand}에 저주`
+        : c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable' ? `${TERM.table}에 저주` : condText(c);
+      const out = [seg('cond', condS), seg('arrow', ' ▶ ')];
+      out.push(...listSegs(cost ? e.then.slice(1) : e.then, names, 'good'));
+      if (e.else && e.else.length) {
+        // 성공 쪽이 전체 공격이면 실패 쪽 단일 피해는 '적 하나'를 밝힌다(전체 or 단일이 글자에서 갈리게)
+        const wide = (e.then || []).some((x) => x.op === 'damage' && x.target === 'allEnemies');
+        const els = wide ? e.else.map((x) => (x.op === 'damage' && !x.target ? { ...x, _single: true } : x)) : e.else;
+        out.push(seg('or', ' or '), ...listSegs(els, names, 'else'));
+      }
+      return out;
     }
-    case 'repeat': return `(${listText(e.effects, names)})×${n}`;
-    default: return '효과';
+    case 'repeat': return one(`(${listText(e.effects, names)})×${n}`);
+    default: return one('효과');
   }
 }
-function listText(list, names) {
-  const parts = (list || []).map((e) => effectText(e, names));
-  return parts.length ? parts.join(' · ') : '없음';
+function listSegs(list, names, side = null) {
+  const out = [];
+  (list || []).forEach((e, i) => { if (i) out.push(seg(side || 'sep', ' · ')); out.push(...effectSegs(e, names, side)); });
+  return out.length ? out : [seg(side || 'text', '없음')];
 }
+const listText = (list, names) => joinSegs(listSegs(list, names));
 // 고정형 저주 면 = "<칩>: 효과 · 효과"(양면 동일), endTurnHeld 의 "남기면" 한 줄 = "손에 남으면: 효과"(CURSE_V2 §7).
 export function curseLine(def, names = {}) {
   return `${CURSE_CHIPS[def.timing]}: ${listText(def.effects, names)}`;
 }
+/** 면 문구 한 줄의 글자 수 한도(조건 문구는 두 줄: 조건 ▶ / 성공 or 실패 — 줄마다 적용). */
+export const FACE_LINE_MAX = 24;
+/** 면 문구를 줄로 나눈다: "조건 ▶ 성공 or 실패" → ["🔥3 뒷면 3연속 ▶", "전체 피해 12 or 피해 4"], 그 밖에는 한 줄. */
+export function faceLines(text) {
+  const t = String(text || '');
+  const i = t.indexOf(' ▶ ');
+  return i < 0 ? [t] : [`${t.slice(0, i)} ▶`, t.slice(i + 3)];
+}
+/**
+ * FX33: 면 문구 세그먼트 [{t,s}] — t = heat(🔥n) · cond(조건) · arrow(▶) · good(성공 효과) · or · else(실패 효과) · base/add/consume(수치 구간, side 가 있으면 어느 쪽) · sep(·) · text.
+ * 이어 붙이면 faceTextPlain 과 같다. 24자 한도는 줄(faceLines)마다 — 넘으면 "모든 적 " 을 "전체 " 로 줄인다.
+ */
 export function faceText(face, { names = {}, curse = null } = {}) {
   const f = face || {};
-  if (curse && curse.mode === 'fixed') return curseLine(curse, names);
-  const body = listText([...(f.instant || []), ...(f.payout || [])], names);
-  const text = `${f.heat > 0 ? `🔥${f.heat} ` : ''}${body}`;
-  // D2: 24자를 넘으면 "모든 적" 을 "전체" 로 줄인다(한 줄 규칙).
-  // 그래도 길면 else 쪽의 "피해" 를 생략한다("… 전체 피해 12 / 4").
-  const short = [...text].length > 24 ? text.replaceAll('모든 적 ', '전체 ') : text;
-  return [...short].length > 24 ? short.replace(/ \/ 피해 (\d+)$/, ' / $1') : short;
+  if (curse && curse.mode === 'fixed') return [seg('text', curseLine(curse, names))];
+  const segs = [];
+  if (f.heat > 0) segs.push(seg('heat', `🔥${f.heat} `));
+  segs.push(...listSegs([...(f.instant || []), ...(f.payout || [])], names));
+  const lines = faceLines(joinSegs(segs));
+  const long = lines.some((l) => [...l].length > FACE_LINE_MAX);
+  return long ? segs.map((x) => ({ ...x, s: x.s.replaceAll('모든 적 ', '전체 ') })) : segs;
+}
+/** faceText 의 문자열 형태(데이터 text 정본·v1 호환·테스트). */
+export function faceTextPlain(face, opts) {
+  return joinSegs(faceText(face, opts));
 }
 
 // ---------------------------------------------------------------- 효과·조건 변환(§14.1)
@@ -378,7 +410,7 @@ function convCoin(c, st, names, warnings) {
     base[F] = convFace(c.faces && c.faces[F], st, coinTrip);
     faces[F] = { heat: base[F].heat, instant: base[F].instant, payout: base[F].payout, text: '' };
   }
-  for (const F of ['H', 'T']) faces[F].text = faceText(faces[F], { names });
+  for (const F of ['H', 'T']) faces[F].text = faceTextPlain(faces[F], { names });
   let up;
   if (c.up) {
     up = {};
@@ -391,7 +423,7 @@ function convCoin(c, st, names, warnings) {
       const f = { heat: M.heat };
       if ('instant' in u || !same(M.instant, base[F].instant)) f.instant = M.instant;
       if ('payout' in u || !same(M.payout, base[F].payout)) f.payout = M.payout;
-      f.text = faceText(M, { names });
+      f.text = faceTextPlain(M, { names });
       up[F] = f;
     }
     if (c.up.heads !== undefined) up.heads = c.up.heads;
@@ -595,10 +627,10 @@ export function applyResolved(content, resolved) {
       for (const k of patch.remove || []) delete entry[k];
       for (const s of patch.set || []) setPath(entry, s.path, s.value);
       if (kind === 'coins' && patch.replace && (patch.replace.faces || patch.replace.up)) {
-        for (const F of ['H', 'T']) entry.faces[F].text = faceText(entry.faces[F], { names });
+        for (const F of ['H', 'T']) entry.faces[F].text = faceTextPlain(entry.faces[F], { names });
         for (const F of ['H', 'T']) {
           const u = entry.up && entry.up[F];
-          if (u) u.text = faceText({ heat: u.heat, instant: 'instant' in u ? u.instant : entry.faces[F].instant, payout: 'payout' in u ? u.payout : entry.faces[F].payout }, { names });
+          if (u) u.text = faceTextPlain({ heat: u.heat, instant: 'instant' in u ? u.instant : entry.faces[F].instant, payout: 'payout' in u ? u.payout : entry.faces[F].payout }, { names });
         }
         if (!patch.replace.type) entry.type = coinType({ faces: entry.faces });
       }

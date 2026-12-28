@@ -1,15 +1,14 @@
-// 툴팁 단계·억제 정책(FX29a, 순수): 일반(짧게) ↔ 상세(길게 호버·Shift·롱프레스), 토스/정산 직후 포인터가 움직이기 전까지 억제,
-// 던지기·정산 버튼 툴팁은 첫 3번만 자동으로 뜬다(그 뒤엔 길게 호버할 때만). 시간은 observe(key, dtMs) 로만 흐른다.
-export const DETAIL_MS = 900; // 같은 대상에 이만큼 머물면 상세
+// 툴팁 단계·억제 정책(FX29a·FX41, 순수): 기본 ↔ 상세는 Shift·롱프레스일 때만(머무름으로는 절대 승격하지 않는다),
+// 토스/정산 직후 포인터가 움직이기 전까지 억제, 던지기·정산 버튼 툴팁은 첫 3번만 자동으로 뜬다(그 뒤엔 Shift+호버·길게 누르기일 때만).
+// 시간은 어떤 단계도 바꾸지 않는다(FX42).
 export const MOVE_PX = 8; // 억제 해제에 필요한 포인터 이동량(논리 px)
 export const BUTTON_FREE = 3; // 버튼 툴팁이 자동으로 뜨는 횟수
 export const BUTTON_KINDS = Object.freeze(['throw', 'cashout']);
 
 /** shown = 버튼 툴팁을 몇 번 보였나(종류 → 횟수). 전투를 넘어 유지하려면 호출부가 같은 객체를 넘긴다. */
-export function createTipPolicy({ detailMs = DETAIL_MS, movePx = MOVE_PX, free = BUTTON_FREE, shown = Object.create(null) } = {}) {
+export function createTipPolicy({ movePx = MOVE_PX, free = BUTTON_FREE, shown = Object.create(null) } = {}) {
   let supp = null; // { x, y } 억제를 건 시점의 포인터 위치
   let key = null;
-  let held = 0;
   let ep = null; // 버튼 호버 한 번: { key, ok }
   const api = {
     /** 토스·정산 직후: 포인터가 (x,y) 에서 ≥ movePx 움직이기 전까지 이전 호버 대상의 툴팁을 막는다. */
@@ -17,25 +16,22 @@ export function createTipPolicy({ detailMs = DETAIL_MS, movePx = MOVE_PX, free =
     /** 포인터 이동. 억제 중이면 이동량을 보고 해제. */
     move(x, y) { if (supp && Math.hypot(x - supp.x, y - supp.y) >= movePx) supp = null; },
     suppressed() { return !!supp; },
-    /** 매 프레임: 지금 호버 대상(key)에 머문 시간을 센다. */
-    observe(k, dtMs) {
-      if (k !== key) { key = k; held = 0; ep = null; } else held += dtMs;
-    },
-    heldMs() { return held; },
-    /** 'normal' | 'detail'. shift / touchLong(롱프레스 유지) 이면 바로 상세. */
-    level({ shift = false, touchLong = false } = {}) { return shift || touchLong || held >= detailMs ? 'detail' : 'normal'; },
-    /** 던지기·정산 같은 버튼 툴팁을 지금 보여도 되나. 첫 `free` 번은 자동, 그 뒤엔 detailMs 이상 머물 때만. */
-    buttonAllowed(kind) {
+    /** 매 프레임: 지금 호버 대상(key). 대상이 바뀌면 버튼 호버 한 번이 끝난 것으로 본다(시간은 세지 않는다). */
+    observe(k) { if (k !== key) { key = k; ep = null; } },
+    /** 'basic' | 'detail'. Shift 또는 롱프레스 중일 때만 상세 — 머문 시간은 보지 않는다. */
+    level({ shift = false, touchLong = false } = {}) { return shift || touchLong ? 'detail' : 'basic'; },
+    /** 던지기·정산 같은 버튼 툴팁을 지금 보여도 되나. 첫 `free` 번은 자동, 그 뒤엔 Shift·롱프레스일 때만(시간은 보지 않는다). */
+    buttonAllowed(kind, { shift = false, touchLong = false } = {}) {
       if (!BUTTON_KINDS.includes(kind)) return true;
       if (!ep || ep.key !== kind) ep = { key: kind, ok: false, counted: false };
       if (ep.ok) return true;
       if (!ep.counted && (shown[kind] || 0) < free) { shown[kind] = (shown[kind] || 0) + 1; ep.counted = true; ep.ok = true; return true; }
       ep.counted = true;
-      if (held >= detailMs) { ep.ok = true; return true; }
+      if (shift || touchLong) { ep.ok = true; return true; }
       return false;
     },
     shownCount: (kind) => shown[kind] || 0,
-    reset() { supp = null; key = null; held = 0; ep = null; },
+    reset() { supp = null; key = null; ep = null; },
   };
   return api;
 }

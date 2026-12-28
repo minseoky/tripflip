@@ -2,7 +2,9 @@
 // · pick 모드(상점 서비스·휴식·이벤트 pending 의 코인 대상 선택: 단일/면/합성). 결과는 pop(result) 로 아래 씬의 onResume 에 전달.
 import { spinOpts } from '../coinrender.js';
 import { createUi } from '../gfx/widgets.js';
-import { josaQ } from '../josa.js';
+import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
+import { josaQ, josa } from '../josa.js';
+import { coinNameText } from '../coinname.js';
 import { dimScreen } from './common.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
@@ -18,6 +20,8 @@ import { stratChips, topShares, directionLine, stratName } from '../strat.js';
 import { tagShare, dominantTag } from '../../shared/v2/jobbias.js';
 import { curseChipOf, drawCurseChip, chipWidth, synergyLine, curseCounts } from '../gfx/cursechip.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { createCardTap, isTouchLike } from '../tapgate.js';
+import { tipCoachOnce } from '../tipcoach.js';
 import {
   cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, TIMING_FILTERS, sortLabel, upgradePreview, mergePreview, mergeSummary,
 } from '../runscreens/model.js';
@@ -222,12 +226,12 @@ export function createPouchViewScene(ctx) {
       return;
     }
     const v = e.view;
-    drawText(g, v.name, 34, 307, { font: 'md', color: rarityColor(v.rarity), shadow: true });
+    drawCoinName(g, v, 34, 307, { font: 'md', color: rarityColor(v.rarity) });
     const chip = curseChipOf(v);
     const r0 = run();
     const bs = r0 && r0.screen === 'battle' && r0.battle ? r0.battle : null;
     const syn = synergyLine(v, bs ? curseCounts(ctx.content, bs) : { curses: curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: r0 ? r0.pouch.cards : [] }).curses });
-    let chx = 34 + measureText(v.name, 'md') + 6;
+    let chx = 34 + coinNameWidth(v, 'md') + 6;
     if (chip) { drawCurseChip(g, chip, chx, 308, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
     drawStratRow(g, v, chx, 307, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
     drawText(g, syn ? syn.text : coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 309, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
@@ -270,7 +274,7 @@ export function createPouchViewScene(ctx) {
     const py = tall ? 216 : 232;
     drawPanel(g, 'ui_frame_popup', 368, py, 248, tall ? 82 : 66, { alpha: 0.96 });
     if (spec.mode === 'face' && spec.kind !== 'reforge') {
-      drawText(g, e.view.name, 380, py + 6, { font: 'sm', color: rarityColor(e.view.rarity), shadow: true, maxWidth: 228 });
+      drawCoinName(g, e.view, 380, py + 6, { font: 'sm', color: rarityColor(e.view.rarity), maxWidth: 228 });
       let ly = py + 19;
       for (const r of faceRows(e)) {
         const lab = r.face === 'H' ? '앞' : '뒤';
@@ -290,14 +294,14 @@ export function createPouchViewScene(ctx) {
     if (spec.mode === 'face') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
     else if (spec.mode === 'merge') {
       if (selB) { const m = mergeSummary(ctx.content, e.card); line = `「${m.name}」 합성 · ${m.count}\n${m.odds}\n${m.faces.join('\n')}${m.warn ? `\n※ ${m.warn}` : ''}`; } else line = '같은 코인을 하나 더 골라요';
-    } else if (spec.kind === 'remove') line = `${josaQ(e.view.name, '을/를')} 주머니에서 영구히 제거해요.${e.view.rarity === 'curse' && spec.curseCost ? `\n저주 코인은 ${spec.curseCost}에 없앨 수 있어요.` : ''}`;
+    } else if (spec.kind === 'remove') line = `「${coinNameText(e.view)}」${josa(e.view.name, '을/를').slice(String(e.view.name).length)} 주머니에서 영구히 제거해요.${e.view.rarity === 'curse' && spec.curseCost ? `\n저주 코인은 ${spec.curseCost}에 없앨 수 있어요.` : ''}`;
     else if (spec.kind === 'transform') line = '같은 희귀도의 다른 코인으로 바뀌어요.';
-    else if (spec.kind === 'swap') line = `「${e.view.name}」의 앞면과 뒷면이 서로 바뀌어요.`;
+    else if (spec.kind === 'swap') line = `「${coinNameText(e.view)}」의 앞면과 뒷면이 서로 바뀌어요.`;
     drawText(g, line, 380, py + 10, { font: 'sm', color: C.white, shadow: true, maxWidth: 228, lineHeight: 11 });
   }
 
   // ── 코인 툴팁(FX30): 호버(마우스) · 길게 누름(터치) — 칸 옆에, 하단 정보창·미리보기·버튼은 가리지 않는다 ──
-  let pinTip = null;
+  const ct = createCardTap(); // FX41: 터치 — 탭=기본 툴팁 고정, 더블탭=선택, 길게 누르기=상세
   function cellRect(inst) {
     for (let ri = 0; ri < list.items.length; ri++) {
       const j = list.items[ri].findIndex((e) => e.card.inst === inst);
@@ -305,14 +309,17 @@ export function createPouchViewScene(ctx) {
     }
     return null;
   }
+  const keyOfInst = (inst) => `i:${inst}`;
+  const entryInstFor = (key) => { const raw = key.slice(2); const e = entryOf(raw) ? raw : (entryOf(Number(raw)) ? Number(raw) : null); return e; };
   function renderTip(g) {
-    const inst = mouse.touch ? pinTip : mouse.inst;
+    const pinned = mouse.touch ? ct.pin() : null;
+    const inst = mouse.touch ? (pinned ? entryInstFor(pinned.key) : null) : mouse.inst;
     const e = inst && entryOf(inst);
     const r = e && cellRect(inst);
     if (!r || r.y + r.h < list.y || r.y > list.y + list.h) return;
-    const block = [{ x: 24, y: 57, w: 592, h: 40 }, { x: 24, y: 302, w: 340, h: 46 }, { x: 368, y: 228, w: 252, h: 124 }]; // 필터 줄·하단 정보창·미리보기/버튼
-    const spots = [{ x: r.x + r.w + 4, y: 100 }, { x: r.x - 4 - 168, y: 100 }, { x: r.x + r.w + 4, y: 110 }];
-    drawCoinTip(g, { ...e.view, up: e.card.up }, r, { prefer: mouse.touch ? 'above' : 'right', avoid: [...avoidRects(), ...block], spots });
+    const block = [{ x: 24, y: 57, w: 592, h: 40 }, { x: 368, y: 228, w: 252, h: 124 }]; // 필터 줄·미리보기/버튼(하단 정보창은 툴팁이 같은 내용을 담으므로 가려도 된다)
+    const spots = [{ x: r.x + r.w + 4, y: 98 }, { x: r.x - 4 - 168, y: 98 }];
+    drawCoinTip(g, { ...e.view, up: e.card.up }, r, { prefer: mouse.touch ? 'above' : 'right', avoid: [...avoidRects(), ...block], spots, level: pinned ? pinned.level : undefined });
   }
 
   return {
@@ -323,7 +330,7 @@ export function createPouchViewScene(ctx) {
       selA = null;
       selB = null;
       focusInst = null;
-      pinTip = null;
+      ct.clear();
       cand = new Map();
       groupOf = new Map();
       if (spec) {
@@ -389,10 +396,17 @@ export function createPouchViewScene(ctx) {
     },
     onInput(ev) {
       if (!ui) return;
-      if (ev.type === 'pointermove' || ev.type === 'pointerdown') mouse = { ...mouse, x: ev.x, y: ev.y, touch: ev.pointerType === 'touch' };
-      if (ev.type === 'longpress') { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; pinTip = e.card.inst; syncButtons(); } return; }
-      if (ev.type === 'pointerdown') pinTip = null;
-      if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; syncButtons(); } }
+      if (ev.type === 'pointermove' || ev.type === 'pointerdown') mouse = { ...mouse, x: ev.x, y: ev.y, touch: isTouchLike(ev.pointerType) };
+      if (ev.type === 'longpress') { const e = cellAt(ev.x, ev.y); if (e) { focusInst = e.card.inst; if (isTouchLike(ev.pointerType)) ct.longpress(keyOfInst(e.card.inst)); syncButtons(); } return; }
+      if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) {
+        const e = cellAt(ev.x, ev.y);
+        if (e) focusInst = e.card.inst;
+        if (e) syncButtons();
+        if (isTouchLike(ev.pointerType)) { // FX41: 코인 칸 — 탭=기본 툴팁 고정(선택은 안 한다), 더블탭=선택
+          const r = ct.tap(e ? keyOfInst(e.card.inst) : null, ev.x, ev.y, ev.pointerType);
+          if (e && r !== 'select') { if (r === 'preview') tipCoachOnce(ctx, 'ui_double_tap'); ui.onInput({ ...ev, noActivate: true }); return; }
+        }
+      }
       if (ev.type === 'keydown' && ev.key === 'Escape' && !(spec && spec.required) && !ui.hasModal()) { finish(null); return; }
       ui.onInput(ev);
     },

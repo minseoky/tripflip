@@ -172,7 +172,7 @@ export function createCodexScene(ctx) {
       const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
       const spin = spinOpts(t, ctx.cycle.reduceFx, 6);
       drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
-      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false });
+      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - 168) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false, level: 'detail' });
       drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: 66 } });
       const yy = DET.y + 232;
       if (r.flavor) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.violet_4, shadow: true, lineHeight: 10 });

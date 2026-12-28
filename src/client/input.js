@@ -1,5 +1,6 @@
 // 입력: 마우스·터치·키보드 → 논리 좌표 이벤트(계약 §18.1: pointerdown/up/move, drag, flick, longpress, contextmenu, keydown/up, wheel).
 import { toLogical } from './viewport.js';
+import { setShift } from './tipstate.js';
 
 const LONGPRESS_MS = 350;
 const LONGPRESS_SLOP = 6;
@@ -45,6 +46,7 @@ export function createInput({ canvas, win = window, doc = document, getViewport,
   }
 
   function onPointerMove(e) {
+    if (e.pointerType === 'mouse') setShift(e.shiftKey); // FX41: 포커스가 어긋나 keyup 을 놓쳐도 마우스를 움직이면 바로잡힌다
     const p = pos(e);
     if (!p) { pointer.inside = false; return; }
     pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
@@ -102,6 +104,7 @@ export function createInput({ canvas, win = window, doc = document, getViewport,
   };
 
   function onKeyDown(e) {
+    if (e.key === 'Shift') setShift(true); // FX41: Shift+호버 = 상세 툴팁
     if (inForm(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const key = normKey(e.key);
     if (onGlobalKey && !api.captureKeys.has(key) && onGlobalKey(key, e)) { e.preventDefault(); return; }
@@ -112,6 +115,7 @@ export function createInput({ canvas, win = window, doc = document, getViewport,
   }
 
   function onKeyUp(e) {
+    if (e.key === 'Shift') setShift(false);
     if (inForm(e)) return;
     const key = normKey(e.key);
     down.delete(key);
@@ -119,6 +123,7 @@ export function createInput({ canvas, win = window, doc = document, getViewport,
   }
 
   function onBlur() {
+    setShift(false);
     for (const k of [...down]) emit({ type: 'keyup', key: k, x: pointer.x, y: pointer.y });
     down.clear();
     pointer.down = false;

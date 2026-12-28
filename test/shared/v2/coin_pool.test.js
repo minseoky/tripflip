@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { faceText } from '../../../src/shared/v2/migrate.js';
+import { faceTextPlain, faceLines } from '../../../src/shared/v2/migrate.js';
 import { RETIRED_TERMS } from '../../../src/shared/v2/keywords.js';
 import { OPS, STATUS_KEYS, TAGS } from '../../../src/shared/v2/constants.js';
 import { structureDup } from '../../../tools/lib/coin_sig.mjs';
@@ -67,15 +67,15 @@ describe('코인 풀 v2 — 스키마 불변식', () => {
     }
   });
 
-  test('면: 열기 정수 0..3, op·상태 유효, 텍스트 = faceText(한 줄·24자 이내·폐기어 없음), 강화면 동일 규칙', () => {
+  test('면: 열기 정수 0..3, op·상태 유효, 텍스트 = faceTextPlain(한 줄·24자 이내·폐기어 없음), 강화면 동일 규칙', () => {
     for (const c of COINS) {
       for (const f of ['H', 'T']) {
         const faces = [[`${c.id}.${f}`, c.faces[f]]];
         if (c.up && c.up[f]) faces.push([`${c.id}.up.${f}`, { ...c.faces[f], ...c.up[f] }]);
         for (const [where, face] of faces) {
           assert.ok(Number.isInteger(face.heat) && face.heat >= 0 && face.heat <= 3, `${where} 열기 ${face.heat}`);
-          assert.equal(face.text, faceText(face, { names: NAMES, curse: c.curse ?? null }), `${where} 텍스트가 faceText 와 다르다`);
-          assert.ok(!/[\n\r]/.test(face.text) && [...face.text].length <= 24, `${where} 길이 ${[...face.text].length}: ${face.text}`);
+          assert.equal(face.text, faceTextPlain(face, { names: NAMES, curse: c.curse ?? null }), `${where} 텍스트가 faceTextPlain 와 다르다`);
+          assert.ok(!/[\n\r]/.test(face.text) && faceLines(face.text).every((l) => [...l].length <= 24), `${where} 줄 길이(조건 ▶ 는 두 줄, 줄마다 24자): ${face.text}`);
           assert.deepEqual(retiredIn(face.text), [], `${where} 폐기어: ${face.text}`);
           walk([...(face.instant || []), ...(face.payout || [])], (e) => {
             assert.ok(e.op in OPS, `${where} op ${e.op}`);

@@ -9,7 +9,7 @@ import { createHintQueue, seenPatchAll, HINT_LIFE, hintLine } from '../../src/cl
 import { badgeModel, handBadges, breakdownText, badgeSentence } from '../../src/client/battle/v2/bustbadge.js';
 import { oddsBarModel } from '../../src/client/battle/v2/oddsbar.js';
 import { gaugeTipLines } from '../../src/client/battle/v2/tips.js';
-import { unfoldFace, unfoldLines, readRepeat, SYMBOL_GUIDE } from '../../src/client/gfx/coinfaces.js';
+import { readRepeat, SYMBOL_GUIDE } from '../../src/client/gfx/coinfaces.js';
 import { AUTO_COACH_KEYS, shouldCoach } from '../../src/client/tutorial/progress.js';
 import { battleRun, loadRawV2, V2, useMeasure } from '../helpers/c1_v2.js';
 
@@ -203,32 +203,11 @@ describe('손패 위험 배지 = 던지기 직전 막대 = 엔진 드라이런',
   });
 });
 
-describe('압축 표기 풀어쓰기', () => {
-  const view = (h, t) => ({ faces: { H: { heat: 2, text: h }, T: { heat: 0, text: t } }, heads: 55, jackpot: 2, type: 'gamble' });
-  test('앞면(해)·뒷면(달) 한 줄씩: 열기 접두와 N×M 을 구조로', () => {
-    assert.equal(unfoldFace(view('🔥2 피해 6', '방어 4'), 'H'), '앞면(해): 열기 +2, 피해 6');
-    assert.equal(unfoldFace(view('🔥2 피해 6', '방어 4'), 'T'), '뒷면(달): 방어 4');
-    assert.equal(unfoldFace(view('🔥3 피해 4×3', '방어 4'), 'H'), '앞면(해): 열기 +3, 피해 4씩 3번');
-    assert.equal(unfoldFace(view('🔥1 방어 2 · 축복 1', '방어 4'), 'H'), '앞면(해): 열기 +1, 방어 2, 축복 1');
-  });
-  test('풀어쓸 게 없는 코인(불꽃·N×M 없음)은 줄을 더하지 않는다', () => {
-    assert.deepEqual(unfoldLines(view('피해 6', '방어 4')), []);
-    assert.equal(unfoldLines(view('🔥2 피해 6', '방어 4')).length, 2);
-    assert.equal(unfoldLines(view('피해 3×2', '방어 4')).length, 2);
-  });
+describe('압축 표기', () => {
   test('화면용 면 문구: "피해 4×3" 은 "4×3회" — 양×횟수', () => {
     assert.equal(readRepeat('🔥3 피해 4×3'), '🔥3 피해 4×3회');
     assert.equal(readRepeat('피해 2+앞면 수×3'), '피해 2+앞면 수×3', '배율 곱은 건드리지 않는다');
     assert.equal(SYMBOL_GUIDE.length, 5);
-  });
-  test('실제 코인 전수: 풀어쓰기가 비어 있지 않고 길이 24자+열기 접두를 넘지 않는다', () => {
-    const { content } = battleRun();
-    let n = 0;
-    for (const c of loadRawV2().coins.coins) {
-      const v = content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false });
-      for (const l of unfoldLines(v)) { assert.ok(l.length > 6 && l.length <= 60, `${c.id}: ${l}`); n++; }
-    }
-    assert.ok(n > 20, `풀어쓴 줄 수 ${n}`);
   });
 });
 

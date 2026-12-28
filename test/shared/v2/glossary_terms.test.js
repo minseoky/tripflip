@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { TERM, SOURCE_TERM } from '../../../src/shared/v2/terms.js';
-import { faceText } from '../../../src/shared/v2/migrate.js';
+import { faceTextPlain } from '../../../src/shared/v2/migrate.js';
 import { findKeywords } from '../../../src/shared/keywords.js';
 import { glossaryLexicon } from '../../../tools/slop_lint.mjs';
 
@@ -77,8 +77,8 @@ describe('TERM1 · 용어집 ↔ 키워드 ↔ 상수', () => {
     assert.ok(byConst.table.forms.some((f) => f.startsWith(SOURCE_TERM.tableCount)));
     assert.ok(byConst.hand.forms.some((f) => f.startsWith(SOURCE_TERM.handSize)));
   });
-  test('faceText 가 상수를 쓴다: 판 위 코인 수 · 손의 코인 수 · 직전 코인 · 손에서 코인 n장 소멸', () => {
-    const T = (face) => faceText(face, { names: {} });
+  test('faceTextPlain 가 상수를 쓴다: 판 위 코인 수 · 손의 코인 수 · 직전 코인 · 손에서 코인 n장 소멸', () => {
+    const T = (face) => faceTextPlain(face, { names: {} });
     assert.equal(T({ heat: 1, payout: [{ op: 'damage', n: 2, scale: { by: 'tableCount', mul: 2 } }] }), `🔥1 피해 2+${SOURCE_TERM.tableCount}×2`);
     assert.equal(T({ heat: 0, payout: [{ op: 'block', n: 1, scale: { by: 'handSize' } }] }), `방어 1+${SOURCE_TERM.handSize}`);
     assert.equal(T({ heat: 0, instant: [{ op: 'flip', target: 'prev' }] }), `${TERM.prevCoin} 뒤집기`);

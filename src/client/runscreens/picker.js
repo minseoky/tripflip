@@ -1,6 +1,6 @@
 // 카드 선택기(보상 코인 3택1·유물 3택1·소모품 교체·이벤트 코인/유물 선택 공용).
 // entries: { kind:'coin', id, card? } | { kind:'relic', id } | { kind:'item', id, tag? }. layout 'cols'(코인 카드 열) | 'rows'(목록 행).
-// 마우스: 호버=강조·툴팁, 클릭=선택. 터치: 첫 탭=강조·툴팁, 같은 카드 다시 탭=선택. 키보드: 방향키·Enter·숫자.
+// 마우스: 호버=강조·기본 툴팁(Shift=상세), 클릭=선택. 터치(펜 포함): 코인 카드는 한 번 탭=기본 툴팁 고정, 더블탭=선택, 길게 누르기=상세(FX41); 유물·소모품 행은 첫 탭=강조, 다시 탭=선택. 키보드: 방향키·Enter·숫자.
 // 선택 연출: 고른 코인/아이콘이 목표 지점(주머니 버튼·유물 칸)으로 곡선을 그리며 빨려 들어가고 나머지는 사라진다.
 import { spinOpts } from '../coinrender.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
@@ -8,6 +8,7 @@ import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
 import { drawInflowChip, drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
+import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
 import { placePanel, noteTipRect } from '../tooltip.js';
 import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
 import { splitRelicText } from './model.js';
@@ -18,6 +19,8 @@ import { coinSubline } from '../gfx/coinfaces.js';
 import { curseChipOf, drawCurseChip, chipWidth } from '../gfx/cursechip.js';
 import { drawStratRow } from '../gfx/stratchip.js';
 import { stratChips } from '../strat.js';
+import { createCardTap, isTouchLike } from '../tapgate.js';
+import { tipCoachOnce } from '../tipcoach.js';
 
 const FLY_TICKS = 26;
 
@@ -33,6 +36,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
   let anim = null;
   let enterT = 0;
   let touchMode = false;
+  const ct = createCardTap(); // FX41: 코인 카드 터치 규칙
   let skipHover = false;
   let skipDown = false;
   let skipBtn = null;
@@ -63,6 +67,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     entries = o.entries;
     build();
     state.active = true;
+    ct.clear();
     anim = null;
     hover = -1;
     sel = -1;
@@ -73,6 +78,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
 
   function close() {
     state.active = false;
+    ct.clear();
     entries = [];
     views = [];
     if (skipBtn) skipBtn.hidden = true;
@@ -140,14 +146,14 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const onSkipBtn = skipBtn && !skipBtn.hidden && !skipBtn.disabled && ev.x !== undefined && inRect({ x: skipBtn.x, y: skipBtn.y - 6, w: skipBtn.w, h: Math.max(40, skipBtn.h + 12) }, ev.x, ev.y);
     if (ev.type === 'pointermove') {
       skipHover = !!onSkipBtn;
-      touchMode = ev.pointerType === 'touch';
+      touchMode = isTouchLike(ev.pointerType);
       const i = indexAt(ev.x, ev.y);
       if (i !== hover && i >= 0 && !touchMode) ctx.audio.playSfx('sfx_ui_hover');
       hover = touchMode ? -1 : i;
       return i >= 0;
     }
     if (ev.type === 'pointerdown' && ev.button === 0) {
-      touchMode = ev.pointerType === 'touch';
+      touchMode = isTouchLike(ev.pointerType);
       down = indexAt(ev.x, ev.y);
       skipDown = !!onSkipBtn;
       return down >= 0 || skipDown;
@@ -157,13 +163,17 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       const i = indexAt(ev.x, ev.y);
       const was = down;
       down = -1;
-      if (i < 0 || i !== was || ev.afterLongPress || ev.dragged) return i >= 0;
-      if (ev.pointerType === 'touch' && sel !== i) { sel = i; ctx.audio.playSfx('sfx_ui_click'); return true; }
+      if (i < 0 || i !== was || ev.afterLongPress || ev.dragged) { if (i < 0 && isTouchLike(ev.pointerType)) ct.tap(null, ev.x, ev.y, ev.pointerType); return i >= 0; }
+      if (isTouchLike(ev.pointerType) && entries[i] && entries[i].kind === 'coin') { // FX41: 코인 카드 — 탭=기본 툴팁 고정, 더블탭=선택
+        const r = ct.tap(`c${i}`, ev.x, ev.y, ev.pointerType);
+        if (r !== 'select') { ctx.audio.playSfx('sfx_ui_click'); if (r === 'preview') tipCoachOnce(ctx, 'ui_double_tap'); return true; }
+      } else if (isTouchLike(ev.pointerType) && sel !== i) { sel = i; ctx.audio.playSfx('sfx_ui_click'); return true; }
       pick(i);
       return true;
     }
     if (ev.type === 'longpress') {
       const i = indexAt(ev.x, ev.y);
+      if (i >= 0 && isTouchLike(ev.pointerType) && entries[i] && entries[i].kind === 'coin') { ct.longpress(`c${i}`); ctx.audio.playSfx('sfx_ui_click'); return true; }
       if (i >= 0) { sel = i; return true; }
       return false;
     }
@@ -195,7 +205,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     g.globalAlpha = alpha;
     let ty = c.cardY + dy + CARD_H * c.scale + 6;
     if (c.scale === 1) {
-      drawText(g, v.name, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: rarityColor(v.rarity), shadow: true });
+      drawCoinName(g, v, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: rarityColor(v.rarity), maxWidth: c.w });
       ty += 12;
     }
     const hasChips = stratChips(v).length > 0;
@@ -284,8 +294,9 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
         g.fillStyle = PAL[28];
         g.fillRect(ix + 4, iy + 2, 1, 1); g.fillRect(ix + 4, iy + 4, 1, 3);
       }
-      const again = touchMode && sel >= 0 && !anim; // 터치 첫 탭 뒤: 두 번째 탭으로 받는다는 안내
-      if (again || opts.sub) drawText(g, again ? '한 번 더 누르면 받아요' : opts.sub, rect.x + (rect.w >> 1), rect.y - 13, { font: 'sm', align: 'center', color: again ? C.lime_3 : C.mauve_2, shadow: true });
+      const coinPin = touchMode && !!ct.pin() && !anim;
+      const again = coinPin || (touchMode && sel >= 0 && !anim); // 터치 첫 탭 뒤: 받는 방법 안내
+      if (again || opts.sub) drawText(g, again ? (coinPin ? '두 번 눌러 받아요' : '한 번 더 누르면 받아요') : opts.sub, rect.x + (rect.w >> 1), rect.y - 13, { font: 'sm', align: 'center', color: again ? C.lime_3 : C.mauve_2, shadow: true });
     }
     cells.forEach((c, i) => {
       if (anim && anim.i === i) return;
@@ -320,10 +331,11 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
   function renderTip(g) {
     if (!state.active) return;
     const cells = cellRects();
-    const tipI = hover >= 0 ? hover : sel;
+    const pinI = ct.pin() ? Number(ct.pin().key.slice(1)) : -1;
+    const tipI = hover >= 0 ? hover : pinI >= 0 ? pinI : sel;
     if (!anim && tipI >= 0 && entries[tipI] && entries[tipI].kind === 'coin' && layout === 'cols') {
       const c = cells[tipI];
-      drawCoinTip(g, entries[tipI].mark ? { ...views[tipI].view, deckMark: true } : views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
+      drawCoinTip(g, entries[tipI].mark ? { ...views[tipI].view, deckMark: true } : views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: 'right', level: hover < 0 && pinI === tipI ? ct.pin().level : undefined });
     } else if (!anim && tipI >= 0 && entries[tipI] && layout === 'rows') {
       // 유물·소모품 행: 본문 전체의 키워드 패널을 행 옆에
       const v = views[tipI];

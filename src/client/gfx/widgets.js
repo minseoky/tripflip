@@ -4,6 +4,8 @@
 import { drawPanel, drawIcon, drawAsset } from './sprites.js';
 import { drawText, measureText, wrapText, C, PAL } from '../text.js';
 import { createHoldMachine, placePanel, avoid as setAvoid, noteTipRect } from '../tooltip.js';
+import { isTouchLike } from '../tapgate.js';
+import { withTipLevel } from '../tipstate.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 export const MIN_TOUCH = 40;
@@ -91,6 +93,7 @@ export function createUi(ctx) {
   const tips = []; // { rect, content, key }
   const hold = createHoldMachine({ hoverMs: 120 });
   let tipKey = null;
+  let tpin = null; // FX41: 터치로 고정한 코인 툴팁 { key, level:'basic'|'detail' }
   let lastMove = { x: 0, y: 0, type: 'mouse' };
   let lastMs = 0;
   let updatedAt = 0;
@@ -327,12 +330,12 @@ export function createUi(ctx) {
     return m;
   }
 
-  /** 툴팁 영역 등록. content = 문자열|문자열[]|(g, anchor)=>void. key 가 같으면 한 영역. */
-  function tipRegion(rect, content, key) {
-    tips.push({ rect, content, key: key || `t${tips.length}` });
+  /** 툴팁 영역 등록. content = 문자열|문자열[]|(g, anchor)=>void. key 가 같으면 한 영역. opts.coin = 코인 툴팁(FX41: 마우스는 호버=기본·Shift=상세, 터치는 탭=기본 고정·길게 누르기=상세 고정). */
+  function tipRegion(rect, content, key, opts = {}) {
+    tips.push({ rect, content, key: key || `t${tips.length}`, coin: !!opts.coin });
   }
   const clearTips = () => { tips.length = 0; };
-  const clear = () => { widgets = []; tips.length = 0; focus = null; hover = null; pressed = null; };
+  const clear = () => { widgets = []; tips.length = 0; focus = null; hover = null; pressed = null; tpin = null; };
 
   // ── 입력 ──
   const tipAt = (x, y) => {
@@ -365,6 +368,7 @@ export function createUi(ctx) {
       const w = widgetAt(ev.x, ev.y);
       hover = w;
       const t = tipAt(ev.x, ev.y);
+      if (tpin && !(t && t.key === tpin.key)) tpin = null; // 다른 곳을 누르면 고정 해제
       hold.down(ev.x, ev.y, t ? t.key : null, ev.pointerType || 'mouse');
       if (w && !w.disabled) {
         pressed = w;
@@ -378,8 +382,14 @@ export function createUi(ctx) {
       const w = pressed;
       pressed = null;
       hold.up();
-      if (ev.pointerType && ev.pointerType !== 'mouse') hover = null;
-      if (w && !w.disabled && (inRect(w.hit || w, ev.x, ev.y) || widgetAt(ev.x, ev.y) === w) && !ev.afterLongPress && !(ev.dragged && !w.drag)) {
+      if (isTouchLike(ev.pointerType)) {
+        hover = null;
+        if (!ev.afterLongPress && !ev.dragged) { // FX41: 코인 영역을 한 번 탭하면 기본 툴팁 고정, 상세가 떠 있는 곳을 다시 탭하면 닫는다
+          const t = tipAt(ev.x, ev.y);
+          if (t && t.coin) tpin = tpin && tpin.key === t.key && tpin.level === 'detail' ? null : { key: t.key, level: 'basic' };
+        }
+      }
+      if (w && !w.disabled && (inRect(w.hit || w, ev.x, ev.y) || widgetAt(ev.x, ev.y) === w) && !ev.afterLongPress && !ev.noActivate && !(ev.dragged && !w.drag)) {
         if (w.type === 'slider') return true;
         if (!w.silent) sfx('sfx_ui_click');
         if (w.activate) w.activate(ev.x, ev.y);
@@ -389,6 +399,7 @@ export function createUi(ctx) {
     }
     if (ev.type === 'longpress') {
       const t = tipAt(ev.x, ev.y);
+      if (t && t.coin && isTouchLike(ev.pointerType)) { tpin = { key: t.key, level: 'detail' }; hold.cancel(); return true; }
       if (t) { hold.move(ev.x, ev.y, t.key, 'touch'); hold.update(500); }
       return !!t;
     }
@@ -433,7 +444,7 @@ export function createUi(ctx) {
     lastMs = dtMs;
     updatedAt = Date.now();
     hold.update(dtMs);
-    tipKey = hold.state().active ? hold.state().key : null;
+    tipKey = tpin ? tpin.key : hold.state().active ? hold.state().key : null;
   }
 
   function renderWidgets(g, list2) {
@@ -450,12 +461,19 @@ export function createUi(ctx) {
   function renderTip(g) {
     if (!tipKey || modals.length) return;
     const t = tips.find((i) => i.key === tipKey);
-    if (!t) return;
+    if (!t) { if (tpin && tpin.key === tipKey) tpin = null; return; }
     const anchor = t.rect;
     // 마우스가 다른 버튼 위로 올라가 있으면 영역 툴팁은 즉시 숨긴다(그 버튼 자신의 툴팁이면 남긴다)
     const hb = hover && TIP_BLOCK.includes(hover.type) && !hover.hidden ? (hover.hit || hover) : null;
     if (hb && !hold.state().touch && !(anchor.x >= hb.x - 4 && anchor.y >= hb.y - 4 && anchor.x + anchor.w <= hb.x + hb.w + 4 && anchor.y + anchor.h <= hb.y + hb.h + 4)) return;
-    if (typeof t.content === 'function') { t.content(g, anchor, hold.state().touch ? 'above' : 'right'); return; }
+    if (tpin && !t.coin) tpin = null;
+    const pinned = tpin && tpin.key === t.key;
+    if (typeof t.content === 'function') {
+      const touchy = pinned || hold.state().touch;
+      const level = !t.coin ? null : pinned ? tpin.level : hold.state().touch ? 'detail' : null; // 마우스는 null → Shift 상태로 정해진다
+      if (level) withTipLevel(level, () => t.content(g, anchor, touchy ? 'above' : 'right')); else t.content(g, anchor, touchy ? 'above' : 'right');
+      return;
+    }
     const tf = ctx.touch ? 'md' : 'sm'; // 터치 화면은 작은 글씨가 읽히지 않아 툴팁 본문을 한 단계 키운다
     const kls = (Array.isArray(t.content) ? t.content : [t.content]).map((s) => layoutKeywordText(s, ctx.touch ? 180 : 150, tf));
     const lines = kls.flatMap((k) => k.lines);
@@ -487,7 +505,7 @@ export function createUi(ctx) {
   }
 
   const host = {
-    button, toggle, slider, tabs, list, modal, tipRegion, clearTips, clear, add,
+    button, toggle, slider, tabs, list, modal, tipRegion, clearTips, clear, add, unpin: () => { tpin = null; },
     update, render, onInput,
     focusOn(w) { focus = w; focusVisible = true; },
     focused: () => focus,

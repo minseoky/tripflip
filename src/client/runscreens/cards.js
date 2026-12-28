@@ -8,6 +8,7 @@ import { rainbowIndex } from '../palettecycle.js';
 import { relicUseState, drawManualFx, nowMs, reduceFxNow, drawUseChip } from '../gfx/relicfx.js';
 import { drawRelicFrame, drawRelicAura, relicRarity } from '../gfx/relicrarity.js';
 import { faceSummary, curseInflow } from './model.js';
+import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
 import { layoutKeywordText, drawKeywordLayout } from '../keywords/draw.js';
 
 export const CARD_W = 48;
@@ -17,10 +18,9 @@ const FACE_TXT = { H: C.orange_3, T: C.cyan_3, E: C.yellow_3 };
 export const rarityColor = (r) => col(RARITY_COLOR[r] ?? 31);
 export const rarityLabel = (r) => RARITY_LABEL[r] || r;
 
-/** 코인 이름 색: 강화(어느 한 면이라도 up)면 lime_3, 아니면 희귀도 색. */
+/** 코인 이름 색: 희귀도 색(FX35: 강화는 이름 색이 아니라 뒤 접미 +/++ 가 lime_3 로 말한다). */
 export function nameColor(view) {
-  const up = view.up && (view.up.H === 1 || view.up.T === 1);
-  return up || view.merged ? C.lime_3 : rarityColor(view.rarity);
+  return rarityColor(view.rarity);
 }
 
 /**
@@ -57,8 +57,8 @@ export function drawCoinCard(g, view, x, y, o = {}) {
   const prevA = g.globalAlpha;
   g.globalAlpha = prevA * alpha;
   if (s >= 2) {
-    const nw = measureText(view.name, 'md') <= CARD_W * s - 12 * s / 2 ? 'md' : 'sm';
-    drawText(g, view.name, x + 24 * s, yy + 40 * s + ((8 * s - (nw === 'md' ? 12 : 10)) >> 1) + (nw === 'md' ? 0 : 1), { font: nw, align: 'center', color: o.disabled ? C.mauve_1 : nameColor(view), shadow: true });
+    const nw = coinNameWidth(view, 'md') <= CARD_W * s - 12 * s / 2 ? 'md' : 'sm';
+    drawCoinName(g, view, x + 24 * s, yy + 40 * s + ((8 * s - (nw === 'md' ? 12 : 10)) >> 1) + (nw === 'md' ? 0 : 1), { font: nw, align: 'center', color: o.disabled ? C.mauve_1 : nameColor(view), dim: o.disabled, maxWidth: CARD_W * s - 4 }); // FX35: 접미·◆ 보존
   }
   // 면 요약(앞 / 뒤)
   for (const [face, cx] of [['H', 4], ['T', 24]]) {

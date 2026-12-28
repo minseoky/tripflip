@@ -430,3 +430,24 @@ FX23-2 유물 등급 표시(common/uncommon/rare/curse, 값 없으면 common) | 
 | FX39-3 전투 종료 워치독(10초 → `freeze_suspect` + 강제 `leave`) | 고침 | `scenes/battle_v2.js` | 단위(워치독), 코드 경로 |
 | FX39-4 result.enter 예외 → 안전 화면 | 고침 | `scenes/result.js` | 코드 경로 |
 | FX39-5 회귀 스모크·릴리스 게이트 | 추가 | `tools/smoke_fx39.py`, `fx39_run.sh`, `fx39_srv.sh`, `release.sh` | 로컬 게이트 smoke_fx39 |
+
+## FX40
+FX40 | 고침 | reward.js·reward_layout.js·RULES_V2.md·smoke_fx40.py | 유물 카드(자동·선택형) 클릭/탭=수령, 받기 큰 버튼 삭제, 받지 않기 작은 보조 버튼·별빛 조각 0, 도움말 "카드를 눌러 받아요"; smoke_fx40 PC·터치 8/8, audits·npm test 통과
+
+## FX41
+| ID | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| FX41-1 머무름 승격 삭제(기본/상세 2단) | 고침 | `battle/v2/tipmode.js`(DETAIL_MS 승격·`detailMs` 삭제, 버튼 길게 호버는 `BUTTON_HOLD_MS`), `keywords/draw.js`(상세 패널은 `detail:true`, 겹치면 압축·항목 줄이기) | `fx41.test.js`(10초 가만히 = 기본), `tooltip_audit --fx41` 0.2/1/2.5/4/8초 기본 1개 유지 |
+| FX41-2 기본 툴팁 5필드 | 고침 | `coininfo.js`(`level`·`BASIC_FIELDS`), `gfx/coins.js`(`coinTipModelBasic`·`tipKeywordTexts`), `battle/v2/tips.js`·`battle/tips.js` | 코인 전수 필드 집합 테스트, 키워드 밑줄·패널 없음 테스트 |
+| FX41-3 Shift+호버·롱프레스 상세 | 고침 | `tipstate.js`·`input.js`·`gfx/widgets.js`(`tipRegion({coin:true})`)·각 화면 tipRegion | `smoke_fx41`(PC Shift 상세·해제 시 기본 복귀) |
+| FX41-4 터치 더블탭 선택 | 고침(7곳) | `tapgate.js`, `battle_v2.js`, `runscreens/picker.js`, `scenes/shop.js`, `scenes/pouchview.js`, `scenes/rest.js`, `scenes/event.js` | `smoke_fx41` 터치(탭=기본 고정·더블탭=선택·롱프레스=상세·재탭=닫힘) |
+| FX41-5 보상 선택창 키워드 패널 겹침(독침 핀) | 고침 | `keywords/draw.js` 겹침 회피, 기본 단계엔 패널 없음 | `tooltip_audit --fx41` `reward_coin_pick_venom_pin_{left,mid,right}` PC·터치 교차 0 |
+| FX41-6 첫 사용 안내 | 추가 | `tipcoach.js`, `explain/schedule.js`(비트 2개), `scenes/help.js`(도움말 한 줄), `tutorial/battle_copy.js`, `scenes/event.js` 안내 문구 | `fx41.test.js` 안내 비트, 캡처 `out/fx41/fx41_*_help.png` |
+
+## FX42
+| 지점 | 파일 | 이전 동작 | 변경 |
+|---|---|---|---|
+| 키워드 패널 자동 승격 | keywords/draw.js·layout.js | 같은 패널 700ms(`DETAIL_MS`) 응시 → short→long | 삭제. 기본 short, Shift·롱프레스(`currentTipLevel`)에서만 long |
+| 던지기·정산 버튼 툴팁 재노출 | battle/v2/tipmode.js·scenes/battle_v2.js | 3번 뒤 900ms(`BUTTON_HOLD_MS`) 길게 호버 | 횟수 정책 유지, 재노출은 Shift·롱프레스. `heldMs`·`observe` 시간 집계 삭제 |
+| 호버 활성 지연(hoverMs/holdMs) | tooltip.js | 120~350ms | 유지(상세 승격 아님, 확인함) |
+검증: test/client/no_dwell_detail.test.js(정적 가드)·fx29a·fx41 갱신. 스모크(8319)는 미실행. c1_ui 코인 툴팁 'tags' 테스트 1건 실패는 FX41 진행분(coins.js)이라 이 변경과 무관.

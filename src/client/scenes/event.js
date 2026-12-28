@@ -1,5 +1,6 @@
 // 이벤트(SCR_event): 640×200 포스터 프레임(64×64 일러스트 ×3, 정수 배율) · 타이핑 텍스트 · 선택지 2~3(조건 불충족 회색+이유)
 // · 확률 선택지는 코인 토스 연출(tosscinema 재사용) 뒤에 결과·효과 요약 · 이벤트 전투/특수 상점으로 이어짐.
+import { isTouchLike } from '../tapgate.js';
 import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { startCoach } from '../tutorial/run_coach.js';
@@ -63,9 +64,9 @@ export function createEventScene(ctx) {
     u.tipRegion({ x: 6, y: CH_Y, w: 460, h: 88 }, panelOf(() => (phase === 'result' && result && result.effects ? result.effects.map((e) => e.text) : [])), 'ev_effects');
     // FX30: 상점 종료창의 산 코인 아이콘도 코인 툴팁
     const bc = boughtCoin();
-    if (bc) u.tipRegion({ x: RIGHT.x + (RIGHT.w >> 1) - 20, y: RIGHT.y + 146, w: 40, h: 40 }, (g, anchor) => drawCoinTip(g, ctx.content.coinView({ id: bc.id, up: { H: 0, T: 0 }, merged: false }), anchor, { prefer: ctx.touch ? 'above' : 'left' }), 'ev_bought');
+    if (bc) u.tipRegion({ x: RIGHT.x + (RIGHT.w >> 1) - 20, y: RIGHT.y + 146, w: 40, h: 40 }, (g, anchor) => drawCoinTip(g, ctx.content.coinView({ id: bc.id, up: { H: 0, T: 0 }, merged: false }), anchor, { prefer: ctx.touch ? 'above' : 'left' }), 'ev_bought', { coin: true });
     // FX30: 획득·강화·합성·변환 코인 칩은 코인 툴팁(칩마다) — 위의 키워드 패널보다 우선
-    for (const c of effectChips()) if (c.e.coin) u.tipRegion(c, (g, anchor) => drawChipTip(g, c, anchor), `ev_coin${c.i}`);
+    for (const c of effectChips()) if (c.e.coin) u.tipRegion(c, (g, anchor) => drawChipTip(g, c, anchor), `ev_coin${c.i}`, { coin: true });
   }
   function drawChipTip(g, c, anchor) { const t = coinTipFor(ctx.content, run(), c.e.coin); drawCoinTip(g, t.view, anchor, { prefer: ctx.touch ? 'above' : 'right', diff: t.diff }); }
   /** 결과 칩 배치(그리기·툴팁·탭 판정이 같이 쓴다). 코인 칩은 앞에 미니 코인 한 칸(18px)이 더 든다. */
@@ -184,7 +185,7 @@ export function createEventScene(ctx) {
 
   function finalize() {
     const r = run();
-    result.effects = summarizeEvents(acc, ctx.content);
+    result.effects = summarizeEvents(acc, ctx.content, r.pouch);
     result.nextScreen = r.screen;
     result.done = true;
     refreshHud(); // FX30: 결과 칩이 정해졌으니 코인 칩 툴팁 영역을 등록
@@ -328,7 +329,7 @@ export function createEventScene(ctx) {
       for (const pt of d.parts) { drawText(g, pt.text, dx, dy, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
       dy += 11;
     }
-    if (effectChips().some((c) => c.e.coin)) drawText(g, ctx.touch ? '코인 칩을 누르면 자세히' : '코인 칩에 마우스를 올리면 자세히', 16, CH_Y + 76, { font: 'sm', color: C.mauve_2, shadow: true });
+    if (effectChips().some((c) => c.e.coin)) drawText(g, ctx.touch ? '코인 칩을 누르면 정보, 길게 누르면 자세히' : '코인 칩에 마우스를 올리면 정보, Shift 를 더하면 자세히', 16, CH_Y + 76, { font: 'sm', color: C.mauve_2, shadow: true });
     if (result.note) drawText(g, result.note, 556, CH_Y + 72, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true });
   }
 
@@ -433,7 +434,7 @@ export function createEventScene(ctx) {
       if (phase === 'choose' && ev.type === 'keydown' && /^[1-5]$/.test(ev.key)) { const w = chBtns[Number(ev.key) - 1]; if (w) w.activate(); return; }
       if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < chLayout.top) { typed = totalChars; return; }
       if (ev.type === 'pointermove' || ev.type === 'pointerdown') hoverPt = ev.pointerType === 'touch' ? null : { x: ev.x, y: ev.y };
-      if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged) { // 탭/클릭 = 코인 칩 정보 고정 표시(터치엔 호버가 없다), 다시 누르면 닫힘
+      if (ev.type === 'pointerup' && !ev.afterLongPress && !ev.dragged && !isTouchLike(ev.pointerType)) { // 클릭 = 코인 칩 정보 고정 표시, 다시 누르면 닫힘(터치는 위젯의 탭 고정·길게 누르기가 맡는다 — FX41)
         const hit = effectChips().find((c) => c.e.coin && ev.x >= c.x && ev.x < c.x + c.w && ev.y >= c.y && ev.y < c.y + c.h);
         pinnedChip = hit ? (pinnedChip === hit.i ? -1 : hit.i) : -1;
       }

@@ -1,10 +1,10 @@
 // BAL3: 코인·유물 수치 조정을 spec(data/v2/coin_pool_spec.json, 코인 정본)에 반영하고 coins/relics.json 의 같은 항목을 갱신한다.
 // 사용: node tools/bal3_patch.mjs <패치.json>   패치 = [{ "file": "coins"|"relics", "id": "...", "set": { "dot.path": 값 } }]
-// 조정 전/후 값은 stdout 에 기록(문서용). 면 text 는 faceText 로 다시 만든다(d2_apply_spec 과 같은 규칙, manifest 는 건드리지 않는다).
+// 조정 전/후 값은 stdout 에 기록(문서용). 면 text 는 faceTextPlain 로 다시 만든다(d2_apply_spec 과 같은 규칙, manifest 는 건드리지 않는다).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { faceText } from '../src/shared/v2/migrate.js';
+import { faceTextPlain } from '../src/shared/v2/migrate.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const V2 = path.join(ROOT, 'data', 'v2');
@@ -31,8 +31,8 @@ for (const p of patches) {
 for (const id of touched.coins) {
   const k = spec.coins.find((c) => c.id === id);
   for (const f of ['H', 'T']) {
-    k.faces[f].text = faceText(k.faces[f], { names });
-    if (k.up?.[f]) k.up[f].text = faceText({ ...k.faces[f], ...k.up[f] }, { names });
+    k.faces[f].text = faceTextPlain(k.faces[f], { names });
+    if (k.up?.[f]) k.up[f].text = faceTextPlain({ ...k.faces[f], ...k.up[f] }, { names });
     for (const t of [k.faces[f].text, k.up?.[f]?.text]) if (t && [...t].length > 24) console.log(`!! ${id}.${f} 24자 초과: ${t}`);
     console.log(`${id}.${f}: ${k.faces[f].text}${k.up?.[f] ? ` (강화 ${k.up[f].text})` : ''}`);
   }

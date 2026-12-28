@@ -1,7 +1,7 @@
 // D4: data/v2/job_spec.json(F6) → coins.json(strat·job·jobClass + 신규 9) · species.json(jobClasses·시작 주머니 교체) ·
 // tuning.json(jobBias) · tips.json(도움말 한 줄) · assets_manifest.json(신규 coin_* pending). 멱등. 사용: node tools/d4_apply_job.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { faceText } from '../src/shared/v2/migrate.js';
+import { faceTextPlain } from '../src/shared/v2/migrate.js';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
@@ -18,13 +18,13 @@ for (const n of spec.newCoins) {
   list.push(c);
   byId.set(c.id, c);
 }
-// 신규 코인 면 문구는 faceText()(24자 이내 규칙·이름 치환) 로 다시 만든다
+// 신규 코인 면 문구는 faceTextPlain()(24자 이내 규칙·이름 치환) 로 다시 만든다
 const names = Object.fromEntries(list.map((c) => [c.id, c.name]));
 for (const n of spec.newCoins) {
   const c = byId.get(n.id);
   for (const f of ['H', 'T']) {
-    c.faces[f].text = faceText(c.faces[f], { names });
-    if (c.up?.[f]) c.up[f].text = faceText({ ...c.faces[f], ...c.up[f] }, { names });
+    c.faces[f].text = faceTextPlain(c.faces[f], { names });
+    if (c.up?.[f]) c.up[f].text = faceTextPlain({ ...c.faces[f], ...c.up[f] }, { names });
   }
 }
 let touched = 0;

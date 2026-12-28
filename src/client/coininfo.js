@@ -5,6 +5,7 @@ import { tipParts, faceTipText, JACKPOT_TIP } from './gfx/coinfaces.js';
 import { stratChips, stratTipText, jobTipText } from './strat.js';
 import { curseChipOf } from './gfx/cursechip.js';
 import { tagText } from './tags.js';
+import { coinDisplayName, coinNameText } from './coinname.js';
 
 const HEAT_LEAD = /^🔥(\d+)\s*/;
 const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
@@ -25,14 +26,20 @@ export function diffParts(from, to) {
   return b.map((t, i) => ({ text: t, changed: t !== a[i] })).filter((p) => p.text !== '');
 }
 
+/** 확률 한 줄: "앞 60% · 뒤 40% · 잭팟 5%"(pct = faceOddsPct 결과). */
+export const oddsLine = (pct) => `앞 ${pct.H}% · 뒤 ${pct.T}% · 잭팟 ${pct.E}%`;
+
+/** 기본 툴팁이 가진 필드(FX41) — 이 밖의 것(태그·상세 풀이·키워드)은 상세에서만. */
+export const BASIC_FIELDS = Object.freeze(['id', 'level', 'name', 'odds', 'oddsText', 'curse', 'faces']);
+
 /**
- * 코인 툴팁/상세 모델. view = content.coinView(card)(강화 반영), before = 강화 전 view(선택, 강화 차이 표시용).
+ * 코인 툴팁/상세 모델. opts.level = 'basic'(기본: 이름·확률·저주 발동 조건·앞/뒤 불꽃+효과 한 줄) | 'detail'(기본 + 태그·면 상세·키워드). view = content.coinView(card)(강화 반영), before = 강화 전 view(선택, 강화 차이 표시용).
  * opts.face = 'H'|'T' 로 특정 면만 강조(face 필드의 focus).
  * 반환:
  *  { id, name, rarity, rarityLabel, subFlags, chips:[{kind:'tag'|'job'|'curse'|'merged', text, tag?}],
  *    faces:{ H:{label,text,heat,up,diff}, T:{...} }, odds:{H,T,E}|null, jackpotTip, curse:chip|null, upgraded:['H','T'], tagLine }
  */
-export function coinTooltipModel(view, { before = null, face = null } = {}) {
+export function coinTooltipModel(view, { before = null, face = null, level = 'detail' } = {}) {
   const tp = tipParts(view, {});
   const faces = {};
   const upgraded = [];
@@ -52,9 +59,18 @@ export function coinTooltipModel(view, { before = null, face = null } = {}) {
   const curse = curseChipOf(view);
   if (curse) chips.push({ kind: 'curse', text: curse.label, timing: curse.timing });
   const odds = view.heads === undefined ? null : faceOddsPct(tp.pH, tp.pJ);
+  if (level === 'basic') {
+    const bf = {};
+    for (const f of ['H', 'T']) { const { label, text, heat, up, diff } = faces[f]; bf[f] = { label, text, heat, up, diff }; }
+    return { id: view.id, level: 'basic', name: view.name, nameText: coinNameText(view), display: coinDisplayName(view), odds, oddsText: odds ? oddsLine(odds) : '', curse, faces: bf };
+  }
   return {
+    level: 'detail',
+    oddsText: odds ? oddsLine(odds) : '',
     id: view.id,
     name: view.name,
+    nameText: coinNameText(view), // FX35: "◆ 이름++"
+    display: coinDisplayName(view),
     rarity: view.rarity,
     rarityLabel: RARITY_LABEL[view.rarity] || view.rarity,
     subFlags: tp.subFlags,

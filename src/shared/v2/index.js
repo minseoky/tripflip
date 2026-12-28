@@ -30,5 +30,7 @@ try {
 export const migrateContentV2 = M.migrateContentV2;
 export const MANUAL_EXPECTED = M.MANUAL_EXPECTED;
 export const faceText = M.faceText;
+export const faceTextPlain = M.faceTextPlain;
+export const faceLines = M.faceLines;
 export const curseLine = M.curseLine;
 export const faceHeatFor = M.faceHeatFor;

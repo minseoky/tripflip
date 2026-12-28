@@ -8,6 +8,7 @@ export const HINT_BITS = Object.freeze([
   'coin', 'face', 'jackpot', 'toss', 'table', 'heat', 'mult', 'bust', 'cashout', 'draw', 'hp', 'block', 'damage', 'strength', 'weak', 'vulnerable', 'melt', 'spikes',
   'blessed', 'jinx', 'ember', 'flip', 'clone', 'streak', 'oneshot', 'cool', 'intent_attack', 'intent_defend', 'intent_buff', 'intent_hinder', 'intent_summon',
   'shard', 'relic', 'item', 'elite', 'boss', 'ui_bust_badge', 'ui_symbol_guide', 'ui_streak_label', 'ui_next_goal', 'firstBattle', 'secondBattle',
+  'ui_tip_detail', 'ui_double_tap', // FX41: 상세 툴팁(Shift·길게 누르기)·더블탭 선택 안내(한 번만)
 ]);
 const MASK_KEY = /^hn[0-9a-f]{1,12}$/;
 const seenObj = (settings) => (settings && settings.tutorialSeen) || {};

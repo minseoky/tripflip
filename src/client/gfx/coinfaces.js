@@ -1,7 +1,7 @@
 // 코인 표시 어댑터(Rules v2 · C1): v1(`faces.H/T/E {text,trip…}`·`cost`)과 v2(`faces.H/T {heat,text}`·`jackpot`·`type`) 코인 뷰를
 // 한 곳에서 흡수한다. 코인 카드·툴팁·손패 요약이 이 모듈의 순수 함수만 읽는다(DOM 없음 → 단위 테스트).
 import { PAL } from '../text.js';
-import { findGrants, STATUS_NAMES } from '../keywords/status_explain.js';
+import { coinDisplayName } from '../coinname.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { headsChance as headsV2, jackpotChance as jackpotV2 } from '../../shared/v2/toss.js';
 
@@ -53,12 +53,13 @@ export function effectKind(text) {
   return 'other';
 }
 
-/** 손 요약이 보여 줄 대표 절: "연속 2 이상: 피해 10 / 피해 5" → "피해 10", "축복 1 · 방어 6" → "방어 6"(피해·방어·회복이 있으면 그 절), 없으면 첫 절. */
+/** 손 요약이 보여 줄 대표 절: "연속 2 이상 ▶ 피해 10 or 피해 5" → "피해 10"(성공 쪽), "축복 1 · 방어 6" → "방어 6"(피해·방어·회복이 있으면 그 절), 없으면 첫 절. */
 export function mainClause(text) {
   let t = effectText(text);
-  const ci = t.indexOf(':');
-  if (ci >= 0) t = t.slice(ci + 1).trim(); // 조건("TT:")·패턴 접두
-  t = t.split(' / ')[0];
+  const ai = t.indexOf(' ▶ ');
+  if (ai >= 0) t = t.slice(ai + 3).trim(); // 조건 접두("연속 2 이상 ▶")
+  else { const ci = t.indexOf(':'); if (ci >= 0) t = t.slice(ci + 1).trim(); } // 칩 접두("정산 끝: …")
+  t = t.split(' or ')[0];
   const clauses = t.split(' · ');
   return clauses.find((c) => /피해|방어|회복/.test(c)) || clauses[0] || '';
 }
@@ -98,7 +99,7 @@ export function tipParts(view, { odds = null } = {}) {
   const tl = typeLabel(view);
   if (tl) flags.push(tl);
   flags.push(RARITY_LABEL[view.rarity] || view.rarity);
-  if (view.merged) flags.push('합성');
+  { const st = coinDisplayName(view).state; if (st) flags.push(st === '합성' ? '합성 · 양면 강화' : st); } // FX35
   if (view.swapped) flags.push('면 교환');
   if (view.vanish) flags.push('일회용');
   const pH = odds ? odds.pH : view.heads;
@@ -107,47 +108,13 @@ export function tipParts(view, { odds = null } = {}) {
 }
 
 /** 면 한 칸의 툴팁 문구(길면 자른다 — 24자 한도는 데이터가 지키지만 안전장치). */
-export const faceTipText = (view, face) => wrapLen(view.faces[face] ? readRepeat(view.faces[face].text) || '효과 없음' : '효과 없음', 40);
+export const faceTipText = (view, face) => wrapLen(view.faces[face] ? readRepeat(view.faces[face].text) || '효과 없음' : '효과 없음', 60);
 
-// ───────── 압축 표기 풀어쓰기(FX26) ─────────
-export const FACE_NAME = Object.freeze({ H: '앞면(해)', T: '뒷면(달)' });
-const HEAT_LEAD = /^🔥(\d+)\s*/;
+// ───────── 압축 표기(FX26) ─────────
 const REPEAT = /(피해|방어|회복) (\d+)×(\d+)/g;
 
 /** 화면용 면 문구: "피해 4×3" 의 곱이 (양)×(횟수)임을 "4×3회" 로 드러낸다(손패 요약은 폭이 좁아 그대로 둔다). */
 export const readRepeat = (text) => String(text || '').replace(REPEAT, '$1 $2×$3회');
-
-/** 면 문구 하나를 풀어쓴다: "🔥2 피해 4×3" → "앞면(해): 열기 +2, 피해 4씩 3번". 면이 없으면 null. */
-export function unfoldFace(view, face) {
-  const f = view && view.faces && view.faces[face];
-  if (!f) return null;
-  const raw = String(f.text || '');
-  const m = HEAT_LEAD.exec(raw);
-  const body = effectText(raw).replace(REPEAT, '$1 $2씩 $3번').split(' · ').join(', ');
-  return `${FACE_NAME[face]}: ${m ? `열기 +${m[1]}, ` : ''}${body || '효과 없음'}`;
-}
-
-/** 풀어쓰기가 필요한 코인인가(불꽃 접두 또는 N×M 이 있음). 필요 없으면 [] — 툴팁은 줄을 더하지 않는다. */
-export function unfoldLines(view) {
-  if (!isV2View(view)) return [];
-  const need = ['H', 'T'].some((k) => { const t = view.faces[k] && view.faces[k].text; return t && (HEAT_LEAD.test(t) || /(피해|방어|회복) \d+×\d+/.test(t)); });
-  return [...(need ? ['H', 'T'].map((k) => unfoldFace(view, k)).filter(Boolean) : []), ...statusGrantLines(view)];
-}
-
-/** FX31: 면 효과 속 상태 부여("축복 2"·"적 약화 1")를 겹당 수치·줄어드는 시점까지 풀어쓴 줄. 두 면에 같은 부여면 한 번만, 다르면 "앞면 효과 ·"/"뒷면 효과 ·" 를 붙인다. 없으면 []. */
-export function statusGrantLines(view) {
-  if (!isV2View(view)) return [];
-  const byKey = new Map();
-  for (const k of ['H', 'T']) {
-    for (const g of findGrants(faceTipText(view, k))) {
-      const id = `${g.key}|${g.n}|${g.who}`;
-      if (!byKey.has(id)) byKey.set(id, { g, faces: [] });
-      byKey.get(id).faces.push(k);
-    }
-  }
-  const both = [...byKey.values()].every((x) => x.faces.length === 2);
-  return [...byKey.values()].map(({ g, faces }) => `${both || faces.length === 2 ? '' : `${faces[0] === 'H' ? '앞면' : '뒷면'} 효과 · `}${STATUS_NAMES[g.key]} ${g.n} = ${g.text}`);
-}
 
 /** 코인 상세 "기호 해설" 한 줄씩(구조 설명만). */
 export const SYMBOL_GUIDE = Object.freeze([

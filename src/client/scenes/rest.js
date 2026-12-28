@@ -1,4 +1,5 @@
 // 휴식(SCR_rest): 녹아내리는 네온 촛불(3프레임) · 회복 / 면 강화 / 합성 택1 · 결과 연출 후 맵으로.
+import { isTouchLike } from '../tapgate.js';
 import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { startCoach } from '../tutorial/run_coach.js';
@@ -11,6 +12,7 @@ import { doseEffects } from '../../shared/run.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { drawCoinCard, dimRect } from '../runscreens/cards.js';
+import { coinNameText } from '../coinname.js';
 import { upgradePreview, mergedKeepInst, restHealState } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
 import { dlog, runSummary } from '../diag.js';
@@ -71,7 +73,7 @@ export function createRestScene(ctx) {
     else {
       if (result.text) u.tipRegion({ x: 160, y: 236, w: 320, h: 96 }, keywordPanelTip([result.text]), 'rest_result');
       // FX30: 결과 코인 카드를 가리키면(터치는 길게 누르면) 코인 전체 정보 — 강화 전 ▸ 후 포함
-      if (result.view) u.tipRegion({ x: 170, y: 216, w: 58, h: 84 }, (g, anchor) => drawCoinTip(g, result.view, anchor, { prefer: ctx.touch ? 'above' : 'right', diff: result.diff }), 'rest_coin');
+      if (result.view) u.tipRegion({ x: 170, y: 216, w: 58, h: 84 }, (g, anchor) => drawCoinTip(g, result.view, anchor, { prefer: ctx.touch ? 'above' : 'right', diff: result.diff }), 'rest_coin', { coin: true });
     }
   }
   const refreshHud = () => hud.refresh(restTips);
@@ -143,7 +145,7 @@ export function createRestScene(ctx) {
       drawText(g, `${rs.run.hp} / ${rs.run.maxHp}`, 320, 278, { font: 'md', align: 'center', color: C.white, shadow: true });
     } else {
       drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(rs.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-      drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
+      drawText(g, rs.kind === 'merge' ? `「${coinNameText(rs.view)}」 합성` : `「${coinNameText(rs.view)}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
       if (rs.parts) { // 강화: 바뀐 수치만 강조한 전 ▸ 후(길면 두 줄)
         const lab = `${rs.face === 'H' ? '앞' : '뒤'} `;
         const two = measureText(`${lab}${rs.from} ▸ ${rs.parts.map((x) => x.text).join('')}`, 'sm') > 236;
@@ -275,6 +277,7 @@ export function createRestScene(ctx) {
       if (!ui) return;
       if (coach && coach.onInput(ev)) return;
       if (ev.type === 'pointermove' || ev.type === 'pointerdown') cardHot = !!(result && result.view && ev.pointerType !== 'touch' && ev.x >= 170 && ev.x < 228 && ev.y >= 216 && ev.y < 300);
+      if (result && ev.type === 'pointerup' && isTouchLike(ev.pointerType) && !ev.afterLongPress && result.view && ev.x >= 170 && ev.x < 228 && ev.y >= 216 && ev.y < 300) { ui.onInput(ev); return; } // FX41: 결과 코인 카드를 탭하면 기본 툴팁(넘어가지 않는다)
       if (result && (ev.type === 'pointermove' || ev.type === 'pointerdown' || ev.type === 'longpress')) ui.onInput(ev); // FX30: 결과 코인 카드 툴팁(호버·길게 누르기)
       if (result) { if ((ev.type === 'pointerup' && !ev.afterLongPress) || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) { if (result.t > 20) leave('tap'); } return; }
       if (hud.onPointer(ev)) return;

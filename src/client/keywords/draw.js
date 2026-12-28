@@ -4,9 +4,22 @@ import { drawHeatBadge } from '../gfx/heaticon.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { STATUS_INFO } from '../battle/model.js';
 import { kwIndex } from './index.js';
-import { keywordLines, panelModel, placeBeside, DETAIL_MS } from './layout.js';
+import { keywordLines, panelModel, placeBeside } from './layout.js';
+import { currentTipLevel } from '../tipstate.js';
 import { PANEL_MAX, rankKeywords, segmentLine } from '../../shared/keywords.js';
 import { noteTipRect } from '../tooltip.js';
+import { toneMap, toneColor } from '../gfx/facetone.js';
+
+/** 문자열 s(전체 문구의 at 번째부터)를 같은 구간끼리 묶어 [[조각, 구간|null]] 로(공백은 앞 조각에 붙는다). */
+function toneRuns(s, tmap, at) {
+  const out = [];
+  for (let k = 0; k < s.length; k++) {
+    const t = tmap[at + k] === 'text' || tmap[at + k] === 'heat' ? null : tmap[at + k];
+    const last = out[out.length - 1];
+    if (last && (last[1] === t || /\s/.test(s[k]))) last[0] += s[k]; else out.push([s[k], t]);
+  }
+  return out;
+}
 
 const spansOf = (t) => kwIndex().spans(t);
 const LH = { sm: 10, md: 12 };
@@ -19,21 +32,30 @@ const KW_LINE = C.cyan_2;
 export const layoutKeywordText = (text, maxWidth, font = 'sm') => keywordLines(text, maxWidth, font, spansOf);
 
 /** layoutKeywordText 결과를 (x,y) 에 그린다. 키워드는 강조색 + 점선 밑줄. 반환 그려진 높이. */
-export function drawKeywordLayout(g, kl, x, y, { font = 'sm', color = C.white, hi = KW_COLOR, lineHeight = LH[font] || 10, shadow = false, align = 'left', cx = 0 } = {}) {
+export function drawKeywordLayout(g, kl, x, y, { font = 'sm', color = C.white, hi = KW_COLOR, lineHeight = LH[font] || 10, shadow = false, align = 'left', cx = 0, tone = false } = {}) {
+  // FX33: tone=true 면 "조건 ▶ 성공 or 실패" 구간(조건·성공·or·실패·가산항·소진)마다 색을 입힌다(키워드 강조가 우선)
+  const tmap = tone ? toneMap(kl.lines.join('\n')) : null;
+  let base = 0;
   kl.segs.forEach((segs, i) => {
     const ly = y + i * lineHeight;
     let lx = x;
     if (align === 'center') lx = cx - (measureText(segs.map((s) => s[0]).join(''), font) >> 1);
+    let at = base;
+    base += kl.lines[i].length + 1;
     for (const [s, on] of segs) {
       if (!s) continue;
+      const runs = tmap && !on ? toneRuns(s, tmap, at) : [[s, null]];
       const w = measureText(s, font);
-      drawText(g, s, lx, ly, { font, color: on ? hi : color, shadow });
+      for (const [rs, t] of runs) {
+        drawText(g, rs, lx, ly, { font, color: on ? hi : (t && toneColor(t)) || color, shadow });
+        lx += measureText(rs, font);
+      }
+      at += s.length;
       if (on) {
         g.fillStyle = KW_LINE;
         const uy = ly + (font === 'md' ? 12 : 10);
-        for (let px = 0; px < w; px += 2) g.fillRect(lx + px, uy, 1, 1);
+        for (let px = 0; px < w; px += 2) g.fillRect(lx - w + px, uy, 1, 1);
       }
-      lx += w;
     }
   });
   return kl.lines.length * lineHeight;
@@ -95,23 +117,14 @@ export function keywordsFor(texts, { max = PANEL_MAX, exclude = [], extraIds = [
   return rankKeywords(hits, idx.list, max);
 }
 
-// 같은 패널을 계속 보고 있는 시간(상세 전환). 프레임이 끊기면(툴팁이 닫혔다 열림) 다시 센다.
-const dwell = { sig: '', since: 0, last: 0 };
-function dwellMs(sig, now) {
-  if (sig !== dwell.sig || now - dwell.last > 150) { dwell.sig = sig; dwell.since = now; }
-  dwell.last = now;
-  return now - dwell.since;
-}
-
 /**
  * 메인 툴팁(main = {x,y,w,h}) 옆에 키워드 패널을 그린다. entries 가 비면 아무것도 안 그린다.
  * anchor = 툴팁이 가리키는 대상(코인 등; 가리지 않도록 피한다). 반환 그려진 사각형 또는 null.
  */
 export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), detail, avoid, at } = {}) {
   if (!entries || !entries.length) return null;
-  const sig = entries.map((k) => k.id).join(',');
   if (globalThis.__tf) globalThis.__tf.kwPanel = { ids: entries.map((k) => k.id), at: Date.now() }; // 디버그 훅(?debug=1): 스모크가 "어떤 키워드 패널이 떴나"를 읽는다
-  const det = detail !== undefined ? detail : dwellMs(sig, now) >= DETAIL_MS;
+  const det = detail !== undefined ? detail : currentTipLevel() === 'detail'; // FX42: 상세는 Shift·길게 누르기만(시간으로 커지지 않는다)
   let m = panelModel(entries, { detail: det, w: at ? at.w : undefined });
   if (at && at.maxH) {
     // 붙박이 자리(at)에 높이가 모자라면 상세 → 압축 → 항목 줄이기 순으로 줄인다.
@@ -121,6 +134,17 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
     if (m.h > at.maxH) return null;
   }
   let p = at ? { x: at.x, y: at.y, side: 'at' } : placeBeside({ w: m.w, h: m.h }, main, anchor, { avoid });
+  if (!at && !p.blocked && !p.clear) {
+    // FX41: 툴팁·대상과 겹치는 자리뿐이면 상세 → 압축 → 항목 줄이기 순으로 줄여 겹침 0 인 자리를 찾는다(못 찾으면 처음 결과 유지)
+    const tries = [];
+    if (det) tries.push({ list: entries, detail: false });
+    for (let n = entries.length - (det ? 0 : 1); n >= 1; n--) tries.push({ list: entries.slice(0, n), detail: false });
+    for (const tr of tries) {
+      const m2 = panelModel(tr.list, { detail: tr.detail });
+      const q = placeBeside({ w: m2.w, h: m2.h }, main, anchor, { avoid });
+      if (q.clear) { m = m2; p = q; break; }
+    }
+  }
   if (!at && p.blocked) {
     // 조작 버튼을 덮게 되면 키워드를 접는다: 압축 모드로 한 항목씩 줄여 보고, 그래도 안 되면 패널을 그리지 않는다(메인 툴팁은 남는다).
     let n = entries.length;

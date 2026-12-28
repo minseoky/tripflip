@@ -1,24 +1,21 @@
 // FX29a — 전투 정보 전달: 툴팁 단계·억제·위치 회피, 터짐 결과 데이터, 상태 한 줄, 용어 분리.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTipPolicy, DETAIL_MS, MOVE_PX, BUTTON_FREE, coreAvoidRects, coinTipSpots } from '../../src/client/battle/v2/tipmode.js';
+import { createTipPolicy, MOVE_PX, BUTTON_FREE, coreAvoidRects, coinTipSpots } from '../../src/client/battle/v2/tipmode.js';
 import { placePanel, rectsOverlap } from '../../src/client/tooltip.js';
 import { bustReportFrom, bustPanelLines, bustPanelLayout, PANEL_HOLD, PANEL_RECT } from '../../src/client/battle/v2/bustresult.js';
 import { statusLineV2, isTimedStatusV2, STATUS_ORDER_V2 } from '../../src/client/battle/v2/model.js';
 import { tossBustText } from '../../src/client/battle/v2/bustbadge.js';
-import { coinTipModelNormal, coinTipModel } from '../../src/client/gfx/coins.js';
+import { coinTipModelBasic, coinTipModel } from '../../src/client/gfx/coins.js';
 import { battleRun, V2, useMeasure } from '../helpers/c1_v2.js';
 
 describe('툴팁 정책: 단계·억제·버튼 횟수', () => {
-  test('같은 대상에 머문 시간이 DETAIL_MS 를 넘거나 Shift 면 상세, 아니면 일반', () => {
+  test('Shift·롱프레스일 때만 상세, 아무리 오래 머물러도 기본(FX41: 머무름 승격 없음)', () => {
     const p = createTipPolicy();
-    p.observe('hc:k1', 16);
-    assert.equal(p.level(), 'normal');
+    assert.equal(p.level(), 'basic');
     assert.equal(p.level({ shift: true }), 'detail');
-    p.observe('hc:k1', DETAIL_MS);
-    assert.equal(p.level(), 'detail');
-    p.observe('hc:k2', 16); // 대상이 바뀌면 다시 일반
-    assert.equal(p.level(), 'normal');
+    assert.equal(p.level({ touchLong: true }), 'detail');
+    assert.equal(p.level(), 'basic');
   });
 
   test('토스 직후 억제: 포인터가 MOVE_PX 이상 움직이기 전까지 막고, 이후엔 허용', () => {
@@ -31,19 +28,22 @@ describe('툴팁 정책: 단계·억제·버튼 횟수', () => {
     assert.equal(p.suppressed(), false);
   });
 
-  test('던지기·정산 버튼 툴팁은 첫 BUTTON_FREE 번만 자동, 이후엔 길게 호버할 때만', () => {
+  test('던지기·정산 버튼 툴팁은 첫 BUTTON_FREE 번만 자동, 이후엔 Shift·롱프레스일 때만', () => {
     const p = createTipPolicy();
     for (let i = 0; i < BUTTON_FREE; i++) {
-      p.observe(null, 16);
-      p.observe('throw', 16);
+      p.observe(null);
+      p.observe('throw');
       assert.equal(p.buttonAllowed('throw'), true, `${i + 1}번째`);
       assert.equal(p.buttonAllowed('throw'), true, '같은 호버 안에서는 계속 보임');
     }
-    p.observe(null, 16);
-    p.observe('throw', 16);
+    p.observe(null);
+    p.observe('throw');
     assert.equal(p.buttonAllowed('throw'), false, '4번째는 숨김');
-    p.observe('throw', DETAIL_MS);
-    assert.equal(p.buttonAllowed('throw'), true, '길게 호버하면 보임');
+    assert.equal(p.buttonAllowed('throw'), false, '시간이 지나도 숨김');
+    p.reset();
+    assert.equal(p.buttonAllowed('throw', { shift: true }), true, 'Shift 면 보임');
+    p.reset();
+    assert.equal(p.buttonAllowed('throw', { touchLong: true }), true, '롱프레스면 보임');
     assert.equal(p.buttonAllowed('handCoin'), true, '코인 등 다른 대상은 제한 없음');
     assert.equal(p.shownCount('throw'), BUTTON_FREE);
   });
@@ -92,25 +92,25 @@ describe('일반 툴팁 모델', () => {
   const view = (id) => content.coinView({ id, inst: 'k1', up: { H: 0, T: 0 } });
   useMeasure();
 
-  test('일반 = 이름·유형·면 효과·"이번 토스 터짐 N%" 한 줄, 상세보다 훨씬 짧다', () => {
+  test('기본 = 이름·확률·앞/뒤 효과 한 줄씩 + "이번 토스 터짐 N%", 상세보다 훨씬 짧다', () => {
     const v = view('BAS_jab');
-    const n = coinTipModelNormal(v, { bust: { text: tossBustText({ pct: 4, approx: false }), kind: 'risk' }, hint: 'Shift·오래 보면 자세히' });
+    const n = coinTipModelBasic(v, { bust: { text: tossBustText({ pct: 4, approx: false }), kind: 'risk' } });
     const d = coinTipModel(v, { odds: { pH: 69, pJ: 2 }, bust: { kind: 'risk', lines: ['이번 토스 터짐 4%', '앞면이면 5% · 뒷면이면 2%'] } });
-    assert.ok(n.h < d.h - 30, `일반 ${n.h} < 상세 ${d.h}`);
+    assert.ok(n.h < d.h - 30, `기본 ${n.h} < 상세 ${d.h}`);
     const kinds = n.rows.map((r) => r.kind);
-    assert.deepEqual(kinds.filter((k) => k === 'face').length, 2);
-    assert.ok(kinds.includes('bust') && kinds.includes('hint'));
+    assert.equal(kinds.filter((k) => k === 'face').length, 2);
+    assert.ok(kinds.includes('bust') && kinds.includes('oddsText'));
     assert.equal(n.rows.find((r) => r.kind === 'bust').text, '이번 토스 터짐 4%');
-    assert.ok(!kinds.includes('strat') && !kinds.includes('odds'), '확률 3종·전략 태그는 상세로');
+    assert.ok(!kinds.includes('strat') && !kinds.includes('sub') && !kinds.includes('hint'), '전략 태그·등급 줄·안내 문구는 상세로');
   });
 
   test('mini(축약)는 이름과 터짐 한 줄뿐', () => {
-    const m = coinTipModelNormal(view('BAS_jab'), { bust: { text: '이번 토스 터짐 4%', kind: 'mid' }, mini: true, hint: 'x' });
+    const m = coinTipModelBasic(view('BAS_jab'), { bust: { text: '이번 토스 터짐 4%', kind: 'mid' }, mini: true });
     assert.deepEqual(m.rows.map((r) => r.kind), ['title', 'bust']);
   });
 
   test('판 위 코인은 나온 면 하나와 정산 한 줄', () => {
-    const m = coinTipModelNormal(view('BAS_jab'), { face: 'H', extra: '지금 정산하면 피해 6' });
+    const m = coinTipModelBasic(view('BAS_jab'), { face: 'H', extra: '지금 정산하면 피해 6' });
     assert.equal(m.rows.filter((r) => r.kind === 'face').length, 1);
     assert.ok(m.rows.some((r) => r.kind === 'note'));
   });

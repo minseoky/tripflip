@@ -6,7 +6,6 @@ import { avoidRects } from '../tooltip.js';
 export const PANEL_W = 190;
 const PAD_X = 6;
 const ICON_W = 14;
-export const DETAIL_MS = 700; // 이만큼 가만히 보고 있으면 짧은 설명 → 긴 설명
 const SCREEN = Object.freeze({ w: 640, h: 360 });
 
 /** 본문(text)을 maxWidth 로 줄바꿈하고 키워드 구간을 나눈다. 반환 { lines, segs, n } (segs[줄] = [[문자열, 강조], …]). 결과 캐시. */

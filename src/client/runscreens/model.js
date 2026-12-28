@@ -4,6 +4,7 @@ import { josaQ } from '../josa.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { costKey } from '../gfx/coinfaces.js';
 import { STATUS_INFO } from '../battle/model.js';
+import { coinNameText } from '../coinname.js';
 
 // ───────── 노드 맵 ─────────
 export const NODE_INFO = Object.freeze({
@@ -218,7 +219,7 @@ export function mergeSummary(content, card) {
     sumAfter += firstInt(b) || 0;
   }
   const warn = sumAfter < sumBefore ? `수치 합 ${sumBefore} → ${sumAfter}: 대신 주머니가 얇아져요` : null;
-  return { name: after.name, odds: `앞 ${o.H}% · 뒤 ${o.T}% · 잭팟 ${o.E}%`, faces, count: '코인 2장 → 1장', warn };
+  return { name: coinNameText(after), odds: `앞 ${o.H}% · 뒤 ${o.T}% · 잭팟 ${o.E}%`, faces, count: '코인 2장 → 1장', warn };
 }
 
 // ───────── 유물 ─────────
@@ -312,20 +313,22 @@ function purchasedName(e, content) {
 }
 
 /** 런 이벤트 목록 → 결과 요약 문구 배열(이벤트 결과 화면). */
-export function summarizeEvents(events, content) {
+export function summarizeEvents(events, content, pouch = null) {
   const out = [];
   const nameOf = (get, id) => { try { return get(id).name; } catch { return id; } };
+  // FX35: 주머니를 주면 코인 칩 이름에 강화(+/++)·합성(◆)을 붙인다(없으면 기본 이름).
+  const coinName = (id, inst) => { const card = pouch && inst ? pouch.cards.find((c) => c.inst === inst) : null; if (card) { try { return coinNameText(content.coinView(card)); } catch { /* 기본 이름 */ } } return nameOf((i) => content.getCoin(i), id); };
   for (const e of events) {
     switch (e.t) {
       case 'gold': out.push({ text: `별빛 조각 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
       case 'hp': out.push({ text: `${e.max ? '최대 체력' : '체력'} ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
       case 'relicGained': { const cur = relicIsCurse(content, e.id); out.push({ text: `${cur ? '저주 ' : ''}유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
       case 'relicLost': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」 잃음`, tone: 'bad' }); break;
-      case 'coinAdded': { const cur = e.id.startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: cur ? 'bad' : 'good', coin: { id: e.id, inst: e.inst } }); break; }
+      case 'coinAdded': { const cur = e.id.startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${coinName(e.id, e.inst)}」`, tone: cur ? 'bad' : 'good', coin: { id: e.id, inst: e.inst } }); break; }
       case 'coinRemoved': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」 제거`, tone: 'info' }); break;
-      case 'coinUpgraded': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good', coin: { id: e.id, inst: e.inst, face: e.face } }); break;
-      case 'coinMerged': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 합성`, tone: 'good', coin: { id: e.id, inst: e.inst } }); break;
-      case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${nameOf((i) => content.getCoin(i), e.to)}」`, tone: 'info', coin: { id: e.to, inst: e.inst } }); break;
+      case 'coinUpgraded': out.push({ text: `「${coinName(e.id, e.inst)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good', coin: { id: e.id, inst: e.inst, face: e.face } }); break;
+      case 'coinMerged': out.push({ text: `「${coinName(e.id, e.inst)}」 합성`, tone: 'good', coin: { id: e.id, inst: e.inst } }); break;
+      case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${coinName(e.to, e.inst)}」`, tone: 'info', coin: { id: e.to, inst: e.inst } }); break;
       case 'itemGained': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」`, tone: 'good' }); break;
       case 'modifierAdded': out.push(modifierChip(e)); break;
       case 'foresightQueued': out.push({ text: `다음 전투 예지 +${e.n}`, tone: 'good' }); break;

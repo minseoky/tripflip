@@ -77,7 +77,7 @@ export function createRewardScene(ctx) {
         const cards = run().pouch.cards.filter((c) => c.id === chosen.view.id);
         const view = cards.length ? ctx.content.coinView(cards[cards.length - 1]) : chosen.view;
         drawCoinTip(g, view, anchor, { prefer: ctx.touch ? 'above' : 'right' });
-      }, 'rw_chosen');
+      }, 'rw_chosen', { coin: true });
       // HW-29: 숨은 규칙(같은 코인 3장이면 보상에서 빠짐)은 플레이버가 아니라 제목 줄 툴팁으로 알린다
       if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.', ...(!r.taken.relic && r.relics.length ? [`카드를 눌러 받아요. 받지 않으면 사라져요.${relicSkipGold() > 0 ? ` 받지 않으면 별빛 조각 +${relicSkipGold()}.` : ''}`] : []), HELP_LINE], 'rw_dup');
     });
@@ -328,6 +328,8 @@ export function createRewardScene(ctx) {
       if (coinPicker.onInput(ev) || relicPicker.onInput(ev) || itemPicker.onInput(ev)) return;
       ui.onInput(ev);
     },
+    /** QA: 보상 코인 카드 칸 [{id, x, y}](칸 중심, 논리 좌표). */
+    debugCells() { return coinPicker.active ? coinPicker.cellRects().map((c, i) => ({ id: rw().coins[i] && (rw().coins[i].id || rw().coins[i]), x: c.x + (c.w >> 1), y: c.y + (c.h >> 1) })) : []; },
     exit() { ui = null; coach = null; },
   };
 }

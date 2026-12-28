@@ -9,6 +9,8 @@ import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect, drawInflowChip } from '../runscreens/cards.js';
+import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
+import { coinNameText } from '../coinname.js';
 import { drawRelicChips } from '../gfx/relicrarity.js';
 import { removeTargets } from '../runscreens/model.js';
 import { curseChipOf, drawCurseChip, chipWidth, synergyLine, curseCounts } from '../gfx/cursechip.js';
@@ -20,6 +22,9 @@ import { MARK_TIP, stratChips } from '../strat.js';
 import { coinSubline } from '../gfx/coinfaces.js';
 import { detailStack } from '../runscreens/relic_fit.js';
 import { drawKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { drawCoinTip } from '../gfx/coins.js';
+import { createDoubleTap, isTouchLike } from '../tapgate.js';
+import { tipCoachOnce } from '../tipcoach.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할 때마다 20 비싸져요. 이번 상점에서는 1번.', '저주 코인은 35에, 저주 유물 해제는 90.'] },
@@ -42,6 +47,7 @@ export function createShopScene(ctx) {
   let flyers = [];
   let leaving = 0;
   let hoverKey = null;
+  const dtap = createDoubleTap();
   let svcBtns = [];
   let relicBtn = null;
   let buyBtn = null;
@@ -252,8 +258,7 @@ export function createShopScene(ctx) {
     const poor = !c.sold && c.price > gold();
     const hot = (st.hover || sel === slotKey('coin', i)) && !c.sold;
     drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: c.sold || poor, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-    const name = view.name;
-    drawText(g, name, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), shadow: true });
+    drawCoinName(g, view, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), dim: c.sold || poor, maxWidth: 52 });
     if (c.sold) drawText(g, '품절', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });
     else drawGold(g, c.price, rect.x + 24 - ((measureText(String(c.price), 'sm') + 14) >> 1), rect.y + 78, { font: 'sm', color: poor ? C.orange_3 : C.yellow_3 });
     drawSlotChip(g, view, rect, c.sold || poor);
@@ -271,7 +276,7 @@ export function createShopScene(ctx) {
     const view = ctx.content.coinView({ id: d.id, up: { H: 0, T: 0 }, merged: false });
     const hot = (st.hover || sel === slotKey('dealer', 0)) && !d.taken;
     drawCoinCard(g, view, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: d.taken, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-    drawText(g, view.name, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: d.taken ? C.mauve_1 : rarityColor(view.rarity), shadow: true });
+    drawCoinName(g, view, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: d.taken ? C.mauve_1 : rarityColor(view.rarity), dim: d.taken, maxWidth: 52 });
     if (d.taken) drawText(g, '받음', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });
     else drawText(g, `+${d.bonusGold}`, rect.x + 24, rect.y + 77, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
     drawSlotChip(g, view, rect, d.taken);
@@ -305,6 +310,10 @@ export function createShopScene(ctx) {
     if (full && !poor) drawText(g, '교체', rect.x + rect.w - 6, rect.y + 19, { font: 'sm', align: 'right', color: C.cyan_3, shadow: true });
   }
 
+  const isCoinKey = (k) => !!k && k.startsWith('coin:');
+  /** 아래 상세 패널이 보여 줄 칸: 코인은 가리키는 것만으로는 안 바뀌고(툴팁이 맡는다) 고른 칸만, 나머지는 가리키는 칸. */
+  const panelKey = () => (hoverKey && !isCoinKey(hoverKey) ? hoverKey : sel);
+
   function detailFor(key) {
     if (!key) return null;
     const [kind, idx] = key.split(':');
@@ -325,7 +334,7 @@ export function createShopScene(ctx) {
 
   function drawDetail(g) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
-    const d = detailFor(hoverKey || sel);
+    const d = detailFor(panelKey());
     if (!(coach && coach.card && coach.card.active)) drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
     if (!d) { drawText(g, '물건을 누르면 설명이 떠요. 사려면 「구매」 버튼을 눌러요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 }); return; }
     if (sel && (!hoverKey || hoverKey === sel) && d.kind !== 'service') {
@@ -334,9 +343,9 @@ export function createShopScene(ctx) {
     }
     if (d.kind === 'coin') {
       const v = d.view;
-      drawText(g, v.name, 176, 268, { font: 'md', color: rarityColor(v.rarity), shadow: true });
+      drawCoinName(g, v, 176, 268, { font: 'md', color: rarityColor(v.rarity) });
       const chip = curseChipOf(v);
-      let chipX = 176 + measureText(v.name, 'md') + 6;
+      let chipX = 176 + coinNameWidth(v, 'md') + 6;
       if (chip) { drawCurseChip(g, chip, chipX, 269, { drawText, measure: measureText }); chipX += chipWidth(measureText, chip) + 6; }
       const subText = coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true, tags: v.tags.length && !stratChips(v).length ? tagText(v.tags) : '' });
       drawStratRow(g, v, chipX, 268, { align: 'left', maxW: 520 - measureText(subText, 'sm') - 10 - chipX, mark: !!d.mark, tick: t, reduceFx: ctx.cycle.reduceFx });
@@ -391,7 +400,7 @@ export function createShopScene(ctx) {
     drawPanel(g, 'ui_bubble', 8, 38, bw, bh, { slice: 8 });
     drawAsset(g, 'ui_bubble_tail', 40, 38 + bh - 2, { frame: 0 });
     const shown = say.text.slice(0, Math.floor(say.shown));
-    if (!shopKeywords(detailFor(hoverKey || sel)).length) drawText(g, shown, 18, 47, { font: 'sm', color: C.paper, maxWidth: bw - 20, lineHeight: 12 });
+    if (!shopKeywords(detailFor(panelKey())).length) drawText(g, shown, 18, 47, { font: 'sm', color: C.paper, maxWidth: bw - 20, lineHeight: 12 });
     void PAL;
   }
 
@@ -463,8 +472,8 @@ export function createShopScene(ctx) {
         afterBuy(res, null, null);
         if (action === 'reforge') {
           const ev = res.events.find((e) => e.t === 'coinReforged');
-          if (ev && view) ctx.ui.toast(`「${view.name}」의 ${result.face === 'H' ? '앞면' : '뒷면'}이 「${ctx.content.getCoin(ev.from).name}」의 것으로 바뀌었어요`, { tone: 'good', frames: 150 });
-        } else if (view) ctx.ui.toast(`「${view.name}」 ${action === 'remove' ? '제거' : action === 'merge' ? '합성' : '강화'} 완료`, { tone: 'good' });
+          if (ev && view) ctx.ui.toast(`「${coinNameText(view)}」의 ${result.face === 'H' ? '앞면' : '뒷면'}이 「${ctx.content.getCoin(ev.from).name}」의 것으로 바뀌었어요`, { tone: 'good', frames: 150 });
+        } else if (view) ctx.ui.toast(`「${coinNameText(view)}」 ${action === 'remove' ? '제거' : action === 'merge' ? '합성' : '강화'} 완료`, { tone: 'good' });
         hud.refresh(tips);
       }
       serviceLayout();
@@ -528,12 +537,25 @@ export function createShopScene(ctx) {
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'pointerdown' && !ui.widgetAt(ev.x, ev.y)) sel = null;
+      if (ev.type === 'pointerup' && isTouchLike(ev.pointerType) && !ev.afterLongPress && !ev.dragged) { // FX41: 코인 칸 — 한 번 탭 = 기본 툴팁(위젯이 고정), 더블탭 = 선택
+        const w = ui.widgetAt(ev.x, ev.y);
+        if (w && w.kindOf === 'coin') {
+          if (!dtap.tap(w.skey, ev.x, ev.y, Date.now())) { tipCoachOnce(ctx, 'ui_double_tap'); ui.onInput({ ...ev, noActivate: true }); return; }
+          ui.onInput(ev);
+          ui.unpin();
+          return;
+        }
+      }
       ui.onInput(ev);
     },
     exit() { ui = null; coach = null; },
   };
 
   function tips(u) {
+    // FX41: 코인 칸 툴팁 — 가리키면 기본, Shift 면 상세(터치: 탭=기본 고정·길게 누르기=상세). 아래 상세 패널은 고른 칸(sel)만 보여 준다.
+    shop().coins.forEach((c, i) => {
+      u.tipRegion(slotRect('coin', i), (g, anchor) => { const v = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false }); drawCoinTip(g, c.mark ? { ...v, deckMark: true } : v, anchor, { prefer: ctx.touch ? 'above' : 'right' }); }, `shopcoin${i}`, { coin: true });
+    });
     SERVICES.forEach((s, i) => {
       const b = svcBtns[i];
       if (!b) return;

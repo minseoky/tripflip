@@ -86,7 +86,7 @@ function tipForV2Raw(v, h, opts = {}) {
       // 터질 확률 합계는 손 위 던지기 직전 막대가 이미 보여 준다 — 툴팁에서 되풀이하지 않는다(KID: 같은 숫자가 두 군데).
       void model;
       const bd = v.badges && v.showProb ? v.badges.get(c.inst) : null;
-      if (opts.level === 'normal') return { coin: v.viewOf(c), level: 'normal', normal: { bust: bd ? { text: tossBustText(bd), kind: bd.kind } : null, hint: opts.hint || null } }; // FX29a
+      if (opts.level === 'basic') return { coin: v.viewOf(c), level: 'basic', normal: { bust: bd ? { text: tossBustText(bd), kind: bd.kind } : null } }; // FX41(기본)
       const bust = bd ? { kind: bd.kind, lines: [badgeSentence(bd), breakdownText(bd)].filter(Boolean) } : null; // FX26
       return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: headsStatusLine(v, c), counts: curseCountsOf(v), bust };
     }
@@ -96,11 +96,11 @@ function tipForV2Raw(v, h, opts = {}) {
       const pv = v.previewMap.get(e.inst);
       let name = e.id;
       try { name = content.getCoin(e.id).name; } catch { /* id 그대로 */ }
-      if (opts.level === 'normal') { // FX29a: 나온 면 하나 + 지금 정산하면 한 줄
+      if (opts.level === 'basic') { // FX41: 나온 면 하나 + 지금 정산하면 한 줄
         const bits = [];
         if (pv) { if (pv.damage) bits.push(`피해 ${pv.damage}`); if (pv.block) bits.push(`방어 ${pv.block}`); if (pv.heal) bits.push(`회복 ${pv.heal}`); }
         const note = e.miss ? '콜이 빗나가 무효예요.' : bits.length ? `지금 정산하면 ${bits.join(' · ')}` : null;
-        return { coin: v.viewOf(e), level: 'normal', normal: { face: e.face === 'H' || e.face === 'T' ? e.face : null, extra: note, hint: opts.hint || null } };
+        return { coin: v.viewOf(e), level: 'basic', normal: { face: e.face === 'H' || e.face === 'T' ? e.face : null, extra: note } };
       }
       const lines = pv ? coinFormulaLines(pv, { name, face: e.face }) : [];
       return { coin: v.viewOf(e), odds: null, extra: lines.length ? lines.join('\n') : null, counts: curseCountsOf(v) };

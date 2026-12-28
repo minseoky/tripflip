@@ -36,12 +36,12 @@ for (const c of raw.coins.coins) {
   for (const F of ['H', 'T']) {
     const f = c.faces[F];
     tick('faces');
-    const want = V2.faceText(f, { names, curse: c.curse ?? null });
+    const want = V2.faceTextPlain(f, { names, curse: c.curse ?? null });
     if (f.text !== want) bad(`${c.id}.${F}`, `텍스트 "${f.text}" ≠ faceText "${want}"`);
     const u = upFace(c, F);
     if (u) {
       tick('faces');
-      const wantU = V2.faceText(u, { names });
+      const wantU = V2.faceTextPlain(u, { names });
       if (u.text !== wantU) bad(`${c.id}.up${F}`, `텍스트 "${u.text}" ≠ faceText "${wantU}"`);
     }
   }
