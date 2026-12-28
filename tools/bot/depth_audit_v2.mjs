@@ -15,6 +15,7 @@ import { join, dirname } from 'node:path';
 import * as V from '../../src/shared/v2/index.js';
 import { gainRelic } from '../../src/shared/v2/run.js';
 import { tagShare } from '../../src/shared/v2/jobbias.js';
+import { applyToggles } from './bal8_toggles.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -32,6 +33,7 @@ export function loadRawV2() {
 export function buildContent(tuningOverride) {
   const raw = loadRawV2();
   if (tuningOverride) raw.tuning = tuningOverride;
+  if (process.env.BAL8_TOGGLE) applyToggles(raw); // BAL8: 기능별 토글 실험(tools/bot/bal8_toggles.mjs)
   if (process.env.CUR1_NOCURSE) { // CUR1: 도즈의 시작 저주만 뺀 대조군
     const strip = (o) => { if (o && typeof o === 'object') { delete o.startCurse; Object.values(o).forEach(strip); } };
     strip(raw.acts); strip(raw.constants);

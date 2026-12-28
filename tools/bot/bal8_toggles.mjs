@@ -1,0 +1,47 @@
+// BAL8: 기능별 토글 실험 — 환경변수 BAL8_TOGGLE=a,b,c 로 buildContent 의 raw 데이터를 메모리에서만 바꾼다(데이터 파일은 건드리지 않음).
+//   enemycurse  적의 저주 걸기 공격(addCoin randomCurse/CUR_) 제거
+//   oldpouch    종족 시작 주머니를 BAL3 시점(eee217e)으로
+//   nobias      태그 보정(jobBias) 끔
+//   oldrelics   BAL5 하향 7종을 BAL3 시점 정의로 (heatCap 은 엔진에 남음 — 수도승 방석은 noHeat 로 복원)
+//   noexpose    노출 유물 4종(명함·검은 봉투·홀린 나침반·전당표) 제거
+//   nocurserel  저주 유물(rarity curse) 제거 + 이를 주는 이벤트·효과는 그대로 둠(유물 없으면 대체 불가라 이벤트도 같이 제거)
+//   nocurseev   저주 이벤트 7종 제거
+//   newrel      BAL3 이후 추가된 유물 전부 제거(저주·노출 포함)
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const old = (n) => JSON.parse(readFileSync(join(ROOT, 'out', 'bal8', 'old', `${n}.json`), 'utf8'));
+const BAL5 = ['REL_insurance', 'REL_chill_stone', 'REL_pair_pin', 'REL_void_dial', 'REL_greed_engine', 'REL_monks_calm', 'REL_edge_lord'];
+const EXPOSE = ['REL_dealer_card', 'REL_black_envelope', 'REL_hexed_compass', 'REL_pawn_ticket'];
+const CURSE_EV = ['EV_backalley_dealer', 'EV_overdue_notice', 'EV_curse_shrine', 'EV_ominous_gift', 'EV_curse_market', 'EV_debt_octopus', 'EV_hex_tattoo'];
+
+const isCurseEff = (e) => e && e.op === 'addCoin' && (e.coin === 'randomCurse' || String(e.coin).startsWith('CUR_'));
+function stripEnemyCurse(o) {
+  if (Array.isArray(o)) { for (let i = o.length - 1; i >= 0; i--) { if (isCurseEff(o[i])) o.splice(i, 1); else stripEnemyCurse(o[i]); } }
+  else if (o && typeof o === 'object') Object.values(o).forEach(stripEnemyCurse);
+}
+
+export function applyToggles(raw, list = process.env.BAL8_TOGGLE) {
+  if (!list) return raw;
+  const t = new Set(list.split(',').map((s) => s.trim()).filter(Boolean));
+  const relics = raw.relics.relics;
+  if (t.has('enemycurse')) stripEnemyCurse(raw.enemies.enemies);
+  if (t.has('oldpouch')) {
+    const o = old('species');
+    const arr = (j) => (Array.isArray(j) ? j : j.species);
+    for (const s of arr(raw.species)) { const p = arr(o).find((x) => x.id === s.id); if (p) s.pouch = p.pouch; }
+  }
+  if (t.has('nobias')) raw.tuning.jobBias = { ...raw.tuning.jobBias, enabled: false };
+  if (t.has('oldrelics')) {
+    const o = old('relics').relics;
+    for (const id of BAL5) { const i = relics.findIndex((r) => r.id === id); const p = o.find((r) => r.id === id); if (i >= 0 && p) relics[i] = p; }
+  }
+  const drop = (pred) => { for (let i = relics.length - 1; i >= 0; i--) if (pred(relics[i])) relics.splice(i, 1); };
+  if (t.has('noexpose')) drop((r) => EXPOSE.includes(r.id));
+  if (t.has('nocurserel')) drop((r) => r.rarity === 'curse');
+  if (t.has('newrel')) { const ids = new Set(old('relics').relics.map((r) => r.id)); drop((r) => !ids.has(r.id)); }
+  if (t.has('nocurseev')) { const ev = raw.events.events; for (let i = ev.length - 1; i >= 0; i--) if (CURSE_EV.includes(ev[i].id)) ev.splice(i, 1); }
+  return raw;
+}

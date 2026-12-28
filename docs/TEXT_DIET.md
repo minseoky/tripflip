@@ -349,7 +349,11 @@
 
 ### 11.9 검증
 
-(검증 결과는 최종 보고 참조)
+- `npm test`: **3748건 중 3743 통과·실패 0**(시작 전 기준선: 3746건 중 실패 1 — spec 파일 문구를 폐기어 검사가 읽던 `glossary.test`, spec 파일을 도구 데이터로 분류해 해소). 새 테스트: `txt1c_banner.test`(v2 안전 큐 이중 렌더 없음)·`text_policy` 확장·`event_summary` 칩 6종 단언.
+- `node tools/slop_lint.mjs --baseline data/slop_baseline.json --fail-on error` → error 0. `v2_content_check`·`v2_text_check` 오류·불일치 0.
+- 포트 8290 서버 + Playwright(Docker): `layer_audit` 72상태 위반 0 · `tooltip_audit` 82건 위반 0(1700초 한도에서 rc=124 로 끝났으나 82건 전부 ok — 공유 호스트 부하 평균 ~30) · `ui_audit` 640건 중 위반 15(**기존 15건 그대로**: `EV_overdue_notice`·`EV_debt_octopus` 4지선다의 4번째 줄이 캔버스 아래로 나감 — INT1(17:15)·FX25 로그에도 동일, 이 작업과 무관) · `resume_audit` 36상태 불일치 0 · `smoke_sw1` 47/47 · `smoke_c1` FAILS 0 · `smoke_t1` 27/27(튜토리얼 v2 5단계 흐름 유지).
+- 캡처 `out/txt1c/{pc,land}_*.png`(`tools/smoke_txt1c.py`, 1280×720·844×390 터치): 이벤트 3종(거울 부스 결과문 없음·소원 우물·가챠 기계)·코인 상세(플레이버 유/무)·유물 카드(유/무)·도감(코인·유물·적 정보·로어)·상점·보상·지도. 3회 개선: ① 첫 캡처에서 도감 로어가 `기록이 없어요.` + 인용문을 같이 그리던 것과 코인 상세 아래 빈 띠를 발견 → 문단 쌓기·태그 줄 이동 ② 이벤트 결과가 빈 칸 `결과`·`…` 로 남던 것 → 칩 패널만 ③ 캡처 도구의 호버·클릭 타이밍을 고쳐 결과 화면까지 확인.
+
 <!-- TXT1c:END -->
 
 <!-- TXT1b-APPENDIX:BEGIN -->
