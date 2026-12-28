@@ -33,10 +33,10 @@ def run(p, tag, w, h, touch):
     s.boot()
     names = {'q': ''}
     page.on('dialog', lambda d: d.accept(names['q']))
-    page.evaluate("""() => { const t = window.__tf; const ids = t.ctx.content.listCoins().map(c => c.id); t.ctx.state.codex({ coins: ids }); }""")
+    page.evaluate("""() => { const t = window.__tf; const ids = (t.ctx.viewContent || t.ctx.content).listCoins().map(c => c.id); t.ctx.state.codex({ coins: ids }); }""")
     page.evaluate("() => window.__tf.scenes.go('codex')")
     time.sleep(0.8)
-    coins = page.evaluate("() => window.__tf.ctx.content.listCoins().map(c => c.name)")
+    coins = page.evaluate("() => (window.__tf.ctx.viewContent || window.__tf.ctx.content).listCoins().map(c => c.name)")
     order = SPECIAL + [n for n in coins if n not in SPECIAL]
     bad = []
     for n in order:
