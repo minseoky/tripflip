@@ -322,6 +322,70 @@ export function lintRows(rows, rules, opts = {}) {
       const m = t.match(rx(L.negation_define_regex));
       if (m && !exempt) push('S33', gate('S33'), r, { match: m[0] });
     }
+
+    // ---- TXT3(2차 리뷰) 추가 규칙 S34~S38 ----
+    // S34 단어 나열 분위기: 동사 없는 짧은 명사 단편 문장이 3개 이상 연속('룰렛. 환호. 한숨.'). 같은 낱말 반복(의성어)은 제외
+    if (gate('S34')) {
+      // 단편 = 동사 없는 명사 종결, ≤3어절·≤12자, 숫자·물음표·느낌표·지시어 없음
+      const frag = (s) => {
+        if (/[?!]/u.test(s)) return null;
+        const core = s.replace(/[\s.…”’』」“‘『「"']+$/u, '').replace(/^[“‘『「"'\s]+/u, '').trim();
+        return core && len(core) <= 12 && core.split(/\s+/u).length <= 3 && !/\d/u.test(core) && !rx(L.anaphora_regex).test(core) && endingClass(core) === '명사' ? core : null;
+      };
+      let run = [];
+      let hit = null;
+      for (const s of r._sents) {
+        const f = frag(s);
+        if (!f) { run = []; continue; }
+        run.push(f);
+        // 서로 다른 단편 3개부터. 같은 낱말 반복·첫 글자가 같은 의성어 변주('치직. 치지직. 치지지직.')는 제외
+        const distinct = new Set(run);
+        const onomatopoeia = run.every((x) => !x.includes(' ')) && new Set(run.map((x) => x[0])).size === 1;
+        if (run.length >= 3 && distinct.size >= 3 && !onomatopoeia) { hit = [...run]; break; }
+      }
+      if (hit) push('S34', gate('S34'), r, { fragments: hit });
+    }
+
+    // S35 이미지 프롬프트형 묘사: 한 문장에 색채어 + 질감·광학 수식어, 숫자 없음
+    if (gate('S35')) {
+      const own = r.name ? t.split(r.name).join(' ') : t;
+      const colorRe = rx(L.prompt_visual_regex.color, 'gu');
+      const texRe = rx(L.prompt_visual_regex.texture, 'gu');
+      for (const s of sentences(own)) {
+        if (/\d/u.test(s)) continue;
+        const c = s.match(colorRe) || [];
+        const x = s.match(texRe) || [];
+        if (c.length && x.length) { push('S35', gate('S35'), r, { color: c, texture: x }, s); break; }
+      }
+    }
+
+    // S36 그래픽 중복 외형 서술: 그림이 있는 대상의 플레이버·이벤트 본문에서 '~처럼 생긴' 류
+    if (gate('S36') && /^(flavor:(coin|relic|item|enemy|boss|species)|event:body)$/u.test(r.kind)) {
+      const m = stripNames(t, ctx, r.name).match(rx(L.appearance_dup_regex));
+      if (m) push('S36', gate('S36'), r, { match: m[0] });
+    }
+
+    // S37 연결 없는 마지막 문장: 앞 문장과 내용어·지시어로 이어지지 않는 짧은 끝문장.
+    //  warn = 새 근거(인과 연결) + 불특정 행위자('아무도 안 묻는다')로 기괴한 마무리를 만드는 경우. 그 밖에 3문장 이상에서 새 주어가 나오면 리뷰 큐.
+    if (gate('S37') && r._sents.length >= 2) {
+      const last = r._sents[r._sents.length - 1];
+      const lastLen = r._lens[r._lens.length - 1];
+      if (lastLen <= 18 && !/\d/u.test(last) && !rx(L.anaphora_regex).test(last)) {
+        const prev = new Set(r._sents.slice(0, -1).flatMap((s) => contentWords(s).map((w) => w.slice(0, 2))));
+        const shared = contentWords(last).some((w) => prev.has(w.slice(0, 2)));
+        if (!shared) {
+          const m = last.match(rx(L.causal_tail_regex));
+          const generic = /(아무도|누구도|다들|사람들|모두|아무나)/u.test(last);
+          if (m && generic) push('S37', gate('S37'), r, { causal: m[0].trim(), generic: true, last }, last);
+          else if (r._sents.length >= 3 && lastLen <= 14 && /[가-힣]+(이|가|은|는)\s/u.test(last)) enqueue('S37', r, { last });
+        }
+      }
+    }
+
+    // S38 반복 행동 분위기 문구: 휴식·보상 결과 화면 키의 해설자 문구
+    if (gate('S38') && r.kind === 'flavor:screen' && r.key && L.action_result_keys.some((k) => r.key === k || r.key.startsWith(`${k}[`))) {
+      push('S38', gate('S38'), r, { key: r.key });
+    }
   }
 
   // ---- 화면(이벤트) 단위: S16 ----

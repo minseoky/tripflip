@@ -11,7 +11,7 @@ import { buildContext, lintRows } from './lib/slop_engine.mjs';
 
 export const loadRules = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/slop_rules.json'), 'utf8'));
 
-/** --strings 입력 → 행. 문자열 | {text,kind?,name?,context?,texts?,id?} | {cases|strings:[...]} 를 받는다. kind 기본값 flavor:screen. */
+/** --strings 입력 → 행. 문자열 | {text,kind?,name?,context?,texts?,id?,key?} | {cases|strings:[...]} 를 받는다. kind 기본값 flavor:screen. key 는 데이터 필드 경로(S38 처럼 키로 거는 규칙용). */
 export function rowsFromStrings(input) {
   const list = Array.isArray(input) ? input : input.cases || input.strings || [];
   const rows = [];
@@ -19,7 +19,7 @@ export function rowsFromStrings(input) {
     const o = typeof c === 'string' ? { text: c } : c;
     const texts = o.texts || [o.text];
     texts.forEach((text, j) => {
-      rows.push({ src: '(strings)', key: o.id ? `${o.id}${texts.length > 1 ? `#${j}` : ''}` : `#${i}`, id: o.id ?? null, name: o.name ?? null, kind: o.kind || 'flavor:screen', screen: o.id ?? `#${i}`, scope: 'v2', text: text ?? '', ...(o.context !== undefined ? { context: o.context } : {}) });
+      rows.push({ src: '(strings)', key: o.key || (o.id ? `${o.id}${texts.length > 1 ? `#${j}` : ''}` : `#${i}`), id: o.id ?? null, name: o.name ?? null, kind: o.kind || 'flavor:screen', screen: o.id ?? `#${i}`, scope: 'v2', text: text ?? '', ...(o.context !== undefined ? { context: o.context } : {}) });
     });
   });
   return rows;

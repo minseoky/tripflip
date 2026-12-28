@@ -60,6 +60,7 @@ export function applyToggles(raw, list = process.env.BAL8_TOGGLE) {
     for (const id of BAL5) { const i = relics.findIndex((r) => r.id === id); const p = o.find((r) => r.id === id); if (i >= 0 && p) relics[i] = p; }
   }
   const drop = (pred) => { for (let i = relics.length - 1; i >= 0; i--) if (pred(relics[i])) relics.splice(i, 1); };
+  if (t.has('flatrar')) for (const r of relics) if (r.rarity !== 'curse') delete r.rarity; // 등급 가중 없이 균등(BAL3 시점 방식)
   if (t.has('noexpose')) drop((r) => EXPOSE.includes(r.id));
   if (t.has('nocurserel')) drop((r) => r.rarity === 'curse');
   if (t.has('newrel')) { const ids = new Set(old('relics').relics.map((r) => r.id)); drop((r) => !ids.has(r.id)); }

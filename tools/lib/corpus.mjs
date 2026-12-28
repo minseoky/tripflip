@@ -62,6 +62,7 @@ export function extractCorpus() {
         const sc = `enemy:${it.id}`;
         add(p, 'flavor', it.id, it.name, 'flavor:enemy', sc, it.flavor);
         add(p, 'quote', it.id, it.name, 'dialogue:enemy', sc, it.quote);
+        if (it.lines && typeof it.lines === 'object') for (const [k, v] of Object.entries(it.lines)) add(p, `lines.${k}`, it.id, it.name, 'dialogue:enemy', sc, v); // TXT3: 정예 입장 대사(lines.intro)
         add(p, 'mechanic', it.id, it.name, 'system:mechanic', sc, it.mechanic);
         if (it.vibe && typeof it.vibe === 'object') add(p, 'vibe.text', it.id, it.name, 'system:vibe', sc, it.vibe.text);
         else add(p, 'vibe', it.id, it.name, 'system:vibe', sc, it.vibe);
