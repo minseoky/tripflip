@@ -86,7 +86,7 @@
   "REMOVE_BASE": 60,
   "REMOVE_STEP": 20,
   "SKIP_GOLD": 5,
-  "RELIC_SKIP_GOLD": 5,
+  "RELIC_SKIP_GOLD": 0,
   "GOLD": {
     "normal": [
       10,

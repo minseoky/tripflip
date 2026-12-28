@@ -69,14 +69,14 @@ export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, h
   const LIMIT = 318; // 버튼 줄(324) 위 여백
   const out = { gold: hasGold ? { x: RIGHT_X, y: 38, w: RIGHT_W, h: 44 } : null, relic: null, item: null, rowH: 64 };
   let y = 92;
-  // FX37: 유물을 받지 않을 수 있다 — 자동 유물은 카드 아래 [받기][받지 않기], 선택형은 목록 아래 [받지 않기] 한 줄을 남긴다
+  // FX37: 유물을 받지 않을 수 있다 — 자동 유물은 카드 아래 [받지 않기](카드를 누르면 받음), 선택형은 목록 아래 [받지 않기] 한 줄을 남긴다
   const BTN_H = 26;
   if (relicMode === 'auto') {
     // FX38: 카드 높이는 설명 길이를 잰 값(relic_fit.panelHeightFor). 아이템 행 최소 36px 과 버튼 줄이 318 안에 들도록 상한을 둔다.
     const H = Math.max(76, Math.min(relicH, LIMIT - y - 4 - BTN_H - 4 - (hasItem ? 40 : 0)));
     out.relic = { x: RIGHT_X, y, w: RIGHT_W, h: H };
-    out.relicTake = { x: RIGHT_X, y: y + H + 4, w: 94, h: BTN_H };
-    out.relicSkip = { x: RIGHT_X + 98, y: y + H + 4, w: 94, h: BTN_H };
+    // FX40: 카드 자체가 받기 버튼 — 아래 줄에는 작은 [받지 않기]만 오른쪽에 둔다(왼쪽은 안내 문구 자리)
+    out.relicSkip = { x: RIGHT_X + RIGHT_W - 78, y: y + H + 4, w: 78, h: BTN_H };
     y += H + 4 + BTN_H + 4;
     if (hasItem) out.rowH = Math.max(36, Math.min(64, LIMIT - y));
   } else if (relicMode === 'pick' && relicN) {
@@ -85,7 +85,7 @@ export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, h
     out.rowH = Math.max(rows >= 5 ? 36 : rows === 4 ? 44 : 52, Math.min(64, Math.floor((LIMIT - (BTN_H + 2) - y - 6 * (rows - 1)) / rows)));
     out.relic = { x: RIGHT_X, y, w: RIGHT_W, h: relicN * (out.rowH + 6) - 6 };
     y += relicN * (out.rowH + 6);
-    out.relicSkip = { x: RIGHT_X, y: y - 4, w: RIGHT_W, h: BTN_H };
+    out.relicSkip = { x: RIGHT_X + RIGHT_W - 78, y: y - 4, w: 78, h: BTN_H }; // FX40: 작은 보조 버튼 — 카드를 눌러 받는다
     y += BTN_H;
   }
   if (hasItem) out.item = { x: RIGHT_X, y, w: RIGHT_W, h: out.rowH };
@@ -95,6 +95,6 @@ export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, h
 }
 
 /** 오른쪽 영역 사각형 전부(테스트·z-순서 점검용). */
-export const rightRects = (r) => [r.gold, r.relic, r.relicTake, r.relicSkip, r.item, r.skip, r.go].filter(Boolean);
+export const rightRects = (r) => [r.gold, r.relic, r.relicSkip, r.item, r.skip, r.go].filter(Boolean);
 
 export const rectsOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

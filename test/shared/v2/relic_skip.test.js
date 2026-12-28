@@ -22,8 +22,8 @@ const rejected = (run, action) => V.dispatchRun(C, run, action).events.find((e) 
 const has = (run, type) => V.legalRunActions(C, run).some((a) => a.type === type);
 
 describe('FX37 · 상수·등록', () => {
-  test('RELIC_SKIP_GOLD 기본은 코인 건너뛰기(SKIP_GOLD)와 같다', () => {
-    assert.equal(K.RELIC_SKIP_GOLD, K.SKIP_GOLD);
+  test('RELIC_SKIP_GOLD 기본은 0(소모품처럼 받지 않아도 보상 없음 — 주인님 결정)', () => {
+    assert.equal(K.RELIC_SKIP_GOLD, 0);
   });
   test('skipRelic 은 reward 화면에서만 허용', () => {
     const run = newRun();

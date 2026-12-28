@@ -97,6 +97,10 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 **정산 미리보기 합계**: `cashoutPreview` 가 실제 정산(`actCashout`)과 같은 구간 — `beforeCashout` 트리거 → 코인 정산 → `afterCashout`/`playerCashout` → 판 비우기 → 정산 끝 저주 — 의 피해·방어·회복을 합계에 넣는다(코인 밖 트리거 몫은 `total` 에만). "미리보기 19 ↔ 실제 20" 의 원인은 정산 뒤 유물·저주 트리거 피해가 합계에 빠진 것(코인별 내림은 `settleFormulaLines` 가 이미 설명). 속성 테스트: 무작위 1,000 상태에서 합계 == 실제.
 
 ## FX37 · 보상 유물 받지 않기 (2026-12-28)
-- 보상 액션 `skipRelic`(reward 화면): 보상의 유물 부분(자동·보스 선택형·저주 유물 해제형)을 받지 않고 닫는다. `taken.relic = true`·`reward.relicSkipped = true`·이벤트 `relicSkipped {from:'reward', auto, ids, gold}`·별빛 조각 `RELIC_SKIP_GOLD`(기본 5 = `SKIP_GOLD`; 0 이면 보상 없음. `skipGoldBonus` 는 코인 건너뛰기에만 붙는다). 이미 받은 뒤·유물이 없는 보상은 `alreadyTaken`.
+- 보상 액션 `skipRelic`(reward 화면): 보상의 유물 부분(자동·보스 선택형·저주 유물 해제형)을 받지 않고 닫는다. `taken.relic = true`·`reward.relicSkipped = true`·이벤트 `relicSkipped {from:'reward', auto, ids, gold}`·별빛 조각 `RELIC_SKIP_GOLD`(기본 **0** = 보상 없음(FX40, 소모품처럼); 양수로 올리면 그만큼 지급. `skipGoldBonus` 는 코인 건너뛰기에만 붙는다). 이미 받은 뒤·유물이 없는 보상은 `alreadyTaken`.
 - 자동 유물(정예·이벤트 common)도 보상 화면에서는 **보류**다 — `reward.relics = [id]`·`relicAuto: true`·`taken.relic: false`, `run.relics` 에는 아직 없다. `takeRelic {index: 0}` 로 받으면 그때 획득(`relicGained`·픽업 효과), `skipRelic` 이면 영영 받지 않는다. 유물 후보 롤은 보상 생성 때 끝나므로 받든 말든 RNG 흐름이 같다(픽업 효과가 RNG 를 쓰는 유물만 그 효과만큼 다르다).
 - 해제형(`reward.release`)은 「해제 없이 닫기」로 `skipRelic` 이 된다(저주 유물 그대로). `proceed` 로 그냥 넘어가면 보류 유물은 사라진다(별빛 조각 없음) — 봇·시험은 `takeRelic` 을 먼저 해야 유물을 얻는다.
+
+## FX40 · 보상 수령 방식 통일 (2026-12-28)
+- 코인·소모품·유물 보상은 모두 **카드를 클릭/탭해 받는다**(마우스 클릭=수령, 터치 첫 탭=강조·한 번 더 탭=수령; 같은 호버 강조·효과음). 받지 않으면 사라진다. 유물만 작은 `받지 않기` 보조 버튼이 있고(확인 창, 별빛 조각 없음), 코인은 `건너뛰기 +n` 이 따로 있다. 별도의 `받기` 큰 버튼은 없다.
+- 도움말(보상 제목 ⓘ): "카드를 눌러 받아요. 받지 않으면 사라져요."

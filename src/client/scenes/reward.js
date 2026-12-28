@@ -42,7 +42,9 @@ export function createRewardScene(ctx) {
   let relicPicker = null;
   let itemPicker = null;
   let skipBtn = null;
-  let relicTakeBtn = null;
+  let autoHover = false;
+  let autoSel = false;
+  let autoDown = false;
   let relicSkipBtn = null;
   let goBtn = null;
   let t = 0;
@@ -77,7 +79,7 @@ export function createRewardScene(ctx) {
         drawCoinTip(g, view, anchor, { prefer: ctx.touch ? 'above' : 'right' });
       }, 'rw_chosen');
       // HW-29: 숨은 규칙(같은 코인 3장이면 보상에서 빠짐)은 플레이버가 아니라 제목 줄 툴팁으로 알린다
-      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.', ...(!r.taken.relic && r.relics.length ? [`유물은 받지 않아도 돼요${relicSkipGold() > 0 ? `. 받지 않으면 별빛 조각 +${relicSkipGold()}.` : '.'}`] : []), HELP_LINE], 'rw_dup');
+      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.', ...(!r.taken.relic && r.relics.length ? [`카드를 눌러 받아요. 받지 않으면 사라져요.${relicSkipGold() > 0 ? ` 받지 않으면 별빛 조각 +${relicSkipGold()}.` : ''}`] : []), HELP_LINE], 'rw_dup');
     });
     hud.syncLabels();
     // 코인
@@ -111,12 +113,11 @@ export function createRewardScene(ctx) {
         onPick: () => { const res = runAct(ctx, { type: 'takeItem' }); itemPicker.close(); if (res && !pending.check()) refresh(); },
       });
     } else itemPicker.close();
-    // FX37: 유물 받지 않기 — 자동 유물은 [받기][받지 않기], 선택형은 목록 아래 [받지 않기]
+    // FX37/FX40: 유물 받지 않기 — 카드를 눌러 받고, 받지 않기는 작은 보조 버튼(자동·선택형 공통)
     const relicOpen = !r.taken.relic && (r.relics.length > 0 || (r.release ?? []).length > 0);
-    relicTakeBtn.hidden = !(relicOpen && r.relicAuto);
+    if (!(relicOpen && r.relicAuto)) { autoHover = false; autoSel = false; autoDown = false; }
     relicSkipBtn.hidden = !relicOpen;
     relicSkipBtn.label = relicSkipLabel();
-    if (relicOpen && r.relicAuto && !pending.active && !ui.hasModal() && !ui.focused()) ui.focusOn(relicTakeBtn); // 기본 포커스는 받기
     skipBtn.hidden = r.taken.coins || !r.coins.length;
     skipBtn.label = `건너뛰기 +${ctx.content.constants.SKIP_GOLD + run().modifiers.skipGoldBonus}`;
     const allDone = r.taken.coins && r.taken.item && r.taken.relic;
@@ -125,6 +126,33 @@ export function createRewardScene(ctx) {
 
   const relicSkipGold = () => (ctx.content.constants.RELIC_SKIP_GOLD ?? ctx.content.constants.SKIP_GOLD) | 0;
   const relicSkipLabel = () => (relicSkipGold() > 0 ? `받지 않기 +${relicSkipGold()}` : '받지 않기');
+
+  /** FX40: 자동 유물 카드 = 버튼. 소모품 카드(picker)와 같은 규칙 — 마우스 클릭=수령, 터치 첫 탭=강조·한 번 더 탭=수령. */
+  const autoOpen = () => { const r = rw(); return !!(r && r.relicAuto && r.relics.length && !r.taken.relic && !r.relicSkipped); };
+  const onAutoCard = (ev) => {
+    if (!autoOpen()) return false;
+    const rc = rl().relic;
+    if (!rc || ev.x === undefined) return false;
+    const inside = ev.x >= rc.x && ev.x < rc.x + rc.w && ev.y >= rc.y && ev.y < rc.y + rc.h;
+    if (ev.type === 'pointermove') {
+      const touch = ev.pointerType === 'touch';
+      if (inside && !autoHover && !touch) ctx.audio.playSfx('sfx_ui_hover');
+      autoHover = inside && !touch;
+      return inside;
+    }
+    if (ev.type === 'pointerdown' && ev.button === 0) { autoDown = inside; return inside; }
+    if (ev.type === 'pointerup') {
+      const was = autoDown;
+      autoDown = false;
+      if (!inside || !was || ev.afterLongPress || ev.dragged) return inside;
+      if (ev.pointerType === 'touch' && !autoSel) { autoSel = true; ctx.audio.playSfx('sfx_ui_click'); return true; }
+      takeAutoRelic();
+      return true;
+    }
+    if (ev.type === 'longpress') { if (inside) autoSel = true; return inside; }
+    if (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === '1') && !ui.focused()) { takeAutoRelic(); return true; }
+    return false;
+  };
 
   function takeAutoRelic() {
     const res = runAct(ctx, { type: 'takeRelic', index: 0 });
@@ -159,7 +187,8 @@ export function createRewardScene(ctx) {
   function drawAutoRelic(g, rc) {
     const r = rw();
     const rel = ctx.content.getRelic(r.relics[0]);
-    drawPanel(g, 'ui_frame_warm', rc.x, rc.y, rc.w, rc.h);
+    const hot = (autoHover || autoSel) && !r.taken.relic && !r.relicSkipped;
+    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_warm', rc.x, rc.y, rc.w, rc.h);
     if (r.relicSkipped) g.globalAlpha = 0.45; // 받지 않은 유물은 흐리게
     // 라벨은 패널 맨 윗줄 배지로 분리(이름과 같은 줄에 두지 않는다)
     const skipped = !!r.relicSkipped;
@@ -204,12 +233,7 @@ export function createRewardScene(ctx) {
       } });
       if (L.relicSkip) {
         relicSkipBtn = ui.button({ ...L.relicSkip, label: relicSkipLabel(), font: 'sm', onClick: askSkipRelic });
-        relicTakeBtn = ui.button({ ...(L.relicTake || L.relicSkip), label: '받기', variant: 'primary', font: 'sm', hidden: true, onClick: takeAutoRelic });
-        if (!L.relicTake) relicTakeBtn.hidden = true;
-      } else {
-        relicSkipBtn = { hidden: true };
-        relicTakeBtn = { hidden: true };
-      }
+      } else relicSkipBtn = { hidden: true };
       goBtn = ui.button({ ...L.go, label: '계속', variant: 'normal', hotkey: 'c', onClick: proceed });
       goldPop = r.gold > 0 ? { n: r.gold, shown: 0, hold: 0 } : null;
       refresh();
@@ -273,8 +297,15 @@ export function createRewardScene(ctx) {
         drawText(g, '이번에는 코인이 없어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       }
       // 유물·소모품
-      if (r.relics.length && r.relicAuto) drawAutoRelic(g, rl().relic);
+      if (r.relics.length && r.relicAuto) {
+        drawAutoRelic(g, rl().relic);
+        if (autoOpen()) { // 받지 않기 버튼 줄 왼쪽: 받는 방법 안내(소모품·선택기와 같은 문구)
+          const sb = rl().relicSkip;
+          if (sb) drawText(g, autoSel ? '한 번 더 누르면 받아요' : '카드를 눌러 받아요', 440, sb.y + 8, { font: 'sm', color: autoSel ? C.lime_3 : C.mauve_2, shadow: true });
+        }
+      }
       if (relicPicker.active) relicPicker.render(g);
+      if (relicPicker.active && rl().relicSkip) drawText(g, '카드를 눌러 받아요', 440, rl().relicSkip.y + 8, { font: 'sm', color: C.mauve_2, shadow: true });
       else if (r.relicSkipped && !r.relicAuto && rl().relic) { const rc = rl().relic; drawText(g, '유물을 받지 않았어요', rc.x + (rc.w >> 1), rc.y + 8, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true }); }
       if (itemPicker.active) itemPicker.render(g);
       if (r.taken.item && r.item && !itemPicker.active) { const ir = rl().item; if (ir) drawText(g, '소모품을 받았어요', ir.x + (ir.w >> 1), ir.y + 24, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true }); }
@@ -293,6 +324,7 @@ export function createRewardScene(ctx) {
       if (coach && coach.onInput(ev)) return;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
+      if (onAutoCard(ev)) return;
       if (coinPicker.onInput(ev) || relicPicker.onInput(ev) || itemPicker.onInput(ev)) return;
       ui.onInput(ev);
     },
