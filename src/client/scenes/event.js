@@ -5,7 +5,7 @@ import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.j
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawCoin, drawCoinShadow } from '../gfx/coins.js';
 import { createUi } from '../gfx/widgets.js';
-import { drawText, wrapText, C, PAL } from '../text.js';
+import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { eventView } from '../../shared/events.js';
 import { buildTossTimeline } from '../tosscinema.js';
 import { createRunHud } from '../runscreens/hud.js';
@@ -14,7 +14,8 @@ import { createPendingFlow } from '../runscreens/pending.js';
 import { dimRect, drawSlotIcon } from '../runscreens/cards.js';
 import { requireText, eventTossEvent, summarizeEvents } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
-import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { drawKeywordText, keywordsFor, drawKeywordPanel, layoutKeywordText } from '../keywords/draw.js';
+import { choiceLayout } from './event_layout.js';
 
 const BAND_Y = 34;
 const TONE_DOWN = new Set(['event_zen_garden', 'event_glass_desert']);
@@ -68,16 +69,26 @@ export function createEventScene(ctx) {
     totalChars = paras.join('').length;
   }
 
-  // 선택지 4개(연체 독촉장·빚진 문어)는 기본 간격 32 로는 캔버스(360) 밖으로 5px 넘친다 — 간격·높이를 줄인다(INT1)
+  // 선택지 N개(최대 5)가 문구 줄 수·이유 줄과 무관하게 캔버스 안에 들어오게 배치한다(INT1 → FX27: event_layout.js 순수 함수)
+  let chLayout = { top: CH_Y, rects: [] };
+  const labelWidth = (c) => 590 - (c.chance && c.enabled ? 16 : 0) - (c.chance && ctx.state.settings.showProb ? 34 : 0);
+  function layoutChoices(reasons) {
+    const nLines = (c, i, w) => layoutKeywordText(`${i + 1}. ${c.label}`, w, 'md').lines.length;
+    chLayout = choiceLayout(view.choices.map((c, i) => {
+      const reason = !c.enabled && !!reasons[i];
+      return { lines: nLines(c, i, labelWidth(c)), reason, linesInline: reason ? nLines(c, i, labelWidth(c) - measureText(reasons[i], 'sm') - 14) : 0 };
+    }), { top: CH_Y });
+  }
   function choiceRect(i) {
-    const n = evDef ? evDef.choices.length : 0;
-    const step = n > 0 && CH_Y + n * 32 - 3 > 358 ? Math.floor((358 - CH_Y + 3) / n) : 32;
-    return { x: 6, y: CH_Y + i * step, w: 628, h: step - 3 };
+    const r = chLayout.rects[i];
+    return r ? { x: 6, y: r.y, w: 628, h: r.h } : { x: 6, y: CH_Y, w: 628, h: 29 };
   }
 
   function buildChoices() {
+    const reasons = view.choices.map((c, i) => (c.enabled ? '' : requireText(evDef.choices[i].require, ctx.content, (v) => { try { return v === 'gold' ? run().gold : v === 'hp' ? run().hp : v === 'maxHp' ? run().maxHp : v === 'pouchSize' ? run().pouch.cards.length : v === 'relicCount' ? run().relics.length : null; } catch { return null; } })));
+    layoutChoices(reasons);
     chBtns = view.choices.map((c, i) => {
-      const reason = c.enabled ? '' : requireText(evDef.choices[i].require, ctx.content, (v) => { try { return v === 'gold' ? run().gold : v === 'hp' ? run().hp : v === 'maxHp' ? run().maxHp : v === 'pouchSize' ? run().pouch.cards.length : v === 'relicCount' ? run().relics.length : null; } catch { return null; } });
+      const reason = reasons[i];
       const r = choiceRect(i);
       return ui.add({
         x: r.x, y: r.y, w: r.w, h: r.h, idx: i, c, reason,
@@ -100,9 +111,13 @@ export function createEventScene(ctx) {
       drawIcon(g, 'icon_face_h', tx, r.y + dy + 8);
       tx += 16;
     }
-    drawKeywordText(g, `${i + 1}. ${c.label}`, tx, r.y + dy + (c.enabled ? 8 : 3), { font: 'md', color: textColor, shadow: c.enabled, maxWidth: 590 });
-    if (!c.enabled) drawText(g, w.reason, r.x + 28, r.y + dy + 17, { font: 'sm', color: C.orange_3 });
-    if (c.chance && ctx.state.settings.showProb) drawText(g, `${c.chance.p}%`, r.x + r.w - 12, r.y + dy + (c.enabled ? 9 : 4), { font: 'sm', align: 'right', color: c.enabled ? C.yellow_3 : C.mauve_1, shadow: true });
+    const lr = chLayout.rects[i];
+    drawKeywordText(g, `${i + 1}. ${c.label}`, tx, lr.labelY + dy, { font: 'md', color: textColor, shadow: c.enabled, maxWidth: labelWidth(c) - (lr.inlineReason ? measureText(w.reason, 'sm') + 14 : 0), maxLines: lr.maxLines });
+    if (lr.reasonY !== null) {
+      if (lr.inlineReason) drawText(g, w.reason, r.x + r.w - 12, lr.reasonY + dy, { font: 'sm', align: 'right', color: C.orange_3 });
+      else drawText(g, w.reason, r.x + 28, lr.reasonY + dy, { font: 'sm', color: C.orange_3 });
+    }
+    if (c.chance && ctx.state.settings.showProb) drawText(g, `${c.chance.p}%`, r.x + r.w - 12, lr.labelY + dy + 1, { font: 'sm', align: 'right', color: c.enabled ? C.yellow_3 : C.mauve_1, shadow: true });
     if (st.focus && c.enabled) { g.fillStyle = C.yellow_3; g.fillRect(r.x + 2, r.y + dy + r.h - 3, r.w - 4, 1); }
   }
 
@@ -303,6 +318,7 @@ export function createEventScene(ctx) {
       hud = createRunHud(ctx, ui);
       pending = createPendingFlow(ctx, { ui, refresh: refreshHud, onSettled: (res) => { acc.push(...res.events); finalize(); } });
       evDef = ctx.content.getEvent(run().event.id);
+      if (ctx.assets.status(evDef.art) !== 'loaded') ctx.assets.load((a) => a.id === evDef.art, { priority: 9 }); // 초상이 아직 안 왔으면 먼저 받는다(오면 get() 이 자동으로 실물)
       view = eventView(ctx.content, run(), run().event.id);
       layoutText();
       typed = 0;
@@ -362,7 +378,7 @@ export function createEventScene(ctx) {
       hud.render(g);
       ui.render(g);
       hud.renderTray(g);
-      if (phase === 'choose' && typed < totalChars) drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 빨리 읽어요`, 320, CH_Y - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      if (phase === 'choose' && typed < totalChars) drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 빨리 읽어요`, 320, chLayout.top - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
       pending.render(g);
       if (coach) coach.render(g);
     },
@@ -372,8 +388,8 @@ export function createEventScene(ctx) {
       if (pending.active) { pending.onInput(ev); return; }
       if (phase === 'toss' && cinema && (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) && cinema.t > 12) { cinema.t = Math.max(cinema.t, cinema.tl.land + 26); return; }
       if (hud.onPointer(ev)) return;
-      if (phase === 'choose' && ev.type === 'keydown' && /^[1-3]$/.test(ev.key)) { const w = chBtns[Number(ev.key) - 1]; if (w) w.activate(); return; }
-      if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < CH_Y) { typed = totalChars; return; }
+      if (phase === 'choose' && ev.type === 'keydown' && /^[1-5]$/.test(ev.key)) { const w = chBtns[Number(ev.key) - 1]; if (w) w.activate(); return; }
+      if (phase === 'choose' && typed < totalChars && ev.type === 'pointerup' && ev.y < chLayout.top) { typed = totalChars; return; }
       ui.onInput(ev);
     },
     exit() { stopSpin(); ui = null; coach = null; },

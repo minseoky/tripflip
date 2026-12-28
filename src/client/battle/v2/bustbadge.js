@@ -34,8 +34,11 @@ export function breakdownText(b) {
   return p.join(' · ');
 }
 
+/** 일반 툴팁·손패 배지 공통 용어(FX29a): "이번 토스 터짐 12%". 게이지 쪽의 "이 열기에서 터지는 확률"과 구분한다. */
+export const tossBustText = (b) => `이번 토스 터짐 ${b.approx ? '약 ' : ''}${b.pct}%`;
+
 /** 툴팁 한 줄: "이 코인을 던지면 터질 확률 12%". */
-export const badgeSentence = (b) => `이 코인을 던지면 터질 확률 ${b.approx ? '약 ' : ''}${b.pct}%`;
+export const badgeSentence = (b) => `이번 토스 터짐 ${b.approx ? '약 ' : ''}${b.pct}%`;
 
 const KIND_COL = { safe: () => C.cyan_3, mid: () => C.mauve_2, risk: () => C.magenta_3 };
 const KIND_PAL = { safe: 13, mid: 29, risk: 9 };

@@ -287,6 +287,7 @@ interface Enemy {
   triggers?: Trigger[];     // combatStart, turnStart, turnEnd, allyKilled, damageTaken, death, playerBust, playerEdge, playerCashout
   art: string; portrait?: string; flavor?: string;
   lines?: BossLines;        // 보스 대사(FX4/DY-05): 대표 보스(kind "boss", party 의 개체가 아닌 것)는 scene·intro·death·win 필수
+                            // 정예(kind "elite")는 { intro } 만(TXT3): 전투 시작 타이틀 카드 `정예 — 이름` 의 부제 1줄(≤40자, 캐릭터 말투, quote 와 다른 문장). 일반 적은 없음
 }
 interface BossLines {       // 전부 한 줄 문자열(≤ 80자). 컷인은 전투 시작·페이즈 진입·보스 격파 때 초상화와 함께 뜬다(스킵 가능)
   scene: string;            // 등장 서술(전투 시작 띠의 부제)

@@ -252,10 +252,52 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   return { w: TIP_W, h: y + 4, rows };
 }
 
+/**
+ * 일반(짧은) 코인 툴팁 모델(FX29a): 이름 · 유형/희귀도 · 면 효과(풀어쓴 한 줄씩) · 이번 토스 터짐 % 한 줄 · "자세히" 안내.
+ * 키워드·확률 분해·전략 태그·저주 칩은 상세(coinTipModel)로. face = 판 위 코인이 나온 면이면 그 면만. mini = 이름+터짐 한 줄만(자리가 없을 때 축약).
+ */
+export function coinTipModelNormal(view, { bust = null, face = null, extra = null, hint = null, mini = false } = {}) {
+  if (!isV2View(view)) return coinTipModel(view, { compact: true });
+  const tp = tipParts(view, {});
+  const rows = [];
+  let y = 8;
+  rows.push({ y, kind: 'title', name: view.name, rarity: view.rarity, cost: null });
+  y += 14;
+  if (!mini) {
+    rows.push({ y, kind: 'sub', flags: tp.subFlags, text: tp.subFlags, tail: '' });
+    y += 12;
+    for (const f of face === 'H' || face === 'T' ? [face] : ['H', 'T']) {
+      const text = faceTipText(view, f);
+      const lines = wrapText(text, INNER - 16, 'sm');
+      const bd = text.includes('🔥') ? 2 : 0;
+      rows.push({ y: y + bd, kind: 'face', face: f, up: !!view.faces[f].up, lines, text, from: null });
+      y += 10 * lines.length + 5 + bd * 2;
+    }
+  }
+  if (bust) { rows.push({ y, kind: 'bust', text: bust.text, tone: bust.kind }); y += 12; }
+  if (extra) { const ls = wrapText(extra, INNER, 'sm'); rows.push({ y, kind: 'note', text: ls.join('\n') }); y += 10 * ls.length + 2; }
+  if (hint && !mini) { rows.push({ y, kind: 'hint', text: hint }); y += 10; }
+  return { w: TIP_W, h: y + 4, rows };
+}
+
 /** 툴팁을 anchor({x,y,w,h}) 옆에 그린다(화면 밖으로 안 나가게 배치). 반환 {x,y,w,h}. */
 export function drawCoinTip(g, view, anchor, opts = {}) {
-  const m = coinTipModel(view, opts);
-  const pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer: opts.prefer === 'above' ? 'above' : 'right' }); // 조작 버튼(금지 영역)을 피해 배치
+  const prefer = opts.prefer === 'above' ? 'above' : 'right';
+  let m;
+  let pp;
+  if (opts.level === 'normal') { // FX29a: 일반 툴팁 — 핵심 정보 영역(opts.avoid)을 피하는 자리만 쓰고, 없으면 축약
+    const n = { ...opts.normal };
+    m = coinTipModelNormal(view, n);
+    pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots });
+    if (pp.side !== 'spot') {
+      const m2 = coinTipModelNormal(view, { ...n, mini: true });
+      const p2 = placePanel({ w: m2.w, h: m2.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots });
+      if (p2.side === 'spot') { m = m2; pp = p2; } else { m = m2; pp = placePanel({ w: m2.w, h: m2.h }, anchor, { prefer }); }
+    }
+  } else {
+    m = coinTipModel(view, opts);
+    pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots }); // 조작 버튼(금지 영역)을 피해 배치 — 상세도 핵심 영역을 가능한 한 피한다(FX29a)
+  }
   const x = pp.x;
   const y = pp.y;
   drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
@@ -292,10 +334,13 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       else drawMarkSpark(g, x + 9, ry + 1, { tick: nowTick(), reduceFx: reduceNow() });
       drawText(g, r.lines.join('\n'), x + 8 + 14, ry, { font: 'sm', color: r.mark === 'mark' ? C.lime_3 : C.cream, shadow: true });
     } else if (r.kind === 'chip') drawCurseChip(g, r.chip, x + 8, ry, { drawText, measure: measureText });
+    else if (r.kind === 'bust') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.tone === 'risk' ? C.magenta_3 : r.tone === 'safe' ? C.cyan_3 : C.white, shadow: true });
+    else if (r.kind === 'note') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.yellow_4, lineHeight: 10 });
+    else if (r.kind === 'hint') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.mauve_2 });
     else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.warn ? C.magenta_4 : r.synergy ? C.lime_3 : TONE_COLOR[r.tone] ? TONE_COLOR[r.tone]() : C.violet_3 });
   }
   const rect = { x, y, w: m.w, h: m.h, texts: coinTipTexts(m) };
-  if (opts.panel !== false) drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid });
+  if (opts.panel !== false && opts.level !== 'normal') drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid });
   return rect;
 }
 

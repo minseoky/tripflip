@@ -42,9 +42,16 @@ export function noteTipRect(kind, r) {
  * prefer: 'right'(기본) | 'above'(터치 — 손가락 위). 모두 겹치면 화면 모서리·가장자리 고정 자리를 시도하고, 그래도 없으면 겹침이 가장 적은 자리.
  * 반환 { x, y, side, clear }.
  */
-export function placePanel(size, anchor, { screen = SCREEN, margin = PANEL.margin, gap = PANEL.gap, prefer = 'right', avoid: av = avoidRects() } = {}) {
+export function placePanel(size, anchor, { screen = SCREEN, margin = PANEL.margin, gap = PANEL.gap, prefer = 'right', avoid: av = avoidRects(), spots = null } = {}) {
   const clampX = (x) => Math.max(margin, Math.min(screen.w - margin - size.w, x));
   const clampY = (y) => Math.max(margin, Math.min(screen.h - margin - size.h, y));
+  if (spots && spots.length) { // FX29a: 호출부가 지정한 "비어 있는 자리"(좌상단 후보)를 먼저 본다. 금지 영역·앵커와 안 겹치는 첫 후보.
+    const blk = (av || []).filter(validRect);
+    for (const sp of spots) {
+      const r = { x: Math.round(clampX(sp.x)), y: Math.round(clampY(sp.y)), w: size.w, h: size.h };
+      if (!hitsAny(r, blk) && !rectsOverlap(r, anchor)) return { x: r.x, y: r.y, side: 'spot', clear: true };
+    }
+  }
   const ax = (x) => ({ x: clampX(x) });
   const cand = {
     right: () => ({ x: anchor.x + anchor.w + gap, y: clampY(anchor.y), fits: anchor.x + anchor.w + gap + size.w <= screen.w - margin, side: 'right' }),

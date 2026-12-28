@@ -6,7 +6,7 @@ import { runAct } from './flow.js';
 const TITLES = {
   coinChoice: ['코인을 하나 골라요', ''], // 부제(건너뛰면 별빛 조각 +n)는 check() 가 채운다
   relicChoice: ['유물을 하나 골라요', ''],
-  itemReplace: ['소모품 칸이 가득 찼어요', '바꿀 소모품을 골라요. 건너뛰면 새 소모품을 버려요'],
+  itemReplace: ['어떤 소모품과 바꿀까요?', '칸이 가득 찼어요. 고른 소모품은 사라져요 · 건너뛰면 새 것을 버려요'],
   loseRelic: ['잃을 유물을 골라요', '이 선택은 되돌릴 수 없어요'],
 };
 

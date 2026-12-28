@@ -37,7 +37,7 @@ function makeEnv(content, s) {
   return {
     content, K: content.constants, s, events: [], over: s.outcome !== null,
     rngs: { toss: createRng(s.rng.toss), bust: createRng(s.rng.bust), combat: createRng(s.rng.combat) },
-    trigQ: [], active: [], curDepth: 0, coinDepth: 0, chainDepth: 0, bustFlags: null, phaseChanged: new Set(), uncertain: false,
+    trigQ: [], active: [], curDepth: 0, coinDepth: 0, chainDepth: 0, bustFlags: null, uncertain: false,
   };
 }
 
@@ -151,6 +151,16 @@ function onDeath(env, e) {
   fire(env, 'death', { enemy: e.instId });
   fire(env, 'enemyKilled', { enemy: e.instId });
   fire(env, 'allyKilled', { enemy: e.instId });
+  // FX28: 소환형 보스는 본체를 쓰러뜨리면 부하가 함께 소멸하고 전투에 이긴다. 동등한 구성원(party)은 소환 표식이 없어 영향 없음.
+  if (content.getEnemy(e.id).kind === 'boss') {
+    for (const m of s.enemies) {
+      if (!m.alive || m.summoner !== e.instId) continue;
+      m.alive = false;
+      m.hp = 0;
+      m.intent = null;
+      emit(env, { t: 'death', target: m.instId, id: m.id, reason: 'bodyDown' });
+    }
+  }
 }
 
 // 흡수·체력 감소 적용. amount = 흡수 전. 반환 hpLoss.
@@ -470,7 +480,7 @@ function execOp(env, ef, ctx, act) {
     case 'clone': opClone(env, ef, ctx); break;
     case 'vanishCoin': opVanish(env, ef, ctx); break;
     case 'addCoin': opAddCoin(env, ef); break;
-    case 'summon': opSummon(env, ef); break;
+    case 'summon': opSummon(env, ef, ctx.subject); break;
     case 'gold': {
       const n = amountOf(env, ef, ctx).n;
       s.goldDelta += n;
@@ -879,7 +889,7 @@ function makeEnemy(env, id, instId, slot, spawnedTurn) {
   };
 }
 
-function opSummon(env, ef) {
+function opSummon(env, ef, summoner = null) {
   const { s, K } = env;
   for (let k = 0; k < (ef.n ?? 1); k++) {
     const live = aliveEnemies(s);
@@ -890,6 +900,7 @@ function opSummon(env, ef) {
     let slot = 0;
     while (live.some((e) => e.slot === slot)) slot += 1;
     const e = makeEnemy(env, ef.enemy, `e${s.counters.enemy}`, slot, s.turn);
+    if (summoner && summoner !== 'player') e.summoner = summoner; // FX28: 본체가 쓰러지면 부하도 사라진다
     s.counters.enemy += 1;
     s.enemies.push(e);
     emit(env, { t: 'summon', instId: e.instId, id: e.id, slot, hp: e.hp, maxHp: e.maxHp });
@@ -958,11 +969,11 @@ function classifyEffects(effects) {
   return { icon: present[0], secondary: present[1] ?? null };
 }
 
-function intentLabel(icon, flat, first, times) {
+function intentLabel(icon, flat, first, times, final = new Map()) {
   if (icon === 'attack') return first === null ? '?' : times > 1 ? `${first}×${times}` : `${first}`;
   if (icon === 'defend') {
     const b = flat.find((e) => e.op === 'block');
-    return b ? `방어 ${b.n ?? 0}` : '방어';
+    return b ? `방어 ${final.has(b) ? final.get(b) : (b.n ?? 0)}` : '방어';
   }
   if (icon === 'summon') {
     const sm = flat.find((e) => e.op === 'summon');
@@ -983,7 +994,35 @@ function intentLabel(icon, flat, first, times) {
   return '?';
 }
 
-function intentViewOf(content, s, e) {
+// 적이 행동하기 전에 일어나는 변화를 예고에 미리 넣는다(FX28): 정산 때 플레이어 약화·취약 1 감소 · 앞선 적의 취약 부여·아군 힘 ·
+// 같은 행동 안에서 앞 효과(취약 부여 → 피해)의 영향. 실행 경로(opDamage/opBlock)와 같은 산식(attackDamage·blockGain)만 쓴다.
+function projectIntent(env, s, e, opts) {
+  const proj = { vuln: stat(s.player, 'vulnerable'), str: stat(e, 'strength'), weak: stat(e, 'weak') };
+  if (opts.decay !== false && proj.vuln > 0) proj.vuln -= 1;
+  const idx = s.enemies.indexOf(e);
+  for (const p of s.enemies.slice(0, Math.max(0, idx))) {
+    if (!p.alive || !p.intent || p.spawnedTurn === s.turn) continue;
+    const pm = env.content.getEnemy(p.id).moves[p.intent.move];
+    if (!pm || pm.hidden) continue;
+    const pctx = enemyCtx(p, { kind: 'enemy', id: p.id, inst: null });
+    for (const ef of flatEffects(env, pm.effects ?? [], pctx)) {
+      if (ef.op !== 'apply') continue;
+      const n = computeAmount(ef, getVarOf(env, pctx)).n;
+      const tg = ef.target ?? 'player';
+      if (tg === 'player' && ef.status === 'vulnerable' && n > 0) proj.vuln += n;
+      if (tg === 'allAllies' && ef.status === 'strength') proj.str += n;
+    }
+  }
+  return proj;
+}
+
+// phaseSkip: 이 적은 이번 턴 행동을 건너뛴다(FX28) — 예고된 행동은 다음 턴에 실행된다.
+function intentViewOf(content, s, e, opts = {}) {
+  const v = intentViewBase(content, s, e, opts);
+  return e.phaseSkip ? { ...v, phaseSkip: true } : v;
+}
+
+function intentViewBase(content, s, e, opts = {}) {
   const def = content.getEnemy(e.id);
   const mv = e.intent ? def.moves[e.intent.move] : null;
   if (!mv) return UNKNOWN_VIEW();
@@ -995,23 +1034,34 @@ function intentViewOf(content, s, e) {
     const real = cls.icon === 'hinder' || cls.secondary === 'hinder';
     return { icon: 'unknown', secondary: s.modifiers.hinderReveal && real ? 'hinder' : null, damage: null, times: null, total: null, hidden: true, label: '?', parts: [] };
   }
+  const proj = projectIntent(env, s, e, opts);
+  const final = new Map();
   let first = null;
   let firstTimes = null;
   let total = 0;
   for (const ef of flat) {
-    if (ef.op !== 'damage' || (ef.target ?? 'player') !== 'player') continue;
     const amt = computeAmount(ef, getVarOf(env, ctx));
-    const base = scaleEnemyDamage(env, def, amt.n);
-    const d = ef.nonAttack ? base : attackDamage(base, {
-      strength: stat(e, 'strength'), weak: stat(e, 'weak'), vulnerable: stat(s.player, 'vulnerable'), flat: s.modifiers.damageTakenFlat, toPlayer: true,
-    });
-    if (first === null) { first = d; firstTimes = amt.times; }
-    total += d * amt.times;
+    if (ef.op === 'apply') {
+      const toSelf = ['self', 'allAllies', 'owner'].includes(ef.target ?? 'player');
+      if (toSelf && ef.status === 'strength') proj.str += amt.n;
+      if (toSelf && ef.status === 'weak') proj.weak += amt.n;
+      if (!toSelf && ef.status === 'vulnerable' && amt.n > 0) proj.vuln += amt.n;
+    } else if (ef.op === 'block') {
+      final.set(ef, blockGain(amt.n, { weak: proj.weak }));
+    } else if (ef.op === 'damage' && (ef.target ?? 'player') === 'player') {
+      const base = scaleEnemyDamage(env, def, amt.n);
+      const d = ef.nonAttack ? base : attackDamage(base, {
+        strength: proj.str, weak: proj.weak, vulnerable: proj.vuln, flat: s.modifiers.damageTakenFlat, toPlayer: true,
+      });
+      final.set(ef, d);
+      if (first === null) { first = d; firstTimes = amt.times; }
+      total += d * amt.times;
+    }
   }
   return {
     icon: cls.icon, secondary: cls.secondary, damage: first, times: firstTimes, total: first === null ? null : total, hidden: false,
-    label: clip(intentLabel(cls.icon, flat, first, firstTimes)),
-    parts: intentParts(flat, (ef) => computeAmount(ef, getVarOf(env, ctx)).n, first, firstTimes, total),
+    label: clip(intentLabel(cls.icon, flat, first, firstTimes, final)),
+    parts: intentParts(flat, (ef) => (final.has(ef) ? final.get(ef) : computeAmount(ef, getVarOf(env, ctx)).n), first, firstTimes, total),
   };
 }
 
@@ -1060,7 +1110,8 @@ function checkPhases(env) {
     const def = content.getEnemy(e.id);
     const ph = phasedOf(def.ai);
     if (!ph) continue;
-    const r = advancePhase(def.ai, e.aiState, enemyPredicate(env, e));
+    if (e.phaseSkip) continue; // 전환 턴이 끝나기 전에는 다음 단계로 못 간다 — 연속 전환은 턴마다 하나씩(FX28)
+    const r = advancePhase(def.ai, e.aiState, enemyPredicate(env, e), 1);
     if (r.entered.length === 0) continue;
     e.aiState = r.aiState;
     for (const idx of r.entered) {
@@ -1072,8 +1123,9 @@ function checkPhases(env) {
     }
     if (env.over) return;
     if (e.alive) {
+      // FX28: 전환한 턴에는 그 턴 행동을 건너뛴다. 새 단계의 첫 행동은 바로 예고하되 다음 턴부터 실행된다.
+      e.phaseSkip = true;
       pickIntent(env, e, 'phase');
-      env.phaseChanged.add(e.instId);
     }
   }
 }
@@ -1397,6 +1449,7 @@ function actCashout(env) {
   const { s, K } = env;
   const p = s.player;
   const m = s.modifiers;
+  env.viewSigs = new Map(aliveEnemies(s).filter((e) => e.intent).map((e) => [e.instId, JSON.stringify(intentViewOf(env.content, s, e))]));
   if (s.table.length > 0) {
     emit(env, { t: 'cashoutStart', heat: p.heat, mult: multPct(p.heat, m.multBonus, K), coins: s.table.length });
     fire(env, 'beforeCashout', {});
@@ -1419,6 +1472,7 @@ function actCashout(env) {
   }
   endPlayerTurn(env);
   if (env.over) return;
+  refreshIntents(env);
   enemyTurn(env);
   if (env.over) return;
   startPlayerTurn(env);
@@ -1452,8 +1506,19 @@ function reactReeval(env) {
     const rule = ai.rules.find((r) => pred(r.when));
     if (rule && e.intent?.move !== rule.move) {
       e.intent = { move: rule.move };
-      emit(env, { t: 'intent', instId: e.instId, move: rule.move, view: intentViewOf(content, s, e), reason: 'react' });
+      emit(env, { t: 'intent', instId: e.instId, move: rule.move, view: intentViewOf(content, s, e, { decay: false }), reason: 'react' });
     }
+  }
+}
+
+// FX28: 정산·턴 종료 처리(죽음 트리거로 생긴 힘 등) 뒤 적이 실제로 행동하기 직전의 예고 — 달라진 칸만 다시 알린다.
+function refreshIntents(env) {
+  const { s, content } = env;
+  for (const e of aliveEnemies(s)) {
+    if (!e.intent) continue;
+    const view = intentViewOf(content, s, e, { decay: false });
+    if (env.viewSigs && env.viewSigs.get(e.instId) === JSON.stringify(view)) continue;
+    emit(env, { t: 'intent', instId: e.instId, move: e.intent.move, view, reason: 'settle' });
   }
 }
 
@@ -1475,17 +1540,24 @@ function enemyTurn(env) {
       if (checkOutcome(env)) return;
       if (!e.alive) continue;
       addStatus(env, id, 'melt', -1);
+      checkPhases(env);
+      if (checkOutcome(env)) return;
     }
     fire(env, 'turnStart', { enemy: id });
     drain(env);
     if (env.over) return;
     if (!e.alive) continue;
-    env.phaseChanged.delete(id);
-    if (e.intent) {
+    let keepIntent = false;
+    if (e.phaseSkip) {
+      // FX28: 전환한 턴 — 행동은 건너뛰고, 이미 예고된 새 단계 행동이 다음 턴에 실행된다.
+      emit(env, { t: 'phaseSkip', instId: id, move: e.intent ? e.intent.move : null });
+      keepIntent = true;
+    } else if (e.intent) {
       const mv = content.getEnemy(e.id).moves[e.intent.move];
       emit(env, { t: 'enemyMove', instId: id, move: e.intent.move, name: mv.name });
       runEffects(env, mv.effects ?? [], enemyCtx(e, { kind: 'enemy', id: e.id, inst: null }));
       drain(env);
+      if (e.phaseSkip) keepIntent = true; // 행동 도중 전환 — 이미 행동했으니 건너뛸 것은 없고 새 패턴은 다음 턴부터
     }
     if (env.over) return;
     if (!e.alive) continue;
@@ -1494,7 +1566,10 @@ function enemyTurn(env) {
     if (env.over) return;
     if (!e.alive) continue;
     for (const k of ENEMY_DECAY) if (stat(e, k) > 0) addStatus(env, id, k, -1);
-    if (!env.phaseChanged.has(id)) pickIntent(env, e, 'next');
+    if (keepIntent) {
+      delete e.phaseSkip;
+      emit(env, { t: 'intent', instId: id, move: e.intent ? e.intent.move : null, view: intentViewOf(content, s, e), reason: 'phaseDone' });
+    } else pickIntent(env, e, 'next');
   }
   emit(env, { t: 'turnEnd', side: 'enemy', turn: s.turn });
 }
@@ -1509,7 +1584,7 @@ function startPlayerTurn(env) {
   s.table = [];
   s.turnStats = zeroTurn();
   delete s.x.trigTurn;
-  // 2. 잔열 50% + 불씨(턴 1 은 불씨만 — 열기 0 에서 시작하므로 같은 식). noHeat 면 항상 0.
+  // 2. 열기 3 감소(RULE1) + 불씨(턴 1 은 불씨만 — 열기 0 에서 시작하므로 같은 식). noHeat 면 항상 0.
   const nh = m.noHeat ? 0 : capHeat(s, K, carryHeat(s.turn === 1 ? 0 : p.heat, stat(p, 'ember'), K));
   if (nh !== p.heat) {
     const d = nh - p.heat;
@@ -1529,6 +1604,8 @@ function startPlayerTurn(env) {
     if (checkOutcome(env)) return;
     addStatus(env, 'player', 'melt', -1);
   }
+  checkPhases(env); // FX28: 밀려 있던 연속 전환은 한 턴에 하나씩
+  if (checkOutcome(env)) return;
   // 5. turnStart 트리거 → 6. 손 보충
   fire(env, 'turnStart', {});
   drain(env);
@@ -1894,20 +1971,31 @@ export function cashoutPreview(content, state) {
   const K = content.constants;
   const empty = () => ({
     heat: state.player.heat, mult: multPct(state.player.heat, state.modifiers.multBonus, K), coins: [],
-    total: { damage: 0, block: 0, heal: 0 }, lethal: false,
+    total: { damage: 0, block: 0, heal: 0 }, lethal: false, phaseShift: [],
   });
   if (state.table.length === 0 || state.phase === 'over') return empty();
   const run = (st, trace) => {
     const s = structuredClone(st);
     const env = makeEnv(content, s);
     env.trace = trace;
+    const startIdx = env.events.length; // beforeCashout 트리거의 피해·방어도 정산 합계에 든다(FX28)
     fire(env, 'beforeCashout', {});
     drain(env);
-    const startIdx = env.events.length;
     const heat = s.player.heat;
     const mult = multPct(heat, s.modifiers.multBonus, K);
     if (!env.over) settleTable(env, false);
-    return { s, env, heat, mult, seg: env.events.slice(startIdx) };
+    const settleEnd = env.events.length;
+    // FX28: 실제 정산(actCashout)과 같은 뒷부분 — 정산 뒤 트리거(유물·저주)가 주는 피해·방어도 합계에 든다
+    if (!env.over) {
+      fire(env, 'afterCashout', {});
+      fire(env, 'playerCashout', {});
+      drain(env);
+    }
+    if (!env.over) {
+      clearTable(env, 'cashout');
+      fireCashoutEndCurses(env);
+    }
+    return { s, env, heat, mult, seg: env.events.slice(startIdx), settleEnd: settleEnd - startIdx };
   };
   const trace = [];
   const { s, env, seg, heat, mult } = run(state, trace);
@@ -1927,6 +2015,13 @@ export function cashoutPreview(content, state) {
   });
   const total = { damage: 0, block: 0, heal: 0 };
   for (const c of coins) { total.damage += c.damage; total.block += c.block; total.heal += c.heal; }
+  // 코인 밖(트리거)에서 나온 몫 — 합계에만 더한다. 정산 총합 == 실제 정산(FX28)
+  for (const e of seg) {
+    if (e.inst) continue;
+    if (e.t === 'damage' && e.source === 'player' && e.target !== 'player') total.damage += e.amount;
+    else if (e.t === 'block' && e.target === 'player' && e.delta > 0) total.block += e.delta;
+    else if (e.t === 'heal' && e.target === 'player' && e.amount > 0) total.heal += e.amount;
+  }
   checkOutcome(env);
   const lethal = s.outcome === 'victory';
   for (const c of coins) c.wouldDamage = c.damage;
@@ -1947,7 +2042,9 @@ export function cashoutPreview(content, state) {
       }
     }
   }
-  return { heat, mult, coins, total, lethal };
+  // FX28: 이번 정산으로 새로 단계가 전환될 적(전환 턴에는 행동을 건너뛴다)
+  const phaseShift = s.enemies.filter((e) => e.alive && e.phaseSkip && !state.enemies.find((o) => o.instId === e.instId)?.phaseSkip).map((e) => e.instId);
+  return { heat, mult, coins, total, lethal, phaseShift };
 }
 
 // 면 하나를 강제한 토스 드라이런(사본, 이벤트 버림). 면 rng 만 강제하고 판정 rng 는 항상 "안전".

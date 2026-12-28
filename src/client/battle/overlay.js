@@ -197,6 +197,7 @@ export function createOverlay({ reduceFx }) {
           g.fillRect(640 - Math.round(640 * inK), 154, Math.round(640 * inK), 2);
           g.globalAlpha = k;
           drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 130, 1, { font: 'lg', color: C.orange_4, outline: PAL[6] });
+          if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.orange_3, outline: PAL[6], maxWidth: 600 }); // TXT3: 정예 입장 대사 1줄
           g.globalAlpha = 1;
         } else {
           g.globalAlpha = k;

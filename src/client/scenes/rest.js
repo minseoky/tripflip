@@ -9,7 +9,7 @@ import { doseEffects } from '../../shared/run.js';
 import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { drawCoinCard, dimRect } from '../runscreens/cards.js';
-import { upgradePreview, mergedKeepInst } from '../runscreens/model.js';
+import { upgradePreview, mergedKeepInst, restHealState } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
 import { dlog, runSummary } from '../diag.js';
 import { drawKeywordText, keywordPanelTip } from '../keywords/draw.js';
@@ -54,8 +54,10 @@ export function createRestScene(ctx) {
     const r = run();
     const ups = upgradableFaces(ctx.content, r.pouch);
     const heal = Math.min(healAmount(), r.maxHp - r.hp);
+    const hs = restHealState(heal, ups.length);
+    // FX29b: 체력이 가득이면 회복은 회색(눌러도 안내만). 강화할 면도 없으면 막다른 길이 되니 회복(=그냥 쉬기)만 열어 둔다.
     return [
-      { id: 'heal', title: '회복', icon: 'icon_status_regen', line: heal > 0 ? `체력 +${heal}` : '체력이 이미 가득해요', ok: true, color: C.lime_3 },
+      { id: 'heal', title: '회복', icon: 'icon_status_regen', line: hs.line, ok: hs.ok, color: C.lime_3 },
       { id: 'upgrade', title: '면 강화', icon: 'ui_coin_plus', line: ups.length ? '코인 한 면을 강화해요' : '강화할 수 있는 면이 없어요', ok: ups.length > 0, color: C.yellow_3 },
     ];
   }
@@ -132,12 +134,11 @@ export function createRestScene(ctx) {
     if (rs.kind === 'heal') {
       drawText(g, `체력 +${rs.amount}`, 320, 252, { font: 'lg', align: 'center', color: C.lime_3, shadow: true });
       drawText(g, `${rs.run.hp} / ${rs.run.maxHp}`, 320, 278, { font: 'md', align: 'center', color: C.white, shadow: true });
-      drawText(g, pickLine('heal'), 320, 298, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 296 });
     } else {
       drawCoinCard(g, rs.view, 176, 244 - 24, { scale: 1, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(rs.t), clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
       drawText(g, rs.kind === 'merge' ? `「${rs.view.name}」 합성` : `「${rs.view.name}」 ${rs.face === 'H' ? '앞면' : '뒷면'} 강화`, 236, 252, { font: 'md', color: C.lime_3, shadow: true, maxWidth: 236 });
       drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
-      drawText(g, pickLine(rs.kind), 236, 300, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 236 });
+      // TXT3: 강화·합성 결과는 코인과 효과 변화(rs.text)만 — 반복 행동마다 뜨던 분위기 문구(flavor.rest.upgrade/merge)는 삭제
     }
     drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 계속해요`, 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
     g.globalAlpha = 1;
@@ -177,11 +178,14 @@ export function createRestScene(ctx) {
         activate: () => { if (o.ok) choose(o.id); else { ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast(o.line, { tone: 'warn' }); } },
         render: (g, st) => {
           const lift = st.hover && o.ok ? -2 : 0;
+          const rec = o.id === 'upgrade' && o.ok && !opts[0].ok; // 회복이 막혔으면 강화를 권장(깜빡이는 테두리)
+          if (rec) { g.fillStyle = C.yellow_3; g.globalAlpha = ctx.cycle.reduceFx ? 0.4 : 0.3 + 0.2 * Math.sin(t / 10); g.fillRect(CARD.xs[i] - 3, CARD.y + lift - 3, CARD.w + 6, CARD.h + 6); g.globalAlpha = 1; }
           drawPanel(g, o.id === 'heal' ? 'ui_frame_warm' : o.id === 'upgrade' ? 'ui_frame_neon' : 'ui_frame_cool', CARD.xs[i], CARD.y + lift, CARD.w, CARD.h, { alpha: o.ok ? 1 : 0.6 });
           const sc = o.id === 'upgrade' ? 3 : 2;
           drawIcon(g, o.icon, CARD.xs[i] + 14, CARD.y + lift + 14 + (o.id === 'upgrade' ? 6 : 0), { scale: sc, recolor: o.ok ? undefined : 'mauve' });
           drawText(g, o.title, CARD.xs[i] + 56, CARD.y + lift + 12, { font: 'lg', color: o.ok ? o.color : C.mauve_1, shadow: true });
           drawKeywordText(g, o.line, CARD.xs[i] + 12, CARD.y + lift + 48, { font: 'sm', color: o.ok ? C.white : C.mauve_1, shadow: true, maxWidth: CARD.w - 24 });
+          if (rec) drawText(g, '추천', CARD.xs[i] + CARD.w - 12, CARD.y + lift + 12, { font: 'sm', align: 'right', color: C.yellow_4, shadow: true });
           if (st.focus || st.hover) { g.fillStyle = C.yellow_3; g.fillRect(CARD.xs[i] + 8, CARD.y + lift + CARD.h - 6, CARD.w - 16, 1); }
         },
       }));

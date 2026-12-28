@@ -4,7 +4,6 @@
       "id": "ACT_1",
       "n": 1,
       "title": "용해하는 버섯 달",
-      "subtitle": "느리게 녹는 보라색 밤",
       "rows": 10,
       "rowTemplates": [
         "combatWeak",

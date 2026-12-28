@@ -1,0 +1,49 @@
+// 이벤트 선택지 배치(순수): 선택지 N개(최대 5)가 문구 줄 수·불충족 이유와 무관하게 [top, bottom] 안에 들어오게 y·높이를 정한다.
+// 단계: ① 기본 높이(여유) → ② 필요한 높이만 → ③ 위로 당김(minTop) → ④ 이유 줄을 우측 한 줄로 → ⑤ 문구 줄 수 제한(…). 스크롤은 쓰지 않는다.
+export const CHOICE_LAYOUT = Object.freeze({ top: 240, bottom: 358, minTop: 226, gap: 3, baseH: 29, lineH: 12, reasonH: 11, padY: 4, minH: 20 });
+
+/**
+ * items: [{ lines, reason, linesInline? }] (lines = 문구 줄 수, reason = 불충족 이유 줄을 따로 그리나, linesInline = 이유를 우측에 붙일 때(폭이 줄어듦)의 줄 수).
+ * 반환 { top, rects: [{ y, h, labelY, reasonY|null, maxLines }], overflow }  (y·labelY·reasonY 는 캔버스 논리 좌표)
+ */
+export function choiceLayout(items, o = {}) {
+  const L = { ...CHOICE_LAYOUT, ...o };
+  const n = items.length;
+  const need = (it, lines, inlineReason) => L.padY * 2 + lines * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0);
+  const make = (top, hs, gap, lines, inlineReason) => {
+    let y = top;
+    const rects = items.map((it, i) => {
+      const h = hs[i];
+      const block = lines[i] * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0);
+      const labelY = y + Math.floor((h - block) / 2);
+      const r = { y, h, labelY, reasonY: it.reason ? (inlineReason ? labelY + Math.floor((L.lineH - L.reasonH) / 2) : labelY + lines[i] * L.lineH + 1) : null, maxLines: lines[i], inlineReason: !!(it.reason && inlineReason) };
+      y += h + gap;
+      return r;
+    });
+    return { top, rects, end: n ? y - gap : top };
+  };
+  const lines0 = items.map((it) => Math.max(1, it.lines || 1));
+  const linesIn = items.map((it, i) => (it.reason ? Math.max(lines0[i], it.linesInline || 1) : lines0[i]));
+  const fits = (p) => p.end <= L.bottom;
+  const tryStep = (top, gap, lines, inline, compress) => make(top, items.map((it, i) => (compress ? Math.max(L.minH, need(it, lines[i], inline)) : Math.max(L.baseH, need(it, lines[i], inline)))), gap, lines, inline);
+  const steps = [
+    () => tryStep(L.top, L.gap, lines0, false, false),
+    () => tryStep(L.top, L.gap, lines0, false, true),
+    () => tryStep(L.minTop, L.gap, lines0, false, true),
+    () => tryStep(L.minTop, L.gap, linesIn, true, true),
+    () => tryStep(L.minTop, 1, linesIn, true, true),
+  ];
+  for (const s of steps) { const p = s(); if (fits(p)) return { top: p.top, rects: p.rects, overflow: false }; }
+  // 마지막 수단: 가장 긴 문구부터 줄 수를 한 줄씩 줄인다(말줄임)
+  const lines = linesIn.slice();
+  for (let guard = 0; guard < 64; guard++) {
+    const p = tryStep(L.minTop, 1, lines, true, true);
+    if (fits(p)) return { top: p.top, rects: p.rects, overflow: false };
+    let k = -1;
+    for (let i = 0; i < n; i++) if (lines[i] > 1 && (k < 0 || lines[i] > lines[k])) k = i;
+    if (k < 0) return { top: p.top, rects: p.rects, overflow: true };
+    lines[k]--;
+  }
+  const p = tryStep(L.minTop, 1, lines, true, true);
+  return { top: p.top, rects: p.rects, overflow: !fits(p) };
+}

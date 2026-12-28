@@ -7,7 +7,7 @@ export const KNOWN_EVENTS_V2 = new Set([
   'battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'heat', 'jackpot', 'streak', 'bustCheck', 'bust', 'bustCancelled', 'flip', 'clone',
   'fizzle', 'consume', 'cashoutStart', 'payout', 'cashoutEnd', 'damage', 'block', 'blockReset', 'heal', 'maxHp', 'status', 'statusBlocked', 'coinMoved', 'coinAdded',
   'choiceRequest', 'choiceMade', 'choiceSkipped', 'trigger', 'triggerDepth', 'itemUsed', 'itemGained', 'itemLost', 'relicUsed', 'relicSealed', 'rewind',
-  'intent', 'enemyMove', 'phase', 'summon', 'summonFailed', 'death', 'gold', 'ignored', 'rejected', 'victory', 'defeat', 'curseFired', 'curseCapped',
+  'intent', 'enemyMove', 'phase', 'phaseSkip', 'summon', 'summonFailed', 'death', 'gold', 'ignored', 'rejected', 'victory', 'defeat', 'curseFired', 'curseCapped',
 ]);
 
 // ───────── 상태 8종(REDESIGN §4.8) — 설명은 한 문장·변수 n 금지 ─────────
@@ -24,6 +24,26 @@ export const STATUS_INFO_V2 = Object.freeze({
 export const STATUS_ORDER_V2 = Object.freeze(['strength', 'spikes', 'blessed', 'weak', 'vulnerable', 'melt', 'jinx', 'ember']);
 /** 상태 키 → 아이콘 에셋 id(불씨는 틸트 아이콘을 쓴다 — 새 그림 없음). */
 export const statusIconV2 = (key) => (key === 'ember' ? 'icon_status_tilt' : `icon_status_${key}`);
+
+/** 턴마다 1씩 줄어드는(= 남은 턴이 곧 수치인) 상태. 힘·가시는 사라지지 않는다. */
+export const TIMED_STATUS_V2 = Object.freeze(['weak', 'vulnerable', 'melt', 'blessed', 'jinx', 'ember']);
+export const isTimedStatusV2 = (key) => TIMED_STATUS_V2.includes(key);
+
+/** 상태 한 줄 설명(FX29a): "이름 수치: 효과. 얼마나 남았는지". 호버 툴팁·적 툴팁이 같이 쓴다(순수). */
+export function statusLineV2(key, n) {
+  const left = `${n}턴 남음`;
+  switch (key) {
+    case 'strength': return `힘 ${n}: 공격 한 번마다 피해 +${n}. 사라지지 않아요.`;
+    case 'spikes': return `가시 ${n}: 맞을 때마다 ${n} 피해를 돌려줘요. 사라지지 않아요.`;
+    case 'weak': return `약화 ${n}: 주는 피해·방어가 3/4로 줄어요. ${left}.`;
+    case 'vulnerable': return `취약 ${n}: 받는 피해가 1.5배예요. ${left}.`;
+    case 'melt': return `용해 ${n}: 다음 턴 시작에 체력 −${n}, 그 뒤 ${n - 1}. ${left}.`;
+    case 'blessed': return `축복 ${n}: 앞면 확률 +${10 * n}%p. ${left}.`;
+    case 'jinx': return `징크스 ${n}: 앞면 확률 −${10 * n}%p. ${left}.`;
+    case 'ember': return `불씨 ${n}: 다음 턴 열기 +${n}로 시작해요. ${left}.`;
+    default: return `${key} ${n}`;
+  }
+}
 
 /** 상태 아이콘 표시 순서(강화 → 약화). 반환 [{key, n, kind}]. */
 export function statusListV2(statuses) {
@@ -171,8 +191,10 @@ export function settleFormulaLines(coins, total, mult) {
   const lines = [];
   if (used.length && total.damage > 0) {
     const sum = used.reduce((a, x) => a + x.calc.base, 0);
-    const exact = Math.floor((sum * mult) / 100) === total.damage;
-    lines.push(`각 코인의 면 피해 합 ${sum} × 열기 배수 ${multExact(mult)} = ${total.damage}${exact ? '' : ' (코인마다 소수점을 내려서 더해요)'}`);
+    const coinDmg = coins.filter((x) => !x.over).reduce((a, x) => a + x.damage, 0);
+    const extra = Math.max(0, total.damage - coinDmg); // 코인 밖 트리거(유물·저주)가 더한 피해 — 합계에는 든다(FX28)
+    const exact = Math.floor((sum * mult) / 100) === coinDmg;
+    lines.push(`각 코인의 면 피해 합 ${sum} × 열기 배수 ${multExact(mult)} = ${coinDmg}${exact ? '' : ' (코인마다 소수점을 내려서 더해요)'}${extra > 0 ? ` + 효과 ${extra} = ${total.damage}` : ''}`);
   }
   const over = coins.filter((x) => x.over);
   if (over.length) lines.push(`초과 ${over.reduce((a, x) => a + x.wouldDamage, 0)} — 적이 쓰러져서 남은 코인 ${over.length}장은 쓰이지 않아요.`);
@@ -348,6 +370,7 @@ export function applyEvent(d, ev, aux = {}) {
     case 'relicSealed': if (!d.sealed.includes(ev.id)) d.sealed.push(ev.id); break;
     case 'intent': { const e = entity(d, ev.instId); if (e) { e.move = ev.move; e.view = ev.view || null; } break; }
     case 'phase': { const e = entity(d, ev.instId); if (e) e.phase = ev.phase; break; }
+    case 'phaseSkip': break; // 연출은 director 가, 칩 표식은 intent 이벤트(view.phaseSkip)가 맡는다(FX28)
     case 'summon': {
       const def = aux.content ? aux.content.getEnemy(ev.id) : null;
       d.enemies.push({ instId: ev.instId, id: ev.id, slot: ev.slot, hp: ev.hp, maxHp: ev.maxHp, block: 0, statuses: {}, alive: true, move: null, view: null,

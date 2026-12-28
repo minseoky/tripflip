@@ -191,21 +191,23 @@ export function createPouchViewScene(ctx) {
   }
 
   /** 주머니 태그 분포 막대 + 상위 3 태그 + 지금 이 덱의 방향 한 줄(제목 오른쪽, 844×390 에서도 같은 논리 좌표). */
-  function drawDeckDirection(g) {
+  function drawDeckDirection(g, low = false) {
     const r = run();
+    const ox = low ? 96 : 156; // FX29b: 제목이 길면(강화·합성 선택) 그래프를 제목 아래 줄로 내린다
+    const oy = low ? 20 : 0;
     if (!r || !r.pouch || !r.pouch.cards.length || !r.pouch.cards.some((c) => stratChips(ctx.content.coinView(c)).length)) return;
     const share = tagShare(ctx.content, r.pouch.cards);
     const jcs = r.speciesId ? ctx.content.getSpecies(r.speciesId).jobClasses ?? [] : [];
-    drawShareBar(g, share, 156, 14, 200, 6);
-    let lx = 156;
+    drawShareBar(g, share, ox, 14 + oy, 200, 6);
+    let lx = ox;
     for (const s of topShares(share, 3)) {
-      drawTagIcon(g, s.tag, lx, 24);
+      drawTagIcon(g, s.tag, lx, 24 + oy);
       const label = `${stratName(s.tag)} ${s.pct}%`;
-      drawText(g, label, lx + 11, 24, { font: 'sm', color: C.cream, shadow: true });
+      drawText(g, label, lx + 11, 24 + oy, { font: 'sm', color: C.cream, shadow: true });
       lx += 11 + measureText(label, 'sm') + 8;
     }
     const dom = dominantTag(share, ctx.content.jobBias);
-    drawText(g, directionLine(share, { dominantShare: ctx.content.jobBias.dominantShare, jobClasses: jcs }), 156, 35, { font: 'sm', color: dom ? C.lime_3 : C.mauve_2, shadow: true });
+    drawText(g, directionLine(share, { dominantShare: ctx.content.jobBias.dominantShare, jobClasses: jcs }), ox, 35 + oy, { font: 'sm', color: dom ? C.lime_3 : C.mauve_2, shadow: true });
   }
 
   function infoPanel(g) {
@@ -326,7 +328,7 @@ export function createPouchViewScene(ctx) {
       else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.62 });
       if (!shown.length) drawText(g, entries.length ? '조건에 맞는 코인이 없어요' : '비어 있어요', 320, 190, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
-      if (tab === 'all') drawDeckDirection(g);
+      if (tab === 'all') drawDeckDirection(g, 28 + measureText(title, 'lg') + 14 > 156);
       infoPanel(g);
       previewPanel(g);
       ui.render(g);

@@ -193,8 +193,8 @@ describe('손패 위험 배지 = 던지기 직전 막대 = 엔진 드라이런',
   test('호버 분해 문구: "앞면이면 N% · 뒷면이면 M%" + "이 코인을 던지면 터질 확률 N%"', () => {
     const b = badgeModel({ bustTotal: 4, uncertain: false, bustByFace: { H: 5, T: 2, J: 0 } });
     assert.equal(breakdownText(b), '앞면이면 5% · 뒷면이면 2%');
-    assert.equal(badgeSentence(b), '이 코인을 던지면 터질 확률 4%');
-    assert.equal(badgeSentence({ ...b, approx: true }), '이 코인을 던지면 터질 확률 약 4%');
+    assert.equal(badgeSentence(b), '이번 토스 터짐 4%');
+    assert.equal(badgeSentence({ ...b, approx: true }), '이번 토스 터짐 약 4%');
   });
   test('열기 게이지 툴팁: 한 칸 더 오르면 터짐 변화 한 줄', () => {
     const lines = gaugeTipLines({ heat: 3, row: { bust: 12, mult: 170 }, nextRow: { bust: 20, mult: 190 }, carryNext: 1 });

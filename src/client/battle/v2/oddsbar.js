@@ -66,7 +66,7 @@ export function oddsBarModel(od, view, { compact = false } = {}) {
   return {
     note: heatLeftNote(od),
     segments,
-    total: { text: `이번 토스 터질 확률 ${od.uncertain ? '약 ' : ''}${pct}%`, pct, approx: !!od.uncertain, color: STAGE_COLOR[bustStage(pct)] },
+    total: { text: `이번 토스 터짐 ${od.uncertain ? '약 ' : ''}${pct}%`, pct, approx: !!od.uncertain, color: STAGE_COLOR[bustStage(pct)] },
     hasJackpot: !!od.faces.J,
   };
 }

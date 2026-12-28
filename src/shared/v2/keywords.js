@@ -13,7 +13,7 @@ export const KEYWORDS_V2 = F([
   // 코인 5
   k('flip', '뒤집기', 'coin'), k('clone', '복제', 'coin'), k('streak', '연속', 'coin'), k('vanish', '일회용', 'coin'), k('cool', '식히기', 'coin'),
   // 의도 5
-  k('intent_attack', '공격', 'intent'), k('intent_defend', '방어', 'intent'), k('intent_buff', '강화', 'intent'),
+  k('intent_attack', '공격', 'intent'), k('intent_defend', '방어', 'intent'), k('intent_buff', '강화 예고', 'intent'),
   k('intent_hinder', '방해', 'intent'), k('intent_summon', '소환', 'intent'),
   // 런 5
   k('shard', '별빛 조각', 'run'), k('relic', '유물', 'run'), k('item', '소모품', 'run'), k('elite', '정예', 'run'), k('boss', '보스', 'run'),
@@ -102,7 +102,7 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_res_trip",
       "short": "높을수록 세고, 더 잘 터짐",
-      "long": "던질 때마다 면에 적힌 만큼 올라요. 열기가 높을수록 정산이 세지고 터질 확률도 커져요. 턴이 바뀌면 반만 식어요."
+      "long": "던질 때마다 면에 적힌 만큼 올라요. 열기가 높을수록 정산이 세지고 터질 확률도 커져요. 턴이 바뀌면 3 줄어서 8 이 5 가 돼요."
     },
     {
       "id": "mult",
@@ -355,6 +355,7 @@ const KEYWORDS_JSON = {
     {
       "id": "intent_defend",
       "name": "방어",
+      "scan": false,
       "aliases": [],
       "category": "intent",
       "group": "intent",
@@ -364,7 +365,7 @@ const KEYWORDS_JSON = {
     },
     {
       "id": "intent_buff",
-      "name": "강화",
+      "name": "강화 예고",
       "aliases": [],
       "category": "intent",
       "group": "intent",

@@ -1665,7 +1665,10 @@
       },
       "art": "alien_mush_shaman",
       "quote": "네 코인에 주문을 걸었다. 앞면이 무거워질 거야.",
-      "flavor": "버섯 달의 주술사. 춤은 4박자, 박자는 한 번도 안 틀린다."
+      "flavor": "버섯 달의 주술사. 춤은 4박자, 박자는 한 번도 안 틀린다.",
+      "lines": {
+        "intro": "북채를 든다. 네 박자 안에 네 코인은 뒷면을 배운다."
+      }
     },
     {
       "id": "EL_slot_golem",
@@ -1743,7 +1746,10 @@
       },
       "art": "alien_slot_golem",
       "quote": "잭팟은 하우스 것이지만, 터짐은 네 것이지.",
-      "flavor": "슬롯머신 세 대가 합체했다. 합체 전에 누가 잭팟 담당인지로 한참 다퉜다고 한다."
+      "flavor": "슬롯머신 세 대가 합체했다. 합체 전에 누가 잭팟 담당인지로 한참 다퉜다고 한다.",
+      "lines": {
+        "intro": "투입구 열림. 코인은 받고 잭팟은 안 돌려줘."
+      }
     },
     {
       "id": "EL_moon_rabbit",
@@ -1812,7 +1818,10 @@
       },
       "art": "alien_moon_rabbit",
       "quote": "떡은 내가 찧고, 운은 네가 잃고.",
-      "flavor": "달에서 떡 대신 행운을 찧는다. 절구질마다 팔이 굵어진다."
+      "flavor": "달에서 떡 대신 행운을 찧는다. 절구질마다 팔이 굵어진다.",
+      "lines": {
+        "intro": "절구 들었다. 네 앞면부터 찧는다."
+      }
     },
     {
       "id": "EL_gloop_mother",
@@ -1865,7 +1874,10 @@
         "loop": true
       },
       "art": "alien_gloop_mother",
-      "quote": "아가들아, 저 사람 운을 나눠 먹으렴."
+      "quote": "아가들아, 저 사람 운을 나눠 먹으렴.",
+      "lines": {
+        "intro": "출렁. 하나 더 낳을까, 둘 더 낳을까."
+      }
     },
     {
       "id": "EL_mirror_knight",
@@ -1933,7 +1945,10 @@
       ],
       "art": "alien_mirror_knight",
       "quote": "반사. 반사. 반사.",
-      "flavor": "거울 갑옷의 기사. 본인은 금 간 얼굴을 못 본 척한다."
+      "flavor": "거울 갑옷의 기사. 본인은 금 간 얼굴을 못 본 척한다.",
+      "lines": {
+        "intro": "갑옷에 네가 비친다. 금 간 쪽은 너다."
+      }
     },
     {
       "id": "EL_sand_sphinx",
@@ -2014,7 +2029,10 @@
         }
       },
       "art": "alien_sand_sphinx",
-      "quote": "수수께끼: 운이 너무 좋은 자에게 무슨 일이 일어날까?"
+      "quote": "수수께끼: 운이 너무 좋은 자에게 무슨 일이 일어날까?",
+      "lines": {
+        "intro": "답은 발톱이다. 질문은 나중에 한다."
+      }
     },
     {
       "id": "EL_kaleido_queen",
@@ -2083,7 +2101,10 @@
         "loop": true
       },
       "art": "alien_kaleido_queen",
-      "quote": "터질 확률? 내 정원에서는 안 알려 줘."
+      "quote": "터질 확률? 내 정원에서는 안 알려 줘.",
+      "lines": {
+        "intro": "베일 내림. 터질 확률은 무늬 뒤로."
+      }
     },
     {
       "id": "EL_dune_colossus",
@@ -2138,7 +2159,10 @@
       },
       "art": "alien_dune_colossus",
       "quote": "……(발자국 소리만 세 번)",
-      "flavor": "말수가 적고 패턴은 셋뿐이다."
+      "flavor": "말수가 적고 패턴은 셋뿐이다.",
+      "lines": {
+        "intro": "(발자국 하나. 모래가 네 발목까지 찬다)"
+      }
     },
     {
       "id": "EL_bishop_shadow",
@@ -2201,7 +2225,10 @@
         "loop": true
       },
       "art": "alien_bishop_shadow",
-      "flavor": "주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓴다."
+      "flavor": "주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓴다.",
+      "lines": {
+        "intro": "판결문 낭독. 피고는 앞면을 신뢰하였다."
+      }
     },
     {
       "id": "EL_choir_master",
@@ -2247,7 +2274,10 @@
         "loop": true
       },
       "art": "alien_choir_master",
-      "quote": "둘, 셋— 징크스!"
+      "quote": "둘, 셋— 징크스!",
+      "lines": {
+        "intro": "지휘봉 끝이 네 쪽을 가리킨다. 박자는 반 박 늦게."
+      }
     },
     {
       "id": "EL_choir_master_b",
@@ -2296,7 +2326,10 @@
       },
       "art": "alien_choir_master",
       "quote": "—셋, 둘, 징크스!",
-      "flavor": "지휘자가 둘인 이유를 아무도 모른다. 둘 다 자기가 진짜라고 한다."
+      "flavor": "지휘자가 둘인 이유를 아무도 모른다. 둘 다 자기가 진짜라고 한다.",
+      "lines": {
+        "intro": "지휘봉 둘이 서로 반대로 흔들린다."
+      }
     },
     {
       "id": "EL_glitch_seraph",
@@ -2360,7 +2393,10 @@
       },
       "art": "alien_glitch_seraph",
       "quote": "축복을 내리노라. 음수로.",
-      "flavor": "날개 여섯 중 셋이 깨진 세라핌."
+      "flavor": "날개 여섯 중 셋이 깨진 세라핌.",
+      "lines": {
+        "intro": "날개 셋 로딩 실패. 후광은 깨진 채로 내리노라."
+      }
     },
     {
       "id": "EL_pit_boss",
@@ -2453,7 +2489,10 @@
       },
       "art": "alien_pit_boss",
       "quote": "손님, 좀 전에 테이블 위에서 뭘 잃으셨죠?",
-      "flavor": "카지노 바닥의 관리자. 부추기는 것도 업무."
+      "flavor": "카지노 바닥의 관리자. 부추기는 것도 업무.",
+      "lines": {
+        "intro": "손님, 한 번 더 던지시죠. 장부는 제가 두 권 씁니다."
+      }
     },
     {
       "id": "EN_hex_slug",

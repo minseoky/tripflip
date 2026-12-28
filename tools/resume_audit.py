@@ -26,6 +26,10 @@ STATES = [
     ('shop', "await __ua.node('shop', {gold: 300});"),
     ('shop_after_buy', "await __ua.node('shop', {gold: 300}); const tf = __ua.tf(); const fl = await import('/src/client/runscreens/flow.js'); const sh = tf.ctx.state.run.shop; fl.runAct(tf.ctx, {type: 'buyCoin', index: 0}); await __ua.sleep(600);"),
     ('rest', "await __ua.node('rest', {hp: 20});"),
+    ('rest_full_hp', "await __ua.node('rest', {});"),
+    ('shop_items_full', "await __ua.node('shop', {gold: 300, items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']});"),
+    # FX29b: 교체 선택 창이 열린 채 새로고침 → 창은 사라지지만(화면 상태) 런(골드·소모품·품절)은 그대로여야 한다
+    ('shop_swap_open', "await __ua.node('shop', {gold: 300, items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); await __ua.sleep(300); tf.scenes.dispatchInput({type: 'pointermove', x: 244, y: 185, pointerType: 'mouse'}); for (const t of ['pointerdown', 'pointerup']) tf.scenes.dispatchInput({type: t, x: 244, y: 185, button: 0, pointerType: 'mouse'}); await __ua.sleep(300); const bw = tf.widgets().find((x) => x.label && x.label.includes('교체 구매')); if (bw) tf.click(bw.label); await __ua.sleep(400);"),
     ('rest_done', "await __ua.node('rest', {hp: 20}); const fl = await import('/src/client/runscreens/flow.js'); const tf = __ua.tf(); const rs = fl.runAct(tf.ctx, {type: 'restHeal'}); if (rs) fl.routeRun(tf.ctx, rs.run); await __ua.sleep(700);"),
     ('item_replace', "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"),
 ]
@@ -53,6 +57,7 @@ PICK_DONE = """async () => {
 SNAP_JS = """() => {
   const tf = window.__tf; const r = tf.ctx.state.run;
   return { scene: tf.scene(), screen: r ? r.screen : null, pending: r && r.pending ? r.pending.kind : null,
+    gold: r ? r.gold : null, items: r ? r.items.join(',') : null, sold: r && r.shop ? JSON.stringify(['coins', 'relics', 'items'].map((k) => r.shop[k].map((c) => (c.sold ? 1 : 0)))) : null,
     labels: tf.widgets().map((w) => w.type + ':' + w.label).sort(),
     ev: r && r.event ? { chosen: r.event.chosen, result: r.event.result, fx: (r.event.fx || []).length } : null };
 }"""
@@ -116,7 +121,14 @@ def main():
                     continue
                 if ok is not True:
                     diffs.append(f'복원 실패({ok})')
-                for k in ('scene', 'screen', 'pending'):
+                if sid == 'shop_swap_open':  # 교체 선택 창(모달) 위젯은 새로고침 뒤 없어져야 한다 — 창이 열려 있었는지부터 확인하고 비교에서 뺀다
+                    modal = {'button:취소', 'button:식힘 캔디', 'button:행운 사탕', 'button:거울 사탕'}
+                    if not modal <= set(before['labels']):
+                        diffs.append('교체 선택 창이 열리지 않았다')
+                    if 'button:면 강화 75' not in after['labels']:
+                        diffs.append('새로고침 뒤 상점 위젯이 복원되지 않았다')
+                    before['labels'] = after['labels'] = []  # 창이 열려 있는 동안 위젯 목록은 창의 것뿐이다 — 런 상태(골드·소모품·품절)와 씬만 비교한다
+                for k in ('scene', 'screen', 'pending', 'gold', 'items', 'sold'):
                     if before[k] != after[k]:
                         diffs.append(f'{k}: {before[k]} → {after[k]}')
                 if before['labels'] != after['labels']:

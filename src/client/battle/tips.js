@@ -185,10 +185,13 @@ function tipForRaw(v, h) {
 const reasonText = (r, noTrip = false) => (r ? `던질 수 없음 — ${cantTossLine(r, { noTrip })}` : null);
 
 /** 툴팁 그리기. anchor = 핫 영역. 코인은 gfx/coins.drawCoinTip, 나머지는 줄 목록 패널. 키워드 패널은 툴팁(과 코인의 보조 상자) 옆에 붙는다. */
-export function drawTip(g, tip, anchor, prefer) {
+export function drawTip(g, tip, anchor, prefer, place = null) {
   if (!tip) return;
+  if (tip.coin && tip.level === 'normal') { // FX29a: 일반 툴팁(짧게) — 키워드 패널·보조 상자 없이 한 장. place = { avoid, spots }
+    return drawCoinTip(g, tip.coin, anchor, { level: 'normal', normal: tip.normal, avoid: place && place.avoid, spots: place && place.spots, prefer: prefer === 'above' ? 'above' : undefined });
+  }
   if (tip.coin) {
-    const r = drawCoinTip(g, tip.coin, anchor, { odds: tip.odds, counts: tip.counts ?? null, bust: tip.bust ?? null, prefer: prefer === 'above' ? 'above' : undefined, panel: false });
+    const r = drawCoinTip(g, tip.coin, anchor, { odds: tip.odds, counts: tip.counts ?? null, bust: tip.bust ?? null, prefer: prefer === 'above' ? 'above' : undefined, panel: false, avoid: place && place.avoid, spots: place && place.spots });
     let extraRect = null;
     if (tip.extra) {
       const lines = [{ text: tip.extra, color: C.yellow_4 }];
@@ -199,7 +202,7 @@ export function drawTip(g, tip, anchor, prefer) {
       extraRect = { x: r.x, y, w: r.w, h: m.h };
     }
     const box = extraRect ? { x: r.x, y: Math.min(r.y, extraRect.y), w: r.w, h: Math.max(r.y + r.h, extraRect.y + extraRect.h) - Math.min(r.y, extraRect.y) } : r;
-    drawKeywordPanel(g, keywordsFor(r.texts), box, anchor);
+    drawKeywordPanel(g, keywordsFor(r.texts), box, anchor, place && place.avoid ? { avoid: place.avoid } : undefined);
     return;
   }
   drawLinesTip(g, tip.lines, anchor, prefer, { kwIds: tip.kwIds, exclude: tip.exclude, panel: tip.panel });

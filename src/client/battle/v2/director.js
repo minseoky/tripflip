@@ -279,6 +279,10 @@ export class DirectorV2 extends Director {
         break;
       case 'flip': yield* this.doFlip(ev); break;
       case 'streak': this.apply(ev); if (f) { this.streakFx(ev); yield 8; } break;
+      case 'phaseSkip':
+        this.apply(ev);
+        if (f) { fx.text('전환! 이번 턴은 쉬어요', E.stage.center(ev.instId).x, E.stage.head(ev.instId).y - 14, { font: 'md', color: C.magenta_3, ticks: 54 }); yield 24; }
+        break;
       case 'curseFired': break; // 연출은 자동 토스 도입/coinMoved(curseFixed)가 맡는다
       case 'curseCapped':
         if (f) fx.text('저주는 한 턴에 3번까지만 발동해요', TABLE_CENTER.x, 150, { font: 'sm', color: PAL[21], ticks: 60, rise: 0 });
@@ -377,10 +381,11 @@ export class DirectorV2 extends Director {
     const coins = E.disp.table.map((e, k) => ({ slot: tableSlot(k), view: E.viewOf(e), frame: REST_FRAME[e.face === 'J' ? 'E' : e.face] }));
     this.apply(ev);
     E.clearSuspense();
+    if (ev.report && E.bustPanelShow) E.bustPanelShow(ev.report); // FX29a: 터짐 결과 패널(fast 여도 데이터는 남긴다)
     if (this.fast) return;
     E.overlay.startMelt(coins, 18);
     fx.play('fx_badtrip', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
-    fx.text(`판의 코인 ${ev.lost}장이 사라졌어요${ev.selfDamage > 0 ? ` · 체력 −${ev.selfDamage}` : ''}`, TABLE_CENTER.x, 130, { font: 'md', color: C.yellow_4, ticks: 70 });
+    if (!ev.report) fx.text(`판의 코인 ${ev.lost}장이 사라졌어요${ev.selfDamage > 0 ? ` · 체력 −${ev.selfDamage}` : ''}`, TABLE_CENTER.x, 130, { font: 'md', color: C.yellow_4, ticks: 70 }); // 결과 패널(bustresult.js)이 같은 내용을 한곳에서 보여 준다 (FX29a)
     E.pulse.gauge = 20;
     E.camera.kick({ zoom: OUTCOME.bust.zoom, total: 36, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
     fx.shake(OUTCOME.bust.shake[0], OUTCOME.bust.shake[1]);

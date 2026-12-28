@@ -195,6 +195,7 @@ function settleBattle(content, st) {
   r.rng.bust = res.rng.bust;
   r.rng.combat = res.rng.combat;
   r.stats.kills += res.killed.filter((k) => k.kind === 'normal').length;
+  r.stats.bossBodyKills = (r.stats.bossBodyKills ?? 0) + res.killed.filter((k) => k.kind === 'boss').length; // 옛 세이브엔 없다 → 0 에서 시작
   if (res.outcome === 'defeat') {
     r.hp = 0;
     st.events.push({ t: 'battleEnded', outcome: 'defeat' });
@@ -521,10 +522,11 @@ export function dispatchRun(content, run, action) {
     }
     case 'skipCoins': {
       if (r.reward.taken.coins) return rej('alreadyTaken');
-      addGold(st, content.constants.SKIP_GOLD + r.modifiers.skipGoldBonus);
+      const skipGold = content.constants.SKIP_GOLD + r.modifiers.skipGoldBonus;
+      addGold(st, skipGold);
       r.reward.taken.coins = true;
-      r.reward.coinResult = { result: 'skipped' };
-      st.events.push({ t: 'rewardSkipped' });
+      r.reward.coinResult = { result: 'skipped', gold: skipGold }; // FX29b: 건너뛰기 보상은 전투 보상 합계와 따로 보여 준다
+      st.events.push({ t: 'rewardSkipped', gold: skipGold });
       break;
     }
     case 'takeItem': {
@@ -631,12 +633,18 @@ export function dispatchRun(content, run, action) {
       const it = list[action.index];
       if (it.sold) return rej('soldOut');
       if (it.price > r.gold) return rej('notEnoughGold');
-      if (type === 'buyItem' && !r.items.includes(null)) return rej('itemSlotsFull');
+      // FX29b: 칸이 가득이면 replaceSlot 으로 바꿀 칸을 받는다(교체 구매도 환불 없음 — 값은 그대로 치르고 옛 소모품은 사라진다).
+      const swapSlot = type === 'buyItem' && !r.items.includes(null) ? action.replaceSlot : undefined;
+      if (type === 'buyItem' && !r.items.includes(null) && !(isIdx(swapSlot, r.items.length) && r.items[swapSlot] !== null)) return rej('itemSlotsFull');
       addGold(st, -it.price);
       it.sold = true;
       if (type === 'buyCoin') addCoinDraft(content, st, it.id);
       else if (type === 'buyRelic') execList(content, st, addRelicDraft(content, st, it.id));
-      else gainItemDraft(st, it.id);
+      else if (swapSlot !== undefined) {
+        st.events.push({ t: 'itemDiscarded', slot: swapSlot, id: r.items[swapSlot] });
+        r.items[swapSlot] = it.id;
+        st.events.push({ t: 'itemGained', slot: swapSlot, id: it.id });
+      } else gainItemDraft(st, it.id);
       st.events.push({ t: 'purchased', kind: type === 'buyCoin' ? 'coin' : type === 'buyRelic' ? 'relic' : 'item', id: it.id, price: it.price });
       if (r.shop.single) closeShop(st);
       break;

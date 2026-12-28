@@ -1,7 +1,7 @@
 // Rules v2 튜닝 적용(BAL2) — `data/v2/tuning.json`(RawContentV2 의 `tuning` 키)을 콘텐츠 원본에 얹는다. 순수 함수, 입력 불변.
 // tuning 이 없거나 비어 있으면 입력을 그대로 돌려준다(= 현재 동작).
 // 스키마(모두 선택):
-//   constants      : 상수 얕은 덮어쓰기 { BUST_PCT, MULT_PCT, HEAT_CARRY_PCT, ENEMY_HP_PCT, BOSS_HP_PCT, ENEMY_DMG_PCT, … }
+//   constants      : 상수 얕은 덮어쓰기 { BUST_PCT, MULT_PCT, HEAT_CARRY_MODE, HEAT_DECAY_FLAT, HEAT_CARRY_PCT, ENEMY_HP_PCT, BOSS_HP_PCT, ENEMY_DMG_PCT, … }
 //   shopPricePct   : 상점 코인·유물·서비스 가격 배율(%, 기본 100)
 //   goldPct        : 전투 골드 보상 배율(%, 기본 100)
 //   faceHeatMap    : 면 열기 재배치 { "3": 2 } — 코인 면·강화 면의 heat 값을 키 → 값으로 바꾼다(면 열기 산정 경계)

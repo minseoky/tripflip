@@ -208,7 +208,11 @@ export function scoreRows(summary) {
   const st = summary.stats;
   if (isV2Summary(summary)) {
     const n2 = { kills: st.kills, elites: st.elites, bosses: st.bosses, floors: summary.floors, hp: summary.hp, gold: summary.gold, jackpots: st.jackpots, heat: st.maxHeat, time: summary.victory ? fmtTime(summary.timeSec) : '승리 시' };
-    return SCORE_LABELS_V2.map(([key, label]) => ({ key, label, value: summary.score.parts[key] || 0, note: typeof n2[key] === 'number' ? `×${n2[key]}` : String(n2[key]) }));
+    return SCORE_LABELS_V2.map(([key, label]) => ({
+      key, label, value: summary.score.parts[key] || 0,
+      // FX28: 보스는 전투 클리어와 본체 처치를 따로 보여 준다(본체만 쓰러뜨리고 진 판도 기록에 남는다)
+      note: key === 'bosses' && (st.bossBodyKills ?? 0) > 0 ? `×${n2[key]} · 본체 ${st.bossBodyKills}` : typeof n2[key] === 'number' ? `×${n2[key]}` : String(n2[key]),
+    }));
   }
   const notes = { kills: st.kills, elites: st.elites, bosses: st.bosses, floors: summary.floors, hp: summary.hp, gold: summary.gold, edges: st.edges, streak: st.maxStreak, time: summary.victory ? fmtTime(summary.timeSec) : '승리 시' };
   return SCORE_LABELS.map(([key, label]) => ({ key, label, value: summary.score.parts[key] || 0, note: typeof notes[key] === 'number' ? `×${notes[key]}` : String(notes[key]) }));

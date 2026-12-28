@@ -54,16 +54,16 @@ export function chooseMove(ai, aiState, rng, predicate = () => false) {
   }
 }
 
-export function advancePhase(ai, aiState, predicate) {
+export function advancePhase(ai, aiState, predicate, maxSteps = Infinity) {
   if (ai.type === 'reactive') {
-    const r = advancePhase(ai.fallback, aiState.sub, predicate);
+    const r = advancePhase(ai.fallback, aiState.sub, predicate, maxSteps);
     if (r.entered.length === 0) return { aiState, entered: [] };
     return { aiState: { sub: r.aiState }, entered: r.entered };
   }
   if (ai.type !== 'phased') return { aiState, entered: [] };
   let phase = aiState.phase;
   const entered = [];
-  while (phase < ai.phases.length - 1) {
+  while (phase < ai.phases.length - 1 && entered.length < maxSteps) {
     const until = ai.phases[phase].until;
     if (!until || !predicate(until)) break;
     phase++;

@@ -74,7 +74,7 @@
       "group": "core",
       "icon": "icon_res_trip",
       "short": "높을수록 세고, 더 잘 터짐",
-      "long": "던질 때마다 면에 적힌 만큼 올라요. 열기가 높을수록 정산이 세지고 터질 확률도 커져요. 턴이 바뀌면 반만 식어요."
+      "long": "던질 때마다 면에 적힌 만큼 올라요. 열기가 높을수록 정산이 세지고 터질 확률도 커져요. 턴이 바뀌면 3 줄어서 8 이 5 가 돼요."
     },
     {
       "id": "mult",
@@ -327,6 +327,7 @@
     {
       "id": "intent_defend",
       "name": "방어",
+      "scan": false,
       "aliases": [],
       "category": "intent",
       "group": "intent",
@@ -336,7 +337,7 @@
     },
     {
       "id": "intent_buff",
-      "name": "강화",
+      "name": "강화 예고",
       "aliases": [],
       "category": "intent",
       "group": "intent",

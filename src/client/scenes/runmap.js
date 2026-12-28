@@ -13,7 +13,7 @@ import { installDebugHooks } from '../runscreens/debug.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { ladderModel, drawLadder } from '../runscreens/progress.js';
-import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines } from '../runscreens/model.js';
+import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines, previewRoute } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
 const INTRO_TICKS = 300; // 막 전환 문구 2줄 + 하우스 쪽지(탭으로 건너뜀)
@@ -137,9 +137,21 @@ export function createRunMapScene(ctx) {
     drawLadder(g, m, { t, reduceFx: ctx.cycle.reduceFx, startY: Math.round(place.start.y) });
   }
 
+  /** FX29b: 가리키는 노드의 경로 미리보기(지금 자리 → 그 노드 → 보스). 호버가 없으면 null. */
+  let routeKey = '';
+  let routeCache = null;
+  function focusRoute() {
+    const r = run();
+    if (!hoverId || move || !nodeById(hoverId)) return null;
+    const key = `${r.nodeId}|${hoverId}`;
+    if (key !== routeKey) { routeKey = key; routeCache = previewRoute(r.map, r.nodeId, hoverId); }
+    return routeCache;
+  }
+
   function drawEdges(g) {
     const r = run();
     const phase = ctx.cycle.reduceFx ? 0 : Math.floor(t / 3);
+    const route = focusRoute();
     for (const e of edgeList(r.map)) {
       const a = e.a ? place.pos[e.a] : place.start;
       const b = place.pos[e.b];
@@ -147,6 +159,16 @@ export function createRunMapScene(ctx) {
       const bDone = r.visitedNodes.includes(e.b);
       const live = reach.includes(e.b) && (e.a ? r.nodeId === e.a : r.nodeId === null);
       const taken = aDone && bDone;
+      if (route) {
+        if (route.edges.has(`${e.a ?? 'start'}>${e.b}`)) { // 미리보기 길: 굵고 밝은 점(보스까지)
+          g.fillStyle = C.cyan_3;
+          for (const d of lineDots(a, b, phase, 4)) g.fillRect(d.x - 1, d.y - 1, 3, 3);
+          g.fillStyle = C.white;
+          for (const d of lineDots(a, b, phase + 2, 8)) g.fillRect(d.x, d.y, 1, 1);
+          continue;
+        }
+        g.globalAlpha = live ? 0.55 : 0.3; // 나머지 연결선은 흐리게(지금 갈 수 있는 길은 덜 흐리게)
+      }
       if (taken) {
         g.fillStyle = C.lime_3;
         g.globalAlpha = 0.5; // 지나온 길은 흐리게(지금 갈 길이 더 눈에 띈다)
@@ -159,20 +181,24 @@ export function createRunMapScene(ctx) {
         }
       } else {
         g.fillStyle = C.violet_2;
-        g.globalAlpha = 0.7;
+        g.globalAlpha = route ? 0.3 : 0.7;
         for (const d of lineDots(a, b, 0, 5)) g.fillRect(d.x, d.y, 1, 1);
         g.globalAlpha = 1;
       }
+      g.globalAlpha = 1;
     }
   }
 
   function drawNodes(g) {
     const r = run();
+    const route = focusRoute();
     for (const n of r.map.nodes) {
       const p = place.pos[n.id];
       const st = nodeState(r, n, reach);
       const boss = n.type === 'boss';
       const hot = hoverId === n.id;
+      const dimNode = route && !route.nodes.has(n.id) && st !== 'available' && st !== 'current'; // 미리보기 길 밖의 노드는 흐리게
+      const dm = dimNode ? 0.4 : 1;
       if (st === 'available') {
         const pulse = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 7) * 1.5);
         const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 11 + p.x) * 1);
@@ -194,9 +220,9 @@ export function createRunMapScene(ctx) {
       } else if (st === 'locked') {
         // HW-06: 앞으로 3층까지는 종류를 알아볼 수 있게 제 색으로, 더 먼 층은 흐리게(회색 실루엣 X)
         const near = n.row - (r.nodeId ? nodeById(r.nodeId).row : 0) <= 3;
-        drawAsset(g, nodeIconId(n.type, 'available'), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: near ? 0.95 : 0.5 });
+        drawAsset(g, nodeIconId(n.type, 'available'), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: (near ? 0.95 : 0.5) * dm });
       } else {
-        drawAsset(g, nodeIconId(n.type, st), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: st === 'done' ? 0.6 : 1 });
+        drawAsset(g, nodeIconId(n.type, st), p.x, p.y, { anchor: 'center', scale: boss ? 2 : 1, alpha: (st === 'done' ? 0.6 : 1) * dm });
       }
     }
   }
@@ -232,7 +258,7 @@ export function createRunMapScene(ctx) {
     const ld = ladder();
     drawText(g, `${ld.current}/${ld.total}층${ld.remaining ? ` · 남은 ${ld.remaining}층` : ''}`, 184, 50, { font: 'sm', align: 'right', color: C.yellow_3, shadow: true });
     drawText(g, a.title, 18, 66, { font: 'md', color: C.white, shadow: true });
-    drawText(g, clampText(a.subtitle, 168, 'sm', 2), 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 });
+    if (a.subtitle) drawText(g, clampText(a.subtitle, 168, 'sm', 2), 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 }); // TXT3: 부제는 선택 필드(1막은 삭제)
     // 보스
     drawPanel(g, 'ui_frame_dark', 8, 110, 184, 104, { alpha: 0.92 });
     drawText(g, '이 막의 보스', 18, 117, { font: 'sm', color: C.orange_3, shadow: true });
@@ -272,7 +298,7 @@ export function createRunMapScene(ctx) {
     drawAsset(g, nodeIconId(n.type, 'available'), 452, py + 2, { scale: 1 });
     drawText(g, `${info.label}${focus ? '' : ' (예시)'}`.replace(' (예시)', ''), 474, py + 3, { font: 'md', color: C.yellow_3, shadow: true });
     const lines = nodeLines(ctx.content, n);
-    drawText(g, lines.slice(1).join('\n'), 452, py + 24, { font: 'sm', color: C.white, shadow: true, maxWidth: 170 });
+    drawText(g, lines.slice(1).join('\n'), 452, py + 24, { font: 'sm', color: C.white, shadow: true, maxWidth: 170, lineHeight: 12 });
     void wrapText;
   }
 

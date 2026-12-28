@@ -127,6 +127,13 @@ describe('픽스처(slop_cases.json)', () => {
       assert.deepEqual(check({ text: p.text, kind }).errors, [], p.text);
     }
   });
+  test('보존 목록은 현재 데이터에 원문 그대로 있다(TXT3: 응급 젤리는 2차 리뷰 문구로 교체됨)', () => {
+    const items = J('data/v2/items.json').items;
+    assert.equal(items.find((i) => i.id === 'ITM_heal_jelly').flavor, '딸기 맛 응급약. 포장지에 사용기한이 없다.');
+    const fl = J('data/flavor.json');
+    assert.ok(fl.rest.enter.includes('여기서는 코인을 던지지 않아도 된다. 손이 가끔 혼자 움직인다.'));
+    assert.ok(fl.shop.greet.some((s) => s.includes('팔이 여덟이라 여덟 명까지는 동시에 응대해')));
+  });
   test('S13 은 context 가 조건 이상이면 통과한다', () => {
     assert.ok(!check({ text: '안전!', kind: 'ui:battle', context: { pBust: 30 } }).hits.has('S13'));
     assert.ok(!check({ text: '대박!', kind: 'ui:battle', context: { mult: 2.5 } }).hits.has('S13'));
@@ -166,11 +173,36 @@ describe('규칙별 단위 테스트(양성·음성)', () => {
     ['S05', 'flavor:screen', '촛불이 일렁인다. 거울이 웃고 있다. 새벽이 늦는다.', '코인이 떨어진다. 코인이 구른다. 코인이 멈춘다.'],
     ['S07', 'flavor:relic', '다이얼이 돈다.', '바닥이 문제다.', { name: '다이얼 장갑' }],
     ['S14', 'flavor:relic', '문이 닫힌다. 바람이 분다.', '문이 닫힌다. 피해가 줄어든다.', { name: '철문 방패' }],
+    // TXT3(2차 리뷰) 추가 규칙
+    ['S34', 'flavor:screen', '멀리서 소리가 들린다. 룰렛. 환호. 한숨. 여기까지는 안 온다.', '똑. 똑. 똑. 세 번째는 메아리다.'],
+    ['S34', 'flavor:narr', '검은 벨벳. 네온 룰렛. 별이 쌓인 테이블.', '치직. 치지직. 치지지직. 지지는 박자라고 부른다.'],
+    ['S35', 'flavor:act', '느리게 녹는 보라색 밤', '거울 모래 위의 여섯 겹 태양'],
+    ['S35', 'flavor:narr', '눈을 뜨니 보라색 버섯이 녹아내리는 달 위다.', '눈을 떴다. 캔디 봉지는 아직 손에 있다.'],
+    ['S36', 'event:body', '투입구가 눈을 깜빡이는, 자판기처럼 생긴 외계인.', '동전 투입구가 눈처럼 깜빡인다.'],
+    ['S36', 'event:body', '모래시계 모양의 스핑크스가 모래로 문장을 쓴다.', '둘 다 그 쪽이 마음에 드는 모양이다.'],
+    ['S37', 'flavor:item', '삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.', '재채기 한 번에 앞면 확률이 떨어진다. 본인은 꽃가루 탓이라 믿는다.', { name: '응급 젤리' }],
+    ['S38', 'flavor:screen', '코인에 작은 ▲가 새겨졌다. 손톱으로 긁어도 안 지워진다.', '문을 닫자 룰렛 소리가 희미해졌다.', { key: 'rest.upgrade[2]' }],
   ];
   for (const [rule, kind, pos, neg, extra] of T) {
     test(`${rule} ${kind} 양성: ${pos.slice(0, 20)}`, () => assert.ok(caught({ text: pos, kind, ...extra }).has(rule), `${[...caught({ text: pos, kind, ...extra })]}`));
-    test(`${rule} ${kind} 음성: ${neg.slice(0, 20)}`, () => assert.ok(!caught({ text: neg, kind, ...extra }).has(rule), `${[...caught({ text: neg, kind, ...extra })]}`));
+    // 음성 쪽은 S38 처럼 키로 거는 규칙의 key 를 빼고 검사한다(같은 문구라도 결과 화면 키가 아니면 통과)
+    const negExtra = rule === 'S38' ? { ...extra, key: 'rest.enter[0]' } : extra;
+    test(`${rule} ${kind} 음성: ${neg.slice(0, 20)}`, () => assert.ok(!caught({ text: neg, kind, ...negExtra }).has(rule), `${[...caught({ text: neg, kind, ...negExtra })]}`));
   }
+  test('S37 은 인과+불특정 행위자일 때만 warn, 새 주어의 3문장 끝문장은 리뷰 큐', () => {
+    const r = check({ text: '삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.', kind: 'flavor:item', name: '응급 젤리' });
+    assert.ok(r.hits.has('S37') && r.res.violations.find((v) => v.rule === 'S37').severity === 'warn');
+    assert.ok(!check({ text: '고양이용이었다. 외계인도 똑같이 반응한다.', kind: 'flavor:relic', name: '레이저 포인터' }).hits.has('S37'));
+    assert.ok(!check({ text: '여기서는 코인을 던지지 않아도 된다. 손이 가끔 혼자 움직인다.', kind: 'flavor:screen' }).hits.has('S37'));
+    assert.ok(check({ text: '퓨즈가 나갔다. 지지는 퓨즈를 갈지 않고 손가락을 꽂았다. 불은 들어왔다.', kind: 'flavor:coin', name: '퓨즈' }).queue.has('S37'));
+  });
+  test('S34 는 같은 낱말 반복·의성어 변주·물음표 대사를 단어 나열로 보지 않는다', () => {
+    for (const t of ['반사. 반사. 반사.', '삐빅. 삐빅. 삐빅.', '파일 손상… 복구… 복구… 복구…', '“누가 이겼게?” “나.” “나.” 이번엔 둘 다 맞다.', '한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.']) assert.ok(!caught({ text: t, kind: 'flavor:screen' }).has('S34'), t);
+  });
+  test('S36 은 그림이 있는 대상에서만 본다', () => {
+    assert.ok(!caught({ text: '자판기처럼 생긴 외계인이 있다.', kind: 'flavor:screen' }).has('S36'));
+    assert.ok(caught({ text: '자판기처럼 생긴 외계인이 있다.', kind: 'flavor:enemy', name: '자판기' }).has('S36'));
+  });
   test('S12 화면 묶음(texts)', () => {
     const r = check({ kind: 'ui:scene', texts: ['방금 발생한 건 상점이야.', '코인을 하나 고르세요.'] });
     assert.ok(r.hits.has('S12'));
@@ -253,7 +285,7 @@ describe('옵션·출력', () => {
     for (const [k, v] of Object.entries(rules.lexicons)) {
       if (k.endsWith('_regex') || k === 'abstract_as_object') for (const p of Array.isArray(v) ? v : typeof v === 'string' ? [v] : Object.values(v)) assert.ok(new RegExp(p, 'u'), k);
     }
-    assert.equal(rules.rules.length, 33);
+    assert.equal(rules.rules.length, 38); // TXT2a 33 + TXT3(2차 리뷰) S34~S38
     assert.ok(Object.keys(sev).every((id) => ['error', 'warn', 'info'].includes(sev[id])));
   });
 });

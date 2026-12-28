@@ -3,7 +3,7 @@ import { AlienActor } from '../../gfx/aliens.js';
 import { drawAsset, drawIcon, assetInfo } from '../../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../../text.js';
 import { enemyLayout, PLAYER, PLAYER_HP } from '../../layout.js';
-import { statusListV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts } from './model.js';
+import { statusListV2, isTimedStatusV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts } from './model.js';
 import { drawBar, fillEllipse } from '../draw.js';
 
 const FLOOR = 236;
@@ -186,6 +186,10 @@ export function createStage({ ctx, content, species, reduceFx }) {
         if (num) drawText(g, num, nx, iy + 2, { font: 'md', color: view.hidden ? C.mauve_2 : C.yellow_4, outline: PAL[0] });
         hot.push({ x: ix - 3, y: iy - 4, w: tw + 6, h: 24, kind: 'intent', id: e.instId });
       }
+      // FX28: 단계 전환 표식 — 이미 전환(이번 턴 행동 없음)이거나 이번 정산으로 전환이 예상될 때. 깜박여서 눈에 띄되 칩은 가리지 않는다.
+      if (view && (view.phaseSkip || e.shift)) {
+        drawText(g, view.phaseSkip ? '전환! 이번 턴 쉬어요' : '전환 임박! 행동 건너뜀', cx, iy - 9, { font: 'sm', align: 'center', color: C.magenta_3, outline: PAL[0] });
+      }
       // 이름·상태
       drawText(g, e.name, cx, FLOOR + 4, { font: 'sm', align: 'center', color: u.def.size === 'boss' ? C.yellow_3 : C.mauve_2, outline: PAL[0] });
       hot.push({ x: cx - 40, y: FLOOR + 2, w: 80, h: 13, kind: 'enemy', id: e.instId });
@@ -197,16 +201,17 @@ export function createStage({ ctx, content, species, reduceFx }) {
   function drawStatusRow(g, statuses, cx, y, owner, hot) {
     const list = statusListV2(statuses);
     if (!list.length) return;
-    const cell = 21;
-    const total = list.length * cell - 3;
+    // FX29a: 아이콘 옆에 수치(지속형은 "n턴")를 상시 표시 — 강화는 연두, 약화는 마젠타 글자. 호버하면 효과·남은 턴 한 줄.
+    const label = (s) => (isTimedStatusV2(s.key) ? `${s.n}턴` : `${s.n}`);
+    const widths = list.map((s) => Math.max(21, 15 + measureText(label(s), 'sm') + 3));
+    const total = widths.reduce((a, b) => a + b, 0) - 3;
     let x = cx - (total >> 1);
-    for (const s of list) {
+    list.forEach((s, i) => {
       drawIcon(g, statusIconV2(s.key), x, y);
-      const n = `${s.n}`;
-      drawText(g, n, x + 13, y + 5, { font: 'sm', align: 'right', color: C.white, outline: PAL[0] });
-      hot.push({ x: x - 1, y: y - 1, w: 18, h: 16, kind: 'status', status: s.key, n: s.n, owner });
-      x += cell;
-    }
+      drawText(g, label(s), x + 15, y + 4, { font: 'sm', color: s.kind === 'buff' ? C.lime_3 : C.magenta_3, outline: PAL[0] });
+      hot.push({ x: x - 1, y: y - 1, w: widths[i] - 2, h: 16, kind: 'status', status: s.key, n: s.n, owner });
+      x += widths[i];
+    });
   }
 
   /** 플레이어 체력바·방어도(머리 위: 적과 같은 규칙) 위치 — 팝업·튜토리얼 하이라이트가 같은 값을 쓴다. */

@@ -71,9 +71,12 @@ export function addHeat(heat, delta, K = DEFAULT_CONSTANTS_V2) {
   return clamp(heat + delta, 0, K.HEAT_MAX);
 }
 
-// 턴 시작 잔열: floor(heat × 50 / 100) + 불씨
+// 턴 시작 열기: 'flat'(v9~) = max(0, heat − HEAT_DECAY_FLAT) + 불씨, 'pct'(v8) = floor(heat × HEAT_CARRY_PCT / 100) + 불씨
 export function carryHeat(heat, ember = 0, K = DEFAULT_CONSTANTS_V2) {
-  return clamp(Math.floor((heat * K.HEAT_CARRY_PCT) / 100) + ember, 0, K.HEAT_MAX);
+  const kept = (K.HEAT_CARRY_MODE ?? DEFAULT_CONSTANTS_V2.HEAT_CARRY_MODE) === 'pct'
+    ? Math.floor((heat * K.HEAT_CARRY_PCT) / 100)
+    : Math.max(0, heat - (K.HEAT_DECAY_FLAT ?? DEFAULT_CONSTANTS_V2.HEAT_DECAY_FLAT));
+  return clamp(kept + ember, 0, K.HEAT_MAX);
 }
 
 // 터짐 자해 = floor(min(판 코인 수, 10) × pct / 100). 최소 1 규칙 없음.

@@ -138,8 +138,11 @@ describe('Rules v2 · flow(전투 흐름·퍼저)', () => {
       assert.ok([...d.label].length <= 10);
     });
     test('플레이어 취약이면 공격 예측 ×3/2', () => {
-      const s = startV2(V, C, { enemies: ['EN_hitter'] }, (x) => { x.player.statuses.vulnerable = 1; });
+      // FX28: 정산 때 취약이 1 줄어든 뒤에 적이 움직이므로, 취약 2 가 남아야 이번 공격에 ×3/2 가 붙는다.
+      const s = startV2(V, C, { enemies: ['EN_hitter'] }, (x) => { x.player.statuses.vulnerable = 2; });
       assert.equal(V.intentView(C, s, 'e0').damage, 15);
+      const s1 = startV2(V, C, { enemies: ['EN_hitter'] }, (x) => { x.player.statuses.vulnerable = 1; });
+      assert.equal(V.intentView(C, s1, 'e0').damage, 10);
     });
   });
 
@@ -152,7 +155,7 @@ describe('Rules v2 · flow(전투 흐름·퍼저)', () => {
       assert.equal(t1.state.enemies[0].hp, 6);
       assert.equal(t1.state.player.hp, 63);
       assert.equal(t1.state.turn, 2);
-      assert.equal(t1.state.player.heat, 2);
+      assert.equal(t1.state.player.heat, 1); // RULE1: 열기 4 → 3 감소 → 1 (v8: 절반 2)
       assert.equal(t1.state.hand.length, 5);
       assert.ok(t1.events.some((e) => e.t === 'shuffle' && e.initial === false), '드로우 더미가 비어 버림 더미를 섞는다');
       assert.equal(t1.state.enemies[0].intent.move, 'guard', '의도 순환 chip → guard');

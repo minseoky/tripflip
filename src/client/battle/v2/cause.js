@@ -1,5 +1,5 @@
 // 열기 변화의 원인 표시(v2 · K11 cause.js 단순화). 자원이 열기 하나뿐이므로 원인도 몇 가지뿐이다:
-//   "← 코인 「이름」 🔥2"(던진 면) · "← 잔열"(턴이 바뀌며 반이 남음) · "← 불씨"(불씨 상태) · "← 유물 「이름」"/"← 코인 「이름」"(효과로 오르내림).
+//   "← 코인 「이름」 🔥2"(던진 면) · "← 잔열"(턴이 바뀌며 3 줄고 남은 열기) · "← 불씨"(불씨 상태) · "← 유물 「이름」"/"← 코인 「이름」"(효과로 오르내림).
 // 입력 이벤트 배열을 훑어 heat 이벤트 → 원인 { kind, label, ref } 사전을 만든다(순수).
 
 const nameOfCoin = (content, id) => { try { return content.getCoin(id).name; } catch { return id; } };
@@ -9,7 +9,7 @@ const nameOfRelic = (content, id) => { try { return content.getRelic(id).name; }
 export function causeLabel(c) {
   switch (c.kind) {
     case 'face': return `← 코인 「${c.name}」 🔥${c.heat}`;
-    case 'carry': return c.ember ? '← 잔열 · 불씨' : '← 잔열';
+    case 'carry': return `← 잔열${c.from !== undefined ? ` ${c.from} → ${c.to}` : ''}${c.ember ? ' · 불씨' : ''}`; // 줄어든 턴만 8 → 5 (RULE1)
     case 'ember': return '← 불씨';
     case 'coin': return `← 코인 「${c.name}」`;
     case 'relic': return `← 유물 「${c.name}」`;
@@ -37,7 +37,7 @@ export function attributeCausesV2(events, content, { coinIdx = new Map() } = {})
     if (ev.cause === 'face' && lastToss) {
       const coin = coinIdx.get(lastToss.inst);
       c = { kind: 'face', name: nameOfCoin(content, coin ? coin.id : lastToss.id), heat: lastToss.heatAdded, ref: lastToss.inst };
-    } else if (ev.cause === 'carry') c = { kind: 'carry', ember: emberNow > 0, ref: null };
+    } else if (ev.cause === 'carry') c = { kind: 'carry', ember: emberNow > 0, ref: null, ...(ev.delta < 0 ? { from: ev.value - ev.delta, to: ev.value } : {}) };
     else if (ev.cause === 'bust') c = { kind: 'bust', ref: null };
     else if (ev.cause === 'op') {
       if (trig && trig.source === 'relic') c = { kind: 'relic', name: nameOfRelic(content, trig.id), ref: trig.id };

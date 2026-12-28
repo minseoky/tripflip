@@ -129,7 +129,7 @@ describe('Rules v2 · odds(tossOdds·부록 B)', () => {
   });
 
   describe('§9.3 heatView · §9.4 bustOutlook', () => {
-    test('heatView: 열기 5 · safe 0 → 터짐 25 · ×1.8 · 다음 턴 2, 칸 11개', () => {
+    test('heatView: 열기 5 · safe 0 → 터짐 25 · ×1.8 · 다음 턴 2(RULE1: 5−3), 칸 11개', () => {
       const s = startV2(V, C, {}, (x) => { x.player.heat = 5; });
       const h = V.heatView(C, s);
       assert.equal(h.heat, 5);
@@ -320,15 +320,15 @@ describe('Rules v2 · odds(tossOdds·부록 B)', () => {
       assert.equal(V.cashoutPreview(C, t).coins[0].damage, 9);
     });
 
-    test('V14: 턴 종료 열기 7 → 다음 턴 시작 열기 3; 불씨 2 면 5', () => {
+    test('V14: 턴 종료 열기 7 → 다음 턴 시작 열기 4; 불씨 2 면 6 (RULE1: 3 감소)', () => {
       const a = startV2(V, C, {}, (x) => { x.player.heat = 7; });
-      assert.equal(V.dispatch(C, a, { type: 'cashout' }).state.player.heat, 3);
+      assert.equal(V.dispatch(C, a, { type: 'cashout' }).state.player.heat, 4);
       const b = startV2(V, C, { enemies: ['EN_ember_imp'] }, (x) => { x.player.heat = 7; });
-      assert.equal(V.dispatch(C, b, { type: 'cashout' }).state.player.heat, 5);
+      assert.equal(V.dispatch(C, b, { type: 'cashout' }).state.player.heat, 6);
     });
 
     test('V15: 턴 시작 열기 3, 첫 토스 🔥0 → 판정 10%', () => {
-      const s = startV2(V, C, { pouch: pouchOf('BAS_shell') }, (x) => { x.player.heat = 7; });
+      const s = startV2(V, C, { pouch: pouchOf('BAS_shell') }, (x) => { x.player.heat = 6; }); // RULE1: 6 → 3
       const next = V.dispatch(C, s, { type: 'cashout' }).state;
       assert.equal(next.player.heat, 3);
       assert.equal(odds(next).bustByFace.H, 10);

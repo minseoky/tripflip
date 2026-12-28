@@ -1,5 +1,6 @@
 // 상점(SCR_shop): 문어 딜러(초상·idle·타이핑 대사) · 코인 5·유물 2·소모품 3 진열(가격·구매 불가 회색·품절) · 서비스 4(제거/강화/합성/리포지 — 대상은 주머니 격자 pick 모드).
 import { spinOpts } from '../coinrender.js';
+import { josaQ } from '../josa.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
@@ -42,6 +43,7 @@ export function createShopScene(ctx) {
   let hoverKey = null;
   let svcBtns = [];
   let relicBtn = null;
+  let buyBtn = null;
 
   const run = () => ctx.state.run;
   let lastShop = null;
@@ -156,10 +158,60 @@ export function createShopScene(ctx) {
     const it = list[i];
     if (!it || it.sold) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
     if (it.price > gold()) { speak('poor'); ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast('별빛 조각이 모자라요', { tone: 'warn' }); return; }
+    if (kind === 'item' && !run().items.includes(null)) { openItemSwap(i, rect); return; } // FX29b: 칸이 가득이면 바꿀 소모품을 먼저 고른다
     const type = kind === 'coin' ? 'buyCoin' : kind === 'relic' ? 'buyRelic' : 'buyItem';
     const res = runAct(ctx, { type, index: i });
     afterBuy(res, kind, { x: rect.x + (rect.w >> 1), y: rect.y + (rect.h >> 1) });
   }
+
+  /** 「어떤 소모품과 바꿀까요?」: 가진 소모품 중 하나를 골라 새 것으로 바꾼다(취소 가능, 환불 없음). */
+  function openItemSwap(i, rect) {
+    const it = shop().items[i];
+    const fresh = ctx.content.getItem(it.id);
+    const held = run().items.map((id, slot) => (id ? { id, slot } : null)).filter(Boolean);
+    const names = held.map((h) => ctx.content.getItem(h.id).name);
+    ui.modal({
+      title: '어떤 소모품과 바꿀까요?',
+      body: `소모품 칸이 가득 찼어요. 고른 소모품은 사라지고 ${josaQ(fresh.name, '을/를')} ${it.price}에 사요. 사라진 소모품 값은 돌려받지 못해요.`,
+      width: 560,
+      buttons: [...held.map((h, k) => ({ label: names.indexOf(names[k]) !== k || names.lastIndexOf(names[k]) !== k ? `${names[k]} (${h.slot + 1}번)` : names[k], onClick: () => {
+        const res = runAct(ctx, { type: 'buyItem', index: i, replaceSlot: h.slot });
+        if (res) sel = null;
+        afterBuy(res, 'item', { x: rect.x + (rect.w >> 1), y: rect.y + (rect.h >> 1) });
+      } })), { label: '취소' }],
+    });
+  }
+
+  /** 지금 고른 칸의 구매 버튼 상태: { label, ok, why }. 고른 게 없으면 비활성. */
+  function buyState() {
+    const [kind, idx] = sel ? sel.split(':') : [];
+    const sh = shop();
+    if (!sh || !kind) return { label: '구매', ok: false, why: '' };
+    if (kind === 'dealer') return sh.dealer && !sh.dealer.taken ? { label: '받기', ok: true, why: '' } : { label: '받음', ok: false, why: '이미 받았어요' };
+    const it = sh[kind === 'coin' ? 'coins' : kind === 'relic' ? 'relics' : 'items'][Number(idx)];
+    if (!it) return { label: '구매', ok: false, why: '' };
+    if (it.sold) return { label: '품절', ok: false, why: '품절이에요' };
+    if (it.price > gold()) return { label: `구매 ${it.price}`, ok: false, why: '별빛 조각이 모자라요' };
+    if (kind === 'item' && !run().items.includes(null)) return { label: `교체 구매 ${it.price}`, ok: true, why: '칸이 가득해요 · 바꿀 소모품을 골라요' };
+    return { label: `구매 ${it.price}`, ok: true, why: '살 수 있어요' };
+  }
+
+  function buySelected() {
+    const [kind, idx] = sel ? sel.split(':') : [];
+    if (!kind || !buyState().ok) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
+    const rect = slotRect(kind, Number(idx));
+    if (!(kind === 'item' && !run().items.includes(null))) sel = null; // 교체 선택은 취소할 수 있으니 고른 채로 둔다
+    buy(kind, Number(idx), rect);
+  }
+
+  const slotRect = (kind, i) => {
+    const sh = shop();
+    const off = sh.dealer ? 1 : 0;
+    if (kind === 'dealer') return { x: 183, y: 54, w: 48, h: 84 };
+    if (kind === 'coin') return { x: 172 + (i + off) * 70 + 11, y: 54, w: 48, h: 84 };
+    if (kind === 'relic') return { x: 538, y: 54 + i * 46, w: 90, h: 44 };
+    return { x: 170 + i * 154, y: 168, w: 148, h: 34 };
+  };
 
   function makeSlots() {
     const sh = shop();
@@ -187,10 +239,10 @@ export function createShopScene(ctx) {
   }
 
   function slotClick(kind, i, rect) {
-    const key = slotKey(kind, i);
-    if (sel !== key) { sel = key; ctx.audio.playSfx('sfx_ui_click'); return; } // 첫 클릭=선택·미리보기, 같은 곳 재클릭=구매(마우스·터치 공통, FX16-7)
-    sel = null;
-    buy(kind, i, rect);
+    // FX29b: 칸을 누르면 선택·상세만(마우스·터치 공통). 사는 건 상세 옆 「구매」 버튼뿐이라 같은 칸을 두 번 눌러도 사지 않는다.
+    sel = slotKey(kind, i);
+    ctx.audio.playSfx('sfx_ui_click');
+    void rect;
   }
 
   function renderCoin(g, i, rect, st) {
@@ -241,13 +293,15 @@ export function createShopScene(ctx) {
   function renderItem(g, i, rect, st) {
     const c = shop().items[i];
     const it = ctx.content.getItem(c.id);
-    const poor = !c.sold && (c.price > gold() || !run().items.includes(null));
+    const poor = !c.sold && c.price > gold(); // 칸이 가득이어도 비활성이 아니다: 상세를 볼 수 있고 구매하면 교체를 고른다(FX29b)
+    const full = !c.sold && !run().items.includes(null);
     const hot = (st.hover || sel === slotKey('item', i)) && !c.sold;
     drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
     drawSlotIcon(g, 'item', it.art, rect.x + 3, rect.y + 3, { hover: hot, alpha: c.sold || poor ? 0.45 : 1 });
     drawText(g, it.name, rect.x + 35, rect.y + 5, { font: 'sm', color: c.sold || poor ? C.mauve_1 : C.cyan_3, shadow: true });
     if (c.sold) drawText(g, '품절', rect.x + 35, rect.y + 19, { font: 'sm', color: C.orange_3, shadow: true });
     else drawGold(g, c.price, rect.x + 35, rect.y + 19, { font: 'sm', color: c.price > gold() ? C.orange_3 : C.yellow_3 });
+    if (full && !poor) drawText(g, '교체', rect.x + rect.w - 6, rect.y + 19, { font: 'sm', align: 'right', color: C.cyan_3, shadow: true });
   }
 
   function detailFor(key) {
@@ -272,8 +326,11 @@ export function createShopScene(ctx) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
     const d = detailFor(hoverKey || sel);
     if (!(coach && coach.card && coach.card.active)) drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
-    if (!d) { drawText(g, '물건을 한 번 누르면 설명, 두 번 누르면 사요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true }); return; }
-    if (sel && (!hoverKey || hoverKey === sel) && d.kind !== 'service' && !d.sold) drawText(g, d.dealer ? `한 번 더 누르면 받아요 · 별빛 조각 +${d.dealer.bonusGold}` : `한 번 더 누르면 사요 · ${d.price}`, 520, 338, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
+    if (!d) { drawText(g, '물건을 누르면 설명이 떠요. 사려면 「구매」 버튼을 눌러요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 }); return; }
+    if (sel && (!hoverKey || hoverKey === sel) && d.kind !== 'service') {
+      const bs = buyState();
+      if (bs.why) drawText(g, bs.why, 520, 338, { font: 'sm', color: bs.ok ? C.lime_3 : C.orange_3, align: 'right', shadow: true });
+    }
     if (d.kind === 'coin') {
       const v = d.view;
       drawText(g, v.name, 176, 268, { font: 'md', color: rarityColor(v.rarity), shadow: true });
@@ -359,6 +416,7 @@ export function createShopScene(ctx) {
       hud = createRunHud(ctx, ui);
       lines = (ctx.raw.flavor && ctx.raw.flavor.shop) || {};
       pending = createPendingFlow(ctx, { ui, refresh: () => { hud.snap(); hud.refresh(tips); }, onSettled: () => { hud.snap(); hud.refresh(tips); } });
+      ctx.assets.load((a) => (a.kind === 'relic' || a.kind === 'consum') && ctx.assets.status(a.id) !== 'loaded', { priority: 9 }); // 유물·소모품 아이콘 우선 로드
       makeSlots();
       const three = curseRelicsHeld().length > 0; // 저주 유물이 있으면 「저주 유물 해제」 버튼이 세 번째로 붙는다(제거 서비스의 일부, 횟수 제한 공유)
       const bw = three ? 146 : 196;
@@ -367,6 +425,8 @@ export function createShopScene(ctx) {
       svcBtns = SERVICES.map((s, i) => ui.button({ x: x0 + i * step, y: 218, w: bw, h: 34, label: s.label, font: 'sm', onClick: () => openService(s.id) }));
       svcBtns.forEach((b, i) => { b.key2 = slotKey('svc', i); });
       relicBtn = three ? ui.button({ x: x0 + 2 * step, y: 218, w: bw, h: 34, label: `저주 유물 해제 ${shop().removeCurseRelicCost}`, font: 'sm', onClick: openRelicRemoval }) : null;
+      buyBtn = ui.button({ x: 536, y: 262, w: 96, h: 34, label: '구매', font: 'md', variant: 'primary', hotkey: 'Enter', onClick: buySelected });
+      buyBtn.disabled = true;
       ui.button({ x: 536, y: 300, w: 96, h: 40, label: '떠나기', variant: 'primary', hotkey: 'Escape', onClick: () => {
         speak('leave');
         const res = runAct(ctx, { type: 'leaveShop' });
@@ -414,6 +474,7 @@ export function createShopScene(ctx) {
       hud.update();
       ui.update();
       pending.update();
+      if (buyBtn) { const bs = buyState(); buyBtn.label = bs.label; buyBtn.disabled = !bs.ok; }
       const hw = ui.hovered();
       hoverKey = hw && (hw.skey || hw.key2) ? (hw.skey || hw.key2) : null;
       const hk = hoverKind(hoverKey);

@@ -363,3 +363,19 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - **배경 변형 `battle/v2/ambience.js`**: `ambienceFor({act,row,rows,kind,phase,heat})`(순수) → 막 안 층 단계(0~3)별 하늘 틴트·지평선·원경 능선, 엘리트(붉은 틴트+테두리 어둠), 보스(막별 고유 패턴 spores/beams/scan·단계 전환마다 팔레트 이동), 열기 ≥ 7 마젠타 숨쉬기·≥ 9 원경 진동 1~2px. `drawRidge`(far 와 mid 사이) · `drawAmbience`(mid/near 위, 지면 띠 아래 y ∈ [52, 240] 만, 알파 상한 0.3·비네트 0.85). 효과 줄이기는 정적. 세션 `S.ambience()` 가 캐시한다.
 - **지도 진행 `runscreens/progress.js`**: `ladderModel(map,pos,nodeId,visited)`(순수) + `drawLadder` — 지도 오른쪽 끝 층 사다리(지나온 층 라임·지금 층 노란 배지·남은 층 보라·보스 주황)와 지금 층 띠, 좌측 패널 "6/10층 · 남은 4층", 지나온 길·노드는 흐리게.
 - 디버그/도구: `tools/tempo_audit.py`(틱 단위 봇 — 입력 불가·연출 합계·이벤트별 틱, `LEGACY=1` 은 압축 끈 이전 동작) · `tools/tempo_table.py`(전/후 표) · `tools/smoke_fx25.py`(캡처) · `tools/fx25_audit.sh`.
+
+## 22. 전투 정보 전달 (FX29a — `battle/v2/tipmode.js` · `bustresult.js`)
+- **툴팁 일반/상세**: `tipForV2(v, hot, { level, hint })` — 손패·판 코인은 `level:'normal'`(이름·유형·면 효과·`이번 토스 터짐 N%` 한 줄·"자세히" 안내; `gfx/coins.js coinTipModelNormal`)과 `'detail'`(기존 전체: 확률 3종·전략 태그·키워드 패널·분해). 상세 전환은 `createTipPolicy().level({shift})` — 같은 대상에 `DETAIL_MS`(900ms) 이상 머무르거나 Shift, 터치는 롱프레스 유지, 우클릭 고정(pin)은 상세.
+- **배치**: 일반·상세 모두 `coreAvoidRects`(체력·플레이어·적 의도/이름·게이지·정산 줄·막대·조작 버튼·다른 손패, 일반은 판 포함)를 피한다. `placePanel(…, { spots })` 가 호출부 후보 자리(`coinTipSpots`: 중앙 위 하늘 → 손 왼쪽 → 오른쪽)를 먼저 보고, 자리가 없으면 `drawCoinTip` 이 mini(이름+터짐 한 줄)로 줄인다.
+- **억제**: 토스·정산이 시작되는 순간(`resolving`/비행/연출 busy 상승 에지) 마우스 위치를 기록하고 `MOVE_PX`(8px) 움직이기 전까지 모든 툴팁을 막는다(`tipPol.suppress/move`). 던지기·정산 버튼 툴팁은 페이지 세션 전체에서 `BUTTON_FREE`(3)번만 자동, 이후엔 900ms 길게 호버할 때만(`buttonAllowed`).
+- **터짐 결과 패널**: `S.act` 가 `bust` 이벤트에 `report`(토스 직전 `cashoutPreview` 의 소실 피해·방어·자해·열기 변화·작동한 종족 특성/유물)를 붙이고 `DirectorV2.doBust` 가 `env.bustPanelShow` → `S.bustPanel`. 씬이 72틱 뒤부터 `PANEL_HOLD`(240틱≈4초) 동안 그리고 클릭/Space/Enter/Esc 로 닫는다(효과 줄이기: 8틱 뒤·페이드 없음). 소실 값은 "정산했다면 받았을 예상"이며 방금 던진 코인 몫은 빠진다.
+- **용어**: 게이지 쪽 = "이 열기에서 터짐 N%"(작은 속 빈 사각 + 작은 글씨), 토스 쪽 = "이번 토스 터짐 N%"(손패 배지 ●■▲·막대 합계·일반 툴팁). 
+- **상태 표시**: `STATUS` 아이콘 옆 수치(지속형 `n턴`, 힘·가시 `n`), 호버 한 줄 `statusLineV2(key, n)`(효과 + 남은 턴/사라지지 않음).
+- **위계**: 정산 합계 줄(`drawSettleLine`)은 md 글씨 + 뒤판 + 열기 단계색 밑줄, 열기 배수는 md 로 낮춤. 안내 줄은 플레이어 상태 줄을 피해 오른쪽으로(`hintCx`).
+- 검수: `bash tools/fx29a_srv.sh start`(8302) → `tools/fx29a_shots.py [태그] [pc|touch]`(상태·툴팁·토스 직후·터짐 패널 캡처) · `tools/fx29a_checks.sh`(layer/tooltip/ui/sw1/t1/c1).
+
+### FX29b — 전투 밖 화면 순수 모듈
+- `runscreens/model.js`: `routeToBoss(map, id)`·`previewRoute(map, fromId, focusId)` → `{nodes:Set, edges:Set<'a>b'>}`(출발 간선은 `start>id`), `restHealState(heal, upgradableCount)` → `{ok, line, recommendUpgrade}`. `nodeLines` 는 이벤트 노드의 이름을 반환하지 않는다(들어가 보기 전엔 물음표 취급).
+- `species_passives.js`: `speciesPassives(species, constants, statusName)` → `{hp, short, facts:[{short,text}], common}` — 종족 선택 화면의 수치 문장을 데이터(modifiers·triggers)에서 만든다. `BUST_COMMON` = 터짐 뒤 턴 유지는 모든 종족 공통.
+- `scenes/reward.js`: `skipRewardLine(reward)` → 건너뛰기 보상 한 줄(엔진 `coinResult.gold`), 없으면 null.
+- 상점: 칸 누름 = 선택만, 구매는 「구매」 버튼; 소모품 칸이 가득이면 `buyItem{index, replaceSlot}`(API_CONTRACT_V2 §reward 아래).

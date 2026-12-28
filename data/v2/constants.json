@@ -3,6 +3,8 @@
   "HAND_MAX": 10,
   "TABLE_MAX": 10,
   "HEAT_MAX": 10,
+  "HEAT_CARRY_MODE": "flat",
+  "HEAT_DECAY_FLAT": 3,
   "HEAT_CARRY_PCT": 50,
   "BUST_PCT": [
     0,

@@ -1,4 +1,4 @@
-// Rules v2 — 열기: 가산·식히기 clamp 0..10, 잔열 50%(+불씨), 터짐 표 BUST_PCT·배수 표 MULT_PCT 전 구간,
+// Rules v2 — 열기: 가산·식히기 clamp 0..10, 잔열 3 감소(+불씨; RULE1 — v8 까지는 50%), 터짐 표 BUST_PCT·배수 표 MULT_PCT 전 구간,
 // safeHeat, "열기 > 0 이면 열기가 오르지 않은 토스도 판정"(§4.4-7), 잭팟 무판정, noHeat.
 // 근거: REDESIGN_V2 §4.1·§4.4(턴 시작 2, 토스 3·7)·부록 A·부록 B V1~V3·V10·V14·V15·V19. 계약: API_CONTRACT_V2 §2.1·§3·§7.5·§7.6.
 import { test, describe, before } from 'node:test';
@@ -8,7 +8,7 @@ import { loadV2, v2Raw, startV2, tossAs, handInst, makePouchV2, stateFor, checkV
 
 const BUST = [0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90];
 const MULT = [100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300];
-const CARRY = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5];
+const CARRY = [0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7]; // RULE1: max(0, heat-3) (v8: [0,0,1,1,2,2,3,3,4,4,5])
 
 let V;
 let C;
@@ -31,7 +31,8 @@ describe('Rules v2 · heat(열기·판정)', () => {
       assert.deepEqual([...V.V2_CONSTANTS.BUST_PCT], BUST);
       assert.deepEqual([...V.V2_CONSTANTS.MULT_PCT], MULT);
       assert.equal(V.V2_CONSTANTS.HEAT_MAX, 10);
-      assert.equal(V.V2_CONSTANTS.HEAT_CARRY_PCT, 50);
+      assert.equal(V.V2_CONSTANTS.HEAT_CARRY_PCT, 50, 'pct 모드용');
+      assert.equal(V.V2_CONSTANTS.HEAT_DECAY_FLAT, 3);
       assert.equal(V.V2_CONSTANTS.BUST_HP_CAP, 10);
       assert.equal(V.V2_CONSTANTS.HAND_SIZE, 5);
       assert.equal(V.V2_CONSTANTS.TABLE_MAX, 10);
@@ -54,11 +55,11 @@ describe('Rules v2 · heat(열기·판정)', () => {
       assert.equal(V.addHeat(1, -3), 0);
       assert.equal(V.addHeat(5, 0), 5);
     });
-    test('carryHeat = clamp(floor(heat/2) + ember, 0, 10) (V14)', () => {
-      assert.equal(V.carryHeat(7, 0), 3);
-      assert.equal(V.carryHeat(7, 2), 5);
+    test('carryHeat = clamp(max(0, heat-3) + ember, 0, 10) (V14, RULE1)', () => {
+      assert.equal(V.carryHeat(7, 0), 4);
+      assert.equal(V.carryHeat(7, 2), 6);
       assert.equal(V.carryHeat(0, 3), 3);
-      assert.equal(V.carryHeat(9, 5), 9);
+      assert.equal(V.carryHeat(9, 5), 10); // 6 + 5 → clamp
       assert.equal(V.carryHeat(10, 5), 10);
     });
     test('bustChance(heat, safeHeat): 열기 0 은 항상 0, 인덱스 clamp(D4)', () => {
@@ -165,28 +166,28 @@ describe('Rules v2 · heat(열기·판정)', () => {
     });
   });
 
-  describe('§4.4 턴 시작 2 — 잔열 50% + 불씨, 턴 1 은 불씨만', () => {
+  describe('§4.4 턴 시작 2 — 열기 3 감소 + 불씨, 턴 1 은 불씨만', () => {
     test('턴 1: heat = playerStatus.ember', () => {
       const s = startV2(V, C, { playerStatus: { ember: 2 } });
       assert.equal(s.turn, 1);
       assert.equal(s.player.heat, 2);
     });
 
-    test('V14: 턴 종료 열기 7 → 다음 턴 시작 3 (heat 이벤트 cause carry)', () => {
+    test('V14: 턴 종료 열기 7 → 다음 턴 시작 4 (heat 이벤트 cause carry)', () => {
       const s = startV2(V, C, {}, (x) => { x.player.heat = 7; });
       const res = V.dispatch(C, s, { type: 'cashout' });
       assert.equal(res.state.turn, 2);
-      assert.equal(res.state.player.heat, 3);
+      assert.equal(res.state.player.heat, 4);
       const carry = eventsOf(res.events, 'heat').find((e) => e.cause === 'carry');
       assert.ok(carry);
-      assert.equal(carry.value, 3);
-      assert.equal(carry.delta, -4);
+      assert.equal(carry.value, 4);
+      assert.equal(carry.delta, -3);
     });
 
-    test('V14: 적 턴에 불씨 2 를 받으면 다음 턴 시작 열기 = floor(7/2) + 2 = 5 (D19)', () => {
+    test('V14: 적 턴에 불씨 2 를 받으면 다음 턴 시작 열기 = (7-3) + 2 = 6 (D19)', () => {
       const s = startV2(V, C, { enemies: ['EN_ember_imp'] }, (x) => { x.player.heat = 7; });
       const res = V.dispatch(C, s, { type: 'cashout' });
-      assert.equal(res.state.player.heat, 5);
+      assert.equal(res.state.player.heat, 6);
       assert.equal(res.state.player.statuses.ember, 2, '불씨는 턴 종료에만 줄어든다');
     });
 
@@ -198,14 +199,14 @@ describe('Rules v2 · heat(열기·판정)', () => {
       assert.equal(c.pBust, 10);
     });
 
-    test('§7.8-6 정산은 열기를 내리지 않는다 — 정산한 열기 4 가 다음 턴 2 로 (D16)', () => {
+    test('§7.8-6 정산은 열기를 내리지 않는다 — 정산한 열기 4 가 다음 턴 1 로 (D16, RULE1)', () => {
       let s = startV2(V, C);
       s = tossAs(V, C, s, handInst(s), 'H').state;
       s = tossAs(V, C, s, handInst(s), 'H').state;
       assert.equal(s.player.heat, 4);
       const res = V.dispatch(C, s, { type: 'cashout' });
       assert.equal(firstEvent(res.events, 'cashoutEnd').heat, 4);
-      assert.equal(res.state.player.heat, 2);
+      assert.equal(res.state.player.heat, 1);
     });
   });
 

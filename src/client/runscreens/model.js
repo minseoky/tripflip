@@ -9,11 +9,16 @@ import { STATUS_INFO } from '../battle/model.js';
 export const NODE_INFO = Object.freeze({
   combat: { label: '전투', icon: 'battle', desc: '이번 막의 적과 싸워요. 이기면 코인 3장 중 1장을 골라요.' },
   elite: { label: '정예', icon: 'elite', desc: '강한 적이에요. 이기면 코인과 유물을 얻어요.' },
-  event: { label: '이벤트', icon: 'event', desc: '선택에 따라 이득도 손해도 있어요.' },
+  event: { label: '이벤트', icon: 'event', desc: '무슨 일인지는 들어가 봐야 알아요. 이득도 손해도 있어요.' },
   shop: { label: '상점', icon: 'shop', desc: '문어 딜러의 가게. 코인·유물·소모품을 사요.' },
   rest: { label: '휴식', icon: 'rest', desc: '체력 회복 또는 면 강화 중 하나.' },
   boss: { label: '보스', icon: 'boss', desc: '막의 끝. 쓰러뜨리면 다음 막으로.' },
 });
+
+/** FX29b: 휴식 「회복」 선택지 상태. 체력이 가득이면 회색(눌러도 안내만) — 강화할 면도 없으면 막다른 길이라 회복(그냥 쉬기)만 열어 둔다. */
+export function restHealState(heal, upgradableCount) {
+  return { ok: heal > 0 || upgradableCount === 0, line: heal > 0 ? `체력 +${heal}` : '체력이 가득해요', recommendUpgrade: heal <= 0 && upgradableCount > 0 };
+}
 
 /** 노드 상태: 'visited' | 'current' | 'available' | 'locked'. reach = 선택 가능한 노드 ID 배열. */
 export function nodeState(run, node, reach) {
@@ -67,6 +72,46 @@ export function hopPoint(a, b, u, hop = 10) {
   return { x: Math.round(a.x + (b.x - a.x) * e), y: Math.round(a.y + (b.y - a.y) * e - Math.sin(Math.PI * u) * hop) };
 }
 
+/**
+ * FX29b: 노드 id 에서 보스까지 이어지는 길(그 노드 포함). 반환 { nodes: Set<id>, edges: Set<`a>b`> }.
+ * id 가 null 이면 출발점(시작 노드들 전부)에서. 맵은 층마다 갈래가 합쳐지는 그래프라 DFS 로 모은다.
+ */
+export function routeToBoss(map, id) {
+  const byId = new Map(map.nodes.map((n) => [n.id, n]));
+  const nodes = new Set();
+  const edges = new Set();
+  const walk = (cur) => {
+    if (nodes.has(cur)) return;
+    nodes.add(cur);
+    for (const nx of (byId.get(cur) || { next: [] }).next) { edges.add(`${cur}>${nx}`); walk(nx); }
+  };
+  if (id === null || id === undefined) for (const s of map.start) walk(s);
+  else walk(id);
+  return { nodes, edges };
+}
+
+/**
+ * FX29b: 호버·선택한 노드 `focusId` 의 경로 미리보기 = (지금 자리 `fromId` → 그 노드) 구간 + (그 노드 → 보스) 구간.
+ * 간선 키는 `${a ?? 'start'}>${b}`(출발 전 시작 간선은 'start'). 지금 자리에서 닿을 수 없는 노드(이미 지나온 층)면 보스까지만.
+ */
+export function previewRoute(map, fromId, focusId) {
+  const down = routeToBoss(map, focusId);
+  const nodes = new Set(down.nodes);
+  const edges = new Set(down.edges);
+  const fromSet = routeToBoss(map, fromId ?? null).nodes; // fromId 의 자손(출발 전이면 시작 노드의 자손)
+  if (fromSet.has(focusId)) {
+    const canReach = (u) => routeToBoss(map, u).nodes.has(focusId);
+    const byId = new Map(map.nodes.map((n) => [n.id, n]));
+    for (const u of fromSet) {
+      if (!canReach(u)) continue;
+      nodes.add(u);
+      for (const nx of byId.get(u).next) if (canReach(nx)) edges.add(`${u}>${nx}`);
+    }
+  }
+  if (fromId === null || fromId === undefined) for (const s of map.start) if (nodes.has(s)) edges.add(`start>${s}`); // 출발 전: 시작 간선
+  return { nodes, edges };
+}
+
 /** 선택 가능한 노드의 한 줄 설명(툴팁·목록). */
 export function nodeLines(content, node) {
   const info = NODE_INFO[node.type] || NODE_INFO.combat;
@@ -74,9 +119,8 @@ export function nodeLines(content, node) {
   if (node.encounter && node.encounter.length) {
     const names = node.encounter.map((id) => { try { return content.getEnemy(id).name; } catch { return id; } });
     lines.push(`상대: ${names.join(', ')}`);
-  } else if (node.type === 'event' && node.event) {
-    try { lines.push(`이벤트: ${content.getEvent(node.event).name}`); } catch { /* 모르는 이벤트 */ }
   }
+  // FX29b: 이벤트 노드는 들어가기 전까지 이름을 알리지 않는다(물음표) — 이름이 새는 길(툴팁·호버 패널)은 여기 하나뿐이다.
   return lines;
 }
 

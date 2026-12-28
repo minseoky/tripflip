@@ -7,7 +7,7 @@ export const RULES_VERSION = 2;
 
 export const DEFAULT_CONSTANTS_V2 = F({
   HAND_SIZE: 5, HAND_MAX: 10, TABLE_MAX: 10, ATTACK_HAND_GUARANTEE: true,
-  HEAT_MAX: 10, HEAT_CARRY_PCT: 50,
+  HEAT_MAX: 10, HEAT_CARRY_MODE: 'flat', HEAT_DECAY_FLAT: 3, HEAT_CARRY_PCT: 50, // RULE1: 턴 사이 열기 3 감소(v8 은 'pct' 50%)
   BUST_PCT: F([0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90]),
   MULT_PCT: F([100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300]),
   BUST_HP_CAP: 10,
@@ -142,6 +142,7 @@ export const REMOVED_MODIFIERS = F(['calls', 'callMulPct', 'streakBonus', 'dazed
 export const RUN_STATS = F([
   'floors', 'kills', 'elites', 'bosses', 'actsCleared', 'tosses', 'heads', 'tails', 'jackpots', 'busts', 'bustChecks', 'bustOdds',
   'maxStreak', 'maxHeat', 'allHeads5', 'allTails5', 'merges', 'oneTurnBoss', 'fullHpBoss', 'timeMs',
+  'bossBodyKills', // FX28: 전투 클리어(bosses)와 별개로 보스 본체를 쓰러뜨린 횟수(졌어도 센다)
 ]);
 
 export const BATTLE_VERSION_V2 = 2;

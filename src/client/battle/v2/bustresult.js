@@ -1,0 +1,89 @@
+// 터짐 결과 패널(FX29a): 터진 직후 "왜 판이 비었는지"를 한곳에 — 사라진 코인 수·소실 피해/방어(정산했다면 받았을 예상)·자해·작동한 종족 특성/유물·열기 변화.
+// 모델은 엔진 이벤트(bust·bustCheck·trigger)와 토스 직전의 cashoutPreview 만으로 계산한다(순수 → 단위 테스트). 그리기는 맨 아래.
+import { drawPanel } from '../../gfx/sprites.js';
+import { drawText, wrapText, C } from '../../text.js';
+
+export const PANEL_HOLD = 240; // 틱(≈4초). 3초 이상 유지 + 클릭/키로 닫힘
+export const PANEL_RECT = Object.freeze({ x: 150, y: 126, w: 232 });
+const BUST_TRIGGERS = ['beforeBust', 'afterBust', 'playerBust'];
+
+/**
+ * 모델. events = 이번 행동의 전투 이벤트, preview = 토스 직전 cashoutPreview(판 위 코인 합계), species/content = 데이터.
+ * 터짐이 없으면 null. 소실 값은 "정산했다면 받았을 예상"이며 방금 던진 코인의 몫은 포함하지 않는다.
+ */
+export function bustReportFrom({ events, preview, species, content }) {
+  const bust = events.find((e) => e.t === 'bust');
+  if (!bust) return null;
+  const chk = [...events].reverse().find((e) => e.t === 'bustCheck' && e.bust) || events.find((e) => e.t === 'bustCheck');
+  const total = (preview && preview.total) || { damage: 0, block: 0, heal: 0 };
+  const lostDamage = bust.kept ? 0 : Math.round(total.damage || 0);
+  const lostBlock = bust.kept ? 0 : Math.round(total.block || 0);
+  const passives = [];
+  for (const e of events) {
+    if (e.t !== 'trigger' || !BUST_TRIGGERS.includes(e.on) || e.source !== 'relic') continue;
+    let def = null;
+    try { def = content.getRelic(e.id); } catch { /* 모르는 유물은 건너뜀 */ }
+    if (def && !passives.some((p) => p.id === e.id)) passives.push({ kind: 'relic', id: e.id, name: def.name, text: def.text });
+  }
+  const mods = (species && species.modifiers) || {};
+  if (species && mods.bustDamagePct !== undefined && mods.bustDamagePct !== 100 && bust.selfDamage === 0) {
+    passives.unshift({ kind: 'species', id: species.id, name: species.name, text: species.desc, effect: '자해 피해 없음' });
+  }
+  return {
+    lost: bust.lost, selfDamage: bust.selfDamage, kept: !!bust.kept, pBust: chk ? chk.pBust : null,
+    heatBefore: chk ? chk.heat : null, heatAfter: 0, lostDamage, lostBlock, passives,
+  };
+}
+
+/** 패널 줄 목록 [{text, color, font?}]. 순수. */
+export function bustPanelLines(r) {
+  const lines = [{ text: '터짐!', color: C.magenta_3, font: 'md' }];
+  lines.push({ text: `판의 코인 ${r.lost}장이 사라졌어요`, color: C.white });
+  const loss = [];
+  if (r.kept) loss.push('판은 먼저 정산했어요');
+  else {
+    loss.push(`잃은 피해 ${r.lostDamage}`);
+    loss.push(`방어 ${r.lostBlock}`);
+  }
+  loss.push(`자해 ${r.selfDamage}`);
+  lines.push({ text: loss.join(' · '), color: C.orange_3 });
+  if (!r.kept) lines.push({ text: '(정산했다면 받았을 예상, 방금 코인 제외)', color: C.mauve_2 });
+  if (r.passives.length) {
+    for (const p of r.passives) {
+      if (p.kind === 'species') lines.push({ text: `${p.name} 종족 특성: ${p.effect}`, color: C.lime_3 }, { text: `「${p.text}」`, color: C.mauve_2 });
+      else lines.push({ text: `유물 「${p.name}」 작동`, color: C.lime_3 }, { text: p.text, color: C.mauve_2 });
+    }
+  } else lines.push({ text: '일반 규칙: 판이 비워지고 열기는 0 이 돼요.', color: C.mauve_2 });
+  if (r.heatBefore != null) lines.push({ text: `열기 ${r.heatBefore} → ${r.heatAfter}`, color: C.yellow_3 });
+  return lines;
+}
+
+const W = PANEL_RECT.w;
+/** 레이아웃: 줄바꿈한 행들과 패널 높이. */
+export function bustPanelLayout(r) {
+  const rows = [];
+  let h = 6;
+  for (const l of bustPanelLines(r)) {
+    const font = l.font || 'sm';
+    const wrapped = wrapText(l.text, W - 16, font);
+    rows.push({ ...l, font, wrapped, y: h });
+    h += wrapped.length * (font === 'md' ? 13 : 11) + 1;
+  }
+  h += 2;
+  return { w: W, h, rows };
+}
+
+/** 그리기. age = 표시 후 지난 틱(마지막 20틱은 페이드). 반환 사각형. */
+export function drawBustPanel(g, r, age, { reduceFx = false } = {}) {
+  const m = bustPanelLayout(r);
+  const x = PANEL_RECT.x;
+  const y = PANEL_RECT.y;
+  const fade = age > PANEL_HOLD - 20 && !reduceFx ? Math.max(0, (PANEL_HOLD - age) / 20) : 1;
+  const prev = g.globalAlpha;
+  g.globalAlpha = prev * fade;
+  drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
+  for (const row of m.rows) drawText(g, row.wrapped.join('\n'), x + 8, y + row.y, { font: row.font, color: row.color, lineHeight: row.font === 'md' ? 13 : 11 });
+  drawText(g, '눌러서 닫기', x + m.w - 8, y + 8, { font: 'sm', color: C.mauve_2, align: 'right' });
+  g.globalAlpha = prev;
+  return { x, y, w: m.w, h: m.h };
+}

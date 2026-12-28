@@ -109,7 +109,9 @@ v1 §0.2 그대로: ESM 이름 export 만, `src/shared/**` 에서 `Math.random`�
 | `HAND_MAX` | 10 | 손 상한(+`modifiers.handMax`) |
 | `TABLE_MAX` | 10 | 판 상한(+`modifiers.tableMax`) |
 | `HEAT_MAX` | 10 | 열기 0..10 |
-| `HEAT_CARRY_PCT` | 50 | 잔열 |
+| `HEAT_CARRY_MODE` | 'flat' | (v8 이후 변경, RULE1) 'flat' = 3 감소, 'pct' = v8 의 절반 |
+| `HEAT_DECAY_FLAT` | 3 | 'flat' 모드의 턴당 열기 감소 |
+| `HEAT_CARRY_PCT` | 50 | 잔열('pct' 모드 전용) |
 | `BUST_PCT` | `[0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90]` | 부록 A, 인덱스 = 열기 |
 | `MULT_PCT` | `[100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300]` | 부록 A |
 | `BUST_HP_CAP` | 10 | 자해 상한 |
@@ -156,7 +158,7 @@ v1 에서 **삭제**: `BASE_MOJO, BASE_DRAW(→HAND_SIZE), LUCK_MIN, LUCK_MAX, E
 | `rollBust(pBust, rng) → { bust, r }` | `pBust == 0` → `{bust:false, r:null}`(**소비 없음**). 아니면 `r = rng.pct()`, `bust = r < pBust`(V2: r=4 → 터짐, r=5 → 안전 at 5%) |
 | `multPct(heat, multBonus = 0, K?) → int` | `MULT_PCT[clamp(heat,0,HEAT_MAX)] + multBonus`(분모 100) |
 | `addHeat(heat, delta, K?) → int` | `clamp(heat + delta, 0, HEAT_MAX)` |
-| `carryHeat(heat, ember = 0, K?) → int` | `clamp(floor(heat × HEAT_CARRY_PCT / 100) + ember, 0, HEAT_MAX)`(V14, 부록 A 잔열 행) |
+| `carryHeat(heat, ember = 0, K?) → int` | `clamp(max(0, heat − HEAT_DECAY_FLAT) + ember, 0, HEAT_MAX)`(v8 이후 변경: v8 은 `floor(heat × HEAT_CARRY_PCT / 100)`; `HEAT_CARRY_MODE='pct'` 로 되돌림. V14, 부록 A 잔열 행) |
 | `bustSelfDamage(lost, bustDamagePct = 100, K?) → int` | `floor(min(lost, BUST_HP_CAP) × bustDamagePct / 100)`(V7·V8·V9; §19 D5: 최소 1 규칙 없음) |
 | `facesMatch(a, b)` | `a === b \|\| a === 'J' \|\| b === 'J'` |
 | `streakAt(faces, i)` / `streakOf(faces)` | v1 §6 과 같은 인접 쌍 규칙(J 와일드). 빈 배열·범위 밖 0 |
@@ -612,7 +614,9 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 
 **`parts`(FX24-5)**: 행동의 **모든 구성요소**를 순서(attack → defend → summon → curse → debuff → buff → heal)대로 낸 목록 `[{kind, status|null, n, times?, total?}]`(같은 종류·상태는 합산). 클라이언트 의도 칩은 `parts` 로 요소마다 아이콘+숫자를 그린다(복합 행동 = 피해+상태 등). `hidden`·`unknown` 은 `[]`.
 `enemyMaxHp(content, id, scale)` · `encounterMaxHp(content, id, scale)`(party 보스는 구성원 합계) · `runEnemyMaxHp(content, dose, id)`: 전투 생성(`makeEnemy`)과 지도·도감 표시가 같이 쓰는 적 최대 체력(`ENEMY_HP_PCT`·`BOSS_HP_PCT`·도즈 `hpPct`/`bossHpPct`/`houseHp` 반영).
-`run.reward.coinResult`(FX24-1): `{result:'picked', index, id}` | `{result:'skipped'}` — 코인 보상 결과의 정본(저장·이어하기에 남음). 이벤트 `rewardPicked{index,id}` · `rewardSkipped`.
+`run.reward.coinResult`(FX24-1): `{result:'picked', index, id}` | `{result:'skipped', gold}` — 코인 보상 결과의 정본(저장·이어하기에 남음). 이벤트 `rewardPicked{index,id}` · `rewardSkipped{gold}`. `gold` 는 건너뛰어 받은 별빛 조각(FX29b: 전투 보상 `reward.gold` 와 따로 표시; 옛 저장엔 없음).
+
+`buyItem{index, replaceSlot?}`(FX29b): 소모품 칸이 가득일 때만 `replaceSlot`(0-based, 비어 있지 않은 칸)을 받아 그 칸을 새 소모품으로 바꾼다 — 값은 그대로 치르고 사라진 소모품은 환불 없음. 이벤트 `itemDiscarded{slot,id}`·`itemGained{slot,id}`·`purchased`. `replaceSlot` 없이 가득이면 기존대로 `itemSlotsFull`, 빈 칸이 있으면 `replaceSlot` 은 무시한다.
 
 ---
 
@@ -891,6 +895,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 > [메모 Q10] REDESIGN §6.2 표의 "비전 코인 6"·§6.8 "코인 수동 11 / 합계 33" 은 실제 `data/coins.json` 과 1 차이(D3). REDESIGN 개정 시 반영 바람.
 
 ## 변경 이력
+- 2026-12-28 sonnet(RULE1): **턴 사이 열기 유지 = 3 감소**(v8 이후 변경). `carryHeat` = `clamp(max(0, heat − HEAT_DECAY_FLAT) + ember, 0, HEAT_MAX)`, 상수 `HEAT_CARRY_MODE`('flat' 기본 | 'pct' = v8 절반)·`HEAT_DECAY_FLAT`(3) 추가, `HEAT_CARRY_PCT` 는 'pct' 전용으로 유지. 규칙은 턴 시작에 적용돼 세이브 필드 불변. `heatView.carryNext` 값만 새 공식(필드 불변).
 - 2026-12-28 sonnet(D3·엔진): **CURSE_V2 전투 엔진(기존 필드·이벤트 불변, 추가만)**. ① 코인 필드 `curse {timing: firstToss|cashoutEnd|onBust|endTurnHeld, mode: toss|fixed, effects?, heldText?}`(저주 필수·비저주 금지, 고정형은 면 효과 비움, 저주의 효과에 `choose` 금지 — 로더 `CURSE_FIELD`·`CURSE_TAG`·`CURSE_FIXED_FACE`·`CURSE_CHOOSE`), 태그 `curse`(저주 필수), `coinView().curse`. ② 이벤트 `curseFired{inst,id,timing,mode,face?,auto}`·`curseCapped{turn,remaining}`, `toss{auto:true,timing}`, `coinMoved reason curseFixed|curseEnd`, `rejected reason curseAuto`(옛 `curseCoin` 대체; `canToss`·`legalActions` 는 `endTurnHeld` 저주만 직접 던지기 허용). ③ 트리거 `curseFired`(소유 `rs`, `filter.timing`), 스케일 `cursesOnTable`·`curses`, 조건 변수 `cursesInHand`·`cursesOnTable`·`curses`(전투)·`curseRelics`(런), 수정자 `curseHeat`(sum)·`curseShopSlot`·`curseRewardOffer`·`curseEvents`·`curseRelicOffer`(or), op 필드 `vanishCoin.tag`·`removeCoin.tag`·`transformCoin.tag`·`relic.rarity`·`loseRelic.rarity`, `addCoin` 의 적 행동(B) 허용 + `coin:'randomCurse'`, 적 의도 `addCoin CUR_*`/`randomCurse` = `hinder`·라벨 "저주 n". ④ 상수 `CURSE_AUTO_CAP 3`·`CURSE_REMOVE_PRICE 35`·`CURSE_RELIC_REMOVE_PRICE 90`·`CURSE_POUCH_SOFTCAP 8`·`CURSE_DEALER_GOLD 45`·`CURSE_REWARD_UPGRADES 1`, `CURSE_CHIPS`·`CURSE_TIMINGS`·`CURSE_MODES`·`RELIC_RARITIES` 열거. ⑤ 상태 `turnStats.curseAuto`·`turnStats.curseCapped`, `stats.cursesFired`·`stats.cursesHeld`(구세이브는 `?? 0`). ⑥ `battleVar(state, ctx, name, content?)` — 네 번째 인자가 있어야 저주 수 변수가 계산된다(없으면 0). ⑦ `faceText(face, {names, curse})` — 고정형 저주면 "<칩>: 효과", 새 문구(별빛 조각 ±n·적 회복·저주 소멸·손 코인 n장 소멸·모든 적 힘 +n·저주 수 스케일·`저주 소멸: A / B`), `curseLine(def)`. 규칙 본문은 `docs/RULES_V2.md` 저주 절.
 - 2026-12-28 sonnet(D3·런/데이터): **CURSE_V2 런 쪽 추가(기존 필드·이벤트 불변, 추가만)**. ① 유물 `rarity`(`common|uncommon|rare|curse`) 전수·`content.relicRarity(id)`·`listRelics({kind, rarity})`; 상수 `RELIC_RARITY_WEIGHTS`(common 58/32/10, boss 30/70·희귀≥1)·`SHOP.relicPriceByRarity`(120/160/220, 상점 유물 가격은 등급 기준). ② 런 행동 `takeDealer`(shop; 상점 `shop.dealer {id, bonusGold, taken}` 이 있을 때 — 수정자 `curseShopSlot`·주머니 저주 < 8, 일반 코인 진열 1칸 감소; 이벤트 `purchased{kind:'dealer', price:0, bonusGold}`)·`releaseRelic {relicId}`(reward; `reward.release[]` = 보유 저주 유물, 받지 않는 대신 1개 해제 → `relicLost`). ③ `reward.coins[i]` 가 객체 `{curse, upgrades}`(검은 봉투)일 수 있다 — `takeCoin` 이 저주를 주머니에 넣고 `upgradeFace` pending 을 연다; `reward.relics[i]` 가 객체 `{relic, coinChoice:'rare'}`(전당표, 정예·보스)일 수 있다 — `takeRelic` 이 저주 유물을 주고 `coinChoice` pending(3택). 정예에 묶음이 붙으면 `relicAuto:false` 이고 자동 유물은 `relics[0]`. ④ `buyRemove` 가 저주 코인(35 고정, `removals`·일반 제거 가격 불변)·저주 유물(`{relicId}`, 90 고정)도 받는다(한 상점 1회 공유); 상점 필드 `removeCurseCost`·`removeCurseRelicCost`. ⑤ 이벤트: `addCoin coin:'randomCurse'`(18종 시점→종 균등, `rng.events`), `removeCoin/transformCoin tag:'curse'`, `relic rarity`, `loseRelic rarity:'curse'`, 런 변수 `curseRelics`(`runVar(run, name, content)` 3번째 인자); 노드 진입 시 `resolveEventNode`(저주 이벤트 등장 조건·가중, 조건 불충족이면 같은 막의 다른 이벤트로 교체 → `run.event.id` 가 맵의 `node.event` 와 달라질 수 있음). ⑥ 테스트·도구용 `debugReward(content, run, kind)`·`resolveEventNode`(index.js 재수출). 데이터: `tools/d3_apply_coins.mjs`·`tools/d3_apply_relics_events.mjs`(멱등). 공유 `src/shared/events.js`·`pouch.js` 는 v1 동작을 바꾸지 않는 선택 인자(`content` 3번째 인자·`rarity`·`tag`)만 추가.
 - 2026-12-28 sonnet(FX22): **저주 자동 토스 시점 변경**. `flushCurses` 는 판(`table`)이 비어 있으면 저주를 던지지 않는다(턴 시작엔 손에 남고, 그 턴 첫 수동 토스의 `conclude` 에서 이어 던진다). 예외: 손에 저주뿐이면 빈 판에서도 던진다. 판이 빈 채 `cashout` 하면 손의 저주는 던져지지 않고 정상 규칙으로 버려진다. 저주 코인을 직접 `toss` 하면 `rejected: curseCoin`(`canToss`·`legalActions`·`tossOdds` 도 같은 기준). `toss` 이벤트 형태(`auto:true`)·열기·터짐 판정은 불변.
@@ -916,3 +921,9 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
   - `events.js rollCoinChoices(content, run, g, count, weights, bias = null)`(마지막 슬롯이 자유 슬롯), 이벤트 `coinChoice`(등급 지정형 포함)도 같은 보정. `addCoin randomPool`·저주 딜러·검은 봉투·`transformCoin`·`reforge` 는 제외.
   - `run.reward.coinMarks: boolean[]`(coins 와 같은 길이) · `run.shop.coins[i].mark: boolean` · `pending(coinChoice).coinMarks`(보정이 켜졌을 때) — 굴릴 때 저장해 세이브 복원 뒤에도 같다. v1 런·보정 끔은 필드 없음/false.
   - 난수: 슬롯당 2개(희귀도 `g.weighted` 1 + 코인 1) — 보정 ON/OFF 가 같아 뒤따르는 소모품·유물 굴림이 변하지 않는다. 테스트 `test/shared/v2/job_weights.test.js`(E1~E5·불변식 ①~⑪·퍼저), `test/client/strat.test.js`.
+- 2026-12-28 sonnet(FX28): **예고=실제 · 단계 전환 스킵 · 소환 보스 본체 처치**(상세 `docs/RULES_V2.md` FX28). additive.
+  - `intentView(content, state, instId)` 가 투영 산식(정산 때 취약·약화 −1, 앞선 적의 취약·힘, 같은 행동 안 앞 효과, 적 약화 방어)을 쓴다. 뷰에 `phaseSkip?: true`. 내부 `intentViewOf(…, opts)` 의 `decay:false` 는 정산 뒤(반응형·`settle`) 재계산용.
+  - 이벤트: `phaseSkip { instId, move }`(전환 턴 행동 건너뜀) · `intent.reason` 에 `phaseDone`·`settle` · `death.reason: 'bodyDown'`(본체 처치로 사라진 부하). `phase` 전환은 턴당 적 하나에 한 단계.
+  - 상태: `enemy.phaseSkip?: true` · `enemy.summoner?: instId`. `advancePhase(ai, aiState, predicate, maxSteps = Infinity)`.
+  - `cashoutPreview` 반환에 `phaseShift: instId[]`, `total` 은 코인 밖 트리거 피해·방어·회복 포함(실제 정산과 항상 일치).
+  - 런 통계 `stats.bossBodyKills`(없으면 0) — `RUN_STATS`(v2) 에 추가.

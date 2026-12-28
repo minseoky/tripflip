@@ -1,5 +1,6 @@
 // 전투 화면(K2): 던지기 연출 · 정산 · 적 턴을 battleEvents 로 재생한다. 입력은 포인터(드래그·클릭)·터치·키보드.
 // 모델·연출은 src/client/battle/*.js(model 순수·테스트됨, director 시퀀서, session 행동·상태, hud/stage/handtable 그리기).
+import { pouchCoinFilter } from '../battle/need_art.js';
 import { cantTossLine } from '../battle/cant_toss.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
@@ -509,7 +510,9 @@ function createBattleSceneV1(baseCtx) {
       const run = ctx.state.run;
       if (!run || run.screen !== 'battle' || !run.battle) { ctx.scenes.go(run ? sceneForRunScreen(run.screen) : 'hub'); return; }
       const ids = NEED_ART(ctx.content, run, ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses);
-      const need = ctx.manifest.assets.filter((a) => (ids.has(a.id) && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'coin' && ctx.assets.status(a.id) !== 'loaded') || (a.id.startsWith('bg_act') && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'relic' && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'consum' && ctx.assets.status(a.id) !== 'loaded'));
+      const coinNow = pouchCoinFilter(run);
+      const need = ctx.manifest.assets.filter((a) => (ids.has(a.id) && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'coin' && ctx.assets.status(a.id) !== 'loaded' && coinNow(a.id)) || (a.id.startsWith('bg_act') && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'relic' && ctx.assets.status(a.id) !== 'loaded') || (a.kind === 'consum' && ctx.assets.status(a.id) !== 'loaded'));
+      ctx.assets.load((a) => a.kind === 'coin' && ctx.assets.status(a.id) !== 'loaded', { priority: 5 }); // 이번 주머니 밖 코인은 기다리지 않고 뒤에서(ART1)
       const go = () => {
         if (ctx.scenes.current() && ctx.scenes.current().scene !== scene) return;
         S = createSession(ctx, params || {});
@@ -536,7 +539,7 @@ function createBattleSceneV1(baseCtx) {
         if (ctx.debug && typeof window !== 'undefined' && window.__tf) window.__tf.tutorial = () => (tut && tut.active ? tut.debug() : null);
         if (ctx.debug) installDebug(ctx, S, scene, { pick: () => hot, hand: () => S.disp.hand.map((c, i) => handRect(i)) });
       };
-      if (need.length) { const ids2 = new Set(need.map((a) => a.id)); ctx.assets.load((a) => ids2.has(a.id)).then(go); } else go();
+      if (need.length) { const ids2 = new Set(need.map((a) => a.id)); Promise.race([ctx.assets.load((a) => ids2.has(a.id), { priority: 8 }), new Promise((r) => setTimeout(r, 5000))]).then(go) /* 5초 상한: 늦는 에셋은 폴백 실루엣으로 시작하고 도착하면 바뀐다(ART1) */; } else go();
     },
     update() {
       t++;

@@ -19,6 +19,12 @@ import { HELP_LINE } from '../strat.js';
 
 const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격파!', event: '이벤트 보상' };
 
+/** FX29b: 건너뛰기 보상 한 줄 — 전투 보상(골드·코인·유물)과 따로 보여 준다. 금액 기록이 없는 옛 저장은 null. */
+export function skipRewardLine(r) {
+  const cr = r && r.coinResult;
+  return cr && cr.result === 'skipped' && Number.isFinite(cr.gold) ? `코인을 건너뛰고 +${cr.gold} 별빛 조각` : null;
+}
+
 /** 코인 보상을 마친 뒤 문구(엔진 coinResult 정본). 기록이 없는 옛 저장은 중립 문구. */
 export function coinResultText(r) {
   const res = r && r.coinResult && r.coinResult.result;
@@ -91,7 +97,7 @@ export function createRewardScene(ctx) {
     if (r.item && !r.taken.item) {
       itemPicker.setRect(rl().item);
       itemPicker.open({
-        title: '', entries: [{ kind: 'item', id: r.item, tag: ctx.state.run.items.every(Boolean) ? '소모품 · 칸 가득' : '소모품' }], target: () => hud.itemTarget(),
+        title: '', entries: [{ kind: 'item', id: r.item, tag: ctx.state.run.items.every(Boolean) ? '소모품 · 교체해서 받기' : '소모품' }], target: () => hud.itemTarget(),
         onPick: () => { const res = runAct(ctx, { type: 'takeItem' }); itemPicker.close(); if (res && !pending.check()) refresh(); },
       });
     } else itemPicker.close();
@@ -211,7 +217,12 @@ export function createRewardScene(ctx) {
         drawText(g, `${josaQ(chosen.view.name, '을/를')} 주머니에 넣었어요`, 220, 252, { font: 'md', align: 'center', color: C.white, shadow: true });
         drawText(g, `주머니 ${run().pouch.cards.length}장`, 220, 270, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else if (r.taken.coins && r.coins.length) {
-        drawText(g, coinResultText(r), 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
+        const sk = skipRewardLine(r);
+        if (sk) { // FX29b: 건너뛰기 보상 — 전투 보상 칸(오른쪽 +골드)과 분리된 한 줄
+          drawPanel(g, 'ui_frame_cool', 80, 160, 280, 46);
+          drawText(g, '건너뛰기 보상', 220, 166, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true });
+          drawText(g, sk, 220, 182, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
+        } else drawText(g, coinResultText(r), 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       } else if (!r.coins.length) {
         drawText(g, '이번에는 코인이 없어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       }

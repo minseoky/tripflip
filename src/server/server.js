@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 import { openStore } from './store.js';
@@ -555,12 +556,41 @@ function resolveStatic(pathname) {
   return abs.startsWith(ROOT_DIR + path.sep) ? abs : null;
 }
 
+// ART1: 텍스트 계열은 gzip(메모리 캐시) + ETag/304 — 재방문에서 no-cache 파일이 통째로 다시 내려오지 않게 한다.
+const GZIP_EXT = new Set(['.html', '.js', '.json', '.svg', '.css', '.txt', '.hex']);
+const gzCache = new Map(); // abs → { etag, gz }
 async function serveStatic(res, pathname) {
   const abs = resolveStatic(pathname);
   const ext = abs ? path.extname(abs).toLowerCase() : '';
   if (!abs || !Object.prototype.hasOwnProperty.call(MIME, ext)) return plain(res, 404, 'Not found');
+  let st;
   let buf;
   try {
+    st = await fsp.stat(abs);
+    if (!st.isFile()) return plain(res, 404, 'Not found');
+    const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const inm = res.req.headers['if-none-match'];
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', NO_CACHE_EXT.has(ext) ? 'no-cache' : 'public, max-age=3600');
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (inm && inm.split(',').some((t) => t.trim() === etag)) {
+      res.statusCode = 304;
+      return res.end();
+    }
+    const wantGz = GZIP_EXT.has(ext) && st.size > 512 && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] || ''));
+    if (wantGz) {
+      let hit = gzCache.get(abs);
+      if (!hit || hit.etag !== etag) {
+        hit = { etag, gz: zlib.gzipSync(await fsp.readFile(abs), { level: 6 }) };
+        if (gzCache.size > 400) gzCache.delete(gzCache.keys().next().value);
+        gzCache.set(abs, hit);
+      }
+      res.statusCode = 200;
+      res.setHeader('Content-Type', MIME[ext]);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Content-Length', hit.gz.length);
+      return res.end(res.req.method === 'HEAD' ? undefined : hit.gz);
+    }
     buf = await fsp.readFile(abs);
   } catch (e) {
     return plain(res, 404, 'Not found');
@@ -568,7 +598,6 @@ async function serveStatic(res, pathname) {
   res.statusCode = 200;
   res.setHeader('Content-Type', MIME[ext]);
   res.setHeader('Content-Length', buf.length);
-  res.setHeader('Cache-Control', NO_CACHE_EXT.has(ext) ? 'no-cache' : 'public, max-age=3600');
   res.end(res.req.method === 'HEAD' ? undefined : buf);
 }
 

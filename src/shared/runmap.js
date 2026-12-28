@@ -141,24 +141,52 @@ export function generateMap(content, { act, rngState, extraElite = false, seenEv
   const usedElites = new Set(seenElites);
   const usedEvents = new Set(seenEvents);
   const actEvents = content.listEvents({ act }).map((e) => e.id);
+  // 일반 조우 다양성(ENC1): 같은 경로의 직전 2회 전투·같은 층 조합은 피한다(풀이 비면 완화). rng 호출 수는 그대로.
+  const preds = new Map();
+  for (const n of nodes) for (const t of n.next) { if (!preds.has(t)) preds.set(t, []); preds.get(t).push(n); }
+  const trail = new Map(); // node.id → 그 노드까지 도달한 경로들의 최근 전투 조합(최대 2개) 목록
+  const rowKeys = new Map(); // row → 이미 배정된 일반 조우 키
+  const updateTrail = (n) => {
+    // 이 노드를 지난 경로별 최근 전투 조합 갱신(비전투 노드는 그대로 통과)
+    const inc = (preds.get(n.id) ?? []).flatMap((p) => trail.get(p.id) ?? []);
+    const base = inc.length ? inc : [[]];
+    const out = n.type === 'combat' ? base.map((p) => [...p, n.encounter.join(',')].slice(-2)) : base;
+    trail.set(n.id, [...new Map(out.map((p) => [p.join('|'), p])).values()]);
+  };
   for (const n of nodes) {
     if (n.type === 'event') {
       const cand = actEvents.filter((id) => !usedEvents.has(id));
       if (cand.length) {
         n.event = rng.pick(cand);
         usedEvents.add(n.event);
+        updateTrail(n);
         continue;
       }
       n.type = 'combat';
     }
     if (n.type === 'combat') {
-      n.encounter = [...rng.pick(enc[poolOf.get(n.id)])];
+      const paths = (preds.get(n.id) ?? []).flatMap((p) => trail.get(p.id) ?? []);
+      const recent = new Set(paths.flat());
+      const last = new Set(paths.map((p) => p[p.length - 1]).filter(Boolean));
+      const same = rowKeys.get(n.row) ?? new Set();
+      const pool = enc[poolOf.get(n.id)];
+      const keyOf = (ids) => ids.join(',');
+      let cand = null;
+      for (const ban of [[recent, same], [recent], [last]]) {
+        const c = pool.filter((ids) => !ban.some((b) => b.has(keyOf(ids))));
+        if (c.length) { cand = c; break; }
+      }
+      n.encounter = [...rng.pick(cand ?? pool)];
+      const key = keyOf(n.encounter);
+      if (!rowKeys.has(n.row)) rowKeys.set(n.row, new Set());
+      rowKeys.get(n.row).add(key);
     } else if (n.type === 'elite') {
       const all = enc.elite;
       const fresh = all.filter((ids) => !usedElites.has(ids.join(',')));
       n.encounter = [...rng.pick(fresh.length ? fresh : all)];
       usedElites.add(n.encounter.join(','));
     }
+    updateTrail(n);
   }
 
   // 4. 보스

@@ -338,3 +338,34 @@ FX23-2 유물 등급 표시(common/uncommon/rare/curse, 값 없으면 common) | 
 ## FX27
 - FX27-1 이벤트 선택지 캔버스 이탈(연체 독촉장·빚진 문어) | 고침(일반화) | scenes/event_layout.js(신규 순수 배치), scenes/event.js(줄 수·이유 줄 반영, 숫자키 1~5) | test/client/event_layout_overflow.test.js(1~5개×1~3줄×이유 전 조합) · 5개/긴 문구 캡처 out/fx27/five_*.png · ui_audit 전 해상도
 - FX27-2 키워드 '강화' 충돌(적 의도 강화 ↔ 코인 강화) | 고침 | data/v2/keywords.json·shared/v2/keywords.js(intent_buff 이름 '강화 예고', intent_defend scan:false) · test/shared/v2/keywords_v2.test.js | test/shared/v2/keyword_collision.test.js 신규; 이벤트 문구 '면 강화' 에 적 설명이 뜨지 않음(out/fx27/tip_*.png)
+
+## FX28
+- FX28-1 예고 수치 ≠ 실제 행동(공격 10→16) | 고침 | shared/v2/battle.js(intentViewOf 투영·refreshIntents) | tools/fx28_repro.mjs 불일치 924→0(적 56×5변형), test intent_accuracy
+- FX28-2 단계 전환 시 예고와 다른 행동(방어 8→공격 10+소환) | 고침(결정: 전환 턴 스킵) | battle.js checkPhases/enemyTurn·enemyai.advancePhase | test 전환 스킵·연속 전환·세이브 복원
+- FX28-3 전환 임박 표식 | 고침 | cashoutPreview.phaseShift·stage.js·tips.js·director.js | 캡처 out/fx28
+- FX28-4 소환 보스 본체 처치=승리, 결과 화면 본체 처치 분리 | 고침 | battle.js onDeath·v2/run.js·meta/model.js | test
+- FX28-5 정산 미리보기 19 ↔ 실제 20 | 고침(정산 뒤 트리거 피해가 합계에서 빠짐) | battle.js cashoutPreview·client/model.js | 무작위 1,000 상태 속성 테스트
+## FX29a
+- FX29a-1 과도한 툴팁(상세·키워드·확률·버튼 동시) | 고침 | battle/v2/tipmode.js·tips.js·gfx/coins.js(coinTipModelNormal)·tooltip.js(placePanel spots)·scenes/battle_v2.js | test/client/fx29a.test.js, 캡처 out/fx29a/s3_*
+- FX29a-2 토스 직후 포인터가 버튼 위에 있으면 매번 툴팁 | 고침(포인터 8px 이동 전까지 억제 + 버튼 툴팁 첫 3회) | tipmode.js·battle_v2.js | test 억제·버튼 횟수, 캡처 s3_21
+- FX29a-3 터짐 결과 불명확 | 고침(터짐 결과 패널: 소실 피해·방어·자해·종족 특성/유물·열기 변화, 4초·클릭으로 닫힘) | battle/v2/bustresult.js·session.js·director.js·battle_v2.js | test 터짐 결과 데이터, 캡처 s3_30
+- FX29a-4 현재 열기 터짐% ↔ 이번 토스 터짐% 혼동 | 고침(용어 분리: "이 열기에서 터짐" / "이번 토스 터짐") | hud.js·oddsbar.js·bustbadge.js·tips.js | test c1_oddsbar_fx·fx26·c1_ui 갱신
+- FX29a-5 정보 위계 | 고침(정산 합계 줄 강조·배수 축소·안내 줄 비킴; 의도 칩 크기는 FX28 담당이라 미변경) | hud.js·battle_v2.js | 캡처 s3_10/s3_21
+- FX29a-6 상태 효과 표시 불명확 | 고침(아이콘 옆 수치·지속형 n턴 상시, 호버 한 줄) | stage.js·model.js(statusLineV2)·tips.js | test 상태 한 줄
+
+## RULE1
+- RULE1 열기 유지 절반 → 3 감소 | 고침 | `src/shared/v2/{toss,constants,migrate,tuning}.js`, `data/v2/constants.json`(HEAT_CARRY_MODE·HEAT_DECAY_FLAT 추가), `client/battle/v2/{tips,cause}.js`, `explain/concepts_v2.js`, `data/v2/{keywords,tips}.json`+`shared/v2/keywords.js`, 문구 원본(`data/text_diet*.json`·`tools/txt1a/entries_code.mjs`), docs(RULES_V2·API_CONTRACT_V2·REDESIGN_V2·BALANCE_V2) | `test/shared/v2/heat_carry.test.js` 신설 + heat·odds·status·flow·c1_ui·c1_oddsbar_fx 기대값 갱신, slop_lint 통과, resume_audit battle_turn 일치, 캡처 `out/rule1/*.png`
+- 밸런스 | 결정 필요 | d 정책 60런 클리어 43%→18%(터짐률 9.9→13.5%) — `docs/BALANCE_V2.md` RULE1 절. 수치 조정은 BAL8
+
+## FX29b
+- FX29b-1 지도 경로 직관성 | 고침(호버한 노드의 「지금 자리→그 노드→보스」 경로를 굵은 청록 점선, 나머지 간선·밖 노드는 흐리게; 이동 가능 노드는 그대로 밝게) | client/runscreens/model.js(routeToBoss·previewRoute)·scenes/runmap.js | test/client/fx29b.test.js, 캡처 out/fx29b/*_map_hover*
+- FX29b-1b 방문 전 이벤트 이름 공개 | 고침(nodeLines 가 이름을 더 말하지 않음 — 툴팁·호버 패널이 유일한 경로, 진행 로그·이어하기엔 없었음) | runscreens/model.js | test 전 시드 40 × 이벤트 노드에서 32종 이름 부재
+- FX29b-1c 지도 설명 문구 겹침 | 고침(행간 12 지정) | scenes/runmap.js | 캡처
+- FX29b-2 휴식 만체력 | 고침(회복 회색 "체력이 가득해요" + 강화에 「추천」 테두리·막다른 길이면 회복 유지) | runscreens/model.js(restHealState)·scenes/rest.js | test, 캡처 *_rest_full
+- FX29b-2b 강화·합성 선택 제목↔전략 태그 그래프 겹침 | 고침(제목이 길면 그래프를 한 줄 아래로) | scenes/pouchview.js | 캡처 *_rest_upgrade_pick PC·844×390
+- FX29b-3 상점 두 번 눌러 구매 | 고침(칸은 선택·상세만, 독립 「구매」 버튼(소모품 가득이면 「교체 구매」) + 가능 여부 한 줄) | scenes/shop.js | 캡처 *_shop_*, resume_audit shop_*
+- FX29b-3b 소모품 가득 찬 상점·보상 | 고침(상점: 비활성 대신 「교체」 표시 + 「어떤 소모품과 바꿀까요?」 창(취소 가능·환불 없음 명시), 엔진 buyItem.replaceSlot; 보상은 기존 교체 선택 문구 정리) | shared/v2/run.js·scenes/shop.js·runscreens/pending.js | test 교체·거부·빈 칸, resume_audit shop_swap_open
+- FX29b-4 건너뛰기 보상 분리 | 고침(coinResult.gold·rewardSkipped.gold, 「건너뛰기 보상」 칸 따로) | shared/v2/run.js·scenes/reward.js | test, 캡처 *_reward_after_skip
+- FX29b-5 자판기 외계인 안내↔보상 불일치 | 고침(무작위 소모품 2개로 정정, 같은 종류 3건 라벨 정정) + 자동 검출 | data/v2/events.json·text_diet_new_TXT1b1_events.json·slop_cases.json·test/shared/v2/event_text_consistency.test.js | 32종 전수 검사(이름 고정/무작위·소모품·저주 코인·유물 개수)
+- FX29b-6 캐릭터 선택 패시브 수치 | 고침(species 데이터에서 수치 문장 생성: 한 줄 요약 + 「자세히」 조건 전체, 터짐 뒤 턴 유지는 모든 종족 공통이라고 명시) | client/species_passives.js·scenes/speciesselect.js | test 전 종족, 캡처 *_species_*
+- FX29b | 결정 필요 | 종족 선택 수치는 data/v2/tuning 이 덮은 값(예: 글림 86·무그 52)을 보여 준다 — 의도한 튜닝인지는 BAL 쪽 확인

@@ -148,7 +148,7 @@ describe('Rules v2 · status(상태 8종)', () => {
     });
     test('V14: 불씨는 턴 시작 잔열에 더해진다(적 턴에 받은 불씨 2)', () => {
       const s = startV2(V, C, { enemies: ['EN_ember_imp'] }, (x) => { x.player.heat = 7; });
-      assert.equal(endTurn(s).state.player.heat, 5);
+      assert.equal(endTurn(s).state.player.heat, 6); // RULE1: (7−3) + 불씨 2
     });
     test('스택과 상한: 축복 1+1 = 2, 축복 상한 6, 불씨 상한 5', () => {
       const s = startV2(V, C);

@@ -185,9 +185,10 @@ describe('레이아웃 충돌(640×360)', () => {
   test('열기 게이지 툴팁 줄: 열기·터질 확률·배수·잔열·터짐 설명(변수 n 없음)', () => {
     const hv = V2.heatView(contentV2(), battleRun().battle);
     const lines = gaugeTipLines({ heat: 5, row: hv.table[5], carryNext: 2, safeHeat: 1, ember: 1, roll: null, runLine: null }).map((l) => l.text);
-    assert.equal(lines[0], '열기 🔥5 · 이 열기에서 터질 확률 25%');
+    assert.equal(lines[0], '열기 🔥5 · 이 열기에서 터지는 확률 25%');
     assert.ok(lines.some((t) => t.includes('×1.8')));
-    assert.ok(lines.some((t) => t.includes('다음 턴 3')), '잔열 2 + 불씨 1');
+    assert.ok(lines.some((t) => t.includes('다음 턴 열기 3')), '열기 5 − 3 = 2 + 불씨 1 (RULE1)');
+    assert.ok(lines.some((t) => t.includes('3 줄어요')));
     assert.ok(lines.some((t) => t.includes('열기 1까지는 터지지 않아요')));
     assert.ok(lines.every((t) => !/\bn\b/.test(t)));
     assert.ok(stageText(0) && stageText(3));

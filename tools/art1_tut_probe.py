@@ -28,6 +28,7 @@ with sync_playwright() as p:
             time.sleep(0.1)
         time.sleep(0.5)
         t0 = time.time()
+        print('  at click', page.evaluate("() => { const a = window.__tf.ctx.assets; return a.stats ? [a.stats(), a.busy()] : null; }"), flush=True)
         page.evaluate("() => window.__tf.click('네')")
         ok = None
         for _ in range(300):
@@ -35,6 +36,7 @@ with sync_playwright() as p:
                 ok = round(time.time() - t0, 2)
                 break
             time.sleep(0.1)
+        print('  scene', page.evaluate('() => window.__tf.scene()'), page.evaluate("() => { const a = window.__tf.ctx.assets; return a.stats ? [a.stats(), a.busy()] : null; }"), flush=True)
         print(BASE, 'run', i, 'tutorial ready after', ok, flush=True)
         cx.close()
     br.close()

@@ -60,15 +60,30 @@ export const SCENE_MODULES = {
   cutscene: ['./scenes/cutscene.js', 'createCutsceneScene', '서사 컷'],
 };
 
-async function fetchJson(url) {
-  const res = await fetch(url, { credentials: 'same-origin' });
-  if (!res.ok) throw new Error(`${url} → ${res.status}`);
-  return res.json();
+// 부팅 데이터 요청: 15초 안에 안 끝나면 끊고 한 번 더(첫 접속 로딩 정지 방지, ART1). 4xx 는 재시도 안 함.
+async function fetchJson(url, { timeoutMs = 15000, tries = 2 } = {}) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ac ? setTimeout(() => ac.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, { credentials: 'same-origin', signal: ac ? ac.signal : undefined });
+      if (!res.ok) { const err = new Error(`${url} → ${res.status}`); err.status = res.status; throw err; }
+      return await res.json();
+    } catch (e) {
+      last = e;
+      if (e && e.status && e.status < 500) break;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw last;
 }
 
 function loadImage(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.decoding = 'async';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(url));
     img.src = url;
@@ -335,7 +350,8 @@ export async function start() {
 
     // 2) 우선 에셋(UI·로고·아이콘·타이틀 배경·이펙트·코인 몸체)
     boot.label = '그림';
-    const priority = (a) => a.kind === 'ui' || a.kind === 'logo' || a.kind === 'icon' || a.kind === 'fx' || a.id.startsWith('bg_title') || a.id.startsWith('coin_body');
+    // 첫 화면(타이틀·허브·종족 선택)에 필요한 것: UI·로고·아이콘·이펙트·타이틀 배경·코인 몸체·종족 스프라이트(작다)
+    const priority = (a) => a.kind === 'ui' || a.kind === 'logo' || a.kind === 'icon' || a.kind === 'fx' || a.kind === 'species' || a.id.startsWith('bg_title') || a.id.startsWith('coin_body');
     assetsTotal = manifest.assets.filter((a) => priority(a) && a.file).length;
     const timer = win.setInterval(() => { boot.progress = 0.3 + 0.5 * Math.min(1, assetsDone / Math.max(1, assetsTotal)); }, 50);
     await assets.load(priority);
@@ -373,7 +389,10 @@ export async function start() {
     boot.label = '완료';
 
     // 나머지 에셋은 뒤에서 조용히
-    assets.load((a) => !priority(a));
+    // 첫 전투·상점에 필요한 것(코인·유물·소모품·적·막 배경)을 먼저, 나머지(이벤트·초상·보스·기타 배경)는 그 뒤에 — 이벤트·초상은 화면에 들어갈 때 따로 우선 요청한다
+    const early = (a) => a.kind === 'coin' || a.kind === 'relic' || a.kind === 'consum' || a.kind === 'alien' || a.id.startsWith('bg_act');
+    assets.load((a) => !priority(a) && early(a), { priority: 1 });
+    assets.load((a) => !priority(a) && !early(a));
   } catch (e) {
     console.error(e);
     boot.error = String((e && e.message) || e);

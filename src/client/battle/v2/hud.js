@@ -71,10 +71,13 @@ export function drawHeatGauge(g, v, hot) {
   const cur = rows[heat];
   const st = bustStage(cur.bust);
   const by = GAUGE_BOTTOM + 4;
-  drawText(g, '현재 터짐', 3, by, { font: 'md', color: C.mauve_2, outline: PAL[0] });
-  drawText(g, `${cur.bust}%`, 3, by + 12, { font: 'lg', color: TEXT[st], outline: PAL[0] });
+  // FX29a: 게이지 쪽 확률은 "이 열기에서" 터지는 값 — 작은 속 빈 사각(■ 는 손패 배지)과 작은 글씨. "이번 토스 터짐"(손패 배지·막대)과 다른 말·다른 모양.
+  g.fillStyle = TEXT[st];
+  g.fillRect(3, by + 2, 5, 1); g.fillRect(3, by + 6, 5, 1); g.fillRect(3, by + 2, 1, 5); g.fillRect(7, by + 2, 1, 5);
+  drawText(g, '이 열기에서', 10, by, { font: 'sm', color: C.mauve_2, outline: PAL[0] });
+  drawText(g, `터짐 ${cur.bust}%`, 3, by + 11, { font: 'md', color: TEXT[st], outline: PAL[0] });
   drawHeatBadge(g, 3, by + 28, 'lg', heat, { t: v.t, reduce: v.reduceFx }); // 현재 열기: 큰 불꽃 배지 + 배수
-  drawText(g, multText(cur.mult), 30, by + 34, { font: 'lg', color: TEXT[st], outline: PAL[0] });
+  drawText(g, multText(cur.mult), 30, by + 37, { font: 'md', color: TEXT[st], outline: PAL[0] });
   hot.push({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: by + 58 - (GAUGE2.y - 4), kind: 'gauge' });
 }
 
@@ -88,16 +91,22 @@ export function drawSettleLine(g, v, hot, { right = 352, y = 236 } = {}) {
   if (v.disp.table.length === 0) parts.push({ text: '판이 비었어요 — 정산하면 턴이 끝나요', color: C.mauve_2 });
   else {
     parts.push({ text: '지금 정산하면 ', color: C.mauve_2 });
-    if (pv.damage > 0) parts.push({ text: `피해 ${Math.round(pv.damage)}`, color: C.orange_3 }, { text: ' · ', color: C.mauve_1 });
-    if (pv.block > 0) parts.push({ text: `방어 ${Math.round(pv.block)}`, color: C.cyan_3 }, { text: ' · ', color: C.mauve_1 });
-    if (pv.heal > 0) parts.push({ text: `회복 ${Math.round(pv.heal)}`, color: C.lime_3 }, { text: ' · ', color: C.mauve_1 });
-    parts.push({ text: multText(rows[heat].mult), color: TEXT[st] });
+    if (pv.damage > 0) parts.push({ text: `피해 ${Math.round(pv.damage)}`, color: C.orange_3, big: true }, { text: ' · ', color: C.mauve_1, big: true });
+    if (pv.block > 0) parts.push({ text: `방어 ${Math.round(pv.block)}`, color: C.cyan_3, big: true }, { text: ' · ', color: C.mauve_1, big: true });
+    if (pv.heal > 0) parts.push({ text: `회복 ${Math.round(pv.heal)}`, color: C.lime_3, big: true }, { text: ' · ', color: C.mauve_1, big: true });
+    parts.push({ text: multText(rows[heat].mult), color: TEXT[st], big: true });
   }
+  // FX29a 위계 ②: 정산 결과 합계(피해·방어·회복·배수)는 큰 글씨(md), 앞 라벨·구분점·빈 판 안내는 작게. 뒤판 + 열기 단계 색 밑줄로 한 덩어리로 보이게.
+  const fontOf = (p) => (p.big ? 'md' : 'sm');
   let w = 0;
-  for (const p of parts) w += measureText(p.text, 'sm');
+  for (const p of parts) w += measureText(p.text, fontOf(p));
   let x = right - w;
-  for (const p of parts) { drawText(g, p.text, x, y, { font: 'sm', color: p.color, outline: PAL[0] }); x += measureText(p.text, 'sm'); }
-  hot.push({ x: right - w - 2, y: y - 2, w: w + 4, h: 13, kind: 'settleLine' });
+  if (v.disp.table.length > 0) {
+    g.globalAlpha = 0.6; g.fillStyle = PAL[0]; g.fillRect(x - 4, y - 3, w + 8, 16); g.globalAlpha = 1;
+    g.fillStyle = TEXT[st]; g.fillRect(x - 4, y + 13, w + 8, 1);
+  }
+  for (const p of parts) { drawText(g, p.text, x, p.big ? y - 1 : y, { font: fontOf(p), color: p.color, outline: PAL[0] }); x += measureText(p.text, fontOf(p)); }
+  hot.push({ x: right - w - 4, y: y - 3, w: w + 8, h: 17, kind: 'settleLine' });
   return { x: right - w, w };
 }
 

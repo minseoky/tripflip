@@ -12,6 +12,8 @@ import { createRun, hasV2, pickRulesVersion } from '../rules.js';
 import { createStartingPouch } from '../../shared/pouch.js';
 import { goRunStart } from './runstart.js';
 import { hasSavedRun } from '../resume.js';
+import { speciesPassives } from '../species_passives.js';
+import { STATUS_INFO } from '../battle/model.js';
 
 /** 종족 잠금 설명(순수): unlock.ach 가 있으면 업적 이름·조건. */
 export function unlockHint(content, species) {
@@ -59,6 +61,7 @@ export function createSpeciesSelectScene(ctx) {
   const isV2Select = () => cont() !== ctx.content;
   const save = () => ctx.state.save;
   const unlocked = (s) => save().unlocks.species.includes(s.id);
+  const passives = (s) => speciesPassives(s, cont().constants, (k) => (STATUS_INFO[k] ? STATUS_INFO[k].name : k)); // FX29b: 패시브 수치는 데이터에서 만든다
   const cardRect = (i) => ({ x: CARD.x + i * (CARD.w + CARD.gap), y: CARD.y, w: CARD.w, h: CARD.h });
 
   function pickSpecies(i) {
@@ -97,7 +100,7 @@ export function createSpeciesSelectScene(ctx) {
     const s = list[sel];
     const ok = unlocked(s);
     goBtn.disabled = !ok;
-    moreBtn.hidden = !ok || !s.pitch || isV2Select(); // v2: 패시브 한 줄(desc)이 이미 짧아서 펼칠 것이 없다
+    moreBtn.hidden = !ok || !(isV2Select() ? passives(s).facts.length : s.pitch); // v2: 수치 한 줄 + 「자세히」에 조건 전체(FX29b)
     moreBtn.label = '자세히';
     doseMinus.disabled = dose <= 0;
     dosePlus.disabled = dose >= save().unlocks.doseMax;
@@ -118,6 +121,24 @@ export function createSpeciesSelectScene(ctx) {
     if (hasSavedRun(ctx)) {
       ui.modal({ title: '진행 중인 런', body: '저장된 런이 있어요. 새로 시작하면 그 런은 사라져요. 새로 시작할까요?', buttons: [{ label: '새로 시작', variant: 'danger', onClick: begin }, { label: '취소' }] });
     } else begin();
+  }
+
+  /** 「자세히」: 패시브 수치와 발동 조건 전체(데이터에서 생성) + 모든 종족 공통 터짐 규칙. */
+  function drawPassiveDetail(g, s) {
+    const pv = passives(s);
+    g.fillStyle = PAL[0]; // 아래 줄(직업군·주머니)이 비쳐 보이지 않게 먼저 칠한다
+    const ph = Math.min(146, 62 + pv.facts.length * 26);
+    g.fillRect(182, 170, 444, ph - 4);
+    drawPanel(g, 'ui_frame_dark', 180, 168, 448, ph);
+    let y = 177;
+    drawText(g, `체력 ${pv.hp}`, 192, y, { font: 'md', color: C.orange_3, shadow: true });
+    if (s.pitch) drawText(g, s.pitch, 262, y + 2, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 356 });
+    y += 18;
+    for (const f of pv.facts) {
+      drawText(g, '·', 192, y, { font: 'sm', color: C.lime_3, shadow: true });
+      y += drawKeywordText(g, f.text, 202, y, { font: 'sm', color: C.white, shadow: true, maxWidth: 416, lineHeight: 11 }) + 3;
+    }
+    drawText(g, pv.common, 192, y + 4, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 424 });
   }
 
   return {
@@ -187,7 +208,8 @@ export function createSpeciesSelectScene(ctx) {
           const ic = PASSIVE_ICON[s.id];
           if (ic) drawIcon(g, ic, 188, 128);
           drawKeywordText(g, s.desc, ic ? 208 : 192, 130, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: ic ? 344 : 360 });
-          if (s.pitch) drawText(g, s.pitch, 192, 150, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 424 });
+          const pv = passives(s);
+          drawText(g, pv.short || s.pitch || '', 192, 150, { font: 'sm', color: pv.short ? C.lime_3 : C.mauve_2, shadow: true, maxWidth: 424 });
         } else if (s.pitch) {
           const ic = PASSIVE_ICON[s.id];
           if (ic) drawIcon(g, ic, 188, detail ? 124 : 132);
@@ -227,6 +249,7 @@ export function createSpeciesSelectScene(ctx) {
         const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
         drawKeywordText(g, doseText, 290, 296 + sh, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
       }
+      if (detail && isV2Select() && !lock) drawPassiveDetail(g, s);
       ui.render(g);
     },
     onInput(ev) {

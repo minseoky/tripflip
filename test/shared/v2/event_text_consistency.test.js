@@ -105,3 +105,98 @@ describe('이벤트 문구 정합성(FX24-3)', () => {
     assert.deepEqual(bad, []);
   });
 });
+
+// FX29b: 안내문·라벨이 말하는 소모품/코인/유물의 **이름·개수**가 효과 정의(고정 id / 무작위)와 맞는지.
+// 자판기 외계인: 안내 "식힘 캔디 2개" 인데 효과는 id 없는 `item`(무작위) → 과열 고추·해독제가 나왔다.
+const NAMES = {
+  item: Object.fromEntries(load('items').items.map((i) => [i.name, i.id])),
+  coin: Object.fromEntries((COINS.coins ?? COINS).map((c) => [c.name, c.id])),
+  relic: Object.fromEntries(load('relics').relics.map((r) => [r.name, r.id])),
+};
+const KIND_OF_OP = { item: 'item', relic: 'relic', addCoin: 'coin' };
+const idOf = (o) => (o.op === 'addCoin' ? o.coin : o.id);
+const isFixed = (o) => (o.op === 'relic' ? typeof o.id === 'string' : typeof idOf(o) === 'string' && idOf(o) !== 'randomCurse');
+
+/** 한 선택지(분기 포함)가 주는 {kind: [효과...]} 목록들 — 메인 효과 + chance 분기(성공/else) 각각을 한 시나리오로. */
+function scenarios(c) {
+  const main = (c.effects ?? []).filter((o) => KIND_OF_OP[o.op]);
+  const sc = [main];
+  if (c.chance) {
+    sc.push([...main, ...(c.chance.effects ?? []).filter((o) => KIND_OF_OP[o.op])]);
+    sc.push([...main, ...(c.chance.else ?? []).filter((o) => KIND_OF_OP[o.op])]);
+  }
+  return sc;
+}
+const allOps = (c) => [...new Set(scenarios(c).flat())];
+const mentioned = (s) => {
+  const out = [];
+  for (const [kind, map] of Object.entries(NAMES)) {
+    for (const name of Object.keys(map)) if (name.length >= 2 && s.includes(name)) out.push({ kind, name, id: map[name] });
+  }
+  // 긴 이름이 짧은 이름을 포함하면(예: '행운 사탕' ⊃ …) 짧은 쪽은 버린다
+  return out.filter((a) => !out.some((b) => b !== a && b.name.length > a.name.length && b.name.includes(a.name)));
+};
+
+describe('이벤트 안내문·라벨의 이름·개수 ↔ 효과(FX29b)', () => {
+  test('안내문·라벨이 말하는 소모품·코인·유물 이름은 효과에 같은 고정 id 로 있다(무작위 효과로는 이름을 약속할 수 없다)', () => {
+    const bad = [];
+    for (const e of EVENTS) {
+      const eventOps = e.choices.flatMap(allOps);
+      for (const s of e.text ?? []) {
+        for (const m of mentioned(s)) {
+          // 본문은 정보 전달(상점 진열 등)일 수 있어 효과에 아예 없는 건 허용, "무작위 효과인데 이름을 약속"만 잡는다
+          const ofKind = eventOps.filter((o) => KIND_OF_OP[o.op] === m.kind);
+          if (ofKind.length && ofKind.every((o) => !isFixed(o))) bad.push(`${e.id} 본문: "${s}" — '${m.name}' 이라 했지만 ${m.kind} 효과는 전부 무작위`);
+        }
+      }
+      for (const c of e.choices) {
+        const ops = allOps(c);
+        for (const m of mentioned(c.label)) {
+          const fixed = ops.some((o) => KIND_OF_OP[o.op] === m.kind && isFixed(o) && idOf(o) === m.id);
+          if (!fixed) bad.push(`${e.id} 라벨: "${c.label}" — '${m.name}' 이 효과(고정 ${m.kind} id)에 없다`);
+        }
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+
+  test('"소모품 N"·"<소모품 이름> N개" 표기의 N 은 효과의 소모품 수와 같고, 무작위 효과면 본문·라벨이 "무작위" 라고 말한다', () => {
+    const bad = [];
+    for (const e of EVENTS) {
+      const eventItems = e.choices.flatMap(allOps).filter((o) => o.op === 'item');
+      const randomItem = eventItems.some((o) => !isFixed(o));
+      const bodyLine = (e.text ?? []).join(' ');
+      // 본문이 소모품 개수·이름을 약속하는 이벤트는, 무작위 소모품 효과가 있다면 "무작위" 를 말해야 한다
+      if (randomItem && /소모품\s*\d|(캔디|사탕|젤리|소다|민트|고추|향|렌즈|포장)\s*\d+\s*개/.test(bodyLine) && !/무작위/.test(bodyLine)) bad.push(`${e.id} 본문: "${bodyLine}" — 무작위 소모품인데 "무작위" 가 없다`);
+      for (const c of e.choices) {
+        const sc = scenarios(c).map((ops) => ops.filter((o) => o.op === 'item').length);
+        const m = c.label.match(/소모품\s*(\d+)/);
+        if (m && !sc.includes(Number(m[1]))) bad.push(`${e.id} 라벨: "${c.label}" — 소모품 ${m[1]} ≠ 효과 [${[...new Set(sc)]}]`);
+        const rnd = scenarios(c).flat().some((o) => o.op === 'item' && !isFixed(o));
+        if (rnd && m && !/무작위/.test(c.label) ) bad.push(`${e.id} 라벨: "${c.label}" — 무작위 소모품인데 라벨에 "무작위" 가 없다`);
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+
+  test('"코인 N"·"유물 N" 개수 표기는 효과 수와 같다(코인: addCoin/coinChoice, 유물: relic)', () => {
+    const bad = [];
+    const cnt = (ops, f) => ops.filter(f).reduce((n, o) => n + (o.n ?? o.count ?? 1), 0);
+    for (const e of EVENTS) {
+      for (const c of e.choices) {
+        const scs = scenarios(c);
+        const combatRelic = (c.effects ?? []).filter((o) => o.op === 'combat' && o.rewards && o.rewards.relic).length; // "이기면 보스 유물 1" 은 전투 보상
+        // 유물은 라벨에 "유물 N" 이 한 번뿐일 때만(종류가 섞인 "저주 유물 1, 보스 유물 1" 은 종류별로 나눠 셀 수 없어 건너뛴다)
+        const m1 = (c.label.match(/유물/g) ?? []).length === 1 && c.label.match(/유물\s*(\d+)(?!\s*%)/);
+        if (m1) { const ns = scs.map((ops) => cnt(ops, (o) => o.op === 'relic') + combatRelic); if (!ns.includes(Number(m1[1]))) bad.push(`${e.id}: "${c.label}" — 유물 ${m1[1]} ≠ [${[...new Set(ns)]}]`); }
+        const m2 = c.label.match(/저주 코인\s*(\d+)(?!\s*장\s*제거)/);
+        if (m2 && !/저주 코인\s*\d+\s*장\s*제거/.test(c.label)) { const ns = scs.map((ops) => cnt(ops, (o) => o.op === 'addCoin' && /^CUR_|randomCurse/.test(o.coin))); if (!ns.includes(Number(m2[1]))) bad.push(`${e.id}: "${c.label}" — 저주 코인 ${m2[1]} ≠ [${[...new Set(ns)]}]`); }
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+
+  test('전 이벤트 32종을 검사한다', () => {
+    assert.equal(EVENTS.length, 32);
+  });
+});

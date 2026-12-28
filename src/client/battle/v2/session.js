@@ -14,6 +14,7 @@ import { FlightV2 } from './flight.js';
 import { cfgOf, createTempo, tossTier, skipsMotion } from './emphasis.js';
 import { ambienceFor } from './ambience.js';
 import { handBadges } from './bustbadge.js';
+import { bustReportFrom } from './bustresult.js';
 import { attributeCausesV2 } from './cause.js';
 import { createTurnLog, summarizeEvents, settleLines, defeatCause, defeatTip, turnLine } from './turnlog.js';
 import { createCamera } from './fx.js';
@@ -84,6 +85,7 @@ export function createSessionV2(ctx, params = {}) {
     setSuspense: (until) => { S.suspenseUntil = Math.max(S.suspenseUntil, until); },
     clearSuspense: () => { S.suspenseUntil = 0; },
     p2Block: () => !!(S.p2Block && S.p2Block()), // FX26: 튜토리얼·해설 카드가 떠 있나
+    bustPanelShow: (report) => { S.bustPanel = { report, at: S.tick + (S.reduce() ? 8 : 72), dismissed: false }; }, // FX29a
     noteCause: (rect, ticks) => { S.causeRect = rect; S.causeUntil = S.tick + ticks; },
     slowmo: (n) => { if (!S.reduce()) S.slowLeft = Math.max(S.slowLeft || 0, n); }, // 보스 처치: 틱 하나 걸러 하나만 진행(FX25)
     hitStop: (n) => { if (!S.reduce()) S.freeze = Math.min(3, Math.max(S.freeze || 0, n)); },
@@ -116,7 +118,13 @@ export function createSessionV2(ctx, params = {}) {
       }
     } else if (run0.battle.kind === 'elite') {
       const el = S.disp.enemies.find((e) => e.kind === 'elite') || S.disp.enemies[0];
-      if (el) { S.overlay.intro(`정예 — ${el.name}`, null, 44, 'elite'); ctx.audio.playSfx('sfx_summon', { semitones: -4 }); }
+      if (el) {
+        // TXT3: 정예 입장 대사(data/v2/enemies.json lines.intro) 를 타이틀 카드 부제로 — 대사가 있으면 읽을 시간을 조금 더 준다
+        const def = content.getEnemy(el.id);
+        const line = (def && def.lines && def.lines.intro) || null;
+        S.overlay.intro(`정예 — ${el.name}`, line, line ? 64 : 44, 'elite');
+        ctx.audio.playSfx('sfx_summon', { semitones: -4 });
+      }
     }
     for (const u of S.stage.units.values()) { u.actor.summon({}); }
   }
@@ -177,6 +185,7 @@ export function createSessionV2(ctx, params = {}) {
   S.refreshPreview = () => {
     S.previewMap.clear();
     let sum = { damage: 0, block: 0, heal: 0 };
+    let phaseShift = [];
     S.previewMult = S.hv ? S.hv.table[Math.max(0, Math.min(10, S.real.player.heat))].mult : 100;
     try {
       if (S.real && S.real.phase !== 'over' && !S.real.pending) {
@@ -185,8 +194,10 @@ export function createSessionV2(ctx, params = {}) {
         sum = { ...pv.total };
         S.previewMult = pv.mult;
         S.previewLethal = pv.lethal;
+        phaseShift = pv.phaseShift || [];
       }
     } catch { /* 상태가 over */ }
+    if (S.disp) for (const m of S.disp.enemies) m.shift = phaseShift.includes(m.instId); // FX28: 이번 정산으로 전환될 적
     S.preview = sum;
   };
 
@@ -298,6 +309,12 @@ export function createSessionV2(ctx, params = {}) {
     if (r.run.battle && r.run.battle.pending) ctx.state.run = r.run; // 선택 대기 중에는 저장하지 않는다(새로고침하면 선택 전으로)
     else ctx.state.commitRun(r.run);
     S.real = r.run.battle || before;
+    const bustEv = r.battleEvents.find((e) => e.t === 'bust');
+    if (bustEv) { // FX29a: 터짐 결과 패널 데이터 — 토스 직전 판(before)의 정산 예상을 "소실"로
+      let pv = null;
+      try { pv = cashoutPreview(content, before); } catch { /* 미리보기 실패는 0 으로 */ }
+      bustEv.report = bustReportFrom({ events: r.battleEvents, preview: pv, species: S.species, content });
+    }
     S.turnLog.feed(r.battleEvents, before.turn);
     if (r.run.outcome === 'defeat' && !(r.run.x && r.run.x.abandoned)) {
       const cause = defeatCause(S.turnLog);

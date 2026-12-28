@@ -30,7 +30,7 @@ describe('던지기 직전 막대', () => {
   test('문구: 앞 69% 피해 6 🔥→2 (5%) │ 뒤 29% 피해 3 🔥→1 (2%) │ 잭팟 2%', () => {
     const m = oddsBarModel(od, view);
     assert.equal(barString(m), '앞 69% 피해 6 🔥→2 (5%) │ 뒤 29% 피해 3 🔥→1 (2%) │ 잭팟 2%');
-    assert.equal(m.total.text, `이번 토스 터질 확률 ${od.bustTotal}%`);
+    assert.equal(m.total.text, `이번 토스 터짐 ${od.bustTotal}%`);
     assert.equal(m.total.pct, od.bustTotal);
     assert.equal(od.bustTotal, 4);
   });
@@ -60,7 +60,7 @@ describe('던지기 직전 막대', () => {
     const compact = oddsBarModel(od, view, { compact: true });
     assert.ok(barWidth(compact) < barWidth(full));
     assert.ok(!barString(compact).includes('피해'));
-    assert.equal(oddsBarModel({ ...od, uncertain: true }, view).total.text, `이번 토스 터질 확률 약 ${od.bustTotal}%`);
+    assert.equal(oddsBarModel({ ...od, uncertain: true }, view).total.text, `이번 토스 터짐 약 ${od.bustTotal}%`);
     assert.equal(oddsBarModel(null, view), null);
   });
 
@@ -255,5 +255,14 @@ describe('원인 표시(cause)', () => {
     }
     assert.ok(total > 3);
     assert.equal(withCause, total);
+  });
+});
+
+// RULE1: 턴이 바뀌며 열기가 줄면 원인 문구에 전→후 값(8 → 5)을 보인다.
+describe('원인 표시(cause) · 열기 감소', () => {
+  test('잔열로 줄어든 턴은 전→후 값을 보인다', () => {
+    const evs = [{ t: 'turnStart', side: 'player', turn: 2 }, { t: 'heat', value: 5, delta: -3, cause: 'carry' }];
+    const m = attributeCausesV2(evs, contentV2(), {});
+    assert.equal(m.get(evs[1]).label, '← 잔열 8 → 5');
   });
 });

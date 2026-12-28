@@ -32,15 +32,31 @@
     {"id": "b29", "label": "bad", "kind": "ui:tutorial", "source": "게임 / src/client/tutorial/battle_copy.js:12", "text": "적 머리 위 아이콘과 숫자는 다음에 할 행동이에요. 칼 모양 8 = 내 체력을 8 깎겠다는 뜻!", "rules": ["S28", "S26"], "primary": "S28"},
     {"id": "b30", "label": "bad", "kind": "event:choice", "source": "게임 / data/v2/events.json EV_coin_well.choices[2].label", "text": "들여다보기만 한다", "rules": ["S23"], "primary": "S23", "note": "결과 요약(수치 또는 '변화 없음')이 없는 선택지 라벨"},
 
+    {"id": "b31", "label": "bad", "kind": "flavor:screen", "source": "2차 리뷰(PLAY2) 휴식 / data/flavor.json rest.enter[2](TXT3 교체 전)", "text": "멀리서 카지노 소리가 들린다. 룰렛. 환호. 한숨. 여기까지는 안 온다.", "rules": ["S34"], "primary": "S34", "note": "단어 나열로 만든 분위기 + '들린다/안 온다' 충돌"},
+    {"id": "b32", "label": "bad", "kind": "flavor:act", "source": "2차 리뷰 지역 부제 / data/v2/acts.json ACT_1.subtitle(TXT3 삭제)", "text": "느리게 녹는 보라색 밤", "rules": ["S35"], "primary": "S35", "note": "추상 감각 조합 부제 — 지역 정보 없음"},
+    {"id": "b33", "label": "bad", "kind": "flavor:narr", "source": "2차 리뷰 도입부 / data/flavor.json actIntro.ACT_1.lines[0](TXT3 교체 전)", "text": "트립 캔디를 너무 많이 먹었다. 눈을 뜨니 보라색 버섯이 녹아내리는 달 위다.", "rules": ["S35"], "primary": "S35", "note": "이미지 생성 프롬프트형 묘사"},
+    {"id": "b34", "label": "bad", "kind": "event:body", "source": "2차 리뷰 자판기 외계인 / data/v2/events.json EV_vending_alien.text[0](TXT3 교체 전)", "text": "투입구가 눈을 깜빡이는, 자판기처럼 생긴 외계인.", "rules": ["S36", "S29"], "primary": "S36", "note": "그래픽과 중복되는 외형 서술"},
+    {"id": "b35", "label": "bad", "kind": "flavor:item", "name": "응급 젤리", "source": "2차 리뷰 응급 젤리 / data/v2/items.json ITM_heal_jelly.flavor(TXT3 교체 전 — 1차 보존 목록에서 제외)", "text": "삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.", "rules": ["S37"], "primary": "S37", "note": "앞 문장과 연결 안 되는 마지막 기괴 문장(새 근거 '딸기 맛' + 불특정 행위자)"},
+    {"id": "b36", "label": "bad", "kind": "flavor:screen", "key": "rest.upgrade[2]", "source": "2차 리뷰 코인 강화 / data/flavor.json rest.upgrade[2](TXT3 삭제)", "text": "코인에 작은 ▲가 새겨졌다. 손톱으로 긁어도 안 지워진다.", "rules": ["S38"], "primary": "S38", "note": "반복 행동마다 나오는 분위기 문구 — 결과 화면은 강화된 코인·효과 변화만"},
+
     {"id": "g01", "label": "good", "kind": "flavor:narr", "source": "리뷰 §3 / data/flavor.json intro.scenes", "text": "토요일 밤이었다. 트립 캔디는 한 알만 먹기로 했다. 세 알째에 룰렛 소리가 났다.", "note": "'트립 캔디'는 인트로 고유명. S25 는 flavor 에 적용되지 않는다"},
     {"id": "g02", "label": "good", "kind": "event:body", "source": "리뷰 §3 / data/v2/events.json EV_coin_well.text[2]", "text": "표지판: 『한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다.』", "note": "『』 안 합쇼체는 인용이라 S12 예외"},
     {"id": "g03", "label": "good", "kind": "dialogue:shop", "source": "리뷰 §3 / data/flavor.json shop.greet[0]", "text": "어서 와. 팔이 여덟이라 여덟 명까지는 동시에 응대해. 지금은 너 하나니까 전부 네 거야."},
     {"id": "g04", "label": "good", "kind": "event:result", "source": "리뷰 §3", "text": "하나는 눈이 마주치자 돌아눕는다."},
     {"id": "g05", "label": "good", "kind": "flavor:screen", "source": "리뷰 §3 / data/flavor.json rest.enter[1]", "text": "여기서는 코인을 던지지 않아도 된다. 손이 가끔 혼자 움직인다."},
-    {"id": "g06", "label": "good", "kind": "flavor:item", "name": "회복 젤리", "source": "리뷰 §3 / data/v2/items.json ITM_heal_jelly.flavor", "text": "삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.", "note": "'아무도 안 묻는다'는 S32(존재 선언) 의 '있다.' 선행 조건이 없어 잡히지 않아야 한다"},
+    {"id": "g06", "label": "good", "kind": "flavor:item", "name": "응급 젤리", "source": "2차 리뷰 수정 예시 / data/v2/items.json ITM_heal_jelly.flavor(TXT3)", "text": "딸기 맛 응급약. 포장지에 사용기한이 없다.", "note": "1차 보존 문구 '삼키는 젤리다…'는 2차 리뷰가 마지막 문장 연결을 지적해 b35 로 옮김"},
     {"id": "g07", "label": "good", "kind": "flavor:coin", "name": "납 조각", "source": "VOICE §6 후 예시", "text": "무겁다. 던지면 바닥에 박힌다. 박힌 채로 정산된다."},
     {"id": "g08", "label": "good", "kind": "system:relic", "source": "VOICE §10 유물 형식 예", "text": "턴마다 첫 앞면이 나오면 뽑기 1."},
     {"id": "g09", "label": "good", "kind": "system:tip", "source": "data/v2/tips.json tips[0]", "text": "던질 때마다 열기가 올라요. 불꽃이 많은 면일수록 많이 올라요."},
-    {"id": "g10", "label": "good", "kind": "ui:tutorial", "source": "src/client/tutorial/v2/copy.js:12", "text": "코인을 위로 끌어 올려 놓아요.", "note": "첫 1회 행동 지시문. S26 예외"}
+    {"id": "g10", "label": "good", "kind": "ui:tutorial", "source": "src/client/tutorial/v2/copy.js:12", "text": "코인을 위로 끌어 올려 놓아요.", "note": "첫 1회 행동 지시문. S26 예외"},
+
+    {"id": "g11", "label": "good", "kind": "flavor:lore", "source": "2차 리뷰 잘 쓴 문구 / data/flavor.json loreTips", "text": "캔디를 한 알 더 먹을수록 하우스가 튼튼해진다는 소문이 있다. 출처는 하우스 홍보팀이다.", "note": "카지노 상업주의 유머. '하우스' 2회는 S15 warn 까지만"},
+    {"id": "g12", "label": "good", "kind": "event:result", "source": "2차 리뷰 잘 쓴 문구 / data/v2/events.json EV_debt_octopus", "text": "문어가 어깨를 여덟 번 으쓱한다. “다음 골목에도 있어.”", "note": "문어 딜러의 외형(팔 여덟)에서 나오는 유머"},
+    {"id": "g13", "label": "good", "kind": "event:body", "source": "2차 리뷰 잘 쓴 문구 / data/v2/events.json EV_vending_alien.text[1]", "text": "『무작위 소모품 2개 — 50. 발로 차지 마시오, 진심입니다.』", "note": "표지판 합쇼체는 S12 예외"},
+    {"id": "g14", "label": "good", "kind": "event:result", "source": "2차 리뷰 잘 쓴 문구 / data/v2/events.json EV_vending_alien.choices[0].resultText", "text": "덜컹, 덜컹. 자판기가 “감사합니다” 대신 “다행입니다”라고 말한다.", "note": "의성어 반복('덜컹, 덜컹')은 S34 의 단어 나열이 아니다"},
+    {"id": "g15", "label": "good", "kind": "dialogue:shop", "source": "2차 리뷰 잘 쓴 문구 / data/flavor.json shop.greet", "text": "앉지 마. 거기 내 다리야. 의자는 저쪽에 있는데 그것도 유료야.", "note": "캐릭터 생김새·상업주의"},
+    {"id": "g16", "label": "good", "kind": "flavor:relic", "name": "레이저 포인터", "source": "2차 리뷰 잘 쓴 문구 / data/v2/relics.json", "text": "고양이용이었다. 외계인도 똑같이 반응한다.", "note": "마지막 문장이 짧고 앞과 낱말이 안 겹치지만 '외계인도'(연결 조사)·인과 없음 — S37 warn 이 아니어야 한다"},
+    {"id": "g17", "label": "good", "kind": "dialogue:enemy", "name": "거울 기사", "source": "data/v2/enemies.json EL_mirror_knight.quote", "text": "반사. 반사. 반사.", "note": "같은 낱말 반복은 S34 제외(말버릇)"},
+    {"id": "g18", "label": "good", "kind": "flavor:screen", "key": "rest.enter[2]", "source": "2차 리뷰 수정 예시 / data/flavor.json rest.enter[2](TXT3)", "text": "문을 닫자 룰렛 소리가 희미해졌다.", "note": "입장 문구(rest.enter)는 S38 대상이 아니다"}
   ]
 }
