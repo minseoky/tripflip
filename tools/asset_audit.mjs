@@ -20,7 +20,7 @@ const ART_KEYS = new Set(['art', 'sprite', 'portrait']);
 const ID_RE = /^(alien|event|relic|boss|portrait|species|consum|icon|ui|fx|logo|bg)_[a-z0-9_]+$/;
 // 데이터에 있지만 에셋 ID 가 아닌 것(데이터 라벨·파생 접두): 오타 후보에서 제외
 // (portrait_octo_dealer 는 데이터 라벨, bg_actN 은 배경 접두, ui_* 4종은 설명 스케줄 키, ui_bar 는 슬라이스 접두, boss_vibe 는 툴팁 키)
-const NON_ASSET = new Set(['portrait_octo_dealer', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'ui_streak_label', 'ui_bust_badge', 'ui_symbol_guide', 'ui_next_goal', 'ui_bar', 'boss_vibe']);
+const NON_ASSET = new Set(['portrait_octo_dealer', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'ui_streak_label', 'ui_bust_badge', 'ui_symbol_guide', 'ui_next_goal', 'ui_tip_detail', 'ui_double_tap', 'ui_bar', 'boss_vibe']);
 
 function walkJson(v, cb, key = '') {
   if (typeof v === 'string') cb(v, key);

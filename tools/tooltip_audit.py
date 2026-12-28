@@ -183,4 +183,26 @@ def main():
     sys.exit(1 if nviol or nerr else 0)
 
 
+def fx41():
+    """FX41: 코인 툴팁 2단 시나리오(보상 선택창 독침 핀 left/mid/right × 기본/상세 × PC·터치, 시간 경과 0.2/1/2.5/4/8초).
+    usage: ... tooltip_audit.py [BASE] --fx41   → 위반 0 이어야 통과."""
+    sys.path.insert(0, f'{ROOT}/tools')
+    import fx41_lib as L
+    for mode in ('pc', 'touch'):
+        def run(sess, mode=mode):
+            L.reward_audit(sess, mode)
+            if mode == 'pc':
+                L.reward_setup(sess, 2)
+                c = L.cells(sess)[2]
+                L.still_audit(sess, 'reward_coin_pick_venom_pin_right', c['x'], c['y'])
+                sess.js("await __ua.node('combat', {}); await __ua.sleep(3500);")
+                h = sess.page.evaluate("() => window.__tf.c1.rects().hand[1]")
+                L.still_audit(sess, 'battle_hand_coin', h['cx'], h['cy'])
+        L.session(run, BASE, 'audit', mode)
+    print(f'\nFX41 시나리오 위반 {len(L.FAILS)}건', L.FAILS)
+    sys.exit(1 if L.FAILS else 0)
+
+
+if '--fx41' in FLAGS:
+    fx41()
 main()

@@ -33,10 +33,13 @@ def run(mode):
         c = L.C1(page)
         c.boot()
 
-        def tap(x, y, wait=0.15):
+        def tap(x, y, wait=0.15, card=False):
             if mode == 'touch':
                 px, py = c.pt(x, y)
                 page.touchscreen.tap(px, py)
+                if card:  # FX41: 코인 카드는 더블탭 = 선택(한 번 탭 = 기본 툴팁)
+                    time.sleep(0.1)
+                    page.touchscreen.tap(px, py)
                 time.sleep(wait)
             else:
                 c.click(x, y, wait=wait)
@@ -63,7 +66,7 @@ def run(mode):
         # 코인 선택 → 던지기 직전 막대
         time.sleep(1.2)  # FX16: 화면 전환 뒤 0.4초 입력 잠금 + 손 코인이 제자리에 닿을 때까지
         h0 = rc['hand'][0]
-        tap(h0['cx'], h0['cy'])
+        tap(h0['cx'], h0['cy'], card=True)
         time.sleep(0.3)
         c.move(h0['cx'] + 130, h0['cy'] - 70) if mode == 'pc' else None
         time.sleep(0.2)
@@ -90,7 +93,7 @@ def run(mode):
         check(f.get('ok'), '면 고정(H, 안전)')
         c.shot(f'smoke_{mode}_pre_suspense')
         r0 = c.rects()['hand'][0]
-        c.drag_up(r0['cx'], r0['cy']) if mode == 'pc' else (tap(r0['cx'], r0['cy']), tap(c.rects()['throw']['cx'], c.rects()['throw']['cy']))
+        c.drag_up(r0['cx'], r0['cy']) if mode == 'pc' else (tap(r0['cx'], r0['cy'], card=True), tap(c.rects()['throw']['cx'], c.rects()['throw']['cy']))
         seen_susp = False
         t0 = time.time()
         while time.time() - t0 < 6:
@@ -114,7 +117,7 @@ def run(mode):
         if mode == 'pc':
             c.drag_up(r0['cx'], r0['cy'])
         else:
-            tap(r0['cx'], r0['cy'])
+            tap(r0['cx'], r0['cy'], card=True)
             tap(c.rects()['throw']['cx'], c.rects()['throw']['cy'])
         time.sleep(1.4)
         zoom_seen = c.state()['zoom']
@@ -133,7 +136,7 @@ def run(mode):
             if mode == 'pc':
                 c.drag_up(r0['cx'], r0['cy'])
             else:
-                tap(r0['cx'], r0['cy'])
+                tap(r0['cx'], r0['cy'], card=True)
                 tap(c.rects()['throw']['cx'], c.rects()['throw']['cy'])
             c.wait_idle()
             time.sleep(0.3)
@@ -159,7 +162,7 @@ def run(mode):
             rc = c.rects()
             if st['hand'] > 0 and st['table'] < 2 and st['heat'] < 4 and n % 5 != 4:
                 h = rc['hand'][0]
-                tap(h['cx'], h['cy'])
+                tap(h['cx'], h['cy'], card=True)
                 tap(rc['throw']['cx'], rc['throw']['cy'])
                 n += 1
                 c.wait_idle()
@@ -192,7 +195,7 @@ def run(mode):
         if mode == 'pc':
             c.drag_up(h['cx'], h['cy'])
         else:
-            tap(h['cx'], h['cy'])
+            tap(h['cx'], h['cy'], card=True)
             tap(c.rects()['throw']['cx'], c.rects()['throw']['cy'])
         zooms = []
         t0 = time.time()
@@ -205,7 +208,7 @@ def run(mode):
         # 새로고침 → 이어하기(v2 런 스냅샷 복원)
         c.start_battle(seed=5)
         rr = c.rects()
-        tap(rr['hand'][0]['cx'], rr['hand'][0]['cy'])
+        tap(rr['hand'][0]['cx'], rr['hand'][0]['cy'], card=True)
         tap(rr['throw']['cx'], rr['throw']['cy'])
         c.wait_idle()
         time.sleep(0.5)
