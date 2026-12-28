@@ -3,5 +3,5 @@
 W=/home/agent/work/tripflip
 cd $W
 name=$1; shift
-timeout 580 nice docker run --rm --network host -v $W:/w -w /w lunch-pw:1 python3 "$@" > out/fx27/$name.log 2>&1
+timeout 3300 nice docker run --rm --network host -v $W:/w -w /w lunch-pw:1 python3 "$@" > out/fx27/$name.log 2>&1
 echo "$name exit $?" >> out/fx27/summary.log

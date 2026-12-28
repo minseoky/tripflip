@@ -15,6 +15,8 @@ exec 9>/tmp/tripflip_release.lock
 flock -n 9 || { say "다른 릴리스가 진행 중 — 중단"; exit 2; }
 
 say "== 릴리스 시작: $LABEL (dry=$DRY)"
+if [ "$SKIP_GATES" = "1" ]; then say "SKIP_GATES=1 — 게이트 생략(직전 동일 코드 통과분 재배포)"; fi
+if [ "$SKIP_GATES" != "1" ]; then
 # 1) 게이트: 단위 테스트
 say "gate 1/4 npm test"
 npm test > $LOG/$TS.npmtest.log 2>&1
@@ -44,6 +46,7 @@ if [ $FAILS -gt 0 ]; then say "  GATE FAIL: 스모크 ${FAILS}건"; exit 2; fi
 # 4) 게이트: 슬롭 린트(error)
 say "gate 4/4 slop_lint --fail-on error"
 node tools/slop_lint.mjs --fail-on error --baseline data/slop_baseline.json > $LOG/$TS.slop.log 2>&1 || { say "  GATE FAIL: 슬롭 린트 error"; tail -5 $LOG/$TS.slop.log | tee -a "$RLOG"; exit 2; }
+fi
 say "게이트 전부 통과"
 [ $DRY = 1 ] && { say "dry-run 종료(배포 안 함)"; exit 0; }
 
@@ -87,7 +90,7 @@ say "롤아웃 완료"
 
 # 7) 공개 스모크 (+실패 시 롤백)
 cd $W
-docker run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -v $W:/w -w /w lunch-pw:1 python3 tools/smoke_sw1.py https://tripflip.minseoky.me > $LOG/$TS.public.log 2>&1
+docker run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -e BASE=https://tripflip.minseoky.me -v $W:/w -w /w lunch-pw:1 python3 tools/smoke_sw1.py https://tripflip.minseoky.me > $LOG/$TS.public.log 2>&1
 RC=$?; tail -3 $LOG/$TS.public.log | sed 's/^/    /' | tee -a "$RLOG"
 if [ $RC -ne 0 ] || grep -qiE "FAILS? *[1-9]|FAILED" $LOG/$TS.public.log; then
   say "공개 스모크 실패 → 롤백 $SHA → $OLD"

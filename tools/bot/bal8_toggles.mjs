@@ -28,6 +28,17 @@ export function applyToggles(raw, list = process.env.BAL8_TOGGLE) {
   if (!list) return raw;
   const t = new Set(list.split(',').map((s) => s.trim()).filter(Boolean));
   // bal3data: 수치 데이터 전부를 12c8357(BAL3 최종 코인 153종 시점)로 되돌린다 — 엔진만 현재. 데이터 대 엔진 분리용
+  // old_<파일>: 그 파일 하나만 12c8357 로 (coins 는 strat·저주 코인 보정 포함)
+  const oneOld = ['coins', 'relics', 'enemies', 'events', 'bosses', 'items', 'constants', 'tuning'].filter((n) => t.has(`old_${n}`));
+  if (oneOld.length && !t.has('bal3data')) {
+    for (const n of oneOld) {
+      if (n === 'coins') {
+        const cur = readCurrentCoins();
+        const byId = new Map(cur.map((c) => [c.id, c]));
+        raw.coins.coins = old('coins').coins.filter((c) => c.rarity !== 'curse').map((c) => (byId.get(c.id)?.strat ? { ...c, strat: byId.get(c.id).strat } : c)).concat(cur.filter((c) => c.rarity === 'curse'));
+      } else raw[n] = old(n);
+    }
+  }
   if (t.has('bal3data')) {
     const cur = raw.coins.coins.filter((c) => c.rarity === 'curse'); // 옛 저주 코인은 새 검증을 못 넘는다 → 현재 저주 코인 18종은 유지
     for (const n of ['coins', 'relics', 'enemies', 'events', 'bosses', 'items', 'constants', 'tuning']) raw[n] = old(n);
