@@ -10,11 +10,12 @@ import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPicker } from '../runscreens/picker.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, dimRect, drawGold } from '../runscreens/cards.js';
-import { drawUseChip } from '../gfx/relicfx.js';
-import { splitRelicText } from '../runscreens/model.js';
+import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
+import { splitRelicText, rewardCoinEntry, rewardCoinId, rewardRelicEntries, COIN_BUNDLE_LINE } from '../runscreens/model.js';
 import { COIN_AREA, rewardRight } from '../runscreens/reward_layout.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
+import { HELP_LINE } from '../strat.js';
 
 const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격파!', event: '이벤트 보상' };
 
@@ -41,7 +42,8 @@ export function createRewardScene(ctx) {
   /** 오른쪽 패널 좌표(코인 영역 x12~428 과 겹치지 않는다 — reward_layout.js). */
   function rl() {
     const r = rw();
-    return rewardRight({ relicMode: !r.relics.length ? 'none' : r.relicAuto ? 'auto' : 'pick', relicN: r.relics.length, hasItem: !!r.item, hasGold: r.gold > 0 });
+    const relicN = r.relics.length + (r.relicAuto ? 0 : (r.release ?? []).length ? 1 : 0);
+    return rewardRight({ relicMode: !relicN ? 'none' : r.relicAuto ? 'auto' : 'pick', relicN, hasItem: !!r.item, hasGold: r.gold > 0 });
   }
 
   function refresh() {
@@ -51,21 +53,30 @@ export function createRewardScene(ctx) {
     hud.refresh((u) => {
       if (r.relics.length && r.relicAuto && hasKeywords([ctx.content.getRelic(r.relics[0]).text])) u.tipRegion(rl().relic, keywordPanelTip([ctx.content.getRelic(r.relics[0]).text]), 'auto_relic');
       // HW-29: 숨은 규칙(같은 코인 3장이면 보상에서 빠짐)은 플레이버가 아니라 제목 줄 툴팁으로 알린다
-      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.'], 'rw_dup');
+      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.', HELP_LINE], 'rw_dup');
     });
     hud.syncLabels();
     // 코인
     if (!r.taken.coins && r.coins.length) {
       coinPicker.open({
-        title: '코인을 하나 고르세요', sub: flavor, entries: r.coins.map((id) => ({ kind: 'coin', id })), target: () => hud.pouchTarget(),
-        onPick: (i) => { const res = runAct(ctx, { type: 'takeCoin', index: i }); if (res) { chosen = { view: ctx.content.coinView({ id: r.coins[i], up: { H: 0, T: 0 }, merged: false }), t: 0 }; hud.bumpPouch(); } coinPicker.close(); refresh(); },
+        title: '코인을 하나 고르세요', info: true, sub: r.coins.some((c) => typeof c === 'object') ? COIN_BUNDLE_LINE : flavor, entries: r.coins.map((c, i) => rewardCoinEntry(c, !!(r.coinMarks && r.coinMarks[i]))), target: () => hud.pouchTarget(),
+        onPick: (i) => { const res = runAct(ctx, { type: 'takeCoin', index: i }); if (res) { chosen = { view: ctx.content.coinView({ id: rewardCoinId(r.coins[i]), up: { H: 0, T: 0 }, merged: false }), t: 0 }; hud.bumpPouch(); } coinPicker.close(); if (!pending.check()) refresh(); },
       });
     } else coinPicker.close();
     // 유물(보스 선택형)
-    if (r.relics.length && !r.relicAuto && !r.taken.relic) {
+    if ((r.relics.length || (r.release ?? []).length) && !r.relicAuto && !r.taken.relic) {
+      const entries = rewardRelicEntries(r);
       relicPicker.open({
-        title: '', entries: r.relics.map((id) => ({ kind: 'relic', id })), target: (e, i) => hud.relicTarget(run().relics.length + i),
-        onPick: (i) => { const res = runAct(ctx, { type: 'takeRelic', index: i }); relicPicker.close(); if (res) hud.snap(); if (!pending.check()) refresh(); },
+        title: '', entries, target: (e, i) => hud.relicTarget(run().relics.length + i),
+        onPick: (i) => {
+          const e = entries[i];
+          const finish = (res) => { relicPicker.close(); if (res) hud.snap(); if (!pending.check()) refresh(); };
+          if (e.release && e.releaseIds.length > 1) { // 해제할 저주 유물을 고른다(선택기 항목은 첫 유물 대표 행)
+            ui.modal({ title: '해제할 저주 유물', body: '이 유물을 받지 않는 대신 하나를 떼어 내요.', width: 400, buttons: [...e.releaseIds.slice(0, 3).map((id) => ({ label: ctx.content.getRelic(id).name, onClick: () => finish(runAct(ctx, { type: 'releaseRelic', relicId: id })) })), { label: '돌아가기', onClick: () => refresh() }] });
+            return;
+          }
+          finish(e.release ? runAct(ctx, { type: 'releaseRelic', relicId: e.id }) : runAct(ctx, { type: 'takeRelic', index: i }));
+        },
       });
     } else relicPicker.close();
     // 소모품
@@ -86,7 +97,7 @@ export function createRewardScene(ctx) {
     const r = rw();
     const leftovers = [];
     if (!r.taken.coins && r.coins.length) leftovers.push('코인');
-    if (!r.taken.relic && r.relics.length && !r.relicAuto) leftovers.push('유물');
+    if (!r.taken.relic && (r.relics.length || (r.release ?? []).length) && !r.relicAuto) leftovers.push('유물');
     if (!r.taken.item && r.item) leftovers.push('소모품');
     const go = () => {
       const res = runAct(ctx, { type: 'proceed' });
@@ -106,9 +117,10 @@ export function createRewardScene(ctx) {
     // 라벨은 패널 맨 윗줄 배지로 분리(이름과 같은 줄에 두지 않는다)
     drawText(g, '★ 유물 획득!', rc.x + 10, rc.y + 6, { font: 'sm', color: C.lime_3, shadow: true });
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 10) * 2);
+    drawRelicAura(g, rel, rc.x + 34, rc.y + 46 + bob, 48, { reduceFx: ctx.cycle.reduceFx, clip: { x: -32, y: -28, w: 64, h: 58 } });
     drawIcon(g, rel.art, rc.x + 10, rc.y + 22 + bob, { scale: 2 });
     drawText(g, rel.name, rc.x + 66, rc.y + 21, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: rc.w - 74 });
-    if (rel.manual) drawUseChip(g, rc.x + 66 + Math.min(measureText(rel.name, 'md'), rc.w - 74) + 4, rc.y + 22);
+    drawRelicChips(g, rc.x + 66, rc.y + 36, rel);
     const { gain } = splitRelicText(rel.text);
     drawKeywordText(g, (gain.length ? gain.join(', ') : rel.text), rc.x + 66, rc.y + 37, { font: 'sm', color: C.white, shadow: true, maxWidth: rc.w - 74 });
   }

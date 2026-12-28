@@ -144,7 +144,7 @@ export function reforgeFace(content, pouch, inst, face, sourceId) {
 
 export function transformCandidates(content, coinId, { speciesId = null, unlockedCoins = [], rarity = null } = {}) {
   const coin = content.getCoin(coinId);
-  if (coin.rarity === 'curse') return [];
+  if (coin.rarity === 'curse' && rarity === null) return [];
   const r = rarity ?? (coin.rarity === 'basic' ? 'common' : coin.rarity);
   const pool = content.rewardCoinPool({ speciesId, unlockedCoins })[r] ?? [];
   return pool.filter((id) => id !== coinId);

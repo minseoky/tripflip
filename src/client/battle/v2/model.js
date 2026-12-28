@@ -7,7 +7,7 @@ export const KNOWN_EVENTS_V2 = new Set([
   'battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'heat', 'jackpot', 'streak', 'bustCheck', 'bust', 'bustCancelled', 'flip', 'clone',
   'fizzle', 'consume', 'cashoutStart', 'payout', 'cashoutEnd', 'damage', 'block', 'blockReset', 'heal', 'maxHp', 'status', 'statusBlocked', 'coinMoved', 'coinAdded',
   'choiceRequest', 'choiceMade', 'choiceSkipped', 'trigger', 'triggerDepth', 'itemUsed', 'itemGained', 'itemLost', 'relicUsed', 'relicSealed', 'rewind',
-  'intent', 'enemyMove', 'phase', 'summon', 'summonFailed', 'death', 'gold', 'ignored', 'rejected', 'victory', 'defeat',
+  'intent', 'enemyMove', 'phase', 'summon', 'summonFailed', 'death', 'gold', 'ignored', 'rejected', 'victory', 'defeat', 'curseFired', 'curseCapped',
 ]);
 
 // ───────── 상태 8종(REDESIGN §4.8) — 설명은 한 문장·변수 n 금지 ─────────
@@ -359,7 +359,7 @@ export function introEvents(content, st) {
   let heat = Math.max(0, carry);
   autos.forEach((c, k) => {
     out.push({ t: 'draw', inst: c.inst, id: c.id });
-    out.push({ t: 'toss', inst: c.inst, id: c.id, handIndex: 0, tableIndex: k, order: c.order, target: c.target ?? null, face: c.face, heatAdded: c.heatAdded || 0, bonus: c.bonus || 0, streakAt: c.streakAt || 1, auto: true });
+    out.push({ t: 'toss', inst: c.inst, id: c.id, handIndex: 0, tableIndex: k, order: c.order, target: c.target ?? null, face: c.face, heatAdded: c.heatAdded || 0, bonus: c.bonus || 0, streakAt: c.streakAt || 1, auto: true, timing: 'firstToss' });
     if (c.heatAdded) { heat += c.heatAdded; out.push({ t: 'heat', value: heat, delta: c.heatAdded, cause: 'face' }); }
   });
   return out;

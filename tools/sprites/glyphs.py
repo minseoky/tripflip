@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glyphcore import *  # noqa: F401,F403,E402
 from glyphcore import MOTIFS, emblem, used_colors, PAL, Image  # noqa: F401,E402
-import glyph_maps1, glyph_maps2, glyph_maps3, glyph_maps4, glyph_maps5, glyph_maps6 # noqa: F401,E402  (모티프 등록)
+import glyph_maps1, glyph_maps2, glyph_maps3, glyph_maps4, glyph_maps5, glyph_maps6, glyph_maps7 # noqa: F401,E402  (모티프 등록)
 
 
 def sheet(names, scale=6, cols=10, path=None):

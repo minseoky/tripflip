@@ -281,7 +281,7 @@ function metaAction(content, run, legalActs) {
         const avg = pouchAvg(content, run);
         let bi = -1;
         let bs = -Infinity;
-        rw.coins.forEach((id, i) => { const s = coinScoreById(content, typeof id === 'string' ? id : id.id); if (s > bs) { bs = s; bi = i; } });
+        rw.coins.forEach((id, i) => { const s = coinScoreById(content, typeof id === 'string' ? id : (id.id ?? id.curse)); if (s > bs) { bs = s; bi = i; } });
         return bs >= avg ? { type: 'takeCoin', index: bi } : { type: 'skipCoins' };
       }
       if (!rw.taken.item && rw.item !== null && run.items.includes(null)) return { type: 'takeItem' };
@@ -303,7 +303,7 @@ function metaAction(content, run, legalActs) {
       const sh = run.shop;
       const coin = by('buyCoin').map((a) => ({ a, s: coinScoreById(content, sh.coins[a.index].id) })).filter((x) => x.s > avg + 1).sort((x, y) => y.s - x.s)[0];
       if (coin) return coin.a;
-      const rm = by('buyRemove').map((a) => ({ a, s: coinScoreById(content, run.pouch.cards.find((c) => c.inst === a.inst).id) })).sort((x, y) => x.s - y.s)[0];
+      const rm = by('buyRemove').filter((a) => a.inst).map((a) => ({ a, s: coinScoreById(content, run.pouch.cards.find((c) => c.inst === a.inst).id) })).sort((x, y) => x.s - y.s)[0];
       if (rm && rm.s < avg - 2) return rm.a;
       const up = by('buyUpgrade')[0];
       if (up && run.gold > 150) return up;
@@ -616,7 +616,7 @@ async function audit({ label, tuning, outPath }) {
   if (arg('--deck')) {
     const all = JSON.parse(readFileSync(join(ROOT, 'data', 'v2', 'coin_pool_spec.json'), 'utf8')).decks;
     const want = arg('--deck');
-    decks = want === 'all' ? all : want.startsWith('@') ? [JSON.parse(readFileSync(want.slice(1), 'utf8'))] : want.startsWith('{') ? [JSON.parse(want)] : want.startsWith('#') ? want.slice(1).split(',').map((n) => all[Number(n) - 1]) : all.filter((d) => want.split(',').includes(d.name));
+    decks = want === 'all' ? all : want.startsWith('@') ? [JSON.parse(readFileSync(want.slice(1), 'utf8'))].flat() : want.startsWith('{') ? [JSON.parse(want)] : want.startsWith('#') ? want.slice(1).split(',').map((n) => all[Number(n) - 1]) : all.filter((d) => want.split(',').includes(d.name));
   }
   const keys = decks ? decks.map((d) => ({ key: d.name, species: d.species, deck: d })) : species.map((sp) => ({ key: sp, species: sp }));
   for (const policy of policies) for (const kk of keys) {

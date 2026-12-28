@@ -10,8 +10,9 @@ import {
 import { generateMap, getNode, reachable } from '../runmap.js';
 import {
   runVar, eventView, chooseEventOption, resolvePending, createDraft, finishDraft, execList, addRelicDraft, addCoinDraft,
-  gainItemDraft, rollWith, rollCoinChoices, relicTriggerEffects, expectedModifiers, addGold, addHp,
+  gainItemDraft, rollWith, rollCoinChoices, relicTriggerEffects, expectedModifiers, addGold, addHp, syncModifiers, rollRelicByRarity, pickRandomCurse,
 } from '../events.js';
+import { coinBias, marksOf, pickBiased } from './jobbias.js';
 import { DEFAULT_CONSTANTS_V2 } from './constants.js';
 import { RUN_VERSION_V2 as RUN_VERSION, BATTLE_VERSION_V2 as BATTLE_VERSION, RULES_VERSION, MODIFIER_DEFAULTS, RUN_STATS } from './constants.js';
 import { RUN_SCREENS, STREAMS } from '../constants.js';
@@ -229,8 +230,10 @@ function makeReward(content, st, kind, rewards) {
   const K = content.constants;
   const rw = { kind, gold: 0, coins: [], item: null, relics: [], relicAuto: false, taken: { coins: false, item: false, relic: false } };
   const rollRelicCands = (rk) => content.relicPool({ kind: rk, unlockedRelics: r.unlocks.relics }).filter((id) => !r.relics.includes(id));
+  const curseCount = runVar(r, 'curses');
   let autoRelic = null;
   let fallbackGold = 0;
+  const bias = coinBias(content, r);
 
   rollWith(r, 'rewards', (g) => {
     if (kind === 'event') rw.gold = rewards?.gold ?? 0;
@@ -239,7 +242,12 @@ function makeReward(content, st, kind, rewards) {
       rw.gold = Math.floor((g.int(lo, hi) * (100 + r.modifiers.goldBonusPct)) / 100);
     }
     if (kind !== 'event' || rewards?.coinChoice) {
-      rw.coins = rollCoinChoices(content, r, g, 3 + r.modifiers.rewardChoices, K.RARITY_WEIGHTS[kind === 'event' ? 'normal' : kind]);
+      rw.coins = rollCoinChoices(content, r, g, 3 + r.modifiers.rewardChoices, K.RARITY_WEIGHTS[kind === 'event' ? 'normal' : kind], bias);
+    }
+    // CURSE_V2 curseRewardOffer(검은 봉투): 후보의 마지막 1장을 저주 묶음 { curse, upgrades } 로 바꾼다. 저주 ≥ SOFTCAP 이면 없음
+    if (r.modifiers.curseRewardOffer && rw.coins.length > 0 && curseCount < K.CURSE_POUCH_SOFTCAP) {
+      const id = pickRandomCurse(content, g);
+      if (id) rw.coins[rw.coins.length - 1] = { curse: id, upgrades: K.CURSE_REWARD_UPGRADES };
     }
     if (kind === 'normal' || kind === 'elite') {
       if (g.pct() < K.ITEM_DROP_PCT[kind]) rw.item = g.pick(content.listItems().map((i) => i.id));
@@ -248,27 +256,57 @@ function makeReward(content, st, kind, rewards) {
       : kind === 'boss' || (kind === 'event' && rewards?.relic === 'boss') ? 'boss' : null;
     if (relicKind === 'common') {
       const cands = rollRelicCands('common');
-      if (cands.length) autoRelic = g.pick(cands);
+      if (cands.length) autoRelic = rollRelicByRarity(content, g, cands, K.RELIC_RARITY_WEIGHTS?.common);
       else fallbackGold = K.RELIC_FALLBACK_GOLD ?? 50;
     } else if (relicKind === 'boss') {
       const cands = rollRelicCands('boss');
       // 계약 §11.5-4: 보스 유물 후보가 없으면 골드 50(RELIC_FALLBACK_GOLD).
-      while (rw.relics.length < 3 && cands.length) rw.relics.push(cands.splice(Math.floor(g.next() * cands.length), 1)[0]);
+      const w = K.RELIC_RARITY_WEIGHTS?.boss;
+      while (rw.relics.length < 3 && cands.length) {
+        const id = w ? rollRelicByRarity(content, g, cands, w) : cands[Math.floor(g.next() * cands.length)];
+        cands.splice(cands.indexOf(id), 1);
+        rw.relics.push(id);
+      }
+      // 보스 3택에는 희귀가 1개 이상(없으면 마지막 후보를 남은 희귀로 다시 뽑는다)
+      if (w && rw.relics.length && !rw.relics.some((id) => content.relicRarity(id) === 'rare')) {
+        const rares = cands.filter((id) => content.relicRarity(id) === 'rare');
+        if (rares.length) rw.relics[rw.relics.length - 1] = g.pick(rares);
+      }
       if (!rw.relics.length) fallbackGold = K.RELIC_FALLBACK_GOLD ?? 50;
     }
+    // curseRelicOffer(전당표): 정예·보스 유물 후보 끝에 { relic: 저주 유물, coinChoice: 'rare' } 묶음
+    if (r.modifiers.curseRelicOffer && (kind === 'elite' || kind === 'boss')) {
+      const cc = content.listRelics({ rarity: 'curse' }).map((x) => x.id).filter((id) => !r.relics.includes(id));
+      if (cc.length) rw.relics.push({ relic: g.pick(cc), coinChoice: 'rare' });
+    }
   });
+  rw.coinMarks = marksOf(bias, rw.coins);
+  const bundled = rw.relics.some((x) => typeof x !== 'string');
+  if (autoRelic && bundled) rw.relics.unshift(autoRelic);
+  // 보스 보상 「저주 유물 1 해제」: 유물을 받지 않는 대신 보유 저주 유물 하나를 푼다
+  if (kind === 'boss') {
+    const held = r.relics.filter((id) => content.relicRarity(id) === 'curse');
+    if (held.length) rw.release = held;
+  }
 
   if (rw.gold) addGold(st, rw.gold);
-  if (autoRelic) {
+  if (autoRelic && !bundled) {
     rw.relics = [autoRelic];
     rw.relicAuto = true;
   }
-  rw.taken = { coins: rw.coins.length === 0, item: rw.item === null, relic: rw.relics.length === 0 || rw.relicAuto };
+  rw.taken = { coins: rw.coins.length === 0, item: rw.item === null, relic: (rw.relics.length === 0 && !rw.release) || rw.relicAuto };
   r.reward = rw;
   r.screen = 'reward';
-  if (autoRelic) execList(content, st, addRelicDraft(content, st, autoRelic));
+  if (autoRelic && !bundled) execList(content, st, addRelicDraft(content, st, autoRelic));
   if (fallbackGold) addGold(st, fallbackGold);
   st.events.push({ t: 'rewardReady', reward: rw });
+}
+
+/** 시험·도구용: 현재 런 사본에 kind 보상 화면을 만든다. */
+export function debugReward(content, run, kind = 'normal', rewards = null) {
+  const st = createDraft(run);
+  makeReward(content, st, kind, rewards);
+  return { run: st.run, events: st.events };
 }
 
 // ---------------------------------------------------------------- 상점(§11.5)
@@ -278,7 +316,8 @@ function openShop(content, st, { discountPct = 0, single = false } = {}) {
   const K = content.constants;
   const discount = r.modifiers.shopDiscountPct + discountPct;
   const pool = content.rewardCoinPool({ speciesId: r.speciesId, unlockedCoins: r.unlocks.coins });
-  const shop = { coins: [], relics: [], items: [], removeCost: removeCost(r.removals, K), removeUsed: false, services: { ...K.SHOP.service }, single, discountPct };
+  const bias = coinBias(content, r);
+  const shop = { coins: [], relics: [], items: [], removeCost: removeCost(r.removals, K), removeCurseCost: K.CURSE_REMOVE_PRICE, removeCurseRelicCost: K.CURSE_RELIC_REMOVE_PRICE, removeUsed: false, services: { ...K.SHOP.service }, single, discountPct };
   rollWith(r, 'shop', (g) => {
     const price = (base) => Math.max(1, Math.floor((Math.floor((base * (90 + g.int(0, 20)) + 50) / 100) * (100 - discount)) / 100));
     const rars = ['common', 'uncommon', 'rare'];
@@ -286,14 +325,16 @@ function openShop(content, st, { discountPct = 0, single = false } = {}) {
       for (let n = 0; n < (K.SHOP.coins[i] ?? 0); n++) {
         const cands = pool[rar].filter((id) => !shop.coins.some((c) => c.id === id));
         if (!cands.length) break;
-        const id = g.pick(cands);
-        shop.coins.push({ id, price: price(K.SHOP.coinPrice[rar]), sold: false });
+        // 자유 슬롯 = 일반 진열의 마지막 칸(보정 없음)
+        const id = pickBiased(g, cands, bias, { free: i === 0 && n === (K.SHOP.coins[0] ?? 0) - 1, prev: shop.coins.map((c) => c.id) });
+        shop.coins.push({ id, price: price(K.SHOP.coinPrice[rar]), sold: false, mark: Boolean(bias) && bias.mark(id) });
       }
     });
     for (const rk of ['common', 'boss']) {
       const cands = content.relicPool({ kind: rk, unlockedRelics: r.unlocks.relics }).filter((id) => !r.relics.includes(id));
       if (!cands.length) continue;
-      shop.relics.push({ id: g.pick(cands), price: price(K.SHOP.relicPrice[rk]), sold: false });
+      const id = rollRelicByRarity(content, g, cands, K.RELIC_RARITY_WEIGHTS?.[rk]);
+      shop.relics.push({ id, price: price(K.SHOP.relicPriceByRarity?.[content.relicRarity(id)] ?? K.SHOP.relicPrice[rk]), sold: false });
     }
     const all = content.listItems().map((i) => i.id);
     for (let n = 0; n < K.SHOP.items; n++) {
@@ -301,6 +342,14 @@ function openShop(content, st, { discountPct = 0, single = false } = {}) {
       if (!cands.length) break;
       const id = g.pick(cands);
       shop.items.push({ id, price: price(content.getItem(id).price), sold: false });
+    }
+    // curseShopSlot(뒷골목 명함): 일반 코인 진열 1칸을 저주 딜러 진열로 바꾼다(받으면 별빛 조각 +bonusGold). 저주 ≥ SOFTCAP 이면 없음
+    if (r.modifiers.curseShopSlot && runVar(r, 'curses') < K.CURSE_POUCH_SOFTCAP) {
+      const id = pickRandomCurse(content, g);
+      if (id) {
+        shop.dealer = { id, bonusGold: K.CURSE_DEALER_GOLD, taken: false };
+        if (shop.coins.length) shop.coins.shift();
+      }
     }
   });
   r.shop = shop;
@@ -338,13 +387,37 @@ const fromRes = (res) => ({ run: res.run, events: res.events, pending: res.pendi
 const ACTIONS = [
   'selectNode', 'battle', 'takeCoin', 'skipCoins', 'takeItem', 'takeRelic', 'proceed', 'restHeal', 'restUpgrade',
   'buyCoin', 'buyRelic', 'buyItem', 'buyRemove', 'buyUpgrade', 'leaveShop', 'eventChoice', 'choose',
-  'discardItem', 'time', 'abandon',
+  'discardItem', 'time', 'abandon', 'takeDealer', 'releaseRelic',
 ];
 const SCREEN_OF = {
   selectNode: ['map'], battle: ['battle'], takeCoin: ['reward'], skipCoins: ['reward'], takeItem: ['reward'], takeRelic: ['reward'],
   proceed: ['reward', 'event'], restHeal: ['rest'], restUpgrade: ['rest'],
-  buyCoin: ['shop'], buyRelic: ['shop'], buyItem: ['shop'], buyRemove: ['shop'], buyUpgrade: ['shop'], leaveShop: ['shop'], eventChoice: ['event'],
+  takeDealer: ['shop'], releaseRelic: ['reward'], buyCoin: ['shop'], buyRelic: ['shop'], buyItem: ['shop'], buyRemove: ['shop'], buyUpgrade: ['shop'], leaveShop: ['shop'], eventChoice: ['event'],
 };
+
+// CURSE_V2 이벤트 등장 조건·가중. 맵은 런 상태 없이 생성되므로 노드에 들어갈 때 조건을 본다(맞지 않으면 같은 막의 다른 이벤트로 교체).
+const CURSE_EVENT_RULES = {
+  EV_backalley_dealer: { ok: (r) => runVar(r, 'curses') <= 7, w: (r) => (r.relics.includes('REL_hexed_compass') ? 2 : 1) },
+  EV_overdue_notice: { ok: (r, c) => runVar(r, 'curseRelics', c) >= 1 || runVar(r, 'curses') >= 2, w: () => 3 },
+  EV_curse_shrine: { ok: (r) => runVar(r, 'curses') >= 1, w: () => 1 },
+  EV_ominous_gift: { ok: (r) => runVar(r, 'curses') <= 7, w: () => 1 },
+  EV_curse_market: { ok: (r) => r.relics.includes('REL_hexed_compass'), w: () => 1 },
+  EV_debt_octopus: { ok: (r) => runVar(r, 'curses') >= 3, w: (r) => (runVar(r, 'curses') >= 5 ? 2 : 1) },
+  EV_hex_tattoo: { ok: () => true, w: () => 1 },
+};
+
+export function resolveEventNode(content, r, id) {
+  const rule = (x) => CURSE_EVENT_RULES[x];
+  const okOf = (x) => !rule(x) || rule(x).ok(r, content);
+  const weightOf = (x) => (rule(x) ? rule(x).w(r) : 1);
+  const fresh = content.listEvents({ act: r.act }).map((e) => e.id).filter((x) => x !== id && !r.seenEvents.includes(x) && okOf(x));
+  const boosted = fresh.filter((x) => rule(x) && weightOf(x) > 1);
+  if (okOf(id) && !boosted.length) return id;
+  return rollWith(r, 'events', (g) => {
+    if (okOf(id)) return g.pct() < 40 ? boosted[g.weighted(boosted.map(weightOf))] : id;
+    return fresh.length ? fresh[g.weighted(fresh.map(weightOf))] : id;
+  });
+}
 
 const NODE_KIND = { combat: 'normal', elite: 'elite', boss: 'boss' };
 const isIdx = (n, len) => Number.isInteger(n) && n >= 0 && n < len;
@@ -416,6 +489,7 @@ export function dispatchRun(content, run, action) {
         openShop(content, st);
         execList(content, st, relicTriggerEffects(content, r, 'shop'));
       } else if (node.type === 'event') {
+        node.event = resolveEventNode(content, r, node.event);
         if (!r.seenEvents.includes(node.event)) r.seenEvents.push(node.event);
         r.event = { id: node.event, chosen: null, result: null, success: null, toss: null };
         r.screen = 'event';
@@ -427,8 +501,14 @@ export function dispatchRun(content, run, action) {
       const rw = r.reward;
       if (rw.taken.coins) return rej('alreadyTaken');
       if (!isIdx(action.index, rw.coins.length)) return rej('badIndex');
-      addCoinDraft(content, st, rw.coins[action.index]);
+      const pick = rw.coins[action.index];
       rw.taken.coins = true;
+      if (typeof pick === 'string') addCoinDraft(content, st, pick);
+      else {
+        // 저주 묶음: 저주가 주머니에 들어오고 면 강화 n 회(선택 대기)
+        addCoinDraft(content, st, pick.curse);
+        execList(content, st, Array.from({ length: pick.upgrades ?? 0 }, () => ({ op: 'upgradeFace', scope: 'choose' })));
+      }
       break;
     }
     case 'skipCoins': {
@@ -453,7 +533,30 @@ export function dispatchRun(content, run, action) {
       if (rw.taken.relic || rw.relicAuto) return rej('alreadyTaken');
       if (!isIdx(action.index, rw.relics.length)) return rej('badIndex');
       rw.taken.relic = true;
-      execList(content, st, addRelicDraft(content, st, rw.relics[action.index]));
+      const pick = rw.relics[action.index];
+      if (typeof pick === 'string') execList(content, st, addRelicDraft(content, st, pick));
+      else execList(content, st, [...addRelicDraft(content, st, pick.relic), { op: 'coinChoice', count: 3, rarity: pick.coinChoice }]);
+      break;
+    }
+    case 'releaseRelic': {
+      const rw = r.reward;
+      if (rw.taken.relic || !rw.release) return rej('alreadyTaken');
+      if (!rw.release.includes(action.relicId) || !r.relics.includes(action.relicId)) return rej('badArg');
+      rw.taken.relic = true;
+      r.relics = r.relics.filter((x) => x !== action.relicId);
+      st.events.push({ t: 'relicLost', id: action.relicId });
+      syncModifiers(content, st);
+      break;
+    }
+    case 'takeDealer': {
+      const d = r.shop.dealer;
+      if (!d) return rej('noDealer');
+      if (d.taken) return rej('soldOut');
+      d.taken = true;
+      addCoinDraft(content, st, d.id);
+      addGold(st, d.bonusGold);
+      st.events.push({ t: 'purchased', kind: 'dealer', id: d.id, price: 0, bonusGold: d.bonusGold });
+      if (r.shop.single) closeShop(st);
       break;
     }
     case 'proceed': {
@@ -531,15 +634,32 @@ export function dispatchRun(content, run, action) {
     case 'buyRemove': {
       const sh = r.shop;
       if (sh.removeUsed) return rej('removeUsed');
+      const K = content.constants;
+      if (action.relicId !== undefined) {
+        // CURSE_V2: 「코인 제거」 서비스가 저주 유물도 받는다(고정 가격, 횟수 제한 공유)
+        if (!r.relics.includes(action.relicId) || content.relicRarity(action.relicId) !== 'curse') return rej('notInPouch');
+        const price = K.CURSE_RELIC_REMOVE_PRICE;
+        if (price > r.gold) return rej('notEnoughGold');
+        addGold(st, -price);
+        r.relics = r.relics.filter((x) => x !== action.relicId);
+        st.events.push({ t: 'relicLost', id: action.relicId });
+        syncModifiers(content, st);
+        sh.removeUsed = true;
+        st.events.push({ t: 'purchased', kind: 'remove', id: action.relicId, price, relic: true });
+        break;
+      }
       const card = r.pouch.cards.find((c) => c.inst === action.inst);
       if (!card) return rej('notInPouch');
-      if (sh.removeCost > r.gold) return rej('notEnoughGold');
-      const price = sh.removeCost;
+      const isCurse = content.getCoin(card.id).rarity === 'curse';
+      const price = isCurse ? K.CURSE_REMOVE_PRICE : sh.removeCost;
+      if (price > r.gold) return rej('notEnoughGold');
       addGold(st, -price);
       r.pouch = removeCoin(r.pouch, card.inst);
-      r.removals += 1;
+      if (!isCurse) {
+        r.removals += 1;
+        sh.removeCost = removeCost(r.removals, K);
+      }
       sh.removeUsed = true;
-      sh.removeCost = removeCost(r.removals, content.constants);
       st.events.push({ t: 'coinRemoved', inst: card.inst, id: card.id });
       st.events.push({ t: 'purchased', kind: 'remove', id: card.id, price });
       break;
@@ -691,7 +811,10 @@ export function legalRunActions(content, run) {
         out.push({ type: 'skipCoins' });
       }
       if (!rw.taken.item && rw.item !== null) out.push({ type: 'takeItem' });
-      if (!rw.taken.relic && !rw.relicAuto) rw.relics.forEach((_, index) => out.push({ type: 'takeRelic', index }));
+      if (!rw.taken.relic && !rw.relicAuto) {
+        rw.relics.forEach((_, index) => out.push({ type: 'takeRelic', index }));
+        for (const relicId of rw.release ?? []) out.push({ type: 'releaseRelic', relicId });
+      }
       out.push({ type: 'proceed' });
       break;
     }
@@ -704,7 +827,14 @@ export function legalRunActions(content, run) {
       sh.coins.forEach((c, index) => { if (!c.sold && c.price <= run.gold) out.push({ type: 'buyCoin', index }); });
       sh.relics.forEach((c, index) => { if (!c.sold && c.price <= run.gold) out.push({ type: 'buyRelic', index }); });
       if (run.items.includes(null)) sh.items.forEach((c, index) => { if (!c.sold && c.price <= run.gold) out.push({ type: 'buyItem', index }); });
-      if (!sh.removeUsed && sh.removeCost <= run.gold) for (const c of run.pouch.cards) out.push({ type: 'buyRemove', inst: c.inst });
+      if (!sh.removeUsed) {
+        const K = content.constants;
+        for (const c of run.pouch.cards) {
+          if ((content.getCoin(c.id).rarity === 'curse' ? K.CURSE_REMOVE_PRICE : sh.removeCost) <= run.gold) out.push({ type: 'buyRemove', inst: c.inst });
+        }
+        if (K.CURSE_RELIC_REMOVE_PRICE <= run.gold) for (const id of run.relics) if (content.relicRarity(id) === 'curse') out.push({ type: 'buyRemove', relicId: id });
+      }
+      if (sh.dealer && !sh.dealer.taken) out.push({ type: 'takeDealer' });
       if (sh.services.upgrade <= run.gold) for (const o of upgradableFaces(content, run.pouch)) out.push({ type: 'buyUpgrade', inst: o.inst, face: o.face });
       out.push({ type: 'leaveShop' });
       break;

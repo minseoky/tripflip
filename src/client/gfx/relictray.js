@@ -2,6 +2,7 @@
 // 앞부분은 순수 레이아웃(단위 테스트), 뒷부분은 트레이 컨트롤러(입력·그리기).
 import { drawPanel, drawAsset, drawIcon } from './sprites.js';
 import { drawText, measureText, C } from '../text.js';
+import { drawRelicFrame, relicRarity } from './relicrarity.js';
 import { relicUseState, drawManualFx, nowMs, reduceFxNow } from './relicfx.js';
 
 export const ROW = Object.freeze({ pitch: 26, size: 26, moreW: 24 });
@@ -70,6 +71,7 @@ export function drawMoreButton(g, more, hidden, { active = false } = {}) {
 const defaultCell = (g, art, x, y, hov, def) => {
   drawAsset(g, 'ui_slot_relic', x, y, { frame: hov ? 1 : 0 });
   drawIcon(g, art, x + 1, y + 1);
+  drawRelicFrame(g, x, y, relicRarity(def), { manual: !!(def && def.manual), hov }); // FX23
   if (def && def.manual) drawManualFx(g, { x, y }, { info: relicUseState({ def, outside: true }), now: nowMs(), hov, reduce: reduceFxNow() }); // FX19
 };
 

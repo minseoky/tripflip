@@ -15,6 +15,11 @@ const COINS = rd('data/v2/coins.json').coins;
 const SPECIES = rd('data/v2/species.json').species;
 const RELICS = rd('data/v2/relics.json').relics;
 const SPEC = rd('data/v2/coin_pool_spec.json');
+// D3(CURSE_V2): 저주 18 + 지원 10 은 curse_spec.json 이 정본이라 F4 spec(coin_pool_spec.json) 대조에서 따로 뺀다.
+const CURSE_SPEC = rd('data/v2/curse_spec.json');
+// D4(F6 JOB_COINS_V2): 신규 직업 코인 9 도 job_spec.json 이 정본 — 같은 방식으로 F4 대조에서 뺀다. 시작 주머니 교체 3건도 job_spec.pouches 우선.
+const JOB_SPEC = rd('data/v2/job_spec.json');
+const D3_IDS = new Set([...CURSE_SPEC.curses, ...CURSE_SPEC.supportCoins, ...JOB_SPEC.newCoins].map((c) => c.id));
 const MANIFEST = rd('data/assets_manifest.json');
 const byId = new Map(COINS.map((c) => [c.id, c]));
 const NAMES = Object.fromEntries(COINS.map((c) => [c.id, c.name]));
@@ -35,9 +40,9 @@ function walk(effects, fn) {
 describe('코인 풀 v2 — 스키마 불변식', () => {
   test('코인 수 ≥ 150, spec 과 일치, ID 중복 없음', () => {
     assert.ok(COINS.length >= 150, `코인 ${COINS.length}`);
-    assert.equal(COINS.length, SPEC.coins.length);
     assert.equal(new Set(COINS.map((c) => c.id)).size, COINS.length);
-    assert.deepEqual(COINS.map((c) => c.id), SPEC.coins.map((c) => c.id));
+    assert.deepEqual(COINS.filter((c) => !D3_IDS.has(c.id)).map((c) => c.id), SPEC.coins.filter((c) => !D3_IDS.has(c.id)).map((c) => c.id));
+    for (const id of D3_IDS) assert.ok(byId.has(id), `D3 코인 ${id}`);
     for (const id of Object.keys(SPEC.retired)) assert.ok(!byId.has(id), `폐기 코인 ${id} 가 남아 있다`);
   });
 
@@ -69,7 +74,7 @@ describe('코인 풀 v2 — 스키마 불변식', () => {
         if (c.up && c.up[f]) faces.push([`${c.id}.up.${f}`, { ...c.faces[f], ...c.up[f] }]);
         for (const [where, face] of faces) {
           assert.ok(Number.isInteger(face.heat) && face.heat >= 0 && face.heat <= 3, `${where} 열기 ${face.heat}`);
-          assert.equal(face.text, faceText(face, { names: NAMES }), `${where} 텍스트가 faceText 와 다르다`);
+          assert.equal(face.text, faceText(face, { names: NAMES, curse: c.curse ?? null }), `${where} 텍스트가 faceText 와 다르다`);
           assert.ok(!/[\n\r]/.test(face.text) && [...face.text].length <= 24, `${where} 길이 ${[...face.text].length}: ${face.text}`);
           assert.deepEqual(retiredIn(face.text), [], `${where} 폐기어: ${face.text}`);
           walk([...(face.instant || []), ...(face.payout || [])], (e) => {
@@ -126,8 +131,10 @@ describe('코인 풀 v2 — 종족·시작 주머니', () => {
     }
   });
 
-  test('species.json 의 pouch = spec.pouches', () => {
-    for (const s of SPECIES) assert.deepEqual(s.pouch, SPEC.pouches[s.id], s.id);
+  test('species.json 의 pouch = job_spec.pouches(F6 교체 3건 반영; 나머지는 F4 spec 과 같다)', () => {
+    for (const s of SPECIES) assert.deepEqual(s.pouch, JOB_SPEC.pouches[s.id], s.id);
+    const changed = JOB_SPEC.pouchChanges.map((c) => c.species);
+    for (const s of SPECIES) if (!changed.includes(s.id)) assert.deepEqual(s.pouch, SPEC.pouches[s.id], s.id);
   });
 
   test('tuning.json patch 대상이 실제 존재한다', () => {
@@ -165,7 +172,8 @@ describe('코인 풀 v2 — 참조 무결성·구조 중복', () => {
     for (const r of SPEC.relics) {
       const got = RELICS.find((x) => x.id === r.id);
       assert.ok(got, r.id);
-      assert.deepEqual(got, r);
+      const { rarity: _rarity, ...rest } = got; // CURSE_V2(D3): 모든 유물에 rarity 가 붙는다 — F4 spec 비교에서는 제외
+      assert.deepEqual(rest, r);
       assert.deepEqual(retiredIn(`${got.name} ${got.text} ${got.flavor}`), [], r.id);
     }
     for (const [id, m] of Object.entries(SPEC.relicMeta)) for (const l of m.links || []) assert.ok(byId.has(l), `${id} link ${l}`);
@@ -183,7 +191,10 @@ describe('코인 풀 v2 — 참조 무결성·구조 중복', () => {
 
   test('spec 통계와 실제 데이터 일치(등급·유형·종족 수)', () => {
     const count = (key) => COINS.reduce((m, c) => ({ ...m, [c[key] ?? 'none']: (m[c[key] ?? 'none'] || 0) + 1 }), {});
-    assert.deepEqual(count('rarity'), SPEC.stats.byRarity);
-    assert.deepEqual(count('type'), SPEC.stats.byType);
+    const rest = (list) => list.filter((c) => !D3_IDS.has(c.id));
+    const countOf = (list, key) => list.reduce((m, c) => ({ ...m, [c[key] ?? 'none']: (m[c[key] ?? 'none'] || 0) + 1 }), {});
+    assert.deepEqual(countOf(rest(COINS), 'rarity'), countOf(rest(SPEC.coins), 'rarity'));
+    assert.deepEqual(countOf(rest(COINS), 'type'), countOf(rest(SPEC.coins), 'type'));
+    assert.ok(count('rarity').curse === 18 && SPEC.stats.byRarity.curse === 4);
   });
 });

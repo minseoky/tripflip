@@ -29,9 +29,9 @@ function ellipsize(line, maxW) {
 }
 
 /** 열 하나의 설명 줄 배치. view.faces[H|T|E].text 를 면별로 줄바꿈, 합계 높이가 bottom 을 넘지 않게 줄 수를 줄인다. */
-export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'] } = {}) {
+export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'], extraTop = 0 } = {}) {
   const nameLine = col.scale === 1 ? 12 : 0;
-  const top = col.cardY + CARD_H * col.scale + 6 + nameLine + 14; // 이름(작은 카드)·희귀도 줄 아래
+  const top = col.cardY + CARD_H * col.scale + 6 + nameLine + 14 + extraTop; // 이름(작은 카드)·희귀도 줄 아래(+ D4 태그 칩 줄)
   const textX = col.x + 6;
   const innerW = col.w - 10;
   const wrapW = innerW - 15;
@@ -74,7 +74,7 @@ export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, h
     y += 82;
   } else if (relicMode === 'pick' && relicN) {
     const rows = relicN + (hasItem ? 1 : 0);
-    out.rowH = Math.max(52, Math.min(64, Math.floor((LIMIT - y - 6 * (rows - 1)) / rows)));
+    out.rowH = Math.max(rows >= 5 ? 40 : 52, Math.min(64, Math.floor((LIMIT - y - 6 * (rows - 1)) / rows)));
     out.relic = { x: RIGHT_X, y, w: RIGHT_W, h: relicN * (out.rowH + 6) - 6 };
     y += relicN * (out.rowH + 6);
   }

@@ -6,7 +6,10 @@ import { STATUS_INFO_V2, describeEffectsV2, multText, bustStage, coinFormulaLine
 import { stageText } from './hud.js';
 import { oddsBarModel, barString } from './oddsbar.js';
 
+import { curseCounts } from '../../gfx/cursechip.js';
+
 export { drawTip };
+const curseCountsOf = (v) => { try { return v.real ? curseCounts(v.content, v.real) : null; } catch { return null; } };
 
 const SELF_KW = { gauge: ['heat'], pile: ['pouch'] };
 
@@ -43,7 +46,7 @@ function tipForV2Raw(v, h) {
       const model = od ? oddsBarModel(od, v.viewOf(c)) : null;
       // 터질 확률 합계는 손 위 던지기 직전 막대가 이미 보여 준다 — 툴팁에서 되풀이하지 않는다(KID: 같은 숫자가 두 군데).
       void model;
-      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: null };
+      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: null, counts: curseCountsOf(v) };
     }
     case 'tableCoin': {
       const e = disp.table[h.index];
@@ -52,7 +55,7 @@ function tipForV2Raw(v, h) {
       let name = e.id;
       try { name = content.getCoin(e.id).name; } catch { /* id 그대로 */ }
       const lines = pv ? coinFormulaLines(pv, { name, face: e.face }) : [];
-      return { coin: v.viewOf(e), odds: null, extra: lines.length ? lines.join('\n') : null };
+      return { coin: v.viewOf(e), odds: null, extra: lines.length ? lines.join('\n') : null, counts: curseCountsOf(v) };
     }
     case 'intent':
     case 'enemy': return enemyTipV2(v, h.id);

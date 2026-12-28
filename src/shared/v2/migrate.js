@@ -3,6 +3,7 @@
 // 수동 32건(MANUAL_EXPECTED)은 엔진이 돌 수 있는 자동 대체값으로 변환하고 manual[] 에 보고한다.
 // 사람이 다듬은 대체안은 data/v2/manual_resolved.json → applyResolved(content, resolved) 로 덮어쓴다(tools/migrate_v2.mjs).
 import { buildKeywordsJson, buildHelpJson, RETIRED_TERMS } from './keywords.js';
+import { CURSE_CHIPS } from './constants.js';
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -42,7 +43,7 @@ const MODIFIER_MAP = {
 const MODIFIER_DROPPED = new Set(['calls', 'callMulPct', 'streakBonus', 'dazedOnBust', 'startForesight']);
 const SOURCE_NAME = {
   heat: '열기', streak: '연속', streakAt: '연속', headsOnTable: '앞면 수', tailsOnTable: '뒷면 수', jackpotsOnTable: '잭팟 수', tableCount: '판 코인 수',
-  block: '방어', missingHp: '잃은 체력', strength: '힘', handSize: '손 코인 수',
+  block: '방어', missingHp: '잃은 체력', strength: '힘', handSize: '손 코인 수', cursesOnTable: '판의 저주', curses: '저주 수',
 };
 const VAR_NAME = { ...SOURCE_NAME, hp: '체력', hpPct: '체력%', turn: '턴', enemyCount: '적 수', targetHp: '적 체력', face: '면', gold: '별빛 조각' };
 const CMP_NAME = { '>=': '이상', '<=': '이하', '>': '초과', '<': '미만', '==': '같음', '!=': '아님' };
@@ -159,13 +160,14 @@ function effectText(e, names) {
       return pre + amountText(body, e);
     }
     case 'block': return amountText(`방어 ${n}`, e);
-    case 'heal': return `회복 ${n}`;
+    case 'heal': return `${e.target === 'allEnemies' ? '모든 적 ' : e.target === 'enemy' ? '적 ' : ''}회복 ${n}`;
+    case 'gold': return `별빛 조각 ${n < 0 ? '−' : '+'}${Math.abs(n)}`;
     case 'loseHp': return `체력 −${n}`;
     case 'maxHp': return n < 0 ? `최대 체력 −${-n}` : `최대 체력 +${n}`;
     case 'apply': {
       const nm = STATUS_NAME[e.status] || e.status;
       if (PLAYER_ONLY.has(e.status) || e.target === 'self' || e.target === 'player') return `${nm} ${n}`;
-      return `${e.target === 'allEnemies' ? '모든 적 ' : '적 '}${nm} ${n}`;
+      return `${e.target === 'allEnemies' ? '모든 적 ' : '적 '}${nm} ${e.status === 'strength' && n > 0 ? '+' : ''}${n}`;
     }
     case 'cleanse': return e.status === 'debuffs' ? '나쁜 상태 제거' : `${STATUS_NAME[e.status] || e.status} 제거`;
     case 'draw': return `뽑기 ${n}`;
@@ -173,10 +175,21 @@ function effectText(e, names) {
     case 'cool': return `식히기 ${n}`;
     case 'flip': return FLIP_TEXT[e.target] || '뒤집기';
     case 'clone': return `${e.target === 'prev' ? '앞 코인 복제' : '자신 복제'}${e.n > 1 ? ` ${e.n}` : ''}`;
-    case 'vanishCoin': return e.from === 'self' || !e.from ? '소멸' : `코인 소멸 ${e.n ?? 1}`;
+    case 'vanishCoin':
+      if (e.tag === 'curse') return '저주 소멸';
+      if (e.from === 'hand' && e.select === 'random') return `손 코인 ${e.n ?? 1}장 소멸`;
+      return e.from === 'self' || !e.from ? '소멸' : `코인 소멸 ${e.n ?? 1}`;
     case 'addCoin': return `${(names && names[e.coin]) || '코인'} 추가${e.n > 1 ? ` ${e.n}` : ''}`;
     case 'summon': return '소환';
-    case 'if': return `${condText(e.cond)}: ${listText(e.then, names)}${e.else && e.else.length ? ` / ${listText(e.else, names)}` : ''}`;
+    case 'if': {
+      const c = e.cond;
+      const first = (e.then || [])[0];
+      const els = e.else && e.else.length ? ` / ${listText(e.else, names)}` : '';
+      if (c && c.op === '>=' && c.value === 1 && first && first.op === 'vanishCoin' && first.tag === 'curse') return `저주 소멸: ${listText(e.then.slice(1), names)}${els}`;
+      if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesInHand') return `손에 저주: ${listText(e.then, names)}${els}`;
+      if (c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable') return `판에 저주: ${listText(e.then, names)}${els}`;
+      return `${condText(e.cond)}: ${listText(e.then, names)}${els}`;
+    }
     case 'repeat': return `(${listText(e.effects, names)})×${n}`;
     default: return '효과';
   }
@@ -185,8 +198,13 @@ function listText(list, names) {
   const parts = (list || []).map((e) => effectText(e, names));
   return parts.length ? parts.join(' · ') : '없음';
 }
-export function faceText(face, { names = {} } = {}) {
+// 고정형 저주 면 = "<칩>: 효과 · 효과"(양면 동일), endTurnHeld 의 "남기면" 한 줄 = "손에 남으면: 효과"(CURSE_V2 §7).
+export function curseLine(def, names = {}) {
+  return `${CURSE_CHIPS[def.timing]}: ${listText(def.effects, names)}`;
+}
+export function faceText(face, { names = {}, curse = null } = {}) {
   const f = face || {};
+  if (curse && curse.mode === 'fixed') return curseLine(curse, names);
   const body = listText([...(f.instant || []), ...(f.payout || [])], names);
   const text = `${f.heat > 0 ? `🔥${f.heat} ` : ''}${body}`;
   // D2: 24자를 넘으면 "모든 적" 을 "전체" 로 줄인다(한 줄 규칙).
@@ -385,7 +403,9 @@ function convCoin(c, st, names, warnings) {
   }
   const tags = [];
   for (const t of c.tags || []) if (TAGS_V2.includes(t) && !tags.includes(t)) tags.push(t);
+  if (out.rarity === 'curse') tags.splice(0, tags.length, 'curse'); // CURSE_V2: 저주는 curse 태그·기본 시점(첫 토스 뒤, 토스형)
   const res = { id: out.id, name: out.name, rarity: out.rarity, species: out.species, heads: out.heads, jackpot: c.edge ?? 2, tags: tags.length ? tags : ['trick'] };
+  if (out.rarity === 'curse') res.curse = { timing: 'firstToss', mode: 'toss' };
   if (out.vanish !== undefined) res.vanish = out.vanish;
   res.faces = faces;
   res.type = coinType({ faces });

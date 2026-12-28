@@ -280,7 +280,7 @@ export function createEventScene(ctx) {
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 20));
     try {
       if (b.kind === 'coin') drawCoin(g, ctx.content.coinView({ id: b.id, up: { H: 0, T: 0 }, merged: false }), { x: cx - 16, y: RIGHT.y + 150 + bob, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), scale: 1, clock: ctx.cycle.clock });
-      else drawSlotIcon(g, b.kind, (b.kind === 'relic' ? ctx.content.getRelic(b.id) : ctx.content.getItem(b.id)).art, cx - 16, RIGHT.y + 154 + bob, {});
+      else drawSlotIcon(g, b.kind, (b.kind === 'relic' ? ctx.content.getRelic(b.id) : ctx.content.getItem(b.id)).art, cx - 16, RIGHT.y + 154 + bob, b.kind === 'relic' ? { def: ctx.content.getRelic(b.id), aura: true } : {});
     } catch { /* 모르는 id */ }
   }
 

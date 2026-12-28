@@ -88,7 +88,10 @@ describe('코인 표시 어댑터(gfx/coinfaces)', () => {
     assert.equal(costKey(v1.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 } })), v1.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 } }).cost);
   });
   test('툴팁 모델 v2: 제목·부제(유형)·확률(앞/뒤/잭팟)·앞/뒤·잭팟 한 줄·태그, 모조·트립 없음', () => {
-    const m = coinTipModel(jab);
+    const m0 = coinTipModel(jab);
+    // D4: 전략 태그 행(strat)이 부제 아래에 끼므로 기존 행 번호 검사는 그 행을 뺀 모델로 한다
+    assert.deepEqual(m0.rows.map((r) => r.kind).slice(0, 3), ['title', 'sub', 'strat']);
+    const m = { ...m0, rows: m0.rows.filter((r) => r.kind !== 'strat') };
     // T1: 불꽃(열기)이 있는 코인은 잭팟 줄 아래에 「🔥 = 열기」 설명 한 줄이 더 붙는다(KID: 🔥 가 뭔지 모름).
     assert.deepEqual(m.rows.map((r) => r.kind), ['title', 'sub', 'odds', 'face', 'face', 'face', 'tags', 'tags']);
     assert.ok(m.rows[6].text.includes('열기'));
@@ -99,8 +102,9 @@ describe('코인 표시 어댑터(gfx/coinfaces)', () => {
     assert.equal(m.rows[5].dim, true);
     const all = m.rows.map((r) => `${r.text || ''}${(r.lines || []).join('')}`).join('');
     assert.ok(!/모조|트립/.test(all), '폐기어 없음');
-    assert.equal(coinTipModel(jab, { odds: { pH: 70, pJ: 2 } }).rows[2].live, true);
-    assert.deepEqual(coinTipModel(jab, { odds: { pH: 70, pJ: 2 } }).rows[2].pct, { H: 69, T: 29, E: 2 });
+    const live = coinTipModel(jab, { odds: { pH: 70, pJ: 2 } }).rows.find((r) => r.kind === 'odds');
+    assert.equal(live.live, true);
+    assert.deepEqual(live.pct, { H: 69, T: 29, E: 2 });
     assert.equal(tipParts(jab).subFlags.split(' · ')[0], '도박형');
   });
   test('툴팁 모델 v1 은 그대로(회귀)', () => {

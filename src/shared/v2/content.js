@@ -1,6 +1,7 @@
 // Rules v2 콘텐츠 로드·검증·조회·수정자 합산·보상 풀 (API_CONTRACT_V2 §4). 파일 I/O 없음: RawContentV2 를 받는다.
 import {
   DEFAULT_CONSTANTS_V2, TAGS, COIN_TYPES, MODIFIER_DEFAULTS, MODIFIER_COMBINE, MODIFIER_KEYS, CURSE_TIMINGS, CURSE_MODES, RELIC_RARITIES,
+  STRAT_TAGS, JOB_BIAS,
 } from './constants.js';
 import { validateEffect, validateCond, validateTrigger, statusErrorCode } from './dsl.js';
 import {
@@ -190,7 +191,7 @@ export function validateContent(raw) {
       const p = `${path}[${k}]`;
       switch (e.op) {
         case 'addCoin':
-          if (isStr(e.coin) && e.coin !== 'randomPool' && !coinMap.has(e.coin)) E('UNKNOWN_REF', file, id, `${p}.coin`, `없는 코인: ${e.coin}`);
+          if (isStr(e.coin) && e.coin !== 'randomPool' && e.coin !== 'randomCurse' && !coinMap.has(e.coin)) E('UNKNOWN_REF', file, id, `${p}.coin`, `없는 코인: ${e.coin}`);
           break;
         case 'summon':
           if (isStr(e.enemy) && !enemySet.has(e.enemy)) E('UNKNOWN_REF', file, id, `${p}.enemy`, `없는 적: ${e.enemy}`);
@@ -233,6 +234,8 @@ export function validateContent(raw) {
     if (part.heat === undefined) return;
     if (!isInt(part.heat) || part.heat < 0 || part.heat > 3) E('BAD_HEAT', 'coins', id, `${path}.heat`, `${path}.heat 는 0..3 정수`);
   }
+  // 전략 태그 체계(D4): 코인 중 하나라도 strat 을 가지면 전부 가져야 한다(없으면 보정 꺼진 구 데이터)
+  const stratAware = coins.some((c) => isObj(c) && c.strat !== undefined);
   checkDup('coins', coins);
   coins.forEach((c, i) => {
     if (!checkId('coins', c, i)) return;
@@ -263,6 +266,20 @@ export function validateContent(raw) {
     req('coins', id, c, 'art', 'string');
     asset('coins', id, c.art, 'art', true);
     unlockRef('coins', id, c.unlock);
+    // D4(F6): 전략 태그(주·보조)·직업 코인 표지
+    if (stratAware) {
+      if (!Array.isArray(c.strat) || c.strat.length < 1) E('STRAT_MISSING', 'coins', id, 'strat', 'strat(전략 태그 1~2개) 필요');
+      else if (c.strat.length > 2 || c.strat.some((t) => !STRAT_TAGS.includes(t)) || new Set(c.strat).size !== c.strat.length) {
+        E('STRAT_ENUM', 'coins', id, 'strat', `strat 은 ${STRAT_TAGS.join('|')} 중 서로 다른 1~2개`);
+      }
+    }
+    if (c.job !== undefined && typeof c.job !== 'boolean') E('BAD_TYPE', 'coins', id, 'job', 'job 은 불리언');
+    if (c.job === true) {
+      const jcs = species.find((x) => x.id === c.species)?.jobClasses ?? [];
+      if (!isStr(c.species) || !Array.isArray(c.strat) || c.jobClass !== `${c.species}:${c.strat[0]}` || !jcs.some((j) => j.tag === c.strat[0])) {
+        E('JOB_CLASS_MISMATCH', 'coins', id, 'jobClass', 'job 코인은 jobClass "<종족>:<주 태그>" 이고 그 종족 직업군 태그 안');
+      }
+    } else if (c.jobClass !== undefined && c.jobClass !== null) E('JOB_CLASS_MISMATCH', 'coins', id, 'jobClass', 'jobClass 는 job:true 일 때만');
 
     if (!isObj(c.faces)) E('MISSING_FIELD', 'coins', id, 'faces', 'faces 필요');
     else {
@@ -353,6 +370,13 @@ export function validateContent(raw) {
         if (p !== 'BAS' && !own.includes(p)) E('POUCH_COIN', 'species', id, `pouch[${k}].id`, '주머니 코인은 BAS_ 또는 자기 종족 접두');
       });
       if (total !== 10) E('POUCH_SIZE', 'species', id, 'pouch', `주머니 합 ${total} ≠ 10`);
+    }
+    if (stratAware && (!Array.isArray(s.jobClasses) || s.jobClasses.length !== 2)) E('JOB_CLASSES', 'species', id, 'jobClasses', 'jobClasses 는 정확히 2개 {tag,name,line,feel}');
+    else if (stratAware) {
+      s.jobClasses.forEach((j, k) => {
+        if (!isObj(j) || !STRAT_TAGS.includes(j.tag) || !isStr(j.name) || !isStr(j.line)) E('JOB_CLASSES', 'species', id, `jobClasses[${k}]`, '직업군은 {tag(STRAT_TAGS), name, line}');
+      });
+      if (s.jobClasses[0]?.tag === s.jobClasses[1]?.tag) E('JOB_CLASSES', 'species', id, 'jobClasses', '직업군 태그는 서로 달라야 한다');
     }
     if (s.modifiers !== undefined) modifiers('species', id, s.modifiers);
     if (s.triggers !== undefined) trigger('species', id, s.triggers, 's', 'triggers');
@@ -659,6 +683,8 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
   }
   const data = structuredClone(raw);
   const constants = { ...DEFAULT_CONSTANTS_V2, ...(data.constants ?? {}) };
+  const tj = data.tuning?.jobBias ?? {};
+  const jobBias = { ...JOB_BIAS, ...tj, actScale: { ...JOB_BIAS.actScale, ...(tj.actScale ?? {}) } };
   const coins = data.coins.coins;
   const speciesList = data.species.species;
   const relics = data.relics.relics;
@@ -696,6 +722,13 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
   const getCoin = get(coinMap, '코인');
   const getSpecies = get(speciesMap, '종족');
   const getRelic = get(relicMap, '유물');
+
+  // 직업 코인의 화면용 정보(툴팁 `직업 코인 · 무그의 불장난꾼`): { species, speciesName, name(직업군), tag }
+  function jobInfoOf(coin) {
+    const sp = speciesMap.get(coin.species);
+    const jc = sp?.jobClasses?.find((j) => j.tag === coin.strat?.[0]);
+    return sp && jc ? { species: sp.id, speciesName: sp.name, name: jc.name, tag: jc.tag } : null;
+  }
 
   function coinView(inst, { swapAll = false } = {}) {
     const coin = getCoin(inst.id);
@@ -738,6 +771,10 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
       swapped: Boolean(inst.swapped),
       art: coin.art,
       curse: coin.curse ?? null,
+      strat: coin.strat ? [...coin.strat] : [],
+      job: coin.job === true,
+      jobClass: coin.jobClass ?? null,
+      jobInfo: coin.job === true ? jobInfoOf(coin) : null,
       faces,
     };
   }
@@ -777,6 +814,7 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
 
   const content = {
     constants,
+    jobBias,
     palette: manifest?.palette ?? [],
     extra,
     getCoin,
@@ -829,5 +867,6 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
   };
   deepFreeze(data);
   deepFreeze(constants);
+  deepFreeze(jobBias);
   return Object.freeze(content);
 }

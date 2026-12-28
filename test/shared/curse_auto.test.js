@@ -97,10 +97,11 @@ describe('CUR1 · v2 저주 강제 토스', () => {
       let { state } = B2.createBattle(C2, setup2(ids, { seed: g + 1 }));
       for (let i = 0; i < 80 && state.phase !== 'over'; i++) {
         const cap = C2.constants.TABLE_MAX + state.modifiers.tableMax;
-        if (state.pending === null && state.phase === 'toss' && state.hand.some((c) => C2.getCoin(c.id).rarity === 'curse')) {
-          // FX22: 판이 가득이거나, 판이 비고 손에 일반 코인이 있어 첫 토스를 기다리는 중
+        if (state.pending === null && state.phase === 'toss' && state.hand.some((c) => C2.getCoin(c.id).curse?.timing === 'firstToss')) {
+          // FX22: 판이 가득이거나, 판이 비고 손에 일반 코인이 있어 첫 토스를 기다리는 중. D3: 한 턴 자동 발동 상한(3)에 걸려도 남는다
           const waiting = state.table.length === 0 && state.hand.some((c) => C2.getCoin(c.id).rarity !== 'curse');
-          assert.ok(state.table.length >= cap || waiting, '저주가 손에 있으면 판이 가득이거나 첫 토스 대기');
+          const capped = (state.turnStats.curseAuto ?? 0) >= C2.constants.CURSE_AUTO_CAP;
+          assert.ok(state.table.length >= cap || waiting || capped, '첫 토스 뒤 저주가 손에 있으면 판이 가득·첫 토스 대기·상한');
         }
         assert.ok(state.player.heat >= 0 && state.player.heat <= 10);
         assert.ok(state.table.length <= cap);

@@ -4,7 +4,9 @@ import { createUi } from '../gfx/widgets.js';
 import { drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
-import { drawText, wrapText, PAL, C } from '../text.js';
+import { drawText, wrapText, measureText, col, PAL, C } from '../text.js';
+import { drawTagIcon } from '../gfx/stratchip.js';
+import { STRAT_META } from '../strat.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { createRun, hasV2, pickRulesVersion } from '../rules.js';
 import { createStartingPouch } from '../../shared/pouch.js';
@@ -50,6 +52,7 @@ export function createSpeciesSelectScene(ctx) {
   let doseMinus = null;
   let dosePlus = null;
   const cardW = [];
+  const SH = () => (isV2Select() ? 24 : 0); // D4: v2 는 시작 유물 아래에 직업군 2줄이 들어가 아래 블록이 24px 내려간다
 
   /** 새 런이 따를 규칙의 콘텐츠: v2 규칙(?rules=2·설정)이면 v2 종족·코인·유물, 아니면 현행. 런이 없어 ctx.content 는 v1 이다. */
   const cont = () => (hasV2() && pickRulesVersion(ctx) === 2 && ctx.contentV2 ? ctx.contentV2 : ctx.content);
@@ -74,18 +77,20 @@ export function createSpeciesSelectScene(ctx) {
     const s = list[sel];
     ui.clearTips();
     coinViews.forEach((v, k) => {
-      const r = { x: 184 + k * 38, y: 244, w: 34, h: 34 };
+      const r = { x: 184 + k * 38, y: 244 + SH(), w: 34, h: 34 };
       ui.tipRegion(r, (g, anchor) => drawCoinTip(g, v, anchor, { prefer: 'above' }), `coin${k}`);
     });
     const relic = cont().getRelic(s.relic);
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');
-    if (doseVisible(save().unlocks)) ui.tipRegion({ x: 184, y: 280, w: 90, h: 12 }, keywordPanelTip(['난이도(도즈)']), 'lbl_dose');
-    ui.tipRegion({ x: 184, y: 226, w: 80, h: 12 }, keywordPanelTip(['시작 주머니']), 'lbl_pouch');
+    if (doseVisible(save().unlocks)) ui.tipRegion({ x: 184, y: 280 + SH(), w: 90, h: 12 }, keywordPanelTip(['난이도(도즈)']), 'lbl_dose');
+    ui.tipRegion({ x: 184, y: 226 + SH(), w: 80, h: 12 }, keywordPanelTip(['시작 주머니']), 'lbl_pouch');
     const descText = unlocked(s) ? s.desc : unlockHint(cont(), s);
     if (hasKeywords([descText])) ui.tipRegion({ x: 180, y: 122, w: 448, h: 44 }, keywordPanelTip([descText]), 'desc');
     ui.tipRegion({ x: 184, y: 184, w: 250, h: 34 }, [relic.name, relic.text], 'relic');
+    // D4: 직업군 두 줄 — 가리키면 플레이 느낌 한 줄
+    if (isV2Select() && unlocked(s)) (s.jobClasses ?? []).forEach((jc, k) => ui.tipRegion({ x: 180, y: 214 + k * 12, w: 448, h: 12 }, [jc.name, jc.feel], `job${k}`));
     const d = dose ? cont().getDose(dose) : null;
-    if (d && doseVisible(save().unlocks) && hasKeywords([d.text])) ui.tipRegion({ x: 290, y: 296, w: 170, h: 24 }, keywordPanelTip([d.text]), 'dose');
+    if (d && doseVisible(save().unlocks) && hasKeywords([d.text])) ui.tipRegion({ x: 290, y: 296 + SH(), w: 170, h: 24 }, keywordPanelTip([d.text]), 'dose');
   }
 
   function updateControls() {
@@ -130,8 +135,8 @@ export function createSpeciesSelectScene(ctx) {
         cardW.push(w);
       });
       goBtn = ui.button({ x: 468, y: 318, w: 160, h: 34, label: '출발', font: 'lg', variant: 'primary', hotkey: 'Enter', onClick: go });
-      doseMinus = ui.button({ x: 186, y: 296, w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(0, dose - 1); rebuildTips(); updateControls(); } });
-      dosePlus = ui.button({ x: 252, y: 296, w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(save().unlocks.doseMax, dose + 1); rebuildTips(); updateControls(); } });
+      doseMinus = ui.button({ x: 186, y: 296 + SH(), w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(0, dose - 1); rebuildTips(); updateControls(); } });
+      dosePlus = ui.button({ x: 252, y: 296 + SH(), w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(save().unlocks.doseMax, dose + 1); rebuildTips(); updateControls(); } });
       moreBtn = ui.button({ x: MORE.x, y: MORE.y, w: MORE.w, h: MORE.h, label: '자세히', font: 'sm', onClick: () => { detail = !detail; moreBtn.label = detail ? '접기' : '자세히'; } });
       moreBtn.hit = { x: MORE.x - 6, y: MORE.y - 6, w: MORE.w + 12, h: 40 }; // 터치 40px
       pickSpecies(0);
@@ -197,27 +202,37 @@ export function createSpeciesSelectScene(ctx) {
       drawText(g, relic.name, 218, 186, { font: 'md', color: C.yellow_3, shadow: true });
       drawKeywordText(g, relic.text, 218, 201, { font: 'sm', color: C.white, shadow: true, maxWidth: 400 });
       drawText(g, `체력 ${s.maxHp}`, 628, 172, { font: 'md', align: 'right', color: C.orange_3, shadow: true });
+      // D4: 이 종족의 직업(전략 태그 아이콘 + 직업군 이름 — 한 줄)
+      if (isV2Select() && !lock) {
+        (s.jobClasses ?? []).forEach((jc, k) => {
+          const jy = 214 + k * 12;
+          drawTagIcon(g, jc.tag, 184, jy + 1);
+          drawText(g, jc.name, 197, jy, { font: 'sm', color: col(STRAT_META[jc.tag].ci), shadow: true });
+          drawText(g, `— ${jc.line}`, 197 + measureText(jc.name, 'sm') + 5, jy, { font: 'sm', color: C.cream, shadow: true, maxWidth: 628 - (197 + measureText(jc.name, 'sm') + 5) });
+        });
+      }
       // 주머니
-      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228, { maxWidth: 440, font: 'sm', color: C.violet_3, shadow: true });
+      const sh = SH();
+      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228 + sh, { maxWidth: 440, font: 'sm', color: C.violet_3, shadow: true });
       coinViews.forEach((v, k) => {
         const hovering = hoverCoin === k;
         const bob = hovering ? -2 : 0;
-        drawCoin(g, v, { x: 185 + k * 38, y: 246 + bob, frame: 0, scale: 1, clock: ctx.cycle.clock, selected: false, shadow: hovering ? 6 : 0 });
+        drawCoin(g, v, { x: 185 + k * 38, y: 246 + sh + bob, frame: 0, scale: 1, clock: ctx.cycle.clock, selected: false, shadow: hovering ? 6 : 0 });
       });
       // 도즈
       if (doseVisible(save().unlocks)) {
-        drawKeywordText(g, '난이도(도즈)', 184, 282, { font: 'sm', color: C.violet_3, shadow: true });
-        drawText(g, String(dose), 231, 301, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
+        drawKeywordText(g, '난이도(도즈)', 184, 282 + sh, { font: 'sm', color: C.violet_3, shadow: true });
+        drawText(g, String(dose), 231, 301 + sh, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
         const d = dose ? cont().getDose(dose) : null;
         const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
-        drawKeywordText(g, doseText, 290, 296, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
+        drawKeywordText(g, doseText, 290, 296 + sh, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
       }
       ui.render(g);
     },
     onInput(ev) {
       if (ev.type === 'pointermove') {
         hoverCoin = -1;
-        coinViews.forEach((v, k) => { if (ev.x >= 184 + k * 38 && ev.x < 184 + k * 38 + 34 && ev.y >= 244 && ev.y < 278) hoverCoin = k; });
+        coinViews.forEach((v, k) => { if (ev.x >= 184 + k * 38 && ev.x < 184 + k * 38 + 34 && ev.y >= 244 + SH() && ev.y < 278 + SH()) hoverCoin = k; });
       }
       if (ev.type === 'keydown' && !ui.hasModal()) {
         if (ev.key === 'ArrowLeft' && ui.focused() && ui.focused().type === 'card') { pickSpecies((sel + list.length - 1) % list.length); return; }

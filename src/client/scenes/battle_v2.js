@@ -24,6 +24,8 @@ import { createBattleTutorialV2 } from '../tutorial/v2/controller.js';
 import { makeTutorialCtxV2 } from '../tutorial/v2/sandbox.js';
 import { markTaught } from '../tutorial/v2/taught.js';
 import { Z, createLayers } from '../gfx/zlayers.js';
+import { isAutoCurseReason } from '../battle/cant_toss.js';
+import { heldCurseCount } from '../gfx/cursechip.js';
 import { COPY_V2 } from '../tutorial/v2/copy.js';
 import { needsV2Prompt, tutorialSuppressed } from '../tutorial/progress.js';
 
@@ -116,7 +118,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
 
   // ── 입력 동작 ──
   function selectCoin(inst) {
-    if (S.handInfo(inst).reason === 'curseCoin') { S.reject('curseCoin'); return; } // FX22: 저주는 고를 수 없다(이유를 토스트로)
+    if (isAutoCurseReason(S.handInfo(inst).reason)) { S.reject('curseAuto', inst); return; } // FX22: 저주는 고를 수 없다(이유를 토스트로)
     S.sel = S.sel === inst ? null : inst;
     ctx.audio.playSfx('sfx_ui_click');
   }
@@ -210,7 +212,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
   function onDrag(ev) {
     if (!drag) return;
     const ds = dragState(drag.sx, drag.sy, ev.x, ev.y);
-    if (!drag.active && Math.hypot(ev.x - drag.sx, ev.y - drag.sy) > 4 && S.handInfo(drag.inst).reason !== 'curseCoin') { drag.active = true; hold.cancel(); S.sel = drag.inst; }
+    if (!drag.active && Math.hypot(ev.x - drag.sx, ev.y - drag.sy) > 4 && !isAutoCurseReason(S.handInfo(drag.inst).reason)) { drag.active = true; hold.cancel(); S.sel = drag.inst; }
     if (!drag.active) return;
     drag.x = Math.max(8, Math.min(632, drag.cx + ds.dx));
     drag.y = Math.max(40, Math.min(352, drag.cy + ds.dy));
@@ -367,7 +369,9 @@ export function createBattleSceneV2(baseCtx, self = null) {
       pendingHand: opts && d.hand.some((c) => opts.has(c.inst)) ? opts : null, showProb: S.settings().showProb !== false, colorAssist: !!S.settings().colorAssist,
       targetId: S.targetOrFirst(), selReady: !!(S.sel && !pend && S.canThrow()), locked: S.locked(), canThrow: S.canThrow() && !!S.sel, tossedThisTurn: S.tossedThisTurn(),
       nextHeat: si && !S.locked() ? S.nextHeat(si) : null, lastRoll: S.overlay.lastRoll,
+      heldCurses: heldCurseCount(ctx.content, d),
     });
+    V.endTurnWarn = V.heldCurses > 0;
     return V;
   }
 

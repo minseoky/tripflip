@@ -916,5 +916,203 @@
   "t": "target",
   "h_style": "cannon/magenta_3/s",
   "t_style": "target/lime_3/f"
+ },
+ "CUR_moth_hole": {
+  "h": "holes",
+  "t": "moth",
+  "h_style": "holes/violet_3/i",
+  "t_style": "moth/magenta_3/fi"
+ },
+ "CUR_tab_ledger": {
+  "h": "ledger",
+  "t": "ember",
+  "h_style": "ledger/magenta_3/i",
+  "t_style": "ember/violet_3/i"
+ },
+ "CUR_late_fee": {
+  "h": "bill",
+  "t": "clock",
+  "h_style": "bill/violet_3/i",
+  "t_style": "clock/magenta_3/i"
+ },
+ "CUR_leech_seal": {
+  "h": "leech",
+  "t": "stamp",
+  "h_style": "leech/magenta_3/i",
+  "t_style": "stamp/violet_3/i"
+ },
+ "CUR_mold_spread": {
+  "h": "mold",
+  "t": "spore",
+  "h_style": "mold/violet_3/i",
+  "t_style": "spore/magenta_3/fi"
+ },
+ "CUR_gnaw_interest": {
+  "h": "coin",
+  "t": "teeth",
+  "h_style": "coin/magenta_3/i",
+  "t_style": "teeth/violet_3/i"
+ },
+ "CUR_ominous_clap": {
+  "h": "hands",
+  "t": "skull",
+  "h_style": "hands/violet_3/i",
+  "t_style": "skull/magenta_3/i"
+ },
+ "CUR_ash_pile": {
+  "h": "ashpile",
+  "t": "wind",
+  "h_style": "ashpile/violet_3/i",
+  "t_style": "wind/violet_3/fi"
+ },
+ "CUR_salt_wound": {
+  "h": "bandage",
+  "t": "salt",
+  "h_style": "bandage/magenta_3/i",
+  "t_style": "salt/violet_3/i"
+ },
+ "CUR_double_bill": {
+  "h": "bill",
+  "t": "bomb",
+  "h_style": "bill/magenta_3/id",
+  "t_style": "bomb/violet_3/i"
+ },
+ "CUR_rust_lock": {
+  "h": "lock",
+  "t": "chain",
+  "h_style": "lock/violet_3/ic",
+  "t_style": "chain/violet_3/fi"
+ },
+ "CUR_wet_fuse": {
+  "h": "fuse",
+  "t": "tear",
+  "h_style": "fuse/violet_3/i",
+  "t_style": "tear/magenta_3/fi"
+ },
+ "CUR_staring_eye": {
+  "h": "eyes",
+  "t": "eyes",
+  "h_style": "eyes/magenta_3/i",
+  "t_style": "eyes/violet_3/fi"
+ },
+ "CUR_shadow_debt": {
+  "h": "coin",
+  "t": "silhouette",
+  "h_style": "coin/violet_3/id",
+  "t_style": "silhouette/magenta_3/i"
+ },
+ "COM_curse_candle": {
+  "h": "candle",
+  "t": "net",
+  "h_style": "candle/violet_3/s",
+  "t_style": "net/violet_3/c"
+ },
+ "COM_ash_broom": {
+  "h": "broom",
+  "t": "sparkle",
+  "h_style": "broom/lime_3",
+  "t_style": "sparkle/violet_4/fs"
+ },
+ "UNC_hex_mortar": {
+  "h": "mortar",
+  "t": "snowflake",
+  "h_style": "mortar/magenta_3",
+  "t_style": "snowflake/lime_3/c"
+ },
+ "UNC_debt_bell": {
+  "h": "bell",
+  "t": "mold",
+  "h_style": "bell/magenta_3/d",
+  "t_style": "mold/lime_3/p"
+ },
+ "RAR_black_ledger": {
+  "h": "ledger",
+  "t": "ledger",
+  "h_style": "ledger/lime_3/s",
+  "t_style": "ledger/violet_4/f"
+ },
+ "COM_cold_ashes": {
+  "h": "urn",
+  "t": "icicle",
+  "h_style": "urn/lime_3",
+  "t_style": "icicle/violet_4"
+ },
+ "UNC_scapegoat": {
+  "h": "goat",
+  "t": "shield",
+  "h_style": "goat/lime_3",
+  "t_style": "shield/violet_3/c"
+ },
+ "NUL_shadow_tab": {
+  "h": "silhouette",
+  "t": "dart",
+  "h_style": "silhouette/violet_3/p",
+  "t_style": "dart/violet_3/i"
+ },
+ "MOG_coal_bed": {
+  "h": "coal",
+  "t": "burst",
+  "h_style": "coal/lime_3/p",
+  "t_style": "burst/violet_4"
+ },
+ "ECH_mold_twin": {
+  "h": "mold",
+  "t": "mold",
+  "h_style": "mold/magenta_3/s",
+  "t_style": "mold/violet_3/fd"
+ },
+ "GLM_side_glance": {
+  "h": "eye",
+  "t": "star",
+  "h_style": "eye/lime_3/s",
+  "t_style": "star/violet_3/fs"
+ },
+ "GLM_star_string": {
+  "h": "thread",
+  "t": "constellation",
+  "h_style": "thread/lime_3/s",
+  "t_style": "constellation/violet_3/f"
+ },
+ "GLM_fortune_top": {
+  "h": "top",
+  "t": "nova",
+  "h_style": "top/lime_3/s",
+  "t_style": "nova/violet_3/f"
+ },
+ "MOG_coal_glove": {
+  "h": "glove",
+  "t": "icicle",
+  "h_style": "glove/magenta_3/s",
+  "t_style": "icicle/lime_3"
+ },
+ "CAR_venom_claw": {
+  "h": "teeth",
+  "t": "tear",
+  "h_style": "teeth/lime_3/d",
+  "t_style": "tear/magenta_3/f"
+ },
+ "CAR_spike_scatter": {
+  "h": "thorn",
+  "t": "target",
+  "h_style": "thorn/lime_3/fd",
+  "t_style": "target/magenta_3/fd"
+ },
+ "ZIZ_spark_hands": {
+  "h": "fist",
+  "t": "thunder",
+  "h_style": "fist/lime_3/s",
+  "t_style": "thunder/magenta_3/f"
+ },
+ "NUL_shadow_haggle": {
+  "h": "scales",
+  "t": "card",
+  "h_style": "scales/violet_3/i",
+  "t_style": "card/violet_3/fp"
+ },
+ "ECH_jelly_dome": {
+  "h": "pudding",
+  "t": "conch",
+  "h_style": "pudding/cyan_3/s",
+  "t_style": "conch/lime_3/f"
  }
 }

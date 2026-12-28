@@ -4,6 +4,7 @@ import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { coinDrawList } from '../coinrender.js';
 import { PAL } from '../text.js';
+import { drawRelicFrame, relicRarity } from '../gfx/relicrarity.js';
 
 export const RAINBOW = Object.freeze([9, 24, 27, 17, 13, 20]);
 
@@ -83,6 +84,7 @@ export function drawEntryIcon(g, ctx, e, x, y, size, { discovered = e.discovered
     const ox = x + ((size - 24) >> 1);
     const oy = y + ((size - 24) >> 1);
     drawAsset(g, e.tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', x + ((size - (e.tab === 'relics' ? 26 : 28)) >> 1), y + ((size - (e.tab === 'relics' ? 26 : 28)) >> 1), { frame: 0 });
+    if (e.tab === 'relics' && discovered) drawRelicFrame(g, x + ((size - 26) >> 1), y + ((size - 26) >> 1), relicRarity(e.ref), { manual: !!(e.ref && e.ref.manual), hov: hover }); // FX23
     if (discovered) drawIcon(g, e.art, ox, oy + (hover ? -1 : 0));
     else drawIcon(g, e.art, ox, oy, sil);
   } else if (e.tab === 'enemies' || e.tab === 'species') {

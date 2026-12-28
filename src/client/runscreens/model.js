@@ -105,8 +105,12 @@ export function cardEntries(content, cards) {
   return cards.map((card, idx) => ({ card, idx, view: content.coinView(card) }));
 }
 
-export function filterEntries(entries, { rarity = 'all', tag = 'all', upgraded = false } = {}) {
+/** 저주 타이밍 필터(CURSE_V2 §7): 도감·주머니 목록의 「타이밍」 버튼이 순서대로 돈다. */
+export const TIMING_FILTERS = Object.freeze([['all', '타이밍: 전체'], ['firstToss', '타이밍: 첫 토스 뒤'], ['cashoutEnd', '타이밍: 정산 끝'], ['onBust', '타이밍: 터질 때'], ['endTurnHeld', '타이밍: 손에 남으면']]);
+
+export function filterEntries(entries, { rarity = 'all', tag = 'all', upgraded = false, timing = 'all' } = {}) {
   return entries.filter((e) => (rarity === 'all' || e.view.rarity === rarity)
+    && (timing === 'all' || e.view.curse?.timing === timing)
     && (tag === 'all' || (e.view.tags || []).includes(tag))
     && (!upgraded || e.card.up?.H === 1 || e.card.up?.T === 1 || e.card.merged));
 }
@@ -250,10 +254,12 @@ function modifierChip(e) {
   if (!m || !Number.isFinite(e.n)) return { text: '능력이 바뀌었어요', tone: 'info' };
   return { text: `${m[0]} ${signed(e.n)}${m[1]}`, tone: e.n >= 0 ? 'good' : 'bad' };
 }
+const relicIsCurse = (content, id) => { try { return content.getRelic(id).rarity === 'curse'; } catch { return false; } };
 /** 상점 구입 이벤트 → 「이름」(서비스는 문구). */
 function purchasedName(e, content) {
-  const get = { coin: (i) => content.getCoin(i), relic: (i) => content.getRelic(i), item: (i) => content.getItem(i) }[e.kind];
+  const get = { dealer: (i) => content.getCoin(i), coin: (i) => content.getCoin(i), relic: (i) => content.getRelic(i), item: (i) => content.getItem(i) }[e.kind];
   if (get) { let n = e.id; try { n = get(e.id).name; } catch { /* 모르는 id */ } return `「${n}」`; }
+  if (e.kind === 'remove' && e.relic) { try { return `저주 유물 「${content.getRelic(e.id).name}」`; } catch { return '저주 유물'; } }
   return { remove: '코인 제거', upgrade: '코인 강화', merge: '코인 합성', reforge: '면 리포지' }[e.kind] || '상품';
 }
 
@@ -265,9 +271,9 @@ export function summarizeEvents(events, content) {
     switch (e.t) {
       case 'gold': out.push({ text: `별빛 조각 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
       case 'hp': out.push({ text: `${e.max ? '최대 체력' : '체력'} ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
-      case 'relicGained': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: 'good' }); break;
+      case 'relicGained': { const cur = relicIsCurse(content, e.id); out.push({ text: `${cur ? '저주 ' : ''}유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
       case 'relicLost': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」 잃음`, tone: 'bad' }); break;
-      case 'coinAdded': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: e.id.startsWith('CUR_') ? 'bad' : 'good' }); break;
+      case 'coinAdded': { const cur = e.id.startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${nameOf((i) => content.getCoin(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
       case 'coinRemoved': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」 제거`, tone: 'info' }); break;
       case 'coinUpgraded': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good' }); break;
       case 'coinMerged': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.id)}」 합성`, tone: 'good' }); break;
@@ -285,7 +291,10 @@ export function summarizeEvents(events, content) {
         if (e.shop && e.shop.discountPct > 0) out.push({ text: `모든 상품 ${e.shop.discountPct}% 할인`, tone: 'good' });
         if (e.shop && e.shop.single) out.push({ text: '하나만 살 수 있어요', tone: 'info' });
         break;
-      case 'purchased': out.push({ text: `${purchasedName(e, content)} 구입 −${e.price} 별빛 조각`, tone: 'info' }); break;
+      case 'purchased':
+        if (e.kind === 'dealer') out.push({ text: `저주 ${purchasedName(e, content)} 받음`, tone: 'bad' });
+        else out.push({ text: `${purchasedName(e, content)} ${e.relic ? '해제' : '구입'} −${e.price} 별빛 조각`, tone: 'info' });
+        break;
       default: break;
     }
   }
@@ -305,3 +314,40 @@ export function mergedKeepInst(events, pouchCards, a, b) {
   if (has(b)) return b;
   return null;
 }
+
+// ───────── 보상·상점 저주 묶음(D3) ─────────
+/** 보상 코인 후보(문자열 | {curse, upgrades}) → 선택기 항목. 묶음이면 bundle 에 면 강화 횟수. */
+export function rewardCoinEntry(c, mark = false) {
+  if (c && typeof c === 'object') return { kind: 'coin', id: c.curse, bundle: { upgrades: c.upgrades ?? 1 } };
+  return mark ? { kind: 'coin', id: c, mark: true } : { kind: 'coin', id: c };
+}
+export const rewardCoinId = (c) => (c && typeof c === 'object' ? c.curse : c);
+
+/** 보상 유물 후보 + 보스 「저주 유물 해제」 선택지 → 선택기 항목. 묶음({relic, coinChoice})은 tag 로 알린다. */
+export function rewardRelicEntries(rw) {
+  const out = (rw.relics ?? []).map((r) => (r && typeof r === 'object'
+    ? { kind: 'relic', id: r.relic, bundle: { coinChoice: r.coinChoice ?? 'rare' }, tag: '+ 희귀 코인 1택' }
+    : { kind: 'relic', id: r }));
+  // 해제 선택지는 한 줄만(자리 절약): 여러 개면 고르는 창이 뜬다.
+  const rel = rw.release ?? [];
+  if (rel.length) out.push({ kind: 'relic', id: rel[0], release: true, releaseIds: [...rel], tag: rel.length > 1 ? `유물 대신 해제 · ${rel.length}개 중` : '유물 대신 해제' });
+  return out;
+}
+
+/** 묶음 카드 아래 한 줄(위험 고지). */
+export const COIN_BUNDLE_LINE = '면 강화 1회와 함께 저주가 쌓여요';
+export const RELIC_BUNDLE_LINE = '영구 페널티 유물이 붙어요';
+
+/** 상점 「코인 제거」: 일반 코인은 removeCost, 저주 코인은 고정 가격. gold 가 일반 가격에 모자라도 저주 코인은 대상이 된다. */
+export function removeTargets(shop, cards, gold, isCurse) {
+  const curseCost = shop.removeCurseCost;
+  const out = [];
+  for (const c of cards) {
+    const price = isCurse(c) ? curseCost : shop.removeCost;
+    if (price <= gold) out.push({ inst: c.inst, price });
+  }
+  return out;
+}
+
+/** 저주 코인이 흘러드는 입구 유물(뒷골목 명함·검은 봉투·홀린 나침반·전당표): 수정자 하나라도 켜져 있으면 true. 저주 빌드 아닌 덱엔 함정이라 칩으로 알린다. */
+export const curseInflow = (def) => !!def && !!def.modifiers && ['curseShopSlot', 'curseRewardOffer', 'curseEvents', 'curseRelicOffer'].some((k) => def.modifiers[k]);

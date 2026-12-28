@@ -6,6 +6,7 @@ import {
   transformCoin, reforgeFace, transformCandidates, countById,
 } from './pouch.js';
 import { REWARD_RARITIES } from './constants.js';
+import { coinBias, pickBiased } from './v2/jobbias.js';
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -16,7 +17,7 @@ function err(code, msg) {
 // 이 모듈은 content 없이 주머니를 훑는 runVar 용 — 저주는 ID 접두(CUR_)로 판정(COIN_PREFIX_RARITY).
 const curseShim = { getCoin: (id) => ({ rarity: id.startsWith('CUR_') ? 'curse' : 'common' }) };
 
-export function runVar(run, name) {
+export function runVar(run, name, content = null) {
   switch (name) {
     case 'gold': return run.gold;
     case 'hp': return run.hp;
@@ -27,6 +28,7 @@ export function runVar(run, name) {
     case 'relicCount': return run.relics.length;
     case 'pairs': return mergeCandidates(curseShim, run.pouch).length;
     case 'curses': return run.pouch.cards.filter((c) => c.id.startsWith('CUR_')).length;
+    case 'curseRelics': return content?.relicRarity ? run.relics.filter((id) => content.relicRarity(id) === 'curse').length : 0;
     default:
       if (typeof name === 'string') {
         if (name.startsWith('hasFlag:')) return run.flags.includes(name.slice(8)) ? 1 : 0;
@@ -36,9 +38,27 @@ export function runVar(run, name) {
   }
 }
 
+// CURSE_V2: 저주 코인 18종에서 시점 균등 → 시점 안 균등으로 1종(g = rng 스트림). v1 콘텐츠에는 curse 필드가 없어 쓰이지 않는다.
+export function pickRandomCurse(content, g) {
+  const list = content.listCoins({ rarity: 'curse' }).filter((c) => c.curse);
+  const timings = [...new Set(list.map((c) => c.curse.timing))];
+  if (!timings.length) return null;
+  const t = g.pick(timings);
+  return g.pick(list.filter((c) => c.curse.timing === t)).id;
+}
+
+// 유물 후보를 등급 가중(weights: {rarity: w})으로 1개 뽑는다. weights 가 없거나 등급 정보가 없으면 균등(v1 과 같은 스트림 소비).
+export function rollRelicByRarity(content, g, cands, weights) {
+  if (!weights || !content.relicRarity) return g.pick(cands);
+  const ks = Object.keys(weights).filter((k) => weights[k] > 0 && cands.some((id) => content.relicRarity(id) === k));
+  if (!ks.length) return g.pick(cands);
+  const k = ks[g.weighted(ks.map((x) => weights[x]))];
+  return g.pick(cands.filter((id) => content.relicRarity(id) === k));
+}
+
 export function eventView(content, run, eventId) {
   const ev = content.getEvent(eventId);
-  const getVar = (n) => runVar(run, n);
+  const getVar = (n) => runVar(run, n, content);
   return {
     id: ev.id,
     name: ev.name,
@@ -152,7 +172,8 @@ export function gainItemDraft(st, id) {
 }
 
 // §11.5 코인 절차(rewards 스트림 g). weights = {common, uncommon, rare}.
-export function rollCoinChoices(content, run, g, count, weights) {
+// bias(v2 jobbias.coinBias) 가 null 이면 현행 g.pick — v1 런·보정 끔은 바이트 단위로 같다. 마지막 슬롯은 자유 슬롯.
+export function rollCoinChoices(content, run, g, count, weights, bias = null) {
   const pool = content.rewardCoinPool({ speciesId: run.speciesId, unlockedCoins: run.unlocks.coins });
   const delta = run.modifiers.rarityDelta ?? {};
   let w = REWARD_RARITIES.map((k) => Math.max(0, (weights[k] ?? 0) + (delta[k] ?? 0)));
@@ -164,7 +185,7 @@ export function rollCoinChoices(content, run, g, count, weights) {
     let cands = avail(rar);
     if (!cands.length) for (const k of ['rare', 'uncommon', 'common']) if ((cands = avail(k)).length) break;
     if (!cands.length) break;
-    out.push(g.pick(cands));
+    out.push(pickBiased(g, cands, bias, { free: i === count - 1, prev: out }));
   }
   return out;
 }
@@ -251,7 +272,8 @@ function applyOne(content, st, eff, queue, depth) {
       const n = eff.n ?? 1;
       for (let i = 0; i < n; i++) {
         let id = eff.coin;
-        if (id === 'randomPool') {
+        if (id === 'randomCurse') id = rollWith(r, 'events', (g) => pickRandomCurse(content, g));
+        else if (id === 'randomPool') {
           const weights = eff.weights ?? K.RARITY_WEIGHTS.normal;
           const pool = content.rewardCoinPool({ speciesId: r.speciesId, unlockedCoins: r.unlocks.coins });
           id = rollWith(r, 'events', (g) => {
@@ -275,15 +297,23 @@ function applyOne(content, st, eff, queue, depth) {
         const kind = eff.kind ?? 'any';
         const owned = new Set(r.relics);
         const ul = r.unlocks.relics;
-        const pool = kind === 'any'
-          ? [...content.relicPool({ kind: 'common', unlockedRelics: ul }), ...content.relicPool({ kind: 'boss', unlockedRelics: ul })]
-          : content.relicPool({ kind, unlockedRelics: ul });
+        let pool;
+        let weights = null;
+        if (eff.rarity) {
+          const kinds = kind === 'any' ? ['common', 'boss', 'event'] : [kind];
+          pool = content.listRelics().filter((x) => kinds.includes(x.kind) && (x.rarity ?? 'common') === eff.rarity && (!x.unlock?.ach || ul.includes(x.id))).map((x) => x.id);
+        } else {
+          pool = kind === 'any'
+            ? [...content.relicPool({ kind: 'common', unlockedRelics: ul }), ...content.relicPool({ kind: 'boss', unlockedRelics: ul })]
+            : content.relicPool({ kind, unlockedRelics: ul });
+          weights = K.RELIC_RARITY_WEIGHTS?.[kind === 'boss' ? 'boss' : 'common'] ?? null;
+        }
         const cands = pool.filter((x) => !owned.has(x));
         if (!cands.length) {
           addGold(st, K.RELIC_FALLBACK_GOLD ?? 50);
           return false;
         }
-        id = rollWith(r, 'rewards', (g) => g.pick(cands));
+        id = rollWith(r, 'rewards', (g) => rollRelicByRarity(content, g, cands, weights));
       }
       queue.unshift(...addRelicDraft(content, st, id));
       return false;
@@ -298,6 +328,7 @@ function applyOne(content, st, eff, queue, depth) {
     }
     case 'coinChoice': {
       const count = eff.count ?? 3;
+      const bias = coinBias(content, r);
       let coins;
       if (eff.rarity) {
         const pool = content.rewardCoinPool({
@@ -306,14 +337,18 @@ function applyOne(content, st, eff, queue, depth) {
         coins = rollWith(r, 'rewards', (g) => {
           const left = [...pool];
           const out = [];
-          while (out.length < count && left.length) out.push(left.splice(Math.floor(g.next() * left.length), 1)[0]);
+          while (out.length < count && left.length) {
+            const id = bias ? pickBiased(g, left, bias, { free: out.length === count - 1, prev: out }) : left[Math.floor(g.next() * left.length)];
+            left.splice(left.indexOf(id), 1);
+            out.push(id);
+          }
           return out;
         });
       } else {
-        coins = rollWith(r, 'rewards', (g) => rollCoinChoices(content, r, g, count, K.RARITY_WEIGHTS.normal));
+        coins = rollWith(r, 'rewards', (g) => rollCoinChoices(content, r, g, count, K.RARITY_WEIGHTS.normal, bias));
       }
       if (!coins.length) return false;
-      openPending(st, { kind: 'coinChoice', coins, skippable: true }, queue);
+      openPending(st, { kind: 'coinChoice', coins, skippable: true, ...(bias ? { coinMarks: coins.map((id) => bias.mark(id)) } : {}) }, queue);
       return true;
     }
     case 'upgradeFace': {
@@ -337,7 +372,7 @@ function applyOne(content, st, eff, queue, depth) {
         }
         return false;
       }
-      const options = r.pouch.cards.map((c) => c.inst);
+      const options = r.pouch.cards.filter((c) => eff.tag !== 'curse' || content.getCoin(c.id).rarity === 'curse').map((c) => c.inst);
       if (scope === 'random') {
         if (!options.length) return false;
         const inst = rollWith(r, 'events', (g) => g.pick(options));
@@ -357,7 +392,7 @@ function applyOne(content, st, eff, queue, depth) {
       return true;
     }
     case 'transformCoin': {
-      const options = nonCurseInsts(content, r);
+      const options = eff.tag === 'curse' ? r.pouch.cards.filter((c) => content.getCoin(c.id).rarity === 'curse').map((c) => c.inst) : nonCurseInsts(content, r);
       if (!options.length) return false;
       if ((eff.scope ?? 'choose') === 'random') {
         const inst = rollWith(r, 'events', (g) => g.pick(options));
@@ -392,7 +427,7 @@ function applyOne(content, st, eff, queue, depth) {
       st.events.push({ t: 'modifierAdded', key: eff.key, n: eff.n });
       return false;
     case 'loseRelic': {
-      const options = r.relics.filter((id) => content.getRelic(id).kind !== 'starter');
+      const options = r.relics.filter((id) => content.getRelic(id).kind !== 'starter' && (!eff.rarity || (content.getRelic(id).rarity ?? 'common') === eff.rarity));
       if (!options.length) return false;
       if ((eff.scope ?? 'choose') === 'random') {
         const id = rollWith(r, 'events', (g) => g.pick(options));
@@ -415,7 +450,7 @@ function applyOne(content, st, eff, queue, depth) {
 // 효과 목록을 순서대로(if/repeat 는 펼침). 중단 조건이면 true.
 export function execList(content, st, effects, depth = 0) {
   const queue = [...effects];
-  const getVar = (n) => runVar(st.run, n);
+  const getVar = (n) => runVar(st.run, n, content);
   let guard = 0;
   while (queue.length) {
     if (++guard > 5000) throw err('BAD_STATE', '효과 펼침 한도 초과');
@@ -449,7 +484,7 @@ export function chooseEventOption(content, run, index) {
   const ev = content.getEvent(run.event.id);
   const ch = ev.choices[index];
   if (!Number.isInteger(index) || !ch) return rejected(run, 'eventChoice', 'badIndex');
-  if (ch.require && !evalCond(ch.require, (n) => runVar(run, n))) return rejected(run, 'eventChoice', 'requireFailed');
+  if (ch.require && !evalCond(ch.require, (n) => runVar(run, n, content))) return rejected(run, 'eventChoice', 'requireFailed');
 
   const st = createDraft(run);
   const r = st.run;

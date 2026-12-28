@@ -9,6 +9,7 @@ import { tableSlot } from '../geom.js';
 import { C, PAL } from '../../text.js';
 import { gaugeRowY, stageText } from './hud.js';
 import { bustStage } from './model.js';
+import { CHIP_STYLE } from '../../gfx/cursechip.js';
 
 const TABLE_CENTER = { x: 256, y: 188 };
 const DISCARD_POS = { x: 618, y: 348 };
@@ -34,6 +35,56 @@ export class DirectorV2 extends Director {
     if (cue.kind === 'ui' && cue.id === 'edgePulse') { E.setSuspense(E.tick() + cue.ticks); return; }
     if (cue.kind === 'ui' && cue.id === 'tripGauge') { E.pulse.gauge = 10; return; }
     super.cue(fl, cue);
+  }
+
+  // ── 저주(D3): 시점별 변형 ──
+  /** 자동 토스 도입: 보라 "저주!"(첫 토스 뒤) · 정산 끝=하단 줄무늬 · 터질 때=붉은 보라. 시점 이름은 작은 글씨로 덧붙인다. */
+  *curseIntro(ev) {
+    const t = ev.timing;
+    if (!t || t === 'firstToss') { yield* super.curseIntro(ev); return; }
+    const E = this.E;
+    const dv = this.deferred && this.deferred.get(ev.inst);
+    if (dv) { this.deferred.delete(ev.inst); this.apply(dv); }
+    if (this.fast) return;
+    const st = CHIP_STYLE[t];
+    const red = E.reduce();
+    if (t === 'cashoutEnd') E.overlay.stripe(PAL[st.color], 44);
+    if (t === 'onBust' && !red) yield 28; // 터짐! 글자가 사라진 뒤에 이어서
+    E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 2, color: t === 'onBust' ? PAL[23] : PAL[10], chroma: red ? 0 : 2, ticks: 36 });
+    E.ctx.fx.text(st.label, TABLE_CENTER.x, 66, { font: 'sm', color: PAL[st.fg === 0 ? 21 : 31], ticks: 40, rise: 0 });
+    this.sfx('sfx_status_debuff');
+    yield 14;
+  }
+
+  /** 고정형·손에 남은 저주: 손에서 코인이 중앙으로 떠 "저주!" 배너 후 효과 숫자가 이어진다(손에 남으면: 손패 위에서 가라앉는다). */
+  *doMoved(ev) {
+    if (ev.reason !== 'curseFixed' || ev.from !== 'hand') { yield* super.doMoved(ev); return; }
+    const E = this.E;
+    const fired = this.job && this.job.events.find((e) => e.t === 'curseFired' && e.inst === ev.inst);
+    const timing = fired ? fired.timing : 'firstToss';
+    const idx = E.disp.hand.findIndex((c) => c.inst === ev.inst);
+    let from = null;
+    let view = null;
+    if (idx >= 0) { const c = E.disp.hand[idx]; from = E.ht.handCenter(c.inst, idx, E.disp.hand.length); view = E.viewOf(c); }
+    this.apply(ev);
+    if (this.fast || !view || !from) return;
+    const st = CHIP_STYLE[timing] || CHIP_STYLE.firstToss;
+    const fx = E.ctx.fx;
+    const red = E.reduce();
+    if (timing === 'endTurnHeld') {
+      fx.text('손에 남은 저주!', from.x, from.y - 30, { font: 'sm', color: PAL[21], ticks: 44, rise: 0 });
+      this.flyTo(view, from, { x: from.x, y: from.y + (red ? 0 : 26) }, { ticks: red ? 6 : 22, frame: 0 });
+      this.sfx('sfx_status_debuff');
+      yield red ? 6 : 16;
+      return;
+    }
+    if (timing === 'cashoutEnd') E.overlay.stripe(PAL[st.color], 44);
+    this.flyTo(view, from, { x: TABLE_CENTER.x, y: 124 }, { ticks: red ? 4 : 14, frame: 0 });
+    yield red ? 4 : 14;
+    E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 2, color: timing === 'onBust' ? PAL[23] : PAL[10], chroma: red ? 0 : 2, ticks: 36 });
+    fx.text(st.label, TABLE_CENTER.x, 66, { font: 'sm', color: PAL[st.fg === 0 ? 21 : 31], ticks: 40, rise: 0 });
+    this.sfx('sfx_status_debuff');
+    yield 10;
   }
 
   // ── 토스 ──
@@ -193,6 +244,10 @@ export class DirectorV2 extends Director {
         break;
       case 'flip': yield* this.doFlip(ev); break;
       case 'streak': this.apply(ev); if (f) { this.streakFx(ev); yield 8; } break;
+      case 'curseFired': break; // 연출은 자동 토스 도입/coinMoved(curseFixed)가 맡는다
+      case 'curseCapped':
+        if (f) fx.text('저주는 한 턴에 3번까지만 발동해요', TABLE_CENTER.x, 150, { font: 'sm', color: PAL[21], ticks: 60, rise: 0 });
+        break;
       default:
         yield* super.doEvent(ev, job);
     }

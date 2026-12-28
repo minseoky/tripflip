@@ -22,7 +22,7 @@ const SPEC = Object.freeze([
   Object.freeze({ rings: [2, 5], halo: 4, particles: 6, rays: 0, amp: 1, alpha: 0.7, colors: [13, 12], pColors: [14, 13, 21], stepTicks: STEP_TICKS, cycle: false, flicker: false }),
   Object.freeze({ rings: [2, 5, 8], halo: 18, thick: true, particles: 12, rays: 8, amp: 2, alpha: 0.95, colors: CYCLE3, pColors: CYCLE3, stepTicks: STEP_TICKS, cycle: true, flicker: true }),
   // 저주(FX23): 짙은 보라 + 암적색, 금 간(끊어진) 링 4개, 아래로 흐르는 방울, 느린 맥동(2/s), 가장자리 밝은 선(링 0 = 밝은 보라)
-  Object.freeze({ rings: [2, 5, 8, 11], halo: 12, particles: 8, rays: 0, amp: 0, alpha: 0.9, colors: [20, 19, 7, 5], pColors: [22, 7, 19, 23], haloColor: 5, stepTicks: 30, cycle: false, flicker: false, broken: true, down: true }),
+  Object.freeze({ rings: [2, 5, 8, 11], halo: 14, particles: 10, rays: 0, amp: 0, alpha: 1, colors: [20, 19, 20, 7], pColors: [22, 23, 7, 19], haloColor: 7, stepTicks: 30, cycle: false, flicker: false, broken: true, down: true }),
 ]);
 const PULSE = Object.freeze([0.6, 0.75, 0.9, 1, 0.9, 0.75]);
 
@@ -35,7 +35,7 @@ export function auraParams(tier, { hover = false, selected = false, reduceFx = f
   const s = SPEC[t];
   if (subtle) {
     if (t < 3) return { ...SPEC[0], tier: 0, animated: false };
-    if (t === 4) return { ...s, tier: 4, rings: [2], halo: 0, particles: reduceFx ? 0 : 2, amp: 0, alpha: 0.7, animated: !reduceFx };
+    if (t === 4) return { ...s, tier: 4, rings: [2, 4], halo: 0, particles: reduceFx ? 0 : 3, amp: 0, alpha: 1, animated: !reduceFx };
     return { ...s, tier: 3, rings: [2], halo: 0, rays: 0, particles: reduceFx ? 0 : 2, amp: reduceFx ? 0 : 1, alpha: 0.55, flicker: false, animated: !reduceFx };
   }
   const boost = selected ? 2 : hover ? 1 : 0;
@@ -295,7 +295,7 @@ function drawParticles(g, parts, cx, cy, px, clip, mul) {
     g.globalAlpha = prev * mul;
     g.fillStyle = PAL[q.color];
     if (q.a < 0.5 && ((x + y) & 1)) continue;
-    g.fillRect(x, y, px, q.drip ? px * 2 : px);
+    g.fillRect(x, y, px, q.drip ? px * 3 : px);
     if (q.drip && q.a >= 1) g.fillRect(x, y - px, px, px); // 방울 꼬리
     if (q.plus) {
       g.fillRect(x - px, y, px, px);

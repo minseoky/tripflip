@@ -22,6 +22,7 @@ export function createOverlay({ reduceFx }) {
   let boostUntil = 0;
   let intro = null;
   let speech = null; // 보스 대사 컷인 { name, portrait, text, t, ticks }
+  let stripe = null; // D3: 정산 끝 저주 — 화면 하단 보라 줄무늬 { color, t, ticks }
 
   return {
     update() {
@@ -34,12 +35,16 @@ export function createOverlay({ reduceFx }) {
       if (melt && ++melt.t >= melt.ticks + 8) melt = null;
       if (intro && ++intro.t >= intro.ticks) intro = null;
       if (speech && ++speech.t >= speech.ticks) speech = null;
+      if (stripe && ++stripe.t >= stripe.ticks) stripe = null;
     },
     get tick() { return tick; },
     /** 큰 글자 팝업: 크기 scale(정수), 색수차(chroma px), 잠깐 튀어 오르며 유지 후 사라짐. */
     bigText(text, x, y, { ticks = 44, scale = 2, color = C.white, chroma = 0, outline = PAL[6], font = 'lg' } = {}) {
       texts.push({ text, x, y, t: 0, ticks, scale, color, chroma: reduceFx() ? 0 : chroma, outline, font });
     },
+    /** 하단에서 줄무늬 띠가 올라왔다 사라진다(점멸 없음 — 한 방향 이동 + 페이드). 효과 줄이기: 움직임 없이 옅게 잠깐. */
+    stripe(color = PAL[7], ticks = 40) { stripe = { color, t: 0, ticks }; },
+    get stripeActive() { return !!stripe; },
     banner(text, color = C.yellow_3, tone = 'neon') { banner = { text, color, tone, t: 0, ticks: TURN_BANNER_TICKS + 20 }; },
     intro(name, sub, ticks = 70) { intro = { name, sub, t: 0, ticks }; },
     /** 보스 대사 컷인(초상화 + 한 줄). 입력은 막지 않고 짧게 떠 있다 — 탭/Esc 는 endSpeech. 효과 줄이기에서도 슬라이드 없이 같은 문구를 보여 준다. */
@@ -56,7 +61,7 @@ export function createOverlay({ reduceFx }) {
     get melting() { return !!melt && melt.t < melt.ticks; },
     get meltActive() { return !!melt; },
     clearMelt() { melt = null; },
-    clear() { texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; },
+    clear() { texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; stripe = null; },
     isIdle: () => !texts.length && !banner && !roll && !melt,
 
     /** 테이블 아래 띠·플래시(점멸 없이 1틱 플래시 한 번만). */
@@ -106,6 +111,15 @@ export function createOverlay({ reduceFx }) {
     },
 
     draw(g) {
+      if (stripe) {
+        const k = stripe.t / stripe.ticks;
+        const rise = reduceFx() ? 1 : Math.min(1, stripe.t / 14);
+        const h = Math.round(48 * rise);
+        g.globalAlpha = (reduceFx() ? 0.3 : 0.55) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
+        g.fillStyle = stripe.color;
+        for (let yy = 360 - h; yy < 360; yy += 6) g.fillRect(0, yy, 640, 3);
+        g.globalAlpha = 1;
+      }
       // 턴 배너
       if (banner) {
         const t = banner.t;

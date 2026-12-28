@@ -8,6 +8,7 @@ import { REST_FRAME } from '../../tosscinema.js';
 import { rainbowIndex } from '../../palettecycle.js';
 import { tableSlot, TABLE_PANEL, handSlots, inRect } from '../geom.js';
 import { pxLine } from '../draw.js';
+import { curseChipOf, chipWidth, drawCurseChip, COMPACT_W } from '../../gfx/cursechip.js';
 
 const STREAK_COL = [PAL[14], PAL[14], PAL[14], PAL[18], PAL[28], PAL[10], PAL[31], PAL[31]];
 const KIND_COL = { damage: () => C.orange_3, block: () => C.cyan_4, heal: () => C.lime_3, other: () => C.white };
@@ -241,6 +242,7 @@ export function createHandTable({ ctx, content, viewOf }) {
       const w = (i) => (disp.hand[i].inst === v.dragInst ? 3 : disp.hand[i].inst === v.selInst ? 2 : disp.hand[i].inst === v.hoverInst ? 1 : 0);
       return w(a) - w(b);
     });
+    const crowded = slots.length > 1 && disp.hand.filter((c) => curseChipOf(viewOf(c))).length > 1 && (slots[1].cx - slots[0].cx) < 62;
     for (const i of order) {
       const c = disp.hand[i];
       const s = slots[i];
@@ -259,15 +261,13 @@ export function createHandTable({ ctx, content, viewOf }) {
       if (!dragging) drawCoinShadow(g, cx, cy + 15, lift ? 12 : 0, 0.8);
       else drawCoinShadow(g, cx, s.cy + 15, 30, 0.7);
       drawCoin(g, view, { x: cx - 16, y: cy - 16 + (dragging ? 0 : -lift) + idle, frame: 0, scale: 1, selected: sel || (optPending && Math.floor(v.t / 8) % 2 === 0), disabled, clock, aura: 'subtle', hover: hov });
-      if (view.rarity === 'curse' && !dragging) { // FX22: 아직 안 던져진 저주 — 첫 토스 뒤 자동 토스 칩
-        const tw = measureText('저주 · 곧', 'sm') + 8;
+      const chip = !dragging ? curseChipOf(view) : null;
+      if (chip) { // D3: 타이밍 칩(색+아이콘). 이웃과 겹치면 아이콘만, 호버·선택한 코인은 라벨까지. 손에 남으면 칩은 1.5/s 로 테두리 점멸(효과 줄이기: 정적)
+        const full = !crowded || hov || sel;
+        const tw = full ? chipWidth(measureText, chip) : COMPACT_W;
         const bx = Math.round(cx - tw / 2);
-        const by = cy - 19 - lift + idle;
-        g.fillStyle = PAL[0];
-        g.fillRect(bx - 1, by - 1, tw + 2, 13);
-        g.fillStyle = C.violet_3;
-        g.fillRect(bx, by, tw, 11);
-        drawText(g, '저주 · 곧', bx + 4, by + 1, { font: 'sm', color: C.white });
+        const by = cy - 22 - lift + idle;
+        drawCurseChip(g, chip, bx, by, { drawText, measure: measureText, compact: !full, pulse: chip.timing === 'endTurnHeld' && v.endTurnWarn && !v.reduceFx && Math.floor(v.t / 20) % 2 === 0 ? 1 : 0 });
       }
       if (!dragging) { // 앞/뒤 두 줄 요약
         const lines = linesOf(c);

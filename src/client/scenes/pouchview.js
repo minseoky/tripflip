@@ -7,13 +7,17 @@ import { dimScreen } from './common.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
 import { drawNumber } from '../gfx/sprites.js';
-import { drawText, wrapText, C, PAL } from '../text.js';
+import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { tagLabel } from '../tags.js';
 import { coinSubline } from '../gfx/coinfaces.js';
+import { drawStratRow, drawShareBar, drawTagIcon, drawJobStar } from '../gfx/stratchip.js';
+import { stratChips, topShares, directionLine, stratName } from '../strat.js';
+import { tagShare, dominantTag } from '../../shared/v2/jobbias.js';
+import { curseChipOf, drawCurseChip, chipWidth, synergyLine, curseCounts } from '../gfx/cursechip.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import {
-  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, sortLabel, upgradePreview, mergePreview, mergeSummary,
+  cardEntries, filterEntries, sortEntries, tagsOf, chunkRows, faceSummary, SORT_MODES, TIMING_FILTERS, sortLabel, upgradePreview, mergePreview, mergeSummary,
 } from '../runscreens/model.js';
 
 const COLS = 10;
@@ -33,7 +37,7 @@ export function createPouchViewScene(ctx) {
   let entries = [];
   let shown = [];
   let tagList = ['all'];
-  const filt = { rarity: 'all', tag: 'all', upgraded: false, sort: 'order' };
+  const filt = { rarity: 'all', tag: 'all', upgraded: false, sort: 'order', timing: 'all' };
   let mouse = { x: -1, y: -1, touch: false };
   let focusInst = null;
   let selA = null;
@@ -75,6 +79,8 @@ export function createPouchViewScene(ctx) {
     list.setScroll(0);
     filterBtns.rarity.label = RARITIES.find((r) => r[0] === filt.rarity)[1];
     filterBtns.tag.label = filt.tag === 'all' ? '태그: 전체' : `태그: #${tagLabel(filt.tag)}`;
+    filterBtns.timing.label = TIMING_FILTERS.find((x) => x[0] === filt.timing)[1];
+    filterBtns.timing.hidden = !entries.some((e) => e.view.rarity === 'curse'); // 저주가 없으면 숨긴다
     filterBtns.up.label = filt.upgraded ? '강화만 ✓' : '강화만';
     filterBtns.sort.label = `정렬: ${sortLabel(filt.sort, !!(ctx.state.run && ctx.state.run.rulesVersion === 2))}`;
   }
@@ -179,6 +185,27 @@ export function createPouchViewScene(ctx) {
       else drawText(g, '·', x + nx + 8, y + 41, { font: 'sm', color: C.mauve_2 });
     }
     if (e.view.merged) drawText(g, '합', x + 43, y + 4, { font: 'sm', color: C.lime_3, shadow: true });
+    const sc = stratChips(e.view);
+    if (sc.length) drawTagIcon(g, sc[0].tag, x + 2, y + 3, { alpha: dim ? 0.45 : 0.95 }); // D4: 주 태그 아이콘(모서리) + 직업 표지
+    if (e.view.job) drawJobStar(g, e.view.species, x + 2, y + 14, { alpha: dim ? 0.45 : 1 });
+  }
+
+  /** 주머니 태그 분포 막대 + 상위 3 태그 + 지금 이 덱의 방향 한 줄(제목 오른쪽, 844×390 에서도 같은 논리 좌표). */
+  function drawDeckDirection(g) {
+    const r = run();
+    if (!r || !r.pouch || !r.pouch.cards.length || !r.pouch.cards.some((c) => stratChips(ctx.content.coinView(c)).length)) return;
+    const share = tagShare(ctx.content, r.pouch.cards);
+    const jcs = r.speciesId ? ctx.content.getSpecies(r.speciesId).jobClasses ?? [] : [];
+    drawShareBar(g, share, 156, 14, 200, 6);
+    let lx = 156;
+    for (const s of topShares(share, 3)) {
+      drawTagIcon(g, s.tag, lx, 24);
+      const label = `${stratName(s.tag)} ${s.pct}%`;
+      drawText(g, label, lx + 11, 24, { font: 'sm', color: C.cream, shadow: true });
+      lx += 11 + measureText(label, 'sm') + 8;
+    }
+    const dom = dominantTag(share, ctx.content.jobBias);
+    drawText(g, directionLine(share, { dominantShare: ctx.content.jobBias.dominantShare, jobClasses: jcs }), 156, 35, { font: 'sm', color: dom ? C.lime_3 : C.mauve_2, shadow: true });
   }
 
   function infoPanel(g) {
@@ -192,7 +219,14 @@ export function createPouchViewScene(ctx) {
     }
     const v = e.view;
     drawText(g, v.name, 34, 307, { font: 'md', color: rarityColor(v.rarity), shadow: true });
-    drawText(g, coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 309, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+    const chip = curseChipOf(v);
+    const r0 = run();
+    const bs = r0 && r0.screen === 'battle' && r0.battle ? r0.battle : null;
+    const syn = synergyLine(v, bs ? curseCounts(ctx.content, bs) : { curses: curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: r0 ? r0.pouch.cards : [] }).curses });
+    let chx = 34 + measureText(v.name, 'md') + 6;
+    if (chip) { drawCurseChip(g, chip, chx, 308, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
+    drawStratRow(g, v, chx, 307, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
+    drawText(g, syn ? syn.text : coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 309, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
     let sx = 34;
     for (const f of ['H', 'T']) {
       const fv = v.faces[f];
@@ -221,7 +255,7 @@ export function createPouchViewScene(ctx) {
       if (spec.kind === 'reforge') line = '선택한 면이 무작위 다른 코인의 같은 면으로 바뀌어요.';
     } else if (spec.mode === 'merge') {
       if (selB) { const m = mergeSummary(ctx.content, e.card); line = `「${m.name}」 합성 · ${m.count}\n${m.odds}\n${m.faces.join('\n')}${m.warn ? `\n※ ${m.warn}` : ''}`; } else line = '같은 코인을 하나 더 고르세요';
-    } else if (spec.kind === 'remove') line = `${josaQ(e.view.name, '을/를')} 주머니에서 영구히 제거해요.`;
+    } else if (spec.kind === 'remove') line = `${josaQ(e.view.name, '을/를')} 주머니에서 영구히 제거해요.${e.view.rarity === 'curse' && spec.curseCost ? `\n저주 코인은 ${spec.curseCost}에 없앨 수 있어요.` : ''}`;
     else if (spec.kind === 'transform') line = '같은 희귀도의 다른 코인으로 바뀌어요.';
     else if (spec.kind === 'swap') line = `「${e.view.name}」의 앞면과 뒷면이 서로 바뀌어요.`;
     drawText(g, line, 380, py + 10, { font: 'sm', color: C.white, shadow: true, maxWidth: 228, lineHeight: 11 });
@@ -252,6 +286,7 @@ export function createPouchViewScene(ctx) {
       filterBtns = {
         rarity: ui.button({ x: 24, y: fy, w: 130, h: 22, label: '', font: 'sm', onClick: () => { const i = RARITIES.findIndex((r) => r[0] === filt.rarity); filt.rarity = RARITIES[(i + 1) % RARITIES.length][0]; recompute(); } }),
         tag: ui.button({ x: 160, y: fy, w: 130, h: 22, label: '', font: 'sm', onClick: () => { const i = tagList.indexOf(filt.tag); filt.tag = tagList[(i + 1) % tagList.length]; recompute(); } }),
+        timing: ui.button({ x: 502, y: fy, w: 114, h: 22, label: '', font: 'sm', onClick: () => { const i = TIMING_FILTERS.findIndex((x) => x[0] === filt.timing); filt.timing = TIMING_FILTERS[(i + 1) % TIMING_FILTERS.length][0]; if (filt.timing !== 'all') filt.rarity = 'curse'; recompute(); } }),
         up: ui.button({ x: 296, y: fy, w: 84, h: 22, label: '', font: 'sm', onClick: () => { filt.upgraded = !filt.upgraded; recompute(); } }),
         sort: ui.button({ x: 386, y: fy, w: 110, h: 22, label: '', font: 'sm', onClick: () => { const i = SORT_MODES.findIndex((s) => s[0] === filt.sort); filt.sort = SORT_MODES[(i + 1) % SORT_MODES.length][0]; recompute(); } }),
       };
@@ -285,11 +320,13 @@ export function createPouchViewScene(ctx) {
       const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑기 더미', discard: '버림 더미', exhaust: '소멸 더미' }[tab];
       drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
       if (spec && spec.required && !spec.price) drawText(g, '하나를 골라야 넘어갈 수 있어요', 616, 20, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
-      if (spec && spec.price) drawText(g, `비용 ${spec.price}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });
+      const sc = spec && spec.kind === 'remove' && spec.curseCost && selA && entryOf(selA) && entryOf(selA).view.rarity === 'curse' ? spec.curseCost : spec && spec.price;
+      if (spec && spec.price) drawText(g, `비용 ${sc}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });
       if (!tabs) drawText(g, `${shown.length}/${entries.length}장`, 28, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.62 });
       if (!shown.length) drawText(g, entries.length ? '조건에 맞는 코인이 없어요' : '비어 있어요', 320, 190, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
+      if (tab === 'all') drawDeckDirection(g);
       infoPanel(g);
       previewPanel(g);
       ui.render(g);

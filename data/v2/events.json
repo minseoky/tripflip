@@ -1072,7 +1072,7 @@
           "resultText": "모래에 네 이름이 적히고, 그 옆에 앞면이 두 번 그려진다. 다음 판까지만 유효하다고 스핑크스가 덧붙인다."
         },
         {
-          "label": "세트를 받는다 (희귀 코인 1택 + 저주 코인 1 — 첫 토스 뒤 저절로 던져짐)",
+          "label": "세트를 받는다 (희귀 코인 1택 + 저주 코인 1)",
           "effects": [
             {
               "op": "coinChoice",
@@ -1081,13 +1081,18 @@
             },
             {
               "op": "addCoin",
-              "coin": "CUR_bad_vibe",
+              "coin": "randomCurse",
               "to": "pouch",
               "n": 1,
               "temp": false
             }
           ],
-          "resultText": "번쩍이는 코인과, 그 그림자처럼 따라오는 어두운 코인. 둘 다 주머니에 들어간다. 세트 상품은 환불이 안 된다."
+          "resultText": "번쩍이는 코인과, 그 그림자처럼 따라오는 어두운 코인. 둘 다 주머니에 들어간다. 세트 상품은 환불이 안 된다.",
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          }
         },
         {
           "label": "모래를 한 줌 쥔다 (50%: +30 / 50%: 피해 5)",
@@ -1249,7 +1254,7 @@
           "resultText": "어두운 코인들이 커튼 너머로 사라진다. 주머니가 가벼워지고 마음도 조금은 그렇다. 목소리가 “다음 분” 하고 부르는데 뒤에는 아무도 없다."
         },
         {
-          "label": "욕심을 고백한다 (+60, 저주 코인 1 — 첫 토스 뒤 저절로 던져짐)",
+          "label": "욕심을 고백한다 (+60, 저주 코인 1)",
           "effects": [
             {
               "op": "gold",
@@ -1257,16 +1262,21 @@
             },
             {
               "op": "addCoin",
-              "coin": "CUR_bad_vibe",
+              "coin": "randomCurse",
               "to": "pouch",
               "n": 1,
               "temp": false
             }
           ],
-          "resultText": "커튼 너머에서 별빛 조각이 쏟아지고, 그 뒤를 따라 작고 어두운 코인 하나가 굴러 나온다. “욕심에는 세금이 붙어.”"
+          "resultText": "커튼 너머에서 별빛 조각이 쏟아지고, 그 뒤를 따라 작고 어두운 코인 하나가 굴러 나온다. “욕심에는 세금이 붙어.”",
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          }
         },
         {
-          "label": "커튼을 걷어 본다 (50%: 유물 / 50%: 납 조각 코인 — 저절로 던져짐)",
+          "label": "커튼을 걷어 본다 (50%: 유물 / 50%: 저주 코인 1)",
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -1280,13 +1290,13 @@
             "else": [
               {
                 "op": "addCoin",
-                "coin": "CUR_lead_slug",
+                "coin": "randomCurse",
                 "to": "pouch",
                 "n": 1,
                 "temp": false
               }
             ],
-            "elseText": "커튼 너머에서 무거운 게 날아온다. 납 덩어리다. 쪽지가 붙어 있다. ‘참회 수수료’.",
+            "elseText": "커튼 너머에서 무거운 게 날아온다. 보라색 덩어리다. 쪽지가 붙어 있다. ‘참회 수수료’.",
             "tossFx": true
           },
           "resultText": ""
@@ -1372,7 +1382,7 @@
           "resultText": "코인이 픽셀로 흩어졌다가 전설의 모양으로 다시 모인다. 네 몸의 픽셀도 몇 개 가져갔다."
         },
         {
-          "label": "제단을 때린다 (50%: +50 / 50%: 납 조각 코인 — 저절로 던져짐, 피해 5)",
+          "label": "제단을 때린다 (50%: +50 / 50%: 저주 코인 1, 피해 5)",
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -1386,7 +1396,7 @@
             "else": [
               {
                 "op": "addCoin",
-                "coin": "CUR_lead_slug",
+                "coin": "randomCurse",
                 "to": "pouch",
                 "n": 1,
                 "temp": false
@@ -1396,7 +1406,7 @@
                 "n": 5
               }
             ],
-            "elseText": "제단이 네 손에 납 조각을 쥐여 준다. 에러 코드 대신. 손이 얼얼하다.",
+            "elseText": "제단이 네 손에 저주 코인을 쥐여 준다. 에러 코드 대신. 손이 얼얼하다.",
             "tossFx": true
           },
           "resultText": ""
@@ -1479,6 +1489,556 @@
           "label": "거절한다",
           "effects": [],
           "resultText": "“정직하군. 하우스는 정직한 손님을 좋아하지. 정직한 사람이 보통 오래 앉아 있거든.”"
+        }
+      ]
+    },
+    {
+      "id": "EV_backalley_dealer",
+      "name": "뒷골목 딜러",
+      "art": "event_backalley_dealer",
+      "acts": [
+        1,
+        2
+      ],
+      "text": [
+        "골목 끝 접이식 탁자. 문어 하나가 팔 여덟 개로 코인을 닦고 있다. 전부 보라색이다.",
+        "“사는 게 아니야. 받아 가는 거지. 돈은 내가 줘.”",
+        "탁자 밑에 ‘환불 불가’ 가 세 번 적혀 있다."
+      ],
+      "choices": [
+        {
+          "label": "저주 코인 1장을 받는다 (+60)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": 60
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_lead_slug",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "납 조각이 손바닥에 떨어진다. 별빛 조각 예순 개가 그 위에 쌓인다. 문어는 벌써 다음 손님을 보고 있다."
+        },
+        {
+          "label": "저주 코인 2장을 받는다 (고급 유물 1)",
+          "effects": [
+            {
+              "op": "relic",
+              "kind": "common",
+              "rarity": "uncommon"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_bad_vibe",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_late_fee",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 6
+          },
+          "resultText": "나쁜 기운과 연체 고지서. 그리고 반짝이는 것 하나. “세트야. 세트는 원래 하나가 쓸모없어.”"
+        },
+        {
+          "label": "거절한다",
+          "effects": [],
+          "resultText": "문어가 어깨를 여덟 번 으쓱한다. “다음 골목에도 있어.” 정말 있다."
+        }
+      ]
+    },
+    {
+      "id": "EV_overdue_notice",
+      "name": "연체 독촉장",
+      "art": "event_overdue_notice",
+      "acts": [
+        2,
+        3
+      ],
+      "text": [
+        "붉은 봉투가 발밑에 떨어져 있다. 네 이름이 적혀 있고 그 밑에 숫자가 길다.",
+        "“밀린 게 있으시죠.” 봉투 뒤에 수금원이 서 있다. 얼굴은 영수증 모양이다."
+      ],
+      "choices": [
+        {
+          "label": "저주 유물 하나를 해제한다 (−70)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": -70
+            },
+            {
+              "op": "loseRelic",
+              "scope": "choose",
+              "rarity": "curse"
+            }
+          ],
+          "require": {
+            "all": [
+              {
+                "var": "gold",
+                "op": ">=",
+                "value": 70
+              },
+              {
+                "var": "curseRelics",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resultText": "수금원이 유물을 받아 봉투에 넣고 봉투를 삼킨다. 영수증이 한 장 나온다. ‘완납’."
+        },
+        {
+          "label": "저주 코인을 전부 넘긴다 (−60)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": -60
+            },
+            {
+              "op": "removeCoin",
+              "scope": "allCurses"
+            }
+          ],
+          "require": {
+            "all": [
+              {
+                "var": "gold",
+                "op": ">=",
+                "value": 60
+              },
+              {
+                "var": "curses",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resultText": "어두운 코인들이 봉투로 빨려 들어간다. 주머니가 가벼워진다. 수금원은 만족한 영수증 얼굴이다."
+        },
+        {
+          "label": "연체를 더 받는다 (저주 유물 1, +120)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": 120
+            },
+            {
+              "op": "relic",
+              "kind": "any",
+              "rarity": "curse"
+            }
+          ],
+          "resultText": "“그럼 이자로 하죠.” 별빛 조각이 두둑하다. 봉투가 하나 더 생겼고 봉투는 네 것이다."
+        },
+        {
+          "label": "봉투를 밟고 지나간다",
+          "effects": [],
+          "resultText": "수금원이 “다음 막에 뵙겠습니다” 하고 접힌다. 정말 접힌다. 종이니까."
+        }
+      ]
+    },
+    {
+      "id": "EV_curse_shrine",
+      "name": "저주 코인 사찰",
+      "art": "event_curse_shrine",
+      "acts": [
+        2,
+        3
+      ],
+      "text": [
+        "보라색 기와. 처마 밑에 저주 코인이 풍경처럼 매달려 흔들린다.",
+        "승려는 눈이 없고 손이 넷이다. “정화, 변환, 공양. 하나만.”"
+      ],
+      "choices": [
+        {
+          "label": "정화한다 (저주 코인 1장 제거)",
+          "effects": [
+            {
+              "op": "removeCoin",
+              "scope": "choose",
+              "tag": "curse",
+              "n": 1
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": ">=",
+            "value": 1
+          },
+          "resultText": "저주 하나가 풍경이 되어 처마에 걸린다. 바람이 불자 소리가 난다. 나쁘지 않은 소리다."
+        },
+        {
+          "label": "변환한다 (저주 1장 → 고급 코인, −40)",
+          "effects": [
+            {
+              "op": "gold",
+              "n": -40
+            },
+            {
+              "op": "transformCoin",
+              "scope": "choose",
+              "tag": "curse",
+              "rarity": "uncommon"
+            }
+          ],
+          "require": {
+            "all": [
+              {
+                "var": "gold",
+                "op": ">=",
+                "value": 40
+              },
+              {
+                "var": "curses",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resultText": "승려가 저주를 네 손으로 감싼다. 펴 보니 다른 코인이다. 어디서 났는지는 묻지 않기로 한다."
+        },
+        {
+          "label": "공양한다 (저주 코인 1장 받고 희귀 코인 1택)",
+          "effects": [
+            {
+              "op": "coinChoice",
+              "count": 1,
+              "rarity": "rare"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_gnaw_interest",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "희귀한 것 하나와, 좀먹는 이자 하나. “공양은 원래 둘이 한 쌍이지.”"
+        }
+      ]
+    },
+    {
+      "id": "EV_ominous_gift",
+      "name": "불길한 선물 상자",
+      "art": "event_ominous_gift",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "text": [
+        "길 한가운데 리본 묶인 상자. 리본은 검고 상자는 숨을 쉰다.",
+        "카드가 붙어 있다. ‘너에게. 누구로부터인지는 열어 보면 안다.’"
+      ],
+      "choices": [
+        {
+          "label": "열어 본다 (50%: 희귀 코인 1택 + 저주 코인 1 / 50%: 저주 유물 1 + +90)",
+          "effects": [],
+          "chance": {
+            "p": 0.5,
+            "effects": [
+              {
+                "op": "coinChoice",
+                "count": 1,
+                "rarity": "rare"
+              },
+              {
+                "op": "addCoin",
+                "coin": "CUR_mimic_mold",
+                "to": "pouch",
+                "n": 1,
+                "temp": false
+              }
+            ],
+            "resultText": "빛나는 코인 하나. 그 밑에 곰팡이 핀 코인 하나. 상자가 만족한 듯 납작해진다.",
+            "else": [
+              {
+                "op": "relic",
+                "kind": "any",
+                "rarity": "curse"
+              },
+              {
+                "op": "gold",
+                "n": 90
+              }
+            ],
+            "elseText": "별빛 조각이 쏟아지고 마지막에 무거운 것이 하나 떨어진다. 카드 뒷면: ‘반품 불가’.",
+            "tossFx": true
+          },
+          "resultText": ""
+        },
+        {
+          "label": "흔들어 본다 (저주 코인 1, 소모품 2)",
+          "effects": [
+            {
+              "op": "item"
+            },
+            {
+              "op": "item"
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_rust_lock",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "덜그럭. 소모품 두 개와 녹슨 자물쇠가 굴러 나온다. 자물쇠는 네 주머니로 기어 들어간다."
+        },
+        {
+          "label": "두고 간다",
+          "effects": [],
+          "resultText": "상자가 한숨을 쉰다. 뒤돌아보니 리본이 손을 흔든다. 보지 않은 걸로 한다."
+        }
+      ]
+    },
+    {
+      "id": "EV_curse_market",
+      "name": "저주 시장",
+      "art": "event_curse_market",
+      "acts": [
+        2,
+        3
+      ],
+      "text": [
+        "나침반 바늘이 멈춘 곳에 천막이 열린다. 진열대 전부가 보라색이다.",
+        "“여긴 저주를 사면 다른 게 싸져. 안 사면 아무것도 안 싸져.”"
+      ],
+      "choices": [
+        {
+          "label": "흥정한다 (저주 코인 1, 상점 50% 할인 — 하나만)",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_tab_ledger",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "shop",
+              "discountPct": 50,
+              "single": true
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "외상 장부를 받자 천막 안쪽이 밝아진다. 하나만 고르라고 한다. 두 개 고르면 장부가 둘이 된단다.",
+          "shopEndText": "산 것을 품에 안고 천막을 나온다. 장부가 품 안에서 한 줄 적는 소리가 난다.",
+          "shopLeaveText": "아무것도 사지 않았다. 장부는 그래도 네 것이다. 상인이 웃는다."
+        },
+        {
+          "label": "통째로 산다 (저주 코인 2, 희귀 코인 1택 + 일반 유물)",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_mold_spread",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_ominous_clap",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "coinChoice",
+              "count": 1,
+              "rarity": "rare"
+            },
+            {
+              "op": "relic",
+              "kind": "common"
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 6
+          },
+          "resultText": "천막이 통째로 접혀 네 주머니로 들어간다. 안에 뭐가 있는지는 다음 전투에 안다."
+        },
+        {
+          "label": "나간다",
+          "effects": [],
+          "resultText": "나침반 바늘이 서운한 듯 한 바퀴 돈다. 천막은 다음 모퉁이에 또 있을 것이다."
+        }
+      ]
+    },
+    {
+      "id": "EV_debt_octopus",
+      "name": "수금 문어의 밤",
+      "art": "event_debt_octopus",
+      "acts": [
+        3
+      ],
+      "text": [
+        "문어가 장부를 펼친다. 네 주머니의 저주가 전부 적혀 있다. 글씨가 네 것이다.",
+        "“팔 거야, 더 빌릴 거야, 아니면 서명할 거야.”"
+      ],
+      "choices": [
+        {
+          "label": "전부 판다 (저주 코인 전부 제거, +50)",
+          "effects": [
+            {
+              "op": "removeCoin",
+              "scope": "allCurses"
+            },
+            {
+              "op": "gold",
+              "n": 50
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": ">=",
+            "value": 1
+          },
+          "resultText": "문어가 저주를 한 장씩 세어 팔 여덟 개에 나눠 쥔다. 별빛 조각은 한 팔로 준다. 그 팔이 제일 짧다."
+        },
+        {
+          "label": "서명한다 (저주 유물 1, 보스 유물 1)",
+          "effects": [
+            {
+              "op": "relic",
+              "kind": "any",
+              "rarity": "curse"
+            },
+            {
+              "op": "relic",
+              "kind": "boss"
+            }
+          ],
+          "resultText": "잉크가 보라색이다. 서명이 마르기 전에 무거운 것 하나와 빛나는 것 하나가 탁자에 놓인다."
+        },
+        {
+          "label": "더 빌린다 (저주 코인 2, 희귀 코인 2택1)",
+          "effects": [
+            {
+              "op": "addCoin",
+              "coin": "CUR_double_bill",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_staring_eye",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            },
+            {
+              "op": "coinChoice",
+              "count": 2,
+              "rarity": "rare"
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 6
+          },
+          "resultText": "문어가 두 장을 더 얹는다. “이자는 터질 때랑 턴 끝에.” 희귀한 걸 하나 고르라고 한다."
+        },
+        {
+          "label": "거절한다",
+          "effects": [],
+          "resultText": "문어가 장부를 덮는다. “다음 보스 뒤에 또 봐.” 장부는 덮여도 네 이름은 그대로다."
+        }
+      ]
+    },
+    {
+      "id": "EV_hex_tattoo",
+      "name": "저주 문신 가게",
+      "art": "event_hex_tattoo",
+      "acts": [
+        2
+      ],
+      "text": [
+        "네온 간판이 깜빡인다. ‘지워지지 않음’. 안에서 바늘 소리.",
+        "문신사는 팔이 하나뿐이다. “나머지는 문신값으로 냈어.”"
+      ],
+      "choices": [
+        {
+          "label": "큰 문신 (정산 배수 +0.2, 저주 유물 1)",
+          "effects": [
+            {
+              "op": "modifier",
+              "key": "multBonus",
+              "n": 20
+            },
+            {
+              "op": "relic",
+              "kind": "any",
+              "rarity": "curse"
+            }
+          ],
+          "resultText": "등에 뭔가 새겨진다. 거울로 보니 숫자다. 그 옆에 작은 글씨로 대가가 적혀 있다."
+        },
+        {
+          "label": "작은 문신 (최대 체력 +6, 저주 코인 1)",
+          "effects": [
+            {
+              "op": "maxHp",
+              "n": 6
+            },
+            {
+              "op": "addCoin",
+              "coin": "CUR_salt_wound",
+              "to": "pouch",
+              "n": 1,
+              "temp": false
+            }
+          ],
+          "require": {
+            "var": "curses",
+            "op": "<=",
+            "value": 7
+          },
+          "resultText": "손목에 소금 결정 하나. 몸이 단단해진 기분인데 상처가 나면 쓰라릴 것 같다."
+        },
+        {
+          "label": "구경만 한다",
+          "effects": [],
+          "resultText": "벽에 걸린 도안을 본다. 전부 보라색이다. 문신사가 “다음에” 하고 바늘을 닦는다."
         }
       ]
     }

@@ -159,7 +159,12 @@
     "priceVarPct": [
       90,
       110
-    ]
+    ],
+    "relicPriceByRarity": {
+      "common": 120,
+      "uncommon": 160,
+      "rare": 220
+    }
   },
   "SCORE": {
     "kill": 10,

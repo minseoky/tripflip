@@ -24,9 +24,12 @@ export const DEFAULT_CONSTANTS_V2 = F({
     elite: F({ common: 50, uncommon: 38, rare: 12 }),
     boss: F({ common: 0, uncommon: 50, rare: 50 }),
   }),
+  // CURSE_V2: 유물 등급 가중(저주 등급은 풀 가중치 0 — 이벤트·묶음 전용). boss 풀은 후보 3 중 희귀 ≥ 1
+  RELIC_RARITY_WEIGHTS: F({ common: F({ common: 58, uncommon: 32, rare: 10 }), boss: F({ uncommon: 30, rare: 70 }) }),
   SHOP: F({
     coinPrice: F({ common: 45, uncommon: 70, rare: 110 }),
     relicPrice: F({ common: 140, boss: 200 }),
+    relicPriceByRarity: F({ common: 120, uncommon: 160, rare: 220 }),
     coins: F([3, 1, 1]), items: 3,
     service: F({ upgrade: 75 }),
   }),
@@ -39,10 +42,19 @@ export const DEFAULT_CONSTANTS_V2 = F({
 });
 export const V2_CONSTANTS = DEFAULT_CONSTANTS_V2;
 
+// D4(F6 JOB_COINS_V2): 코인 전략 태그(아키타입 9)·등장 보정 상수. 순서는 지배 태그 동률 판정 순서. 튜닝은 tuning.json `jobBias`.
+export const STRAT_TAGS = F(['heat', 'streak', 'jackpot', 'clone', 'block', 'status', 'draw', 'tails', 'curse']);
+export const JOB_BIAS = F({
+  enabled: true, A: 1, LOW: 0.85, HIGH: 1.35, actScale: F({ 1: 0.5, 2: 1, 3: 1 }),
+  dominantShare: 0.4, secondaryWeight: 0.5, classFloor: 1, freeSlot: true, markThreshold: 1.15,
+});
+
 export const FACES = F(['H', 'T', 'J']);
 export const PATTERN_RE = /^[HTJ]{1,6}$/;
 export const TAGS = F(['strike', 'guard', 'trick', 'combo', 'curse']);
 export const CURSE_TIMINGS = F(['firstToss', 'cashoutEnd', 'onBust', 'endTurnHeld']);
+// 타이밍 칩 문구(CURSE_V2 §7). 면 문구·화면 칩 공용.
+export const CURSE_CHIPS = F({ firstToss: '첫 토스 뒤', cashoutEnd: '정산 끝', onBust: '터질 때', endTurnHeld: '손에 남으면' });
 export const CURSE_MODES = F(['toss', 'fixed']);
 export const RELIC_RARITIES = F(['common', 'uncommon', 'rare', 'curse']);
 export const COIN_TYPES = F(['safe', 'gamble', 'prep']);
@@ -65,7 +77,7 @@ export const TARGETS = F(['self', 'player', 'enemy', 'allEnemies', 'randomEnemy'
 // op → 허용 단계 문자. I=instant P=payout B=적 행동 R=런 T=전투 트리거 X=beforeBust 트리거 M=manual 유물
 export const OPS = F({
   damage: 'PBT', block: 'PBT', heal: 'PBRT', loseHp: 'IPBRT', maxHp: 'RPT', apply: 'IPBT', cleanse: 'IPBT',
-  draw: 'IT', heat: 'IT', cool: 'IT', flip: 'IT', clone: 'IT', vanishCoin: 'IT', addCoin: 'IRT',
+  draw: 'IT', heat: 'IT', cool: 'IT', flip: 'IT', clone: 'IT', vanishCoin: 'IT', addCoin: 'IRBT',
   cancelBust: 'X', keepTable: 'X', summon: 'BT', gold: 'RPT', relic: 'R', item: 'RT', coinChoice: 'R',
   upgradeFace: 'R', removeCoin: 'R', mergeCoin: 'R', transformCoin: 'R', combat: 'R', setFlag: 'R', swapFaces: 'R',
   modifier: 'R', rewindTurn: 'M', loseRelic: 'R', nextCombat: 'R', shop: 'R',

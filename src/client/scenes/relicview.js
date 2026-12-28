@@ -5,6 +5,8 @@ import { josaQ } from '../josa.js';
 import { dimScreen } from './common.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawUseChip } from '../gfx/relicfx.js';
+import { drawInflowChip } from '../runscreens/cards.js';
+import { drawRelicChips, drawRelicAura, drawRelicFrame, relicRarity } from '../gfx/relicrarity.js';
 import { drawText, wrapText, measureText, C } from '../text.js';
 import { splitRelicText } from '../runscreens/model.js';
 import { runAct } from '../runscreens/flow.js';
@@ -53,9 +55,10 @@ export function createRelicViewScene(ctx) {
     const d = cur.def;
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 16) * 2);
     drawPanel(g, 'ui_frame_neon', X, 64, 84, 84);
+    if (cur.kind === 'relic') drawRelicAura(g, d, X + 42, 106 + bob, 72, { reduceFx: ctx.cycle.reduceFx, clip: { x: -42, y: -42, w: 84, h: 84 } });
     drawIcon(g, d.art, X + 6, 70 + bob, { scale: 3 });
     drawText(g, d.name, X + 96, 68, { font: 'lg', color: cur.kind === 'relic' ? C.yellow_3 : C.cyan_3, shadow: true });
-    if (cur.kind === 'relic' && d.manual) drawUseChip(g, X + 100 + measureText(d.name, 'lg'), 72);
+    if (cur.kind === 'relic') { const cw = drawRelicChips(g, X + 100 + measureText(d.name, 'lg'), 72, d); drawInflowChip(g, X + 106 + measureText(d.name, 'lg') + cw, 72, d); }
     drawText(g, cur.kind === 'relic' ? KIND_LABEL[d.kind] || d.kind : `소모품 · 가격 ${d.price}`, X + 96, 90, { font: 'sm', color: C.mauve_2, shadow: true });
     let y = 156;
     if (cur.kind === 'relic') {
@@ -87,6 +90,7 @@ export function createRelicViewScene(ctx) {
           const on = st.selected;
           drawPanel(g, on ? 'ui_frame_warm' : st.hover ? 'ui_frame_neon' : 'ui_frame_panel', x, y + 1, w + 2, h - 2);
           if (row.def) {
+            if (row.kind === 'relic') drawRelicFrame(g, x + 4, y + 4, relicRarity(row.def), { manual: !!row.def.manual });
             drawIcon(g, row.def.art, x + 5, y + 5);
             drawText(g, row.def.name, x + 34, y + 10, { font: 'md', color: row.kind === 'relic' ? C.white : C.cyan_3, shadow: true });
             if (row.kind === 'relic' && row.def.manual) drawUseChip(g, x + 38 + measureText(row.def.name, 'md'), y + 11);

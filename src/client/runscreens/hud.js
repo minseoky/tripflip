@@ -5,6 +5,7 @@ import { drawSlotIcon } from './cards.js';
 import { drawIcon } from '../gfx/sprites.js';
 import { relicRowLayout, drawMoreButton, createRelicTray, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import { relicUseState, useTipLines } from '../gfx/relicfx.js';
+import { relicTitle } from '../gfx/relicrarity.js';
 import { drawLinesTip } from '../battle/tips.js';
 
 export const HUD_H = 32;
@@ -39,7 +40,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
   const tray = createRelicTray({
     getIds: () => (run() ? run().relics : []), artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC_X - 4,
     defOf: (id) => ctx.content.getRelic(id),
-    drawTip: (g, id, rect) => { const d = ctx.content.getRelic(id); drawLinesTip(g, [...useTipLines(relicUseState({ def: d, outside: true })), { text: d.name, color: C.yellow_3, font: 'md' }, { text: d.text, color: C.white }], rect, 'right'); },
+    drawTip: (g, id, rect) => { const d = ctx.content.getRelic(id); drawLinesTip(g, [...useTipLines(relicUseState({ def: d, outside: true })), { text: relicTitle(d), color: C.yellow_3, font: 'md' }, { text: d.text, color: C.white }], rect, 'right'); },
     onCell: (id, i) => { tray.close(); ctx.scenes.push('relicView', { tab: 'relic', select: i }); },
   });
 

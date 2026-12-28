@@ -50,6 +50,8 @@ export function drawButtons(g, v, hot) {
     g.fillRect(rc.x + rc.w, rc.y, 1, rc.h);
     g.globalAlpha = 1;
   }
-  drawText(g, '정산', rc.x + (rc.w >> 1), rc.y + 8 + (pressC ? 1 : 0), { font: 'md', align: 'center', color: dis ? C.mauve_1 : C.yellow_4, shadow: !dis });
+  const held = !dis && v.heldCurses > 0; // D3: 손에 남은 저주(손에 남으면)가 정산(=턴 종료) 때 발동한다는 경고 한 줄
+  drawText(g, '정산', rc.x + (rc.w >> 1), rc.y + (held ? 3 : 8) + (pressC ? 1 : 0), { font: 'md', align: 'center', color: dis ? C.mauve_1 : C.yellow_4, shadow: !dis });
+  if (held) drawText(g, `저주 ${v.heldCurses}장 발동`, rc.x + (rc.w >> 1), rc.y + 17 + (pressC ? 1 : 0), { font: 'sm', align: 'center', color: C.violet_4 });
   hot.push({ ...CASHOUT_HIT, kind: 'cashout', rect: rc });
 }

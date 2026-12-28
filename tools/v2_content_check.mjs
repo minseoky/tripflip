@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OPS, REMOVED_OPS, STATUS_KEYS, TRIGGER_EVENTS, MODIFIER_KEYS, TAGS } from '../src/shared/v2/constants.js';
+import { OPS, REMOVED_OPS, STATUS_KEYS, TRIGGER_EVENTS, MODIFIER_KEYS, TAGS, STRAT_TAGS } from '../src/shared/v2/constants.js';
 import { RETIRED_TERMS, KEYWORDS_V2 } from '../src/shared/v2/keywords.js';
 import { structureDup } from './lib/coin_sig.mjs';
 
@@ -192,6 +192,28 @@ export async function main() {
     info.structureDupPct = Number(dup.excessPct.toFixed(1));
     if (dup.excessPct > 10) err('coins', `구조 중복률 ${dup.excessPct.toFixed(1)}% > 10%`);
     if (L('coins').length < 150) err('coins', `코인 ${L('coins').length} < 150`);
+
+    // D4(F6): 전략 태그·직업 코인 — 전 코인 strat, 직업 40%±2(기본 제외·저주 포함 분모), 종족별 직업 코인 격차 ≤ 1, 종족당 직업군 2개
+    const coinsAll = L('coins');
+    for (const c of coinsAll) {
+      if (!Array.isArray(c.strat) || c.strat.length < 1 || c.strat.length > 2 || !c.strat.every((t) => STRAT_TAGS.includes(t))) err(c.id, `strat ${JSON.stringify(c.strat)}`);
+    }
+    const jobs = coinsAll.filter((c) => c.job === true);
+    const denom = coinsAll.filter((c) => c.rarity !== 'basic').length;
+    const pct = (jobs.length / denom) * 100;
+    info.job = { jobs: jobs.length, denom, pct: Number(pct.toFixed(1)) };
+    if (pct < 38 || pct > 42) err('coins', `직업 코인 비율 ${pct.toFixed(1)}% (40±2 밖)`);
+    const per = L('species').map((sp) => jobs.filter((c) => c.species === sp.id).length);
+    info.job.perSpecies = per;
+    if (Math.max(...per) - Math.min(...per) > 1) err('species', `종족별 직업 코인 격차 > 1: ${per}`);
+    for (const sp of L('species')) {
+      if (!Array.isArray(sp.jobClasses) || sp.jobClasses.length !== 2 || sp.jobClasses[0].tag === sp.jobClasses[1].tag) err(sp.id, '직업군 2개(태그 서로 다름) 필요');
+      else for (const c of coinsAll.filter((x) => x.species === sp.id)) {
+        const should = sp.jobClasses.some((j) => j.tag === c.strat?.[0]);
+        if (Boolean(c.job) !== should) err(c.id, `직업 표지 ${Boolean(c.job)} ≠ 규칙 ${should}(주 태그 ∈ 직업군 태그)`);
+      }
+    }
+    for (const c of coinsAll) if (c.species === null && (c.job || c.jobClass)) err(c.id, '공통·기본·저주 코인은 직업 코인이 아니다');
   }
 
   // 키워드·도움말
@@ -229,6 +251,7 @@ export async function main() {
     console.log('수량', JSON.stringify(info.counts));
     console.log('코인 유형', JSON.stringify(info.types), '면 열기 분포', JSON.stringify(info.heat));
     console.log('validateContent', JSON.stringify(info.validateContent));
+    console.log('직업 코인', JSON.stringify(info.job));
     console.log('종족 전용 코인', JSON.stringify(info.speciesPool), '구조 중복률', `${info.structureDupPct}%`);
     console.log('면 텍스트 24자 초과', info.longText.length, info.longText.slice(0, 6));
     for (const [k, v] of Object.entries(info.retired)) console.log(`폐기어 잔존 ${k}: ${v.length}`);

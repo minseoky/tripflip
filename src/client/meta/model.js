@@ -92,10 +92,17 @@ export function completion(entries) {
 }
 
 /** 필터: query(이름 부분 일치; 미발견은 이름이 가려져 있으므로 발견된 것만 검색), group, seen('all'|'found'|'missing'). */
-export function filterEntries(entries, { query = '', group = 'all', seen = 'all' } = {}) {
+export function filterEntries(entries, { query = '', group = 'all', seen = 'all', strat = 'all', jobOnly = false } = {}) {
   const q = query.trim().toLowerCase();
   return entries.filter((e) => {
-    if (group !== 'all' && e.group !== group) return false;
+    // D4: 전략 태그(주·보조 어느 쪽이든) · 직업 코인만
+    if (e.tab === 'coins') {
+      if (strat !== 'all' && !(e.ref.strat ?? []).includes(strat)) return false;
+      if (jobOnly && !e.ref.job) return false;
+    }
+    if (group.startsWith('timing:')) { if (e.tab !== 'coins' || e.ref.curse?.timing !== group.slice(7)) return false; } // 저주 타이밍(CURSE_V2)
+    else if (group === 'relicRarity:curse') { if (e.tab !== 'relics' || e.ref.rarity !== 'curse') return false; }
+    else if (group !== 'all' && e.group !== group) return false;
     if (seen === 'found' && !e.discovered) return false;
     if (seen === 'missing' && e.discovered) return false;
     if (q && !(e.discovered && e.name.toLowerCase().includes(q))) return false;
@@ -112,8 +119,8 @@ export function chunkRows(list, cols) {
 
 /** 탭에서 쓸 그룹 필터 선택지. */
 export function groupChoices(tab) {
-  if (tab === 'coins') return [['all', '전체'], ...RARITY_ORDER.map((r) => [r, RARITY_LABEL[r]])];
-  if (tab === 'relics') return [['all', '전체'], ['starter', '시작'], ['common', '일반'], ['boss', '보스'], ['event', '이벤트']];
+  if (tab === 'coins') return [['all', '전체'], ...RARITY_ORDER.map((r) => [r, RARITY_LABEL[r]]), ['timing:firstToss', '첫 토스 뒤'], ['timing:cashoutEnd', '정산 끝'], ['timing:onBust', '터질 때'], ['timing:endTurnHeld', '손에 남으면']];
+  if (tab === 'relics') return [['all', '전체'], ['starter', '시작'], ['common', '일반'], ['boss', '보스'], ['event', '이벤트'], ['relicRarity:curse', '저주']];
   if (tab === 'enemies') return [['all', '전체'], ['normal', '일반'], ['elite', '정예'], ['boss', '보스']];
   return [['all', '전체']];
 }

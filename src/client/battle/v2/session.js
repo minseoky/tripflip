@@ -4,7 +4,7 @@
 import { dispatchRun, canToss, tossOdds, cashoutPreview, heatView, legalActions } from '../../../shared/v2/index.js';
 import { bossIntro, seenCut, seenCutPatch, bossKey, cutsMuted } from '../../story.js';
 import { isFreshBattle } from '../model.js';
-import { cantTossLine } from '../cant_toss.js';
+import { cantTossLine, isAutoCurseReason } from '../cant_toss.js';
 import { makeDisp, makeDispAtStart, coinIndex, countStep, flickAmount, introEvents, bustStage } from './model.js';
 import { createStage } from './stage.js';
 import { createOverlay } from '../overlay.js';
@@ -282,10 +282,13 @@ export function createSessionV2(ctx, params = {}) {
     return { job, run: r.run, events: r.battleEvents };
   };
 
-  S.reject = (reason) => {
+  S.reject = (reason, inst = null) => {
     S.ctx.audio.playSfx('sfx_ui_cancel');
     if (reason === 'tableFull') ctx.ui.toast('판이 가득 찼어요. 정산해서 비워요', { tone: 'warn', frames: 60 });
-    else if (reason === 'curseCoin') ctx.ui.toast(cantTossLine('curseCoin'), { tone: 'warn', frames: 80 });
+    else if (isAutoCurseReason(reason)) {
+      const c = inst && S.real ? S.real.hand.find((h) => h.inst === inst) : null;
+      ctx.ui.toast(cantTossLine('curseAuto', { timing: c ? content.getCoin(c.id).curse?.timing : null }), { tone: 'warn', frames: 80 });
+    }
     else if (reason === 'pendingChoice') ctx.ui.toast('먼저 선택을 끝내 주세요', { tone: 'warn', frames: 60 });
   };
 
@@ -295,7 +298,7 @@ export function createSessionV2(ctx, params = {}) {
     const idx = S.disp.hand.findIndex((c) => c.inst === inst);
     if (idx < 0) return false;
     const info = S.handInfo(inst);
-    if (!info.ok) { S.reject(info.reason); return false; }
+    if (!info.ok) { S.reject(info.reason, inst); return false; }
     const coin = S.disp.hand[idx];
     const handFrom = S.ht.handCenter(inst, idx, S.disp.hand.length);
     const action = { type: 'toss', inst };

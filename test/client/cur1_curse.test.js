@@ -18,10 +18,11 @@ describe('CUR1 · 클라이언트', () => {
   test('저주 코인 툴팁에 "뽑히면 저절로 던져져요" 한 줄(일반 코인엔 없음)', () => {
     const C = contentV2();
     const cur = coinTipModel(C.coinView({ id: 'CUR_bad_vibe', up: { H: 0, T: 0 }, merged: false }), {});
-    // FX22: 시점 변경 — 첫 토스 직후(줄바꿈되어 여러 줄)
-    assert.ok(cur.rows.filter((r) => r.kind === 'tags').map((r) => r.text).join(' ').includes('첫 토스 직후 저절로 던져져요'));
+    // D3: 타이밍 칩 + 시점별 한 줄(나쁜 기운 = 첫 토스 뒤)
+    assert.ok(cur.rows.some((r) => r.kind === 'chip' && r.chip.timing === 'firstToss'));
+    assert.ok(cur.rows.filter((r) => r.kind === 'tags').map((r) => r.text).join('').replace(/ /g, '').includes('저절로따라던져져요'));
     const jab = coinTipModel(C.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false }), {});
-    assert.ok(!jab.rows.some((r) => String(r.text).includes('저절로 던져져요')));
+    assert.ok(!jab.rows.some((r) => String(r.text).includes('저절로 따라 던져져요')));
   });
 
   test('첫 턴에 저주가 판에 올라가도 새 전투로 판정하고, 도입 이벤트가 draw → 자동 toss 쌍을 재현한다', () => {

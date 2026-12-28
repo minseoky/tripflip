@@ -127,18 +127,18 @@ grid("ashpile", [
     "KKKKKKKKKKKKK",
 ])
 
-# 붕대(상처) — 비스듬한 붕대 + 십자
+# 붕대(상처) — 십자 반창고 + 가운데 거즈
 grid("bandage", [
-    "......KKKK...",
-    ".....KLLLLK..",
-    "....KLLLLKK..",
-    "...KLLLKLKK..",
-    "..KLLKLLLK...",
-    ".KLLLKKLKK...",
-    ".KLLLLLLK....",
-    "KLKLLLLK.....",
-    "KLLKLLK......",
-    ".KKAAKK......",
+    "....KKKK....",
+    "...KLLLLK...",
+    "...KLLLLK...",
+    "KKKKLLLLKKKK",
+    "KLLLLAALLLLK",
+    "KLLLLAALLLLK",
+    "KKKKLLLLKKKK",
+    "...KLLLLK...",
+    "...KLLLLK...",
+    "....KKKK....",
 ])
 
 # 여러 눈 — 한 덩어리 눈알 셋

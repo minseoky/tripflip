@@ -27,6 +27,7 @@ export function applyTuning(raw) {
     const S = structuredClone(K.SHOP);
     for (const k of Object.keys(S.coinPrice)) S.coinPrice[k] = scale(S.coinPrice[k], t.shopPricePct);
     for (const k of Object.keys(S.relicPrice)) S.relicPrice[k] = scale(S.relicPrice[k], t.shopPricePct);
+    for (const k of Object.keys(S.relicPriceByRarity ?? {})) S.relicPriceByRarity[k] = scale(S.relicPriceByRarity[k], t.shopPricePct);
     for (const k of Object.keys(S.service)) S.service[k] = scale(S.service[k], t.shopPricePct);
     out_K.SHOP = S;
   }

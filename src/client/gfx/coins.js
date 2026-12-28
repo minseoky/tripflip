@@ -7,12 +7,18 @@ import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { isV2View, typeRingColor, tipParts, faceTipText, JACKPOT_TIP } from './coinfaces.js';
 import { tagText } from '../tags.js';
+import { curseChipOf, drawCurseChip, synergyLine } from './cursechip.js';
+import { stratChips, stratTipText, jobTipText, MARK_TIP } from '../strat.js';
+import { drawTagIcon, drawJobStar, drawMarkSpark } from './stratchip.js';
+import { reduceFxNow } from './relicfx.js';
 import { placePanel, noteTipRect } from '../tooltip.js';
 import { kwIndex } from '../keywords/index.js';
 import { keywordLines } from '../keywords/layout.js';
 import { drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const kwSpans = (t) => kwIndex().spans(t);
+const nowTick = () => (typeof performance !== 'undefined' ? Math.floor(performance.now() / 33) : 0);
+const reduceNow = () => reduceFxNow();
 
 const RARITY_COLOR = { basic: 30, common: 31, uncommon: 13, rare: 27, curse: 9 };
 const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
@@ -135,7 +141,6 @@ export function drawCoin(g, view, opts = {}) {
 }
 
 // ───────── 툴팁 ─────────
-const CURSE_TIP = '손에 있는 저주는 이번 턴 첫 토스 직후 저절로 던져져요';
 const TIP_W = 168;
 const INNER = TIP_W - 16;
 
@@ -143,8 +148,8 @@ const INNER = TIP_W - 16;
  * 툴팁 레이아웃(순수). view = CoinView, opts.odds = { pH, pE } 현재 확률(행운 반영, 생략 시 코인 기본값),
  * opts.compact = 면 설명만. 반환 { w, h, rows } — rows[i] = { y, kind, ... }(drawCoinTip 이 그림).
  */
-export function coinTipModel(view, { odds = null, compact = false } = {}) {
-  if (isV2View(view)) return coinTipModelV2(view, { odds, compact });
+export function coinTipModel(view, { odds = null, compact = false, counts = null } = {}) {
+  if (isV2View(view)) return coinTipModelV2(view, { odds, compact, counts });
   const pH = odds ? odds.pH : view.heads;
   const pE = odds ? odds.pE : view.edge ?? 2;
   const pct = faceOddsPct(pH, pE);
@@ -190,7 +195,7 @@ export function coinTipModel(view, { odds = null, compact = false } = {}) {
 }
 
 /** v2 코인 툴팁: 제목 · 유형·희귀도 줄 · 확률(앞/뒤/잭팟) · 앞/뒤 두 줄(🔥 접두는 문구에 들어 있다) · 잭팟 한 줄 · 태그. 모조·트립은 없다. */
-function coinTipModelV2(view, { odds = null, compact = false } = {}) {
+function coinTipModelV2(view, { odds = null, compact = false, counts = null } = {}) {
   const tp = tipParts(view, { odds });
   const pct = faceOddsPct(tp.pH, tp.pJ);
   const rows = [];
@@ -199,6 +204,15 @@ function coinTipModelV2(view, { odds = null, compact = false } = {}) {
   y += 14;
   rows.push({ y, kind: 'sub', flags: tp.subFlags, text: tp.subFlags, tail: '' });
   y += 12;
+  const chip = curseChipOf(view);
+  if (chip && !compact) { rows.push({ y: y - 1, kind: 'chip', chip }); y += 14; } // D3: 저주 타이밍 칩
+  if (!compact) { // D4: 전략 태그·직업 코인·내 덱 방향(한 줄씩, 기호는 칩과 같은 모양)
+    const sc = stratChips(view);
+    const add = (mark, text, tag = null) => { const lines = wrapText(text, INNER - 14, 'sm'); rows.push({ y, kind: 'strat', mark, tag, lines, text }); y += 10 * lines.length + 3; };
+    if (sc.length) add('tag', stratTipText(view), sc[0].tag);
+    if (view.job && view.jobInfo) add('job', jobTipText(view));
+    if (view.deckMark) add('mark', MARK_TIP);
+  }
   if (!compact) {
     rows.push({ y, kind: 'odds', pct, live: !!odds });
     y += 14;
@@ -218,10 +232,13 @@ function coinTipModelV2(view, { odds = null, compact = false } = {}) {
     // KID(T1): 면 문구의 🔥n 이 무엇인지 모른다 → 불꽃이 있는 코인에만 한 줄로 알려 준다.
     if (['H', 'T'].some((f) => view.faces[f] && (view.faces[f].heat || 0) > 0)) { rows.push({ y: y + 2, kind: 'tags', text: '🔥2 = 열기. 던지면 이만큼 올라요' }); y += 15; }
   }
-  if (view.rarity === 'curse' && !compact) {
-    for (const text of wrapText(CURSE_TIP, INNER, 'sm')) { rows.push({ y, kind: 'tags', text }); y += 10; }
+  if (chip && !compact) {
+    for (const text of wrapText(chip.tip, INNER, 'sm')) { rows.push({ y, kind: 'tags', text }); y += 10; }
+    if (chip.held) for (const text of wrapText(chip.held, INNER, 'sm')) { rows.push({ y, kind: 'tags', text, warn: true }); y += 10; }
     y += 1;
   }
+  const syn = !compact && counts ? synergyLine(view, counts) : null; // D3: 저주 메인 빌드 지원 코인 — 현재 값
+  if (syn) { rows.push({ y, kind: 'tags', text: syn.text, synergy: syn.active }); y += 11; }
   if (view.tags && view.tags.length && !compact) {
     rows.push({ y, kind: 'tags', text: tagText(view.tags) });
     y += 11;
@@ -263,7 +280,13 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       if (r.kl) drawKeywordLayout(g, r.kl, x + 8 + 16, ry, { font: 'sm', color: fc });
       else drawText(g, r.lines.join('\n'), x + 8 + 16, ry, { font: 'sm', color: fc });
       if (r.up) drawText(g, '▲', x + m.w - 8, ry, { font: 'sm', color: C.lime_3, align: 'right' });
-    } else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: C.violet_3 });
+    } else if (r.kind === 'strat') {
+      if (r.mark === 'tag') drawTagIcon(g, r.tag, x + 8, ry);
+      else if (r.mark === 'job') drawJobStar(g, view.species, x + 8, ry);
+      else drawMarkSpark(g, x + 9, ry + 1, { tick: nowTick(), reduceFx: reduceNow() });
+      drawText(g, r.lines.join('\n'), x + 8 + 14, ry, { font: 'sm', color: r.mark === 'mark' ? C.lime_3 : C.cream, shadow: true });
+    } else if (r.kind === 'chip') drawCurseChip(g, r.chip, x + 8, ry, { drawText, measure: measureText });
+    else if (r.kind === 'tags') drawText(g, r.text, x + 8, ry, { font: 'sm', color: r.warn ? C.magenta_4 : r.synergy ? C.lime_3 : C.violet_3 });
   }
   const rect = { x, y, w: m.w, h: m.h, texts: coinTipTexts(m) };
   if (opts.panel !== false) drawKeywordPanel(g, keywordsFor(rect.texts), rect, anchor, { avoid: opts.avoid });

@@ -3,6 +3,7 @@ import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
 import { drawBar, fillEllipse, strokeRect } from './draw.js';
 import { luckText } from './model.js';
+import { drawRelicFrame, relicRarity } from '../gfx/relicrarity.js';
 import { relicUseState, observe, drawManualFx, iconAlpha, nowMs } from '../gfx/relicfx.js';
 import { relicRowLayout, drawMoreButton, actFloorLabel, runFloor } from '../gfx/relictray.js';
 import {
@@ -27,6 +28,7 @@ export function drawRelicCell(g, v, id, r, hov) {
   const pu = v.pulse.relic[id] > 0;
   drawAsset(g, 'ui_slot_relic', r.x, r.y, { frame: hov || pu ? 1 : 0 });
   drawIcon(g, def.art, r.x + 1, r.y + 1 - (pu && !v.reduceFx ? Math.round(Math.sin(v.pulse.relic[id] / 3)) : 0), { alpha: sealed ? 0.4 : iconAlpha(shown) });
+  drawRelicFrame(g, r.x, r.y, relicRarity(def), { manual: !!def.manual, hov: hov || pu, alpha: sealed ? 0.5 : 1 }); // FX23
   // 자원 변화의 원인이 이 유물이면 테두리 펄스(K11)
   if (v.res && v.res.hl.relic[id] > 0 && (v.reduceFx || Math.floor(v.res.hl.relic[id] / 5) % 2 === 0)) strokeRect(g, r.x - 1, r.y - 1, 28, 28, PAL[27]);
   if (pu) { g.globalAlpha = Math.min(1, v.pulse.relic[id] / 12); g.fillStyle = PAL[28]; g.fillRect(r.x, r.y + 26, 26, 1); g.fillRect(r.x, r.y - 1, 26, 1); g.globalAlpha = 1; }
@@ -41,7 +43,7 @@ export function drawTopBar(g, v, hot) {
   drawIcon(g, 'icon_res_shard', GOLD.x - 2, GOLD.y - 1);
   const gold = v.run.gold + disp.goldDelta;
   drawText(g, `${gold}`, GOLD.x + 13, GOLD.y + 1, { font: 'sm', color: C.yellow_3, shadow: true });
-  if (disp.goldDelta) drawText(g, `+${disp.goldDelta}`, GOLD.x + 14 + measureText(`${gold}`, 'sm') + 3, GOLD.y + 1, { font: 'sm', color: C.lime_3, shadow: true });
+  if (disp.goldDelta) drawText(g, `${disp.goldDelta > 0 ? '+' : '−'}${Math.abs(disp.goldDelta)}`, GOLD.x + 14 + measureText(`${gold}`, 'sm') + 3, GOLD.y + 1, { font: 'sm', color: disp.goldDelta > 0 ? C.lime_3 : C.magenta_4, shadow: true });
   hot.push({ x: 4, y: 2, w: 76, h: 14, kind: 'gold' });
   const fl = actFloorLabel(v.run.act, runFloor(v.run));
   drawText(g, fl, FLOORINFO.x, FLOORINFO.y, { font: 'sm', color: C.mauve_2, shadow: true });

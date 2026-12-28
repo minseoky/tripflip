@@ -7,12 +7,16 @@ import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { inRect } from '../gfx/widgets.js';
-import { drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
+import { drawInflowChip, drawCoinCard, drawFaceLines, faceLinesHeight, rarityColor, rarityLabel, CARD_W, CARD_H } from './cards.js';
 import { drawUseChip } from '../gfx/relicfx.js';
+import { drawRarityChip, drawRelicAura, relicRarity } from '../gfx/relicrarity.js';
 import { splitRelicText } from './model.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { coinColumns, coinDescLayout } from './reward_layout.js';
 import { coinSubline } from '../gfx/coinfaces.js';
+import { curseChipOf, drawCurseChip, chipWidth } from '../gfx/cursechip.js';
+import { drawStratRow } from '../gfx/stratchip.js';
+import { stratChips } from '../strat.js';
 
 const FLY_TICKS = 26;
 
@@ -193,9 +197,19 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       drawText(g, v.name, c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: rarityColor(v.rarity), shadow: true });
       ty += 12;
     }
-    drawText(g, coinSubline(v, { rarity: rarityLabel(v.rarity) }), c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+    const hasChips = stratChips(v).length > 0;
+    if (hasChips) { // D4: 전략 태그 칩 · 직업 표지 · 내 덱 방향 마커 — 카드 바로 아래 한 줄
+      drawStratRow(g, v, c.x + (c.w >> 1), ty - 2, { maxW: c.w - 4, mark: !!e.mark, tick, reduceFx: ctx.cycle.reduceFx, alpha });
+      ty += 12;
+    }
+    drawText(g, coinSubline(v, { rarity: e.bundle ? `${rarityLabel(v.rarity)} · 면 강화 ${e.bundle.upgrades}회` : rarityLabel(v.rarity) }), c.x + (c.w >> 1), ty, { font: 'sm', align: 'center', color: e.bundle ? C.orange_3 : C.mauve_2, shadow: true });
+    const chip = curseChipOf(v);
+    if (chip) { // 저주 코인: 타이밍 칩을 카드 위 가장자리에 걸쳐 그린다(색+아이콘 모양으로 구분)
+      const cw = chipWidth(measureText, chip);
+      drawCurseChip(g, chip, c.x + ((c.w - cw) >> 1), c.cardY + dy - 6, { drawText, measure: measureText, pulse: hot && !ctx.cycle.reduceFx && tick % 20 < 6 ? 1 : 0 });
+    }
     // 면 효과 줄: 열 폭 안에서 줄바꿈하고 영역 아래(rect 바닥)를 넘으면 줄 수를 줄인다(전체 문구는 툴팁).
-    const L = coinDescLayout(v, c, { bottom: rect.y + rect.h });
+    const L = coinDescLayout(v, c, { bottom: rect.y + rect.h, extraTop: hasChips ? 12 : 0 });
     for (const r of L.rows) {
       drawIcon(g, `icon_face_${r.face.toLowerCase()}`, r.x, r.y - 1 + dy);
       drawText(g, r.lines.join('\n'), r.textX, r.y + dy, { font: 'sm', color: r.up ? C.lime_3 : C.white, shadow: true });
@@ -219,19 +233,23 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const art = e.kind === 'relic' ? v.rel.art : v.item.art;
     const name = e.kind === 'relic' ? v.rel.name : v.item.name;
     const bob = hot && !ctx.cycle.reduceFx ? Math.round(Math.sin(tick / 8) * 2) : 0;
-    drawIcon(g, art, c.x + dx + 10, c.y + ((c.h - 48) >> 1) + bob, { scale: 2, recolor: dis ? 'mauve' : undefined });
-    const tx = c.x + dx + 68;
-    const tw = c.w - 76;
+    if (e.kind === 'relic' && !dis) drawRelicAura(g, v.rel, c.x + dx + 34, c.y + (c.h >> 1) + bob, 48, { reduceFx: ctx.cycle.reduceFx, hover: hot, alpha, particles: false, clip: { x: -30, y: -(c.h >> 1) + 1, w: 60, h: c.h - 2 } });
+    const compact = c.h < 52; // 한 화면에 5줄 이상일 때: 아이콘 1배·설명은 한 줄만
+    if (compact) drawIcon(g, art, c.x + dx + 8, c.y + ((c.h - 24) >> 1) + bob, { scale: 1, recolor: dis ? 'mauve' : undefined });
+    else drawIcon(g, art, c.x + dx + 10, c.y + ((c.h - 48) >> 1) + bob, { scale: 2, recolor: dis ? 'mauve' : undefined });
+    const tx = c.x + dx + (compact ? 40 : 68);
+    const tw = c.w - (compact ? 48 : 76);
     drawText(g, name, tx, c.y + 7, { font: 'md', color: dis ? C.mauve_1 : e.kind === 'relic' ? C.yellow_3 : C.cyan_3, shadow: true });
-    if (e.kind === 'relic' && v.rel.manual) drawUseChip(g, tx + measureText(name, 'md') + 5, c.y + 8);
-    if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
-    let ty = c.y + 22;
+    if (e.kind === 'relic') { const cw = drawRarityChip(g, tx + measureText(name, 'md') + 5, c.y + 8, relicRarity(v.rel)); let ex = tx + measureText(name, 'md') + 8 + cw; if (v.rel.manual) ex += 3 + drawUseChip(g, ex, c.y + 8); drawInflowChip(g, ex, c.y + 8, v.rel); }
+    let ty = c.y + (compact ? 20 : 22);
+    if (e.tag && e.kind === 'relic') { drawText(g, e.tag, tx, ty, { font: 'sm', color: e.release ? C.cyan_3 : C.orange_3, shadow: true, maxWidth: tw }); ty += 10; }
+    else if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
     if (e.kind === 'relic') {
       const gain = v.gain.join(', ');
-      const gl = clipKw(layoutKeywordText(gain || (v.cost.length ? '' : v.rel.text), tw, 'sm'), 3);
+      const gl = clipKw(layoutKeywordText(compact && e.tag ? '' : gain || (v.cost.length ? '' : v.rel.text), tw, 'sm'), compact || e.tag ? (e.tag && !compact ? 2 : 1) : 3);
       drawKeywordLayout(g, gl, tx, ty, { font: 'sm', color: C.white, shadow: true });
       ty += gl.lines.length * 10 + 2;
-      if (v.cost.length) drawKeywordLayout(g, clipKw(layoutKeywordText(`대가: ${v.cost.join(', ')}`, tw, 'sm'), 2), tx, ty, { font: 'sm', color: C.orange_3, shadow: true });
+      if (v.cost.length && !(compact && (e.tag || gl.lines.length))) drawKeywordLayout(g, clipKw(layoutKeywordText(`대가: ${v.cost.join(', ')}`, tw, 'sm'), compact || e.tag ? 1 : 2), tx, ty, { font: 'sm', color: C.orange_3, shadow: true });
     } else {
       drawKeywordLayout(g, clipKw(layoutKeywordText(v.item.text, tw, 'sm'), 3), tx, ty, { font: 'sm', color: C.white, shadow: true });
     }
@@ -250,6 +268,15 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     }
     if (opts.title) {
       drawText(g, opts.title, rect.x + (rect.w >> 1), rect.y - 32, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
+      if (opts.info) { // D4: 제목 옆 ⓘ(도움말 툴팁은 씬이 같은 자리에 건다)
+        const ix = rect.x + (rect.w >> 1) + (measureText(opts.title, 'lg') >> 1) + 8;
+        const iy = rect.y - 28;
+        g.fillStyle = PAL[30];
+        g.fillRect(ix + 2, iy, 5, 1); g.fillRect(ix + 2, iy + 8, 5, 1); g.fillRect(ix, iy + 2, 1, 5); g.fillRect(ix + 8, iy + 2, 1, 5);
+        g.fillRect(ix + 1, iy + 1, 1, 1); g.fillRect(ix + 7, iy + 1, 1, 1); g.fillRect(ix + 1, iy + 7, 1, 1); g.fillRect(ix + 7, iy + 7, 1, 1);
+        g.fillStyle = PAL[28];
+        g.fillRect(ix + 4, iy + 2, 1, 1); g.fillRect(ix + 4, iy + 4, 1, 3);
+      }
       const again = touchMode && sel >= 0 && !anim; // 터치 첫 탭 뒤: 두 번째 탭으로 받는다는 안내
       if (again || opts.sub) drawText(g, again ? '한 번 더 누르면 받아요' : opts.sub, rect.x + (rect.w >> 1), rect.y - 13, { font: 'sm', align: 'center', color: again ? C.lime_3 : C.mauve_2, shadow: true });
     }
@@ -289,7 +316,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const tipI = hover >= 0 ? hover : sel;
     if (!anim && tipI >= 0 && entries[tipI] && entries[tipI].kind === 'coin' && layout === 'cols') {
       const c = cells[tipI];
-      drawCoinTip(g, views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
+      drawCoinTip(g, entries[tipI].mark ? { ...views[tipI].view, deckMark: true } : views[tipI].view, { x: c.cardX, y: c.cardY, w: CARD_W * c.scale, h: CARD_H * c.scale }, { prefer: ctx.state && touchMode ? 'above' : 'right' });
     } else if (!anim && tipI >= 0 && entries[tipI] && layout === 'rows') {
       // 유물·소모품 행: 본문 전체의 키워드 패널을 행 옆에
       const v = views[tipI];

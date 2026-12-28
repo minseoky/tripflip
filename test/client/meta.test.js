@@ -41,7 +41,7 @@ test('completion·filterEntries: 미발견은 이름 검색에서 제외, 그룹
   assert.ok(filterEntries(coins, { seen: 'missing' }).every((e) => !e.discovered));
   assert.equal(completion([]).pct, 0);
   assert.deepEqual(chunkRows([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
-  assert.ok(groupChoices('coins').length === 6);
+  assert.ok(groupChoices('coins').length === 10) // 전체 + 희귀도 5 + 저주 타이밍 4 (D3);
 });
 
 test('achProgress: 누적 스탯 진행도·커스텀 진행도·측정 불가는 null', () => {

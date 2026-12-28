@@ -4,7 +4,7 @@ import { spinOpts } from '../coinrender.js';
 import { createBackdrop, drawHeader } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
-import { drawUseChip } from '../gfx/relicfx.js';
+import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, wrapText, measureText, PAL, C } from '../text.js';
@@ -13,6 +13,9 @@ import {
 } from '../meta/model.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { drawEntryIcon, drawAchBadge, drawBar, rainbowAt, RARITY_COLOR } from '../meta/draw.js';
+import { drawTagIcon, drawJobStar } from '../gfx/stratchip.js';
+import { STRAT_META, stratName } from '../strat.js';
+import { STRAT_TAGS } from '../../shared/v2/constants.js';
 
 const GRID = { x: 12, y: 92, w: 388, h: 258 };
 const DET = { x: 408, y: 92, w: 220, h: 258 };
@@ -27,6 +30,9 @@ export function createCodexScene(ctx) {
   let tab = 'coins';
   let group = 'all';
   let seen = 'all';
+  let strat = 'all';
+  let jobOnly = false;
+  let stratW = [];
   let query = '';
   let entries = [];
   let filtered = [];
@@ -46,8 +52,12 @@ export function createCodexScene(ctx) {
 
   function refresh(keepSel) {
     entries = buildCodex((ctx.viewContent || ctx.content), save(), tab);
-    filtered = filterEntries(entries, { query, group, seen });
+    filtered = filterEntries(entries, { query, group, seen, strat, jobOnly });
     const g = geom();
+    const top = tab === 'coins' && stratW.length ? GRID.y + 20 : GRID.y; // 코인 탭: 전략 태그 필터 줄만큼 격자를 내린다
+    listW.y = top;
+    listW.h = GRID.h - (top - GRID.y);
+    for (const w of stratW) w.hidden = tab !== 'coins';
     listW.rowH = g.cell + 2;
     listW.w = tab === 'achievements' ? 616 : GRID.w;
     listW.hit = { x: listW.x, y: listW.y, w: listW.w, h: listW.h };
@@ -166,10 +176,11 @@ export function createCodexScene(ctx) {
       const yy = DET.y + 232;
       if (r.flavor) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.violet_4, shadow: true, lineHeight: 10 });
     } else if (tab === 'relics' || tab === 'items') {
+      if (tab === 'relics') drawRelicAura(g, r, DET.x + 38, DET.y + 38, 48, { reduceFx: ctx.cycle.reduceFx, clip: { x: -34, y: -34, w: 68, h: 68 } });
       drawAsset(g, tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', DET.x + 12, DET.y + 12, { scale: 2, frame: 0 });
       drawIcon(g, e.art, DET.x + 12 + (tab === 'relics' ? 2 : 4) * 2, DET.y + 12 + (tab === 'relics' ? 2 : 4) * 2, { scale: 2 });
       drawText(g, r.name, DET.x + 80, DET.y + 16, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 72 });
-      if (tab === 'relics' && r.manual) drawUseChip(g, DET.x + 84 + Math.min(measureText(r.name, 'md'), w - 72), DET.y + 17);
+      if (tab === 'relics') drawRelicChips(g, DET.x + 84 + Math.min(measureText(r.name, 'md'), w - 72), DET.y + 17, r);
       const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${(ctx.viewContent || ctx.content).getSpecies(r.species).name}` : ''}` : `소모품 · 별빛 ${r.price}`;
       drawText(g, sub, DET.x + 80, DET.y + 34, { font: 'sm', color: C.mauve_2, shadow: true });
       let y = lines(g, r.text, x, DET.y + 80, w, C.white, 'md', 13, true);
@@ -225,6 +236,40 @@ export function createCodexScene(ctx) {
         const e = cellAt(x, y);
         if (e) { ctx.audio.playSfx('sfx_ui_click'); pick(e); }
       };
+      // D4: 코인 도감 전략 필터 — 태그 9 칩 + `직업 코인만` 토글(한 줄)
+      stratW = [];
+      let sx = GRID.x;
+      for (const tag of STRAT_TAGS) {
+        const nm = stratName(tag);
+        const wdt = 15 + measureText(nm, 'sm');
+        const w = ui.add({ type: 'chip', x: sx, y: GRID.y, w: wdt, h: 16, label: nm, hidden: true, silent: true,
+          activate: () => { strat = strat === tag ? 'all' : tag; ctx.audio.playSfx('sfx_ui_click'); refresh(false); },
+          render(g2, st) {
+            const on = strat === tag;
+            const c = PAL[STRAT_META[tag].ci];
+            g2.globalAlpha = on ? 1 : st && st.hover ? 0.9 : 0.6;
+            g2.fillStyle = on ? c : PAL[0];
+            g2.fillRect(this.x, this.y, this.w, this.h);
+            if (!on) { g2.fillStyle = c; g2.fillRect(this.x, this.y, this.w, 1); g2.fillRect(this.x, this.y + this.h - 1, this.w, 1); g2.fillRect(this.x, this.y, 1, this.h); g2.fillRect(this.x + this.w - 1, this.y, 1, this.h); }
+            drawTagIcon(g2, tag, this.x + 2, this.y + 3, { color: on ? PAL[0] : c });
+            drawText(g2, nm, this.x + 13, this.y + 3, { font: 'sm', color: on ? PAL[0] : c });
+            g2.globalAlpha = 1;
+          } });
+        stratW.push(w);
+        sx += wdt + 2;
+      }
+      const jw = 392 - sx;
+      stratW.push(ui.add({ type: 'chip', x: sx, y: GRID.y, w: jw, h: 16, label: '직업만', hidden: true, silent: true,
+        activate: () => { jobOnly = !jobOnly; ctx.audio.playSfx('sfx_ui_click'); refresh(false); },
+        render(g2, st) {
+          g2.globalAlpha = jobOnly ? 1 : st && st.hover ? 0.9 : 0.6;
+          g2.fillStyle = jobOnly ? PAL[28] : PAL[0];
+          g2.fillRect(this.x, this.y, this.w, this.h);
+          if (!jobOnly) { g2.fillStyle = PAL[28]; g2.fillRect(this.x, this.y, this.w, 1); g2.fillRect(this.x, this.y + this.h - 1, this.w, 1); g2.fillRect(this.x, this.y, 1, this.h); g2.fillRect(this.x + this.w - 1, this.y, 1, this.h); }
+          drawJobStar(g2, 'SP_glim', this.x + 1, this.y + 3);
+          drawText(g2, '직업만', this.x + 12, this.y + 3, { font: 'sm', color: jobOnly ? PAL[0] : PAL[28] });
+          g2.globalAlpha = 1;
+        } }));
       loreBtn = ui.button({ x: DET.x + 110, y: DET.y + DET.h - 32, w: 100, h: 24, label: '로어 ▶', font: 'sm', onClick: () => { page = 1 - page; loreBtn.label = page ? '◀ 정보' : '로어 ▶'; } });
       loreBtn.hidden = true;
       rebuildGroupTabs();

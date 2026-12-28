@@ -74,7 +74,7 @@ export function createPendingFlow(ctx, owner) {
     const target = { x: 466, y: 16 };
     if (p.kind === 'coinChoice') {
       colsPicker.open({
-        title, sub, skippable: p.skippable !== false, skipLabel: '건너뛰기', entries: p.coins.map((id) => ({ kind: 'coin', id })), target: () => target,
+        title, sub, skippable: p.skippable !== false, skipLabel: '건너뛰기', entries: p.coins.map((id, i) => ({ kind: 'coin', id, mark: !!(p.coinMarks && p.coinMarks[i]) })), target: () => target,
         onPick: (i) => act({ type: 'choose', index: i }), onSkip: () => act({ type: 'choose', skip: true }),
       });
       return true;

@@ -16,7 +16,7 @@ import { initAiState, chooseMove, advancePhase } from '../enemyai.js';
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ACTION_TYPES = ['toss', 'cashout', 'useItem', 'useRelic', 'choose'];
 const DEFAULT_SCALE = { hpPct: 100, bossHpPct: 100, bossDmgPct: 100, strength: 0, houseHp: null, sealRelic: false };
-const zeroTurn = () => ({ busts: 0, tosses: 0, heads: 0, tails: 0, jackpots: 0 });
+const zeroTurn = () => ({ busts: 0, tosses: 0, heads: 0, tails: 0, jackpots: 0, curseAuto: 0, curseCapped: 0 });
 const MAX_REPEAT = 99;
 
 function fail(code, msg) {
@@ -240,7 +240,7 @@ function enemyOwner(env, e) {
   return { subject: e.instId, source: 'enemy', id: e.id, key: `e:${e.instId}`, triggers: env.content.getEnemy(e.id).triggers ?? [] };
 }
 
-const PLAYER_EVENTS = new Set(['tossed', 'streak', 'jackpot', 'cloned', 'beforeCashout', 'afterCashout', 'beforeBust', 'afterBust', 'shuffle', 'enemyKilled', 'combatEnd']);
+const PLAYER_EVENTS = new Set(['curseFired', 'tossed', 'streak', 'jackpot', 'cloned', 'beforeCashout', 'afterCashout', 'beforeBust', 'afterBust', 'shuffle', 'enemyKilled', 'combatEnd']);
 
 function triggerOwners(env, on, payload) {
   const { s } = env;
@@ -272,6 +272,7 @@ function passFilter(f, p) {
     if (k === 'face' && p.face !== v) return false;
     if (k === 'min' && (p.streakAt ?? 0) < v) return false;
     if (k === 'tag' && !(p.tags ?? []).includes(v)) return false;
+    if (k === 'timing' && p.timing !== v) return false;
   }
   return true;
 }
@@ -786,7 +787,8 @@ function opVanish(env, ef, ctx) {
     if (c) moveToVanish(env, c, 'table', 'vanish');
     return;
   }
-  const pile = from === 'table' ? s.table : s.hand;
+  const pile0 = from === 'table' ? s.table : s.hand;
+  const pile = ef.tag === 'curse' ? pile0.filter((c) => env.content.getCoin(c.id).rarity === 'curse') : pile0;
   const sel = selectCoins(env, 'vanish', pile.map((c) => c.inst), ef.n ?? 1, ctx, ef.select ?? 'choose', from);
   if (sel === null) return;
   for (const inst of sel) applyVanish(env, inst, from);
@@ -798,14 +800,24 @@ function applyVanish(env, inst, from) {
   if (c) moveToVanish(env, c, from, 'vanish');
 }
 
+// 'randomCurse': 시점 4종을 균등하게 고른 뒤 그 시점의 저주 중 하나(rng.combat). 저주가 없으면 null.
+function pickRandomCurse(env) {
+  const all = env.content.listCoins({ rarity: 'curse' });
+  const timings = [...new Set(all.map((c) => c.curse.timing))].sort();
+  if (timings.length === 0) return null;
+  const t = env.rngs.combat.pick(timings);
+  return env.rngs.combat.pick(all.filter((c) => c.curse.timing === t)).id;
+}
+
 function opAddCoin(env, ef) {
   const { s, content, K } = env;
-  if (!content.hasCoin(ef.coin)) { emit(env, { t: 'ignored', op: 'addCoin' }); return; }
+  const coinId = ef.coin === 'randomCurse' ? pickRandomCurse(env) : ef.coin;
+  if (coinId === null || !content.hasCoin(coinId)) { emit(env, { t: 'ignored', op: 'addCoin' }); return; }
   const to = ef.to === 'draw' || ef.to === 'discard' ? ef.to : 'hand';
   const temp = ef.temp ?? true;
   for (let k = 0; k < (ef.n ?? 1); k++) {
     s.counters.temp += 1;
-    const c = { inst: `t${s.counters.temp}`, id: ef.coin, up: { H: ef.up?.H ? 1 : 0, T: ef.up?.T ? 1 : 0 }, merged: false, temp };
+    const c = { inst: `t${s.counters.temp}`, id: coinId, up: { H: ef.up?.H ? 1 : 0, T: ef.up?.T ? 1 : 0 }, merged: false, temp };
     let dest = to;
     if (to === 'hand' && s.hand.length >= K.HAND_MAX + s.modifiers.handMax) dest = 'discard';
     if (dest === 'hand') s.hand.push(c);
@@ -911,6 +923,7 @@ function categoriesOf(effects) {
       case 'block': cats.add('defend'); break;
       case 'heal': if (toSelf) cats.add('buff'); break;
       case 'summon': cats.add('summon'); break;
+      case 'addCoin': if (e.coin === 'randomCurse' || String(e.coin).startsWith('CUR_')) cats.add('hinder'); break;
       case 'apply': {
         const t = e.target ?? 'player';
         if (t === 'self' || t === 'allAllies' || t === 'owner') cats.add('buff');
@@ -942,6 +955,8 @@ function intentLabel(icon, flat, first, times) {
     return `부하 ${sm?.n ?? 1}`;
   }
   if (icon === 'hinder') {
+    const cu = flat.filter((e) => e.op === 'addCoin' && (e.coin === 'randomCurse' || String(e.coin).startsWith('CUR_'))).reduce((n, e) => n + (e.n ?? 1), 0);
+    if (cu > 0) return `저주 ${cu}`;
     const a = flat.find((e) => e.op === 'apply' && (e.target ?? 'player') !== 'self' && e.target !== 'allAllies' && e.target !== 'owner');
     return a ? `${STATUS_NAME[a.status] ?? '방해'} ${a.n ?? 1}` : '방해';
   }
@@ -1048,7 +1063,7 @@ function tossChances(env, c) {
 }
 
 // 토스 절차 1~5 단계(REDESIGN §4.4): 면 결정 → 열기 가산 → 연속 → 즉시 효과. 선택 대기가 끼면 여기서 멈춘다.
-function actToss(env, action, auto = false) {
+function actToss(env, action, auto = false, opt = {}) {
   const { s, K } = env;
   const p = s.player;
   const handIdx = s.hand.findIndex((c) => c.inst === action.inst);
@@ -1058,7 +1073,9 @@ function actToss(env, action, auto = false) {
   const roll = rollFace({ pH, pJ }, env.rngs.toss);
   const face = roll.face;
   const heatBefore = p.heat;
-  const heatAdded = face === 'J' || s.modifiers.noHeat ? 0 : Math.max(heatBefore, capHeat(s, K, addHeat(heatBefore, v.faces[face].heat, K))) - heatBefore;
+  const curseDef = v.rarity === 'curse' ? v.curse : null;
+  const faceHeat = face === 'J' ? 0 : curseDef ? Math.max(0, v.faces[face].heat + s.modifiers.curseHeat) : v.faces[face].heat;
+  const heatAdded = face === 'J' || s.modifiers.noHeat ? 0 : Math.max(heatBefore, capHeat(s, K, addHeat(heatBefore, faceHeat, K))) - heatBefore;
 
   s.hand.splice(handIdx, 1);
   s.counters.order += 1;
@@ -1076,31 +1093,134 @@ function actToss(env, action, auto = false) {
 
   emit(env, {
     t: 'toss', inst: entry.inst, id: entry.id, handIndex: handIdx, tableIndex: s.table.length - 1, order: entry.order, target, face, pH, pJ,
-    r1: roll.r1, r2: roll.r2, heatBefore, heatAdded, heatAfter: p.heat, streakAt: sa, bonus: entry.bonus, ...(auto ? { auto: true } : {}),
+    r1: roll.r1, r2: roll.r2, heatBefore, heatAdded, heatAfter: p.heat, streakAt: sa, bonus: entry.bonus, ...(auto ? { auto: true, timing: opt.timing ?? curseDef?.timing ?? null } : {}),
   });
   if (heatAdded !== 0) emit(env, { t: 'heat', value: p.heat, delta: heatAdded, cause: 'face' });
   if (face === 'J') emit(env, { t: 'jackpot', inst: entry.inst, id: entry.id });
   if (sa >= 2) emit(env, { t: 'streak', inst: entry.inst, streakAt: sa });
 
   const frame = { k: 'toss', inst: entry.inst, face, tags: v.tags, streakAt: sa };
+  if (curseDef) frame.curse = { id: entry.id, timing: curseDef.timing, mode: curseDef.mode, auto };
+  if (opt.noBust) frame.noBust = true;
   env.active.push(frame);
-  runCoinInstant(env, entry, true);
+  runCoinInstant(env, entry, opt.allowChoice ?? true);
   if (s.pending !== null || env.over) return;
   env.active.pop();
   runTossRest(env, frame);
 }
 
-// 저주 코인 강제 토스(CUR1): 손에 든 저주 코인을 뽑힌(손) 순서대로 일반 토스 절차(열기·터짐 판정 동일)로 판에 올린다.
-// 판이 가득이면 손에 남고 다음 기회(자리가 생길 때·다음 턴 시작)에 다시 시도된다. 선택 대기가 끼면 멈춘다.
-// FX22: 판이 비어 있으면 던지지 않는다(저주는 그 턴의 첫 토스 직후 끼어든다). 단, 손에 저주뿐이면 소프트락 방지로 던진다.
+// ── 저주 자동 발동(CURSE_V2 §1) ─────────────────────────────────────────
+// 시점 4종: firstToss(첫 토스 뒤) · cashoutEnd(정산 끝) · onBust(터질 때) · endTurnHeld(손에 남으면).
+// 한 턴 자동 발동 합계는 K.CURSE_AUTO_CAP. 같은 순간엔 손 앞쪽부터. 선택 대기는 저주 효과에 없다(로더 CURSE_CHOOSE).
+const curseDefOf = (content, c) => {
+  const d = content.getCoin(c.id);
+  return d.rarity === 'curse' ? d.curse : null;
+};
+const curseHand = (env, timing) => env.s.hand.filter((c) => curseDefOf(env.content, c)?.timing === timing);
+
+// 상한에 걸렸으면 true(턴당 한 번 curseCapped). remaining = 이 시점에서 손에 남은 후보 수.
+function curseCapBlocked(env, remaining) {
+  const { s, K } = env;
+  if ((s.turnStats.curseAuto ?? 0) < K.CURSE_AUTO_CAP) return false;
+  if (!s.turnStats.curseCapped) {
+    s.turnStats.curseCapped = 1;
+    emit(env, { t: 'curseCapped', turn: s.turn, remaining });
+  }
+  return true;
+}
+
+function autoTossCurse(env, c, timing, o = {}) {
+  env.s.turnStats.curseAuto = (env.s.turnStats.curseAuto ?? 0) + 1;
+  actToss(env, { inst: c.inst }, true, { timing, noBust: o.noBust ?? false, allowChoice: o.allowChoice ?? false });
+}
+
+// 고정형(또는 endTurnHeld 의 "남기면" 효과): 손에서 빠져 효과를 실행하고 버린 더미(임시는 소멸)로 간다.
+function runCurseFixed(env, c, def, timing, held) {
+  const { s } = env;
+  env.s.turnStats.curseAuto = (s.turnStats.curseAuto ?? 0) + 1;
+  removeFrom(s.hand, c.inst);
+  if (c.temp) emit(env, { t: 'coinMoved', inst: c.inst, id: c.id, from: 'hand', to: 'gone', reason: 'curseFixed' });
+  else {
+    s.discardPile.push(pileCoin(c));
+    emit(env, { t: 'coinMoved', inst: c.inst, id: c.id, from: 'hand', to: 'discard', reason: 'curseFixed' });
+  }
+  runEffects(env, def.effects ?? [], playerCtx({ kind: 'curse', id: c.id, inst: c.inst }));
+  drain(env);
+  if (env.over) return;
+  s.stats.cursesFired += 1;
+  if (held) s.stats.cursesHeld += 1;
+  const info = { inst: c.inst, id: c.id, timing, mode: def.mode, auto: true };
+  emit(env, { t: 'curseFired', ...info });
+  fire(env, 'curseFired', info);
+  drain(env);
+}
+
+// 첫 토스 뒤(FX22): 판에 코인이 있을 때 손의 firstToss 저주를 손 앞쪽부터 던진다(고정형은 판과 무관).
+// 판이 비면 기다린다. 단 손에 저주가 아닌 코인이 하나도 없으면 소프트락 방지로 빈 판에도 던진다.
 function flushCurses(env) {
   const { s, content } = env;
   while (!env.over && s.pending === null && s.phase === 'toss') {
-    const c = s.hand.find((h) => content.getCoin(h.id).rarity === 'curse');
-    if (!c || !tossCheck(content, s, c.inst).ok) return;
+    const cands = curseHand(env, 'firstToss');
+    if (cands.length === 0) return;
     if (s.table.length === 0 && s.hand.some((h) => content.getCoin(h.id).rarity !== 'curse')) return;
-    actToss(env, { inst: c.inst }, true);
+    const c = cands.find((x) => curseDefOf(content, x).mode === 'fixed' || tossCheck(content, s, x.inst).ok);
+    if (!c) return;
+    if (curseCapBlocked(env, cands.length)) return;
+    const def = curseDefOf(content, c);
+    if (def.mode === 'fixed') runCurseFixed(env, c, def, 'firstToss', false);
+    else autoTossCurse(env, c, 'firstToss', { allowChoice: true });
     drain(env);
+    checkOutcome(env);
+  }
+}
+
+// 정산 끝: 판 정리·cashoutEnd 뒤, 턴 종료 앞. 토스형은 터짐 판정 없이 빈 판에 던진 뒤 한꺼번에 정리한다.
+function fireCashoutEndCurses(env) {
+  const { s, content } = env;
+  while (!env.over) {
+    const cands = curseHand(env, 'cashoutEnd');
+    if (cands.length === 0) break;
+    if (curseCapBlocked(env, cands.length)) break;
+    const c = cands[0];
+    const def = curseDefOf(content, c);
+    if (def.mode === 'fixed') runCurseFixed(env, c, def, 'cashoutEnd', false);
+    else {
+      if (!tossCheck(content, s, c.inst).ok) break;
+      autoTossCurse(env, c, 'cashoutEnd', { noBust: true });
+      drain(env);
+    }
+    checkOutcome(env);
+  }
+  if (!env.over && s.table.length > 0) clearTable(env, 'curseEnd');
+}
+
+// 터질 때: 실제 터짐(취소 아님)이 끝나 판·열기가 비워진 직후. 토스형은 일반 토스 1~8 단계라 연쇄 터짐이 가능하다.
+function fireBustCurses(env) {
+  const { s, content } = env;
+  while (!env.over && s.pending === null) {
+    const cands = curseHand(env, 'onBust');
+    if (cands.length === 0) return;
+    if (curseCapBlocked(env, cands.length)) return;
+    const c = cands[0];
+    const def = curseDefOf(content, c);
+    if (def.mode === 'fixed') runCurseFixed(env, c, def, 'onBust', false);
+    else {
+      if (!tossCheck(content, s, c.inst).ok) return;
+      autoTossCurse(env, c, 'onBust');
+      drain(env);
+    }
+    checkOutcome(env);
+  }
+}
+
+// 손에 남으면: 턴 종료 트리거 뒤 손 버림 앞. 남은 endTurnHeld 저주의 curse.effects 를 손 앞쪽부터 실행한다.
+function fireHeldCurses(env) {
+  const { content } = env;
+  while (!env.over) {
+    const cands = curseHand(env, 'endTurnHeld');
+    if (cands.length === 0) return;
+    if (curseCapBlocked(env, cands.length)) return;
+    runCurseFixed(env, cands[0], curseDefOf(content, cands[0]), 'endTurnHeld', true);
     checkOutcome(env);
   }
 }
@@ -1113,6 +1233,14 @@ function runTossRest(env, fr) {
   fire(env, 'tossed', { face: fr.face, tags: fr.tags, inst: fr.inst, streakAt: fr.streakAt });
   drain(env);
   if (env.over || s.pending !== null) return;
+  if (fr.curse) {
+    s.stats.cursesFired += 1;
+    const info = { inst: fr.inst, id: fr.curse.id, timing: fr.curse.timing, mode: fr.curse.mode, face: fr.face, auto: fr.curse.auto };
+    emit(env, { t: 'curseFired', ...info });
+    fire(env, 'curseFired', info);
+    drain(env);
+    if (env.over || s.pending !== null) return;
+  }
   if (fr.streakAt >= 2) {
     fire(env, 'streak', { streakAt: fr.streakAt, inst: fr.inst, tags: fr.tags });
     drain(env);
@@ -1123,7 +1251,7 @@ function runTossRest(env, fr) {
     drain(env);
   }
   if (env.over || s.pending !== null) return;
-  if (fr.face === 'J') return;
+  if (fr.face === 'J' || fr.noBust) return;
   const p = s.player;
   const safeHeat = s.modifiers.safeHeat;
   const pBust = bustChance(p.heat, safeHeat, K);
@@ -1185,6 +1313,8 @@ function bustProcedure(env, inst) {
   fire(env, 'afterBust', {});
   fire(env, 'playerBust', {});
   drain(env);
+  if (env.over || s.pending !== null) return;
+  fireBustCurses(env);
 }
 
 // ═════════════════════════ 정산·턴 ═════════════════════════
@@ -1239,6 +1369,8 @@ function actCashout(env) {
     if (s.table.length >= 5 && s.table.every((c) => c.face === 'T')) s.stats.allTails5 += 1;
     clearTable(env, 'cashout');
     emit(env, { t: 'cashoutEnd', heat: p.heat, mult: multPct(p.heat, m.multBonus, K) });
+    fireCashoutEndCurses(env);
+    if (env.over) return;
   }
   endPlayerTurn(env);
   if (env.over) return;
@@ -1253,6 +1385,8 @@ function endPlayerTurn(env) {
   emit(env, { t: 'turnEnd', side: 'player', turn: s.turn });
   fire(env, 'turnEnd', {});
   drain(env);
+  if (env.over) return;
+  fireHeldCurses(env);
   if (env.over) return;
   for (const c of [...s.hand]) {
     removeFrom(s.hand, c.inst);
@@ -1547,7 +1681,7 @@ export function createBattle(content, setup) {
     turnStats: zeroTurn(), lastTurn: zeroTurn(),
     stats: {
       tosses: 0, heads: 0, tails: 0, jackpots: 0, busts: 0, bustChecks: 0, bustOdds: 0, maxHeat: 0, maxStreak: 0, cashouts: 0,
-      allHeads5: 0, allTails5: 0, killed: [],
+      allHeads5: 0, allTails5: 0, cursesFired: 0, cursesHeld: 0, killed: [],
     },
     goldDelta: 0, pouchAdds: [], rewind: null, result: null, x: {},
   };
@@ -1673,7 +1807,7 @@ export function legalActions(content, state) {
   const targets = live.length >= 2 ? live.map((e) => e.instId) : [null];
   if (s.table.length < content.constants.TABLE_MAX + s.modifiers.tableMax) {
     for (const c of s.hand) {
-      if (isCurseInHand(content, s, c.inst)) continue;
+      if (isAutoCurseInHand(content, s, c.inst)) continue;
       for (const t of targets) out.push({ type: 'toss', inst: c.inst, ...(t ? { target: t } : {}) });
     }
   }
@@ -1694,14 +1828,15 @@ export function canToss(content, state, inst) {
   if (state.phase === 'over') return { ok: false, reason: 'wrongPhase' };
   if (state.pending !== null) return { ok: false, reason: 'pendingChoice' };
   const chk = tossCheck(content, state, inst);
-  // FX22: 저주 코인은 직접 던질 수 없다(그 턴 첫 토스 직후 저절로 던져진다).
-  if (chk.ok && isCurseInHand(content, state, inst)) return { ok: false, reason: 'curseCoin' };
+  // 저주는 시점이 정해진 자동 발동이라 직접 던질 수 없다. 예외: 손에 남으면(endTurnHeld) 저주는 직접 던질 수 있다(CURSE_V2 §1.1).
+  if (chk.ok && isAutoCurseInHand(content, state, inst)) return { ok: false, reason: 'curseAuto' };
   return chk;
 }
 
-function isCurseInHand(content, s, inst) {
+function isAutoCurseInHand(content, s, inst) {
   const c = s.hand.find((x) => x.inst === inst);
-  return !!c && content.getCoin(c.id).rarity === 'curse';
+  const d = c ? curseDefOf(content, c) : null;
+  return d !== null && d.timing !== 'endTurnHeld';
 }
 
 // ── 미리보기(상태·rng 불변, 드라이런은 사본에서) ─────────────────

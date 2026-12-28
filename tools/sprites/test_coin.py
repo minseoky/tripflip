@@ -106,7 +106,37 @@ class TestEmblems(unittest.TestCase):
         spec = json.load(open(os.path.join(ROOT, "data", "v2", "coin_pool_spec.json"), encoding="utf-8"))
         ids = {c["id"] for c in spec["coins"]}
         self.assertEqual(len(ids), 153)
+        # A6: 저주 재설계 명세(curse_spec.json)의 저주 18 + 지원 10 (기존 4 저주는 coin_pool_spec 과 중복)
+        cs = json.load(open(os.path.join(ROOT, "data", "v2", "curse_spec.json"), encoding="utf-8"))
+        cids = {c["id"] for c in cs["curses"]} | {c["id"] for c in cs["supportCoins"]}
+        self.assertEqual((len(cs["curses"]), len(cs["supportCoins"])), (18, 10))
+        ids |= cids
+        # A7: F6 직업 코인 신규 9 (data/v2/job_spec.json newCoins)
+        js = json.load(open(os.path.join(ROOT, "data", "v2", "job_spec.json"), encoding="utf-8"))
+        jids = {c["id"] for c in js["newCoins"]}
+        self.assertEqual(len(jids), 9)
+        ids |= jids
+        self.assertEqual(len(ids), 186)
         self.assertEqual(ids, set(coin_emblems.COINS))
+
+    def test_ui_glyphs_tag_icons(self):
+        # A7: 태그 아이콘 9종 × (9, 11) + 직업 표지 2단계 (data/ui_glyphs.json, cursechip.js ICONS 와 같은 형식)
+        js = json.load(open(os.path.join(ROOT, "data", "v2", "job_spec.json"), encoding="utf-8"))
+        g = json.load(open(os.path.join(ROOT, "data", "ui_glyphs.json"), encoding="utf-8"))
+        self.assertEqual(set(g["tags"]), set(js["tags"]))
+        self.assertEqual(len(g["tags"]), 9)
+        seen = set()
+        for t, v in g["tags"].items():
+            self.assertEqual(v["color"], js["tags"][t]["color"], t)
+            for key, n in (("i9", 9), ("i11", 11)):
+                rows = v[key]
+                self.assertEqual((len(rows), {len(r) for r in rows}), (n, {n}), t)
+                self.assertTrue(all(set(r) <= {"0", "1", "."} for r in rows), t)
+                self.assertGreater(sum(r.count("1") for r in rows), n, t + " 너무 비어 있음")
+                self.assertNotIn(tuple(rows), seen, t + " 모양 중복(색약: 모양으로만 구분)")
+                seen.add(tuple(rows))
+        self.assertEqual(len(g["job"]["s"][0]), 7)
+        self.assertEqual(len(g["job"]["l"][0]), 11)
 
     def test_json_mapping(self):
         m = json.load(open(os.path.join(ROOT, "data", "coin_glyphs.json"), encoding="utf-8"))

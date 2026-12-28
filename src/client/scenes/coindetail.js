@@ -9,7 +9,10 @@ import { headsChance, edgeChance, faceOddsPct } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
+import { drawStratRow } from '../gfx/stratchip.js';
+import { jobTipText, stratChips } from '../strat.js';
 import { isV2View, typeLabel, coinOddsFor } from '../gfx/coinfaces.js';
+import { curseChipOf, drawCurseChip, synergyLine, curseCounts } from '../gfx/cursechip.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
 const ROT_FRAMES = 12;
@@ -85,6 +88,8 @@ export function createCoinDetailScene(ctx) {
       // 정보
       const X = 248;
       drawText(g, view.name, X, 28, { font: 'lg', color: rarityColor(view.rarity), shadow: true });
+      const chip = curseChipOf(view);
+      if (chip) drawCurseChip(g, chip, X + measureText(view.name, 'lg') + 8, 31, { drawText, measure: measureText });
       const flags = [rarityLabel(view.rarity)];
       if (view.merged) flags.push('합성됨');
       if (view.swapped) flags.push('면 교환');
@@ -133,10 +138,25 @@ export function createCoinDetailScene(ctx) {
           y += 12;
         }
       }
+      // 저주: 시점 설명·남기면 효과, 지원 코인: 현재 저주 수(CURSE_V2 §7)
+      const chip2 = curseChipOf(view);
+      const rn = ctx.state.run;
+      const bs = rn && rn.screen === 'battle' && rn.battle ? rn.battle : null;
+      const syn = synergyLine(view, bs ? curseCounts(ctx.content, bs) : { cursesOnTable: 0, curses: curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: rn ? rn.pouch.cards : [] }).curses, cursesInHand: 0 });
+      let ly = 246;
+      if (chip2) {
+        drawText(g, `${chip2.mode === 'fixed' ? '효과만 있는 저주' : '던져지는 저주'} · ${chip2.tip}`, X, ly, { font: 'sm', color: C.violet_3, shadow: true, maxWidth: 340 });
+        ly += 12;
+        if (chip2.held) { drawText(g, chip2.held, X, ly, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 340 }); ly += 12; }
+      }
+      if (syn) drawText(g, bs ? `${syn.text} (지금 전투)` : `${syn.text} (주머니 기준)`, X, ly, { font: 'sm', color: syn.active ? C.lime_3 : C.mauve_2, shadow: true, maxWidth: 340 });
       // 태그·플레이버
       const coin = ctx.content.getCoin(card.id);
-      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X, 270, { font: 'sm', color: C.violet_3, shadow: true });
-      if (coin.flavor) drawText(g, coin.flavor, X, 284, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 330 });
+      // D4: 전략 태그 칩 · 직업 표지 · 직업군 이름(툴팁 문구와 같은 말) — 효과 태그(#타격…)는 같은 줄 오른쪽 끝
+      const sr = stratChips(view).length ? drawStratRow(g, view, X, 270, { align: 'left', maxW: 150, tick: t, reduceFx: ctx.cycle.reduceFx }) : null;
+      if (sr && view.job) drawText(g, jobTipText(view).replace('직업 코인 · ', ''), X + sr.w + 6, 271, { font: 'sm', color: C.cream, shadow: true, maxWidth: 176 });
+      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X + 340, 272, { font: 'sm', color: C.violet_3, align: 'right', shadow: true });
+      if (coin.flavor) drawText(g, coin.flavor, X, 286, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 330 });
       // 키워드 패널: 왼쪽 아래(코인 프레임 밑) 붙박이 — 면 효과·강화 문장에 나온 용어
       drawKeywordPanel(g, keywordsFor(kwTexts), null, null, { at: { x: 52, y: 266, w: 188, maxH: 76 } });
       ui.render(g);

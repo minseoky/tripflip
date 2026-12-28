@@ -6,7 +6,8 @@ import { drawAura, auraTier, seedOf, coinFlicker } from '../gfx/aura.js';
 import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
 import { rainbowIndex } from '../palettecycle.js';
 import { relicUseState, drawManualFx, nowMs, reduceFxNow, drawUseChip } from '../gfx/relicfx.js';
-import { faceSummary } from './model.js';
+import { drawRelicFrame, drawRelicAura, relicRarity } from '../gfx/relicrarity.js';
+import { faceSummary, curseInflow } from './model.js';
 import { layoutKeywordText, drawKeywordLayout } from '../keywords/draw.js';
 
 export const CARD_W = 48;
@@ -116,11 +117,13 @@ export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm',
 }
 
 /** 유물/소모품 슬롯(26×26 / 28×28 프레임 + 24×24 아이콘). kind 'relic'|'item'. hover 면 프레임 1. */
-export function drawSlotIcon(g, kind, art, x, y, { hover = false, empty = false, alpha = 1, def = null } = {}) {
+export function drawSlotIcon(g, kind, art, x, y, { hover = false, empty = false, alpha = 1, def = null, aura = false, auraClip = null } = {}) {
   const sheet = kind === 'item' ? 'ui_slot_consum' : 'ui_slot_relic';
   const sz = kind === 'item' ? 28 : 26;
+  if (aura && kind === 'relic' && def && !empty) drawRelicAura(g, def, x + 13, y + 13, 24, { hover, clip: auraClip, alpha, particles: false });
   drawAsset(g, empty ? 'ui_slot_empty' : sheet, x, y, empty ? { w: sz, h: sz } : { frame: hover ? 1 : 0, alpha });
   if (!empty && art) drawIcon(g, art, x + ((sz - 24) >> 1), y + ((sz - 24) >> 1), { alpha });
+  if (kind === 'relic' && def && !empty) drawRelicFrame(g, x, y, relicRarity(def), { manual: !!def.manual, hov: hover, alpha }); // FX23 등급 테두리
   // 사용형 유물(FX19): 전투 밖에서도 같은 금색 이중 테두리 + ▶ 배지로 패시브와 구분
   if (kind === 'relic' && def && def.manual) drawManualFx(g, { x, y }, { info: relicUseState({ def, outside: true }), now: nowMs(), hov: hover, reduce: reduceFxNow() });
   return sz;
@@ -145,3 +148,15 @@ export function drawGold(g, n, x, y, { color = C.yellow_3, font = 'md', align = 
 }
 
 export { drawPanel, FACE_TXT };
+
+/** 「저주 유입」 경고 칩(보라 테두리): 저주 코인이 들어오는 입구 유물 표시. 폭을 돌려준다(입구 유물이 아니면 0). */
+export function drawInflowChip(g, x, y, def) {
+  if (!curseInflow(def)) return 0;
+  const label = '저주 유입';
+  const w = measureText(label, 'sm') + 6;
+  g.fillStyle = PAL[0]; g.fillRect(x, y, w, 11);
+  g.fillStyle = PAL[19];
+  g.fillRect(x, y, w, 1); g.fillRect(x, y + 10, w, 1); g.fillRect(x, y, 1, 11); g.fillRect(x + w - 1, y, 1, 11);
+  drawText(g, label, x + 3, y + 1, { font: 'sm', color: C.violet_3 });
+  return w;
+}
