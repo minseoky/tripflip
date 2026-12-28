@@ -11,3 +11,7 @@
 - 로컬 서버: `STORE_DIR=out/qa_store_<담당> PORT=<고유포트> COOKIE_SECURE=false node src/server/server.js` 를 백그라운드로 띄우고, Playwright Docker(`docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/<스크립트>.py`, `bypass_csp=True`, 해상도 1280×720 및 모바일 390×844)로 **화면을 실제로 캡처 → Read 로 열어 눈으로 확인**(겹침·잘림·글자 읽힘·움직임). 최소 3회 반복 개선. 스크린샷은 `out/<담당>/*.png`.
 - 스모크 스크립트는 `tools/smoke_<담당>.py`(디버그 훅 `window.__tf` 로 상태 접근 허용). 종료 전 서버 프로세스를 `kill` 로 정리(`pkill -f` 금지).
 - 최종 응답 10줄 이내: 만든 화면 목록, 테스트 수, 캡처로 확인한 것/못 한 것, 남은 문제.
+
+
+## 용어 규칙(2026-12-28 주인님 지시 — 항상 지킬 것)
+새 문구·새 용어는 **`docs/TERMS.md`(용어집, `data/v2/glossary.json`)를 따른다.** 다의어(예: '판'=판매/이번 판/놓는 자리)는 용어집의 정식 형태로만 쓰고, 별칭·약어·조사 없는 명사 묶음('판 코인' 류)을 쓰지 않는다. 새 개념의 이름은 용어집에 먼저 등록한다. 린트(`slop_lint`)와 `npm test` 가 위반을 막는다(용어집이 아직 없으면 TERM1 완료 전이므로 `docs/VOICE.md` 의 용어 규칙을 따른다).
