@@ -18,7 +18,7 @@ IDS = ['glim', 'moog', 'carapace', 'zizi', 'null', 'echo']
 
 
 def species_select(s):
-    s.js("window.__tf.ctx.state.save.unlocks.species = ['SP_glim','SP_moog','SP_carapace','SP_zizi','SP_null','SP_echo']; __ua.tf().scenes.go('speciesSelect'); await __ua.sleep(900);")
+    s.js("window.__tf.ctx.state.save.unlocks.doseMax = 3; window.__tf.ctx.state.save.unlocks.species = ['SP_glim','SP_moog','SP_carapace','SP_zizi','SP_null','SP_echo']; __ua.tf().scenes.go('speciesSelect'); await __ua.sleep(900);")
     for i, sid in enumerate(IDS):
         s.click(10 + i * 104 + 50, 76, 0.7)
         s.shot(f'{MODE}_species_{sid}')
