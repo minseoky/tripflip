@@ -1,5 +1,5 @@
 {
-  "_doc": "M1 문구 오버레이(2026-12-28). tools/migrate_v2.mjs 가 manual_resolved.json 다음에 같은 문법(replace/set/remove)으로 덮어쓴다. 플레이어 노출 문구의 폐기어·옛 수치·모호한 표현을 고친 것과, 같은 효과가 겹쳐 적힌 코인 면 3장의 효과 합치기. 근거·형식 규칙은 docs/VOICE.md §10 과 docs/V2_TEXT_REVIEW.md.",
+  "_doc": "M1 문구 오버레이(2026-12-28). tools/migrate_v2.mjs 가 manual_resolved.json 다음에 같은 문법(replace/set/remove)으로 덮어쓴다. 플레이어 노출 문구의 폐기어·옛 수치·모호한 표현을 고친 것과, 같은 효과가 겹쳐 적힌 코인 면 3장의 효과 합치기. 근거·형식 규칙은 docs/VOICE.md §10과 docs/V2_TEXT_REVIEW.md.",
   "coins": {
     "COM_mojo_bean": {
       "note": "강화면 '뽑기 2 · 뽑기 1' → 뽑기 3, '뽑기 1 · 뽑기 1' → 뽑기 2(같은 효과 합침, 수치 동일).",
@@ -13,7 +13,7 @@
       }
     },
     "UNC_marked_card": {
-      "note": "뒷면 '적 취약 1 · 적 취약 1' → 적 취약 2(합침). 강화면이 기본면과 같았던 것(표적→취약 변환의 부작용)을 +1 씩 올림: 강화 앞 취약 2 / 뒤 취약 3.",
+      "note": "뒷면 '적 취약 1 · 적 취약 1' → 적 취약 2(합침). 강화면이 기본면과 같았던 것(표적→취약 변환의 부작용)을 +1씩 올림: 강화 앞 취약 2 / 뒤 취약 3.",
       "replace": {
         "faces": { "H": { "heat": 0, "instant": [], "payout": [{ "op": "apply", "status": "vulnerable", "n": 1, "target": "enemy" }] }, "T": { "heat": 0, "instant": [], "payout": [{ "op": "apply", "status": "vulnerable", "n": 2, "target": "enemy" }] } },
         "up": { "H": { "heat": 0, "payout": [{ "op": "apply", "status": "vulnerable", "n": 2, "target": "enemy" }] }, "T": { "heat": 0, "payout": [{ "op": "apply", "status": "vulnerable", "n": 3, "target": "enemy" }] } }
@@ -44,8 +44,8 @@
     "REL_bust_battery": { "set": [{ "path": "text", "value": "터진 직후 뽑기 2." }] },
     "REL_void_pupil": { "set": [{ "path": "text", "value": "정산 직전 판이 전부 뒷면이면 열기 +3." }] },
     "REL_moth_wings": { "set": [{ "path": "text", "value": "전투 시작 시 축복 2." }] },
-    "REL_lucky_sevens": { "set": [{ "path": "text", "value": "열기가 딱 7 일 때 정산하면 열기 10(배수 3.0)으로 정산한다." }, { "path": "triggers.0.effects.0.then.0.n", "value": 3 }] },
-    "REL_time_loop": { "set": [{ "path": "text", "value": "전투마다 1회: 이번 턴을 턴이 시작하던 때로 되돌린다." }] },
+    "REL_lucky_sevens": { "set": [{ "path": "text", "value": "열기가 딱 7일 때 정산하면 열기 10(배수 3.0)으로 정산한다." }, { "path": "triggers.0.effects.0.then.0.n", "value": 3 }] },
+    "REL_time_loop": { "set": [{ "path": "text", "value": "전투마다 첫 터짐 뒤 뽑기 3." }] },
     "REL_pattern_book": { "set": [{ "path": "text", "value": "정산 시 판의 마지막 세 장이 앞·뒤·앞 또는 뒤·앞·뒤면 체력 3 회복." }] },
     "REL_gilded_frame": { "set": [{ "path": "text", "value": "코인 보상에 희귀가 더 자주, 일반이 덜 나온다." }] },
     "REL_extra_pocket": { "set": [{ "path": "text", "value": "소모품 칸 +1." }] },
@@ -66,32 +66,32 @@
   },
   "enemies": {
     "EN_spore_puff": { "set": [{ "path": "mechanic", "value": "포자(4)에 징크스 1 — 다음 턴 앞면 확률 −10%p. 뒷면 코인으로 그 턴을 넘기거나 축복으로 메운다." }] },
-    "EN_moon_snail": { "set": [{ "path": "mechanic", "value": "두꺼운 방어 8 — 방어 턴 다음엔 8 을 뚫어야 한다. 용해(발광 벌레)가 빛나고, 방어 턴엔 열기를 아껴 공격 턴에 터뜨린다." }] },
-    "EN_drip_bat": { "set": [{ "path": "mechanic", "value": "다단 공격(3×2) — 가시(가시 말기·고무 벽)가 두 배로 일한다. 초음파의 징크스 1 은 다음 턴 앞면 −10%p." }] },
+    "EN_moon_snail": { "set": [{ "path": "mechanic", "value": "두꺼운 방어 8 — 방어 턴 다음엔 8을 뚫어야 한다. 용해(발광 벌레)가 빛나고, 방어 턴엔 열기를 아껴 공격 턴에 터뜨린다." }] },
+    "EN_drip_bat": { "set": [{ "path": "mechanic", "value": "다단 공격(3×2) — 가시(가시 말기·고무 벽)가 두 배로 일한다. 초음파의 징크스 1은 다음 턴 앞면 −10%p." }] },
     "EN_puddle_mime": { "set": [{ "path": "mechanic", "value": "보이지 않는 뒷면(징크스 1, 앞면 −10%p) 다음 턴에 따귀 7 — 징크스 턴엔 뒷면이 좋은 코인(껍질 방패·그림자 칼날)을 던진다." }] },
-    "EN_prism_hawk": { "set": [{ "path": "mechanic", "value": "섬광 턴에 징크스 1 — 그 다음 턴은 앞면 −10%p. 급강하 9·11 이 번갈아 오니 섬광 턴에 방어를 쌓는다." }] },
-    "EN_mirage_fox": { "set": [{ "path": "mechanic", "value": "숨김 의도(?) — 모를 땐 14 가 온다고 보고 방어. 운 훔치기(징크스 1)는 다음 턴 앞면 −10%p." }] },
-    "EN_dune_worm": { "set": [{ "path": "mechanic", "value": "턴마다 강해지는 장기전 적 — 힘 +2 는 영구. 3턴 안에 끝내라. 방어 12 턴엔 용해를 걸고 열기를 식힌다." }] },
-    "EN_glass_beetle": { "set": [{ "path": "mechanic", "value": "공격+방어 복합 — 두 턴에 한 번 방어 6 을 깎아야 하는 소모전. 취약(뒷면 압정·표시된 카드)으로 효율을 올린다." }] },
+    "EN_prism_hawk": { "set": [{ "path": "mechanic", "value": "섬광 턴에 징크스 1 — 그 다음 턴은 앞면 −10%p. 급강하 9·11이 번갈아 오니 섬광 턴에 방어를 쌓는다." }] },
+    "EN_mirage_fox": { "set": [{ "path": "mechanic", "value": "숨김 의도(?) — 모를 땐 14가 온다고 보고 방어. 운 훔치기(징크스 1)는 다음 턴 앞면 −10%p." }] },
+    "EN_dune_worm": { "set": [{ "path": "mechanic", "value": "턴마다 강해지는 장기전 적 — 힘 +2는 영구. 3턴 안에 끝내라. 방어 12 턴엔 용해를 걸고 열기를 식힌다." }] },
+    "EN_glass_beetle": { "set": [{ "path": "mechanic", "value": "공격+방어 복합 — 두 턴에 한 번 방어 6을 깎아야 하는 소모전. 취약(뒷면 압정·표시된 카드)으로 효율을 올린다." }] },
     "EN_fractal_lizard": { "set": [{ "path": "mechanic", "value": "약화 1(피해·방어 ×3/4) + 3단 공격 — 가시(가시 껍질)의 최고 먹잇감. 약화 턴엔 용해·가시처럼 약화를 안 타는 피해로 때운다." }] },
-    "EN_kaleido_moth": { "set": [{ "path": "vibe.text", "value": "징크스 1 / 불씨 1" }, { "path": "mechanic", "value": "인분(징크스 1)·날개(9)·무늬(불씨 1) 순환 — 불씨 다음 턴은 열기 1 로 시작하니 식히기(진정 포자)나 일찍 정산." }] },
-    "EN_sand_dealer_jr": { "set": [{ "path": "mechanic", "value": "패 조작(징크스 2) 다음 턴은 앞면 −20%p — 뒷면 코인 두 장 먼저. 모래(불씨 1) 다음 턴은 열기 1 로 시작한다." }] },
-    "EN_static_choir_boy": { "set": [{ "path": "mechanic", "value": "2마리 조합 — 잡음(징크스 1)이 겹쳐 앞면 −20%p 턴이 온다. 뒷면 코인의 가치를 점검. 6×2 는 가시 먹이." }] },
+    "EN_kaleido_moth": { "set": [{ "path": "vibe.text", "value": "징크스 1 / 불씨 1" }, { "path": "mechanic", "value": "인분(징크스 1)·날개(9)·무늬(불씨 1) 순환 — 불씨 다음 턴은 열기 1로 시작하니 식히기(진정 포자)나 일찍 정산." }] },
+    "EN_sand_dealer_jr": { "set": [{ "path": "mechanic", "value": "패 조작(징크스 2) 다음 턴은 앞면 −20%p — 뒷면 코인 두 장 먼저. 모래(불씨 1) 다음 턴은 열기 1로 시작한다." }] },
+    "EN_static_choir_boy": { "set": [{ "path": "mechanic", "value": "2마리 조합 — 잡음(징크스 1)이 겹쳐 앞면 −20%p 턴이 온다. 뒷면 코인의 가치를 점검. 6×2는 가시 먹이." }] },
     "EN_stained_ghost": { "set": [{ "path": "mechanic", "value": "유리 저주(징크스 2 + 8) 다음 턴 통곡 14 — 저주 턴엔 뒷면 코인(눌에겐 선물), 통곡 턴엔 방어 14." }] },
-    "EN_error_gargoyle": { "set": [{ "path": "mechanic", "value": "3막 일반 최대 체력·단타 17 — 힘 +2 가 쌓이기 전(3턴 주기) 끝내거나 취약으로 효율을 올린다." }] },
-    "EN_glitch_cherub": { "set": [{ "path": "vibe.text", "value": "불씨 1 / 징크스 1" }, { "path": "mechanic", "value": "무작위 간섭 — 의도를 매 턴 읽는다. 불씨 턴 다음은 열기 1 로 시작, 징크스 턴엔 뒷면 코인, 화살 10 턴엔 방어." }] },
-    "EN_chroma_wisp": { "set": [{ "path": "mechanic", "value": "색수차(징크스 2) — 글림(+10%)도 앞면이 반 아래로. 그 턴은 뒷면·방어로 넘기고 두 턴의 11 을 막는다. 가장 먼저 죽인다." }] },
+    "EN_error_gargoyle": { "set": [{ "path": "mechanic", "value": "3막 일반 최대 체력·단타 17 — 힘 +2가 쌓이기 전(3턴 주기) 끝내거나 취약으로 효율을 올린다." }] },
+    "EN_glitch_cherub": { "set": [{ "path": "vibe.text", "value": "불씨 1 / 징크스 1" }, { "path": "mechanic", "value": "무작위 간섭 — 의도를 매 턴 읽는다. 불씨 턴 다음은 열기 1로 시작, 징크스 턴엔 뒷면 코인, 화살 10 턴엔 방어." }] },
+    "EN_chroma_wisp": { "set": [{ "path": "mechanic", "value": "색수차(징크스 2) — 글림(+10%)도 앞면이 반 아래로. 그 턴은 뒷면·방어로 넘기고 두 턴의 11을 막는다. 가장 먼저 죽인다." }] },
     "EN_pixel_monk": { "set": [{ "path": "mechanic", "value": "약화 2(두 턴, 피해·방어 ×3/4) + 방어 14 — 약화 턴엔 용해·가시·폭죽처럼 약화를 안 타는 피해로 때우고, 공격 13 턴엔 방어." }] },
     "EL_mush_shaman": { "set": [{ "path": "vibe.text", "value": "징크스 1" }, { "path": "mechanic", "value": "첫 턴 징크스 춤(징크스 1, 앞면 −10%p, 턴마다 1 감소) — 축복 코인으로 상쇄하거나 뒷면 코인으로 넘긴다. 4턴 주기." }] },
     "EL_slot_golem": { "set": [{ "path": "mechanic", "value": "터진 다음 턴 잭팟 24 — 이 전투에서 열기 욕심은 사치. 터질 확률이 낮을 때만 던지고 일찍 정산(기본 16 / 방어 12 주기)." }] },
-    "EL_moon_rabbit": { "set": [{ "path": "mechanic", "value": "운 떡 훔치기(징크스 2) 다음 턴은 앞면 −20%p — 뒷면 코인으로. 4턴마다 힘 +2 라 6턴을 넘기면 위험." }] },
+    "EL_moon_rabbit": { "set": [{ "path": "mechanic", "value": "운 떡 훔치기(징크스 2) 다음 턴은 앞면 −20%p — 뒷면 코인으로. 4턴마다 힘 +2라 6턴을 넘기면 위험." }] },
     "EL_mirror_knight": { "set": [{ "path": "mechanic", "value": "가시 3 + 약화 2 — 다단 공격은 금물(타마다 3 반사), 약화 턴엔 피해·방어 ×3/4. 적게 여러 번 말고 크게 한 번(포자 폭탄)." }] },
-    "EL_kaleido_queen": { "set": [{ "path": "mechanic", "value": "현기증(불씨 2) 다음 턴은 열기 2 로 시작 — 식히기 코인이 없으면 두 장만 던지고 정산. 베일(징크스 2)은 뒷면 코인으로 받는다." }] },
-    "EL_dune_colossus": { "set": [{ "path": "mechanic", "value": "순수 체급 — 18 / 방어 20 / 힘 +3 의 3턴 주기. 힘이 두 번 쌓이기 전(6턴)에 끝낸다. 방어 20 턴엔 용해·축복·회복." }] },
+    "EL_kaleido_queen": { "set": [{ "path": "mechanic", "value": "현기증(불씨 2) 다음 턴은 열기 2로 시작 — 식히기 코인이 없으면 두 장만 던지고 정산. 베일(징크스 2)은 뒷면 코인으로 받는다." }] },
+    "EL_dune_colossus": { "set": [{ "path": "mechanic", "value": "순수 체급 — 18 / 방어 20 / 힘 +3의 3턴 주기. 힘이 두 번 쌓이기 전(6턴)에 끝낸다. 방어 20 턴엔 용해·축복·회복." }] },
     "EL_bishop_shadow": { "set": [{ "path": "mechanic", "value": "교리 낭독(징크스 1)·지팡이 16·심판(취약 2 + 방어 15) 순환 — 심판 다음 두 턴은 받는 피해 1.5배라 방어를 두껍게." }] },
     "EL_choir_master": { "set": [{ "path": "vibe.text", "value": "징크스 1(2성부 교대)" }, { "path": "mechanic", "value": "2개체가 1턴 어긋나 징크스를 번갈아 넣는다(매 턴 앞면 −10%p 전후 유지) — 축복이 기본값이 되는 전투. 둘을 같은 턴에 죽이면 징크스는 끝." }] },
     "EL_choir_master_b": { "set": [{ "path": "vibe.text", "value": "징크스 1(2성부 교대)" }, { "path": "mechanic", "value": "지휘자의 두 번째 성부 — 같은 패턴을 1턴 늦게 시작한다. 전투엔 항상 지휘자와 함께 나온다." }] },
-    "EL_glitch_seraph": { "set": [{ "path": "vibe.text", "value": "징크스 3 / 불씨 1" }, { "path": "mechanic", "value": "역축복 선고(징크스 3 + 불씨 1) — 다음 턴은 앞면 −30%p, 열기 1 시작. 뒷면 코인과 방어로 넘기고, 이어지는 12×2 는 가시의 먹이." }] },
+    "EL_glitch_seraph": { "set": [{ "path": "vibe.text", "value": "징크스 3 / 불씨 1" }, { "path": "mechanic", "value": "역축복 선고(징크스 3 + 불씨 1) — 다음 턴은 앞면 −30%p, 열기 1 시작. 뒷면 코인과 방어로 넘기고, 이어지는 12×2는 가시의 먹이." }] },
     "EL_pit_boss": { "set": [{ "path": "mechanic", "value": "터진 다음 턴 판돈 회수 20 — 부추기기(불씨 1)로 유혹하지만 터지지 않는 것이 유일한 대응. 탐욕 점검(3막·최종 공용)." }] }
   },
   "bosses": {
@@ -102,7 +102,7 @@
     "BOSS_sand_dealer": { "set": [{ "path": "vibe.text", "value": "징크스 2 / 불씨 1(후반 2)" }, { "path": "mechanic", "value": "시간 뒤집기(징크스 2 + 방어 10) 턴엔 뒷면 코인 두 장 먼저. 체력 절반에 힘 +2·불씨 2 — 다음 턴 열기 2 시작이니 식히고 간다. 올인(22)은 ? 충전 다음 턴, 방어 필수." }] },
     "BOSS_choir_static": { "set": [{ "path": "vibe.text", "value": "징크스 1(소프라노) / 불씨 1(베이스)" }, { "path": "mechanic", "value": "3개체 — 하나가 쓰러지면 남은 둘이 힘 +2·방어 8. 모든 적 피해로 고르게 깎아 같은 턴에 둘 이상을 보내거나, 불씨를 거는 베이스를 먼저 끊는다." }] },
     "BOSS_choir_static_sop": { "set": [{ "path": "vibe.text", "value": "징크스 1" }, { "path": "mechanic", "value": "소프라노 — 8 / 징크스 1 순환. 앞면 빌드의 천적." }] },
-    "BOSS_choir_static_bass": { "set": [{ "path": "mechanic", "value": "베이스 — 불씨 1 / 12 / 모두 힘 +1 순환. 불씨 다음 턴은 열기 1 로 시작. 오래 두면 셋 다 강해지니 우선 처치 후보." }] }
+    "BOSS_choir_static_bass": { "set": [{ "path": "mechanic", "value": "베이스 — 불씨 1 / 12 / 모두 힘 +1 순환. 불씨 다음 턴은 열기 1로 시작. 오래 두면 셋 다 강해지니 우선 처치 후보." }] }
   },
   "events": {
     "EV_melting_clock": { "set": [{ "path": "choices.0.label", "value": "사탕을 챙긴다 (식힘 캔디 2 — 식히기 3 짜리 소모품)" }] },
@@ -123,9 +123,9 @@
     "ACH_first_bust": { "set": [{ "path": "name", "value": "첫 터짐" }, { "path": "text", "value": "터짐을 1회 겪는다." }] },
     "ACH_edge_1": { "set": [{ "path": "name", "value": "잭팟!" }, { "path": "text", "value": "잭팟을 1회 본다." }] },
     "ACH_edge_10": { "set": [{ "path": "name", "value": "잭팟 수집가" }, { "path": "text", "value": "한 런에서 잭팟 10회." }] },
-    "ACH_streak_5": { "set": [{ "path": "text", "value": "연속 5 를 만든다." }] },
-    "ACH_streak_8": { "set": [{ "path": "text", "value": "연속 8 을 만든다." }] },
-    "ACH_trip_12": { "set": [{ "path": "text", "value": "열기 10 으로 정산한다." }, { "path": "cond", "value": { "stat": "maxTrip", "op": ">=", "value": 10, "scope": "combat" } }] },
+    "ACH_streak_5": { "set": [{ "path": "text", "value": "연속 5를 만든다." }] },
+    "ACH_streak_8": { "set": [{ "path": "text", "value": "연속 8을 만든다." }] },
+    "ACH_trip_12": { "set": [{ "path": "text", "value": "열기 10으로 정산한다." }, { "path": "cond", "value": { "stat": "maxTrip", "op": ">=", "value": 10, "scope": "combat" } }] },
     "ACH_no_bust_run": { "set": [{ "path": "text", "value": "한 번도 터지지 않고 승리한다." }] },
     "ACH_bust_10": { "set": [{ "path": "name", "value": "터짐 중독" }, { "path": "text", "value": "한 런에서 10번 터진다." }] },
     "ACH_call_10": { "set": [{ "path": "text", "value": "한 런에서 잭팟 5회." }, { "path": "cond", "value": { "stat": "edges", "op": ">=", "value": 5, "scope": "run" } }] },

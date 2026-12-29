@@ -48,6 +48,7 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
   let glitchCount = 0;
   const shakeLog = []; // UIQ3: 흔들림 시작 기록 { tick, px, ticks } — 1초(60틱)에 1회 이하·≤ 4px 를 점검한다
   let scratch = null;
+  const layers = new Map(); // FX65: 코인별 타격 연출 같은 외부 레이어 { update, render, clear?, count? } — 파티클 위·숫자 팝업 아래에 그린다
   const r = (a, b) => a + (b - a) * rand();
 
   const reduce = () => !!getReduceFx();
@@ -131,6 +132,7 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
     sheets = sheets.filter((e) => !e.dead);
     for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += p.grav; p.vx *= 0.97; p.life--; }
     parts = parts.filter((p) => p.life > 0);
+    for (const l of layers.values()) l.update();
     for (const q of pops) q.t++;
     pops = pops.filter((q) => q.t < q.ticks + q.delay);
     if (glitch && --glitch.left <= 0) glitch = null;
@@ -216,6 +218,7 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
   function render(g) {
     renderSheets(g);
     renderParts(g);
+    for (const l of layers.values()) l.render(g);
     renderPops(g);
     renderVignette(g);
     renderGlitch(g);
@@ -224,8 +227,10 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
   return {
     play, popup, text, popText, burst, shake, glitch: glitchFx, vignette: vignetteFx, update, render,
     resetCounters() { glitchCount = 0; },
-    clear() { sheets = []; parts = []; pops = []; glitch = null; vignette = null; },
-    count: () => sheets.length + parts.length + pops.length,
+    /** FX65: 이름으로 레이어를 붙인다(같은 이름은 교체 — 전투가 다시 시작돼도 하나만 남는다). */
+    setLayer(name, layer) { if (layer) layers.set(name, layer); else layers.delete(name); },
+    clear() { sheets = []; parts = []; pops = []; glitch = null; vignette = null; for (const l of layers.values()) if (l.clear) l.clear(); },
+    count: () => sheets.length + parts.length + pops.length + [...layers.values()].reduce((s, l) => s + (l.count ? l.count() : 0), 0),
     state: () => ({ glitch: !!glitch, vignette: !!vignette, sheets: sheets.length, pops: pops.length, glitchCount, shakes: shakeLog.length, lastShake: shakeLog.length ? shakeLog[shakeLog.length - 1] : null }),
     shakeLog: () => shakeLog.slice(),
   };

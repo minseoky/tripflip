@@ -1,5 +1,5 @@
 {
-  "_doc": "상태·지속/누적 키워드 정본(FX31). 값은 엔진 상수(src/shared/v2/constants.js)·docs/RULES_V2.md §상태 표·battle.js 감소 처리와 test/shared/v2/status_spec.test.js 가 대조한다 — 어느 쪽이든 바뀌면 테스트가 깨진다. unit: 겹당 수치의 단위. perStack: 한 겹(수치 1)당 효과 크기(부호 포함, 없으면 null). cap: 최대 겹(수치). decay: playerTurnEnd -1(내 턴이 끝날 때 −1) | afterEnemyAction -1(적이 행동한 뒤 −1) | tick(소유자 턴 시작에 효과를 낸 뒤 −1) | none | battleEnd(전투가 끝나면 사라짐) | turnChange(턴이 바뀔 때 규칙대로 줄어듦) | cashout(정산하면 사라짐). enemyDecay: 적이 가졌을 때의 감소(없으면 decay 와 같음). scope: player|enemy|both. persistsAcrossBattles: 전투를 넘어 이어지는가(상태는 전부 false — 전투마다 새로 시작, 종족 패시브·유물·이벤트가 시작 값을 줌). source: 대표 획득처 3개(kind:id, 실제 데이터에 있어야 함). span: 문구에 쓰는 시간 어휘(통일: 영구 | 전투 동안 | 턴마다 −N | 한 번 쓰면 사라짐).",
+  "_doc": "상태·지속/누적 키워드 정본(FX31). 값은 엔진 상수(src/shared/v2/constants.js)·docs/RULES_V2.md §상태 표·battle.js 감소 처리와 test/shared/v2/status_spec.test.js 가 대조한다 — 어느 쪽이든 바뀌면 테스트가 깨진다. unit: 겹당 수치의 단위. perStack: 한 겹(수치 1)당 효과 크기(부호 포함, 없으면 null). cap: 최대 겹(수치). decay: playerTurnEnd -1(내 턴이 끝날 때 −1) | afterEnemyAction -1(적이 행동한 뒤 −1) | tick(소유자 턴 시작에 효과를 낸 뒤 −1) | none | battleEnd(전투가 끝나면 사라짐) | turnChange(턴이 바뀔 때 규칙대로 줄어듦) | cashout(정산하면 사라짐). enemyDecay: 적이 가졌을 때의 감소(없으면 decay 와 같음). scope: player|enemy|both. persistsAcrossBattles: 전투를 넘어 이어지는가(상태는 전부 false — 전투마다 새로 시작, 시작 유물·유물·이벤트가 시작 값을 줌). source: 대표 획득처 3개(kind:id, 실제 데이터에 있어야 함). span: 문구에 쓰는 시간 어휘(통일: 영구 | 전투 동안 | 턴마다 −N | 한 번 쓰면 사라짐).",
   "statuses": {
     "strength": {
       "unit": "피해", "perStack": 1, "cap": 99, "min": -99, "decay": "none", "scope": "both", "persistsAcrossBattles": false, "span": "전투 동안",
@@ -19,11 +19,11 @@
     },
     "spikes": {
       "unit": "피해", "perStack": 1, "cap": 99, "decay": "none", "scope": "both", "persistsAcrossBattles": false, "span": "전투 동안",
-      "source": ["coin:CAR_spike_curl", "relic:REL_spike_bracelet", "species:SP_carapace"]
+      "source": ["coin:CAR_spike_curl", "relic:REL_spike_bracelet", "relic:REL_chitin_plate"]
     },
     "blessed": {
       "unit": "%p", "perStack": 10, "cap": 6, "decay": "playerTurnEnd -1", "scope": "player", "persistsAcrossBattles": false, "span": "턴마다 −1",
-      "source": ["coin:BAS_penny", "relic:REL_lucky_antenna", "species:SP_echo"]
+      "source": ["coin:BAS_penny", "relic:REL_lucky_antenna", "relic:REL_twin_bell"]
     },
     "jinx": {
       "unit": "%p", "perStack": -10, "cap": 6, "decay": "playerTurnEnd -1", "scope": "player", "persistsAcrossBattles": false, "span": "턴마다 −1",

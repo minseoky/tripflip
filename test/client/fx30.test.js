@@ -63,7 +63,9 @@ describe('coinTooltipModel(FX30)', () => {
   test('diffParts: 숫자만 바뀌면 그 조각만 changed, 같으면 빈 배열', () => {
     assert.deepEqual(diffParts('피해 6', '피해 8'), [{ text: '피해 ', changed: false }, { text: '8', changed: true }]);
     assert.deepEqual(diffParts('피해 6', '피해 6'), []);
-    assert.deepEqual(diffParts('🔥1 피해 4', '🔥2 피해 4').filter((p) => p.changed).map((p) => p.text), ['2']);
+    assert.deepEqual(diffParts('🔥1 피해 4', '🔥2 피해 4').filter((p) => p.changed).map((p) => p.text), ['🔥2'], 'FX58: 배지 토큰은 한 토막');
+    assert.deepEqual(diffParts('🔥1 방어 4', '🔥1 방어 6').map((p) => p.text), ['🔥1', ' 방어 ', '6']);
+    assert.ok(diffParts('🔥→2 방어 4', '🔥→3 방어 4').every((p) => !/^[🔥→]+$/u.test(p.text)), '불꽃만 떨어진 토막 없음');
     assert.equal(diffParts('방어 3', '방어 3 열기 1').every((p) => p.changed), true, '구조가 달라지면 통째로 강조');
   });
 

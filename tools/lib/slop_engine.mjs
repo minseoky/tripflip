@@ -387,6 +387,13 @@ export function lintRows(rows, rules, opts = {}) {
       push('S38', gate('S38'), r, { key: r.key });
     }
 
+    // S42 주기 변화로 끝내는 추상 마무리(FX68): 2문장 이상, 마지막 문장 ≤20자·숫자 없음·'막마다 바뀐다' 류
+    if (gate('S42') && r._sents.length >= 2) {
+      const last = r._sents[r._sents.length - 1];
+      const m = last.match(rx(L.cycle_tail_regex));
+      if (r._lens[r._lens.length - 1] <= 20 && !/\d/u.test(last) && m) push('S42', gate('S42'), r, { match: m[0], last }, last);
+    }
+
     // ---- TERM1 용어집 규칙 S39(금지 별칭·약어)·S40(조사 없는 장소 명사 묶음)·S41(게임 뜻의 '판') ----
     // 패턴·범위(scope)는 data/v2/glossary.json 의 forbidden(loadRules 가 lexicons.glossary 로 합친다). 항목 이름은 S22·S25 처럼 지우고 본다.
     //  scope all = 모든 문구에 규칙 심각도 · system = 시스템·해설·선택지 error, 산문(플레이버·이벤트·대사) warn · system-only = 시스템 문구만

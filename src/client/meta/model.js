@@ -8,11 +8,17 @@ export const CODEX_TABS = Object.freeze([
   { id: 'items', label: '소모품' },
   { id: 'enemies', label: '적' },
   { id: 'species', label: '종족' },
+  { id: 'events', label: '이벤트' },
   { id: 'achievements', label: '업적' },
 ]);
 
 export const RARITY_LABEL = Object.freeze({ basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' });
 export const RARITY_ORDER = Object.freeze(['basic', 'common', 'uncommon', 'rare', 'curse']);
+/** FX70: 종족의 모든 효과는 시작 유물 문구가 말한다 — 도감 종족 탭이 그 문구와 한 줄 요약(desc)을 같이 보여 준다. */
+export function speciesStarter(content, sp) {
+  const r = content.getRelic(sp.relic);
+  return { id: r.id, name: r.name, art: r.art, text: r.text, desc: sp.desc };
+}
 export const KIND_LABEL = Object.freeze({ starter: '시작', common: '일반', boss: '보스', event: '이벤트', normal: '일반', elite: '정예' });
 
 const has = (list, id) => Array.isArray(list) && list.includes(id);
@@ -49,6 +55,13 @@ function startersSeen(content, save) {
  * discovered = 도감에 등록됨(또는 시작 세트). locked = 해금 업적 미달성(잠금 힌트 표시).
  */
 export function buildCodex(content, save, tab) {
+  if (tab === 'events') {
+    // CX1: 방문한 이벤트만 — 미발견 항목·총량은 만들지 않는다(숨은 콘텐츠 존재 비노출)
+    const got = save.codex.events ?? [];
+    return content.listEvents().filter((e) => got.includes(e.id)).map((e) => ({
+      id: e.id, tab, name: e.name, group: 'event', discovered: true, locked: false, lockText: '', art: e.art, ref: e, pick: pickOf(save, e.id),
+    }));
+  }
   const seen = startersSeen(content, save);
   const ach = save.achievements || {};
   const lockInfo = (item) => {
@@ -82,6 +95,19 @@ export function buildCodex(content, save, tab) {
   return content.listAchievements().map((a) => ({
     id: a.id, tab, name: a.name, group: 'ach', discovered: a.id in ach, locked: !(a.id in ach), lockText: a.text, art: a.icon, ref: a,
   }));
+}
+
+const pickOf = (save, id) => { const n = save.codex.evPick && save.codex.evPick[id]; return Number.isInteger(n) ? n : null; };
+
+/** 이벤트 도감 상세: { situation(한 줄 상황), pickLabel, result }. 고른 선택지를 모르면(옛 기록) pickLabel·result 는 ''. */
+export function eventRecap(ev, pick) {
+  const situation = (ev.text && ev.text[ev.text.length - 1]) || '';
+  const ch = Number.isInteger(pick) ? ev.choices[pick] : null;
+  if (!ch) return { situation, pickLabel: '', result: '' };
+  // 확률 선택지는 어느 쪽이 나왔는지 기록하지 않으므로(1바이트 한도) 두 결과를 모두 보여 준다
+  const cz = ch.chance;
+  const result = ch.resultText || (cz && cz.elseText ? `성공: ${cz.resultText} / 실패: ${cz.elseText}` : (cz && cz.resultText) || '');
+  return { situation, pickLabel: ch.label, result };
 }
 
 /** 완성률: { found, total, pct(정수 0~100) }. */
@@ -193,12 +219,12 @@ export const fmtNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))
 // ───────── 결과 ─────────
 export const SCORE_LABELS = Object.freeze([
   ['kills', '적 처치'], ['elites', '정예 격파'], ['bosses', '보스 격파'], ['floors', '돌파한 층'], ['hp', '남은 체력'],
-  ['gold', '별빛'], ['edges', '가장자리'], ['streak', '최고 공명'], ['time', '시간 보너스'],
+  ['gold', '칩'], ['edges', '가장자리'], ['streak', '최고 공명'], ['time', '시간 보너스'],
 ]);
 
 export const SCORE_LABELS_V2 = Object.freeze([
   ['kills', '적 처치'], ['elites', '정예 격파'], ['bosses', '보스 격파'], ['floors', '돌파한 층'], ['hp', '남은 체력'],
-  ['gold', '별빛'], ['jackpots', '잭팟'], ['heat', '최고 열기'], ['time', '시간 보너스'],
+  ['gold', '칩'], ['jackpots', '잭팟'], ['heat', '최고 열기'], ['time', '시간 보너스'],
 ]);
 /** 새 규칙(v2) 요약인가 — 점수 분해에 jackpots 항목이 있다. */
 /**

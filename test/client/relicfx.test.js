@@ -5,7 +5,7 @@ import {
   relicUseState, useTipLines, perimeterPoint, cornerDots, frameColors, flashProgress, observe, resetRelicFx, drawManualFx, drawUseChip, RING_MS, FLASH_MS, WAVE_MS,
 } from '../../src/client/gfx/relicfx.js';
 
-const loop = { id: 'REL_time_loop', manual: { label: '되감기', perCombat: 1, effects: [{ op: 'rewindTurn' }] } };
+const loop = { id: 'REL_mojo_jar', manual: { label: '되감기', perCombat: 1, effects: [{ op: 'draw', n: 1 }] } };
 const glove = { id: 'REL_flip_glove', manual: { label: '뒤집기', perCombat: 2, effects: [{ op: 'flip', target: 'choose' }] } };
 const passive = { id: 'REL_x', text: '패시브' };
 

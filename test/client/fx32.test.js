@@ -27,7 +27,7 @@ describe('FX32 소진 키워드', () => {
     assert.match(k.long, /그 수치가 0이 돼요/);
     assert.match(k.long, /일회용과는 달라요/);
     assert.match(kwRaw.keywords.find((x) => x.id === 'oneshot').long, /소진과는 달라요/);
-    assert.equal(kwRaw.keywords.length, 38);
+    assert.equal(kwRaw.keywords.length, 39);
   });
   test('면 문구의 "(소진)" 이 키워드로 잡힌다(괄호·숫자 뒤·조사)', () => {
     assert.ok(ids('🔥1 피해 4+열기×3(소진)').includes('consume'));
@@ -114,7 +114,7 @@ describe('FX32 코인 이름 사전', () => {
     for (const f of files) {
       const walk = (v, p) => {
         if (typeof v === 'string') {
-          if (/\.(name|id|art|icon|species|unlock)$/.test(p)) return;
+          if (/\.(name|id|art|icon|species|unlock)$/.test(p) || /\.refs\[\d+\]\.text$/.test(p)) return; // FX56: 이벤트 refs[].text 는 라벨 속 구절(라벨에서 이미 센다)
           for (const h of refs.spans(v)) { assert.ok(refs.has(h.coinId), h.coinId); byFile[f] = (byFile[f] || 0) + 1; }
         } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${p}[${i}]`));
         else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], `${p}.${k}`);

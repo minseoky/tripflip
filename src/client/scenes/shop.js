@@ -22,11 +22,14 @@ import { MARK_TIP, stratChips } from '../strat.js';
 import { coinSubline } from '../gfx/coinfaces.js';
 import { detailStack } from '../runscreens/relic_fit.js';
 import { drawKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
-import { drawCoinTip } from '../gfx/coins.js';
+import { createPanelFocus } from './shop_panel.js';
+import { coinTooltipModel } from '../coininfo.js';
+import { tipState } from '../tipstate.js';
+import { createDimTrack } from './shop_dim.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할 때마다 20 비싸져요. 이번 상점에서는 1번.', '저주 코인은 35에, 저주 유물 해제는 90.'] },
-  { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면은 두 번 받아야 해요.'] },
+  { id: 'upgrade', label: '면 강화', text: ['코인 한 면을 강화해요(▲). 앞면/뒷면 중 하나를 골라요.', '양면은 두 번 받아야 해요. 이번 상점에서는 1번.'] },
 ]; // S1: 서비스는 제거·강화 2종만(합성·리포지 UI 는 숨김 — 엔진 op buyMerge·buyReforge 는 그대로)
 
 export function createShopScene(ctx) {
@@ -45,6 +48,19 @@ export function createShopScene(ctx) {
   let flyers = [];
   let leaving = 0;
   let hoverKey = null;
+  const focus = createPanelFocus();
+  let dim = createDimTrack();
+  const stats = { coinBuilds: 0, dimStarts: 0 }; // FX59 회귀 훅: 코인 칸을 만든 횟수·흐림 전환이 시작된 횟수(구매로 다른 칸이 다시 그려지면 늘어난다)
+
+  /** 칸별 「살 수 없음」 목표를 알린다(값이 같으면 아무 일도 없다). */
+  function syncDim() {
+    const sh = shop();
+    if (!sh) return;
+    const before = dim.moving().length;
+    [['coin', sh.coins], ['relic', sh.relics], ['item', sh.items]].forEach(([kind, list]) => list.forEach((c, i) => dim.set(slotKey(kind, i), !c.sold && c.price > gold() ? 1 : 0)));
+    stats.dimStarts += Math.max(0, dim.moving().length - before);
+  }
+  let detailKey = null; // 터치 길게 누르기로 상세를 펼친 코인 칸
   let svcBtns = [];
   let relicBtn = null;
   let buyBtn = null;
@@ -91,14 +107,17 @@ export function createShopScene(ctx) {
         const isCurse = (c) => ctx.content.getCoin(c.id).rarity === 'curse';
         const list = removeTargets(sh, r.pouch.cards, r.gold, isCurse);
         targets = list.map((x) => x.inst);
-        if (!list.length && !relicTargets.some(() => r.gold >= sh.removeCurseRelicCost) && r.pouch.cards.length) return { price, why: '별빛 조각이 모자라요', targets: [], relicTargets };
+        if (!list.length && !relicTargets.some(() => r.gold >= sh.removeCurseRelicCost) && r.pouch.cards.length) return { price, why: '칩이 모자라요', targets: [], relicTargets };
       }
-    } else if (id === 'upgrade') targets = upgradableFaces(ctx.content, r.pouch);
+    } else if (id === 'upgrade') {
+      if (sh.upgradeUsed) return { price, why: '이번 상점에서는 이미 강화했어요', targets: [], relicTargets };
+      targets = upgradableFaces(ctx.content, r.pouch);
+    }
     else if (id === 'merge') targets = mergeCandidates(ctx.content, r.pouch);
     else targets = r.pouch.cards.filter((c) => transformCandidates(ctx.content, c.id, { speciesId: r.speciesId, unlockedCoins: r.unlocks.coins }).length);
     if (id === 'remove' && !why && !(targets && targets.length) && relicTargets.some(() => r.gold >= sh.removeCurseRelicCost)) return { price, why: '', targets: [], relicTargets };
     if (!why && (!targets || !targets.length)) why = id === 'merge' ? '합성할 같은 코인 두 장이 없어요' : '대상이 될 코인이 없어요';
-    if (!why && id !== 'remove' && price > r.gold) why = '별빛 조각이 모자라요';
+    if (!why && id !== 'remove' && price > r.gold) why = '칩이 모자라요';
     return { price, why, targets, relicTargets };
   }
 
@@ -108,7 +127,7 @@ export function createShopScene(ctx) {
     const sh = shop();
     const list = curseRelicsHeld();
     if (sh.removeUsed) { ctx.ui.toast('이번 상점에서는 이미 제거했어요', { tone: 'warn' }); return; }
-    if (gold() < sh.removeCurseRelicCost) { ctx.ui.toast('별빛 조각이 모자라요', { tone: 'warn' }); speak('poor'); return; }
+    if (gold() < sh.removeCurseRelicCost) { ctx.ui.toast('칩이 모자라요', { tone: 'warn' }); speak('poor'); return; }
     ui.modal({
       title: `저주 유물 해제 (${sh.removeCurseRelicCost})`, body: '어느 유물을 떼어 낼까요? 해제하면 되돌릴 수 없어요.', width: 400,
       buttons: [...list.slice(0, 3).map((id) => ({ label: ctx.content.getRelic(id).name, onClick: () => {
@@ -120,7 +139,7 @@ export function createShopScene(ctx) {
 
   function openService(id) {
     const info = serviceInfo(id);
-    if (info.why) { ctx.ui.toast(info.why, { tone: 'warn' }); ctx.audio.playSfx('sfx_ui_cancel'); if (info.why.includes('모자라')) speak('poor'); return; }
+    if (info.why) { ctx.ui.toast(info.why, { tone: 'warn' }); ctx.audio.playSfx('sfx_ui_cancel'); if (info.why.includes('모자라')) speak('poor'); else if (id === 'upgrade' && shop().upgradeUsed) say = { text: '강화는 상점마다 한 번뿐이에요.', shown: 0, born: t, kind: 'once', about: null }; return; }
     const r = run();
     let spec;
     if (id === 'remove') spec = { mode: 'single', kind: 'remove', title: '제거할 코인을 골라요', entries: info.targets.map((inst) => ({ inst })), required: false, price: info.price, curseCost: shop().removeCurseCost };
@@ -155,13 +174,13 @@ export function createShopScene(ctx) {
       if (!sh.dealer || sh.dealer.taken) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
       const res = runAct(ctx, { type: 'takeDealer' });
       afterBuy(res, 'coin', { x: rect.x + (rect.w >> 1), y: rect.y + (rect.h >> 1) });
-      if (res) ctx.ui.toast(`저주 코인을 받고 별빛 조각 +${sh.dealer.bonusGold}`, { tone: 'warn', frames: 120 });
+      if (res) ctx.ui.toast(`저주 코인을 받고 칩 +${sh.dealer.bonusGold}`, { tone: 'warn', frames: 120 });
       return;
     }
     const list = sh[kind === 'coin' ? 'coins' : kind === 'relic' ? 'relics' : 'items'];
     const it = list[i];
     if (!it || it.sold) { ctx.audio.playSfx('sfx_ui_cancel'); return; }
-    if (it.price > gold()) { speak('poor'); ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast('별빛 조각이 모자라요', { tone: 'warn' }); return; }
+    if (it.price > gold()) { speak('poor'); ctx.audio.playSfx('sfx_ui_cancel'); ctx.ui.toast('칩이 모자라요', { tone: 'warn' }); return; }
     if (kind === 'item' && !run().items.includes(null)) { openItemSwap(i, rect); return; } // FX29b: 칸이 가득이면 바꿀 소모품을 먼저 고른다
     const type = kind === 'coin' ? 'buyCoin' : kind === 'relic' ? 'buyRelic' : 'buyItem';
     const res = runAct(ctx, { type, index: i });
@@ -195,7 +214,7 @@ export function createShopScene(ctx) {
     const it = sh[kind === 'coin' ? 'coins' : kind === 'relic' ? 'relics' : 'items'][Number(idx)];
     if (!it) return { label: '구매', ok: false, why: '' };
     if (it.sold) return { label: '품절', ok: false, why: '품절이에요' };
-    if (it.price > gold()) return { label: `구매 ${it.price}`, ok: false, why: '별빛 조각이 모자라요' };
+    if (it.price > gold()) return { label: `구매 ${it.price}`, ok: false, why: '칩이 모자라요' };
     if (kind === 'item' && !run().items.includes(null)) return { label: `교체 구매 ${it.price}`, ok: true, why: '칸이 가득해요 · 바꿀 소모품을 골라요' };
     return { label: `구매 ${it.price}`, ok: true, why: '살 수 있어요' };
   }
@@ -226,6 +245,7 @@ export function createShopScene(ctx) {
         render: (g, st) => renderDealer(g, rect, st) });
     }
     sh.coins.forEach((c, i) => {
+      stats.coinBuilds++;
       const rect = { x: 172 + (i + off) * 70 + 11, y: 54, w: 48, h: 84 };
       ui.add({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, skey: slotKey('coin', i), kindOf: 'coin', i, activate: () => slotClick('coin', i, rect),
         render: (g, st) => renderCoin(g, i, rect, st) });
@@ -252,9 +272,10 @@ export function createShopScene(ctx) {
   function renderCoin(g, i, rect, st) {
     const c = shop().coins[i];
     const view = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false });
-    const poor = !c.sold && c.price > gold();
+    const dv = dim.get(slotKey('coin', i)); // FX59: 살 수 없음은 한 프레임에 바뀌지 않고 흐려진다(오라·색 교체 없음)
+    const poor = !c.sold && dv > 0.5;
     const hot = (st.hover || sel === slotKey('coin', i)) && !c.sold;
-    drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: c.sold || poor, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
+    drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: c.sold, alpha: c.sold ? 1 : 1 - 0.5 * dv, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
     drawCoinName(g, view, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), dim: c.sold || poor, maxWidth: 52 });
     if (c.sold) drawText(g, '품절', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });
     else drawGold(g, c.price, rect.x + 24 - ((measureText(String(c.price), 'sm') + 14) >> 1), rect.y + 78, { font: 'sm', color: poor ? C.orange_3 : C.yellow_3 });
@@ -282,10 +303,11 @@ export function createShopScene(ctx) {
   function renderRelic(g, i, rect, st) {
     const c = shop().relics[i];
     const rel = ctx.content.getRelic(c.id);
-    const poor = !c.sold && c.price > gold();
+    const dv = dim.get(slotKey('relic', i));
+    const poor = !c.sold && dv > 0.5;
     const hot = (st.hover || sel === slotKey('relic', i)) && !c.sold;
     drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_act_mauve', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
-    drawSlotIcon(g, 'relic', rel.art, rect.x + 4, rect.y + 4, { hover: hot, alpha: c.sold || poor ? 0.45 : 1, def: rel, aura: !c.sold, auraClip: { x: -13, y: -13, w: 144, h: 34 } });
+    drawSlotIcon(g, 'relic', rel.art, rect.x + 4, rect.y + 4, { hover: hot, alpha: c.sold ? 0.45 : 1 - 0.55 * dv, def: rel, aura: !c.sold, auraClip: { x: -13, y: -13, w: 144, h: 34 } });
     const words = rel.name.split(' ');
     const lines2 = words.length > 1 && wrapText(rel.name, 52, 'sm').length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : wrapText(rel.name, 52, 'sm'); // 단어 중간 줄바꿈 금지(HW-22)
     drawText(g, lines2.slice(0, 2).join('\n'), rect.x + 33, rect.y + 5, { font: 'sm', color: c.sold || poor ? C.mauve_1 : C.yellow_3, shadow: true });
@@ -296,20 +318,20 @@ export function createShopScene(ctx) {
   function renderItem(g, i, rect, st) {
     const c = shop().items[i];
     const it = ctx.content.getItem(c.id);
-    const poor = !c.sold && c.price > gold(); // 칸이 가득이어도 비활성이 아니다: 상세를 볼 수 있고 구매하면 교체를 고른다(FX29b)
+    const dv = dim.get(slotKey('item', i));
+    const poor = !c.sold && dv > 0.5; // 칸이 가득이어도 비활성이 아니다: 상세를 볼 수 있고 구매하면 교체를 고른다(FX29b)
     const full = !c.sold && !run().items.includes(null);
     const hot = (st.hover || sel === slotKey('item', i)) && !c.sold;
     drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_act_mauve', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
-    drawSlotIcon(g, 'item', it.art, rect.x + 3, rect.y + 3, { hover: hot, alpha: c.sold || poor ? 0.45 : 1 });
+    drawSlotIcon(g, 'item', it.art, rect.x + 3, rect.y + 3, { hover: hot, alpha: c.sold ? 0.45 : 1 - 0.55 * dv });
     drawText(g, it.name, rect.x + 35, rect.y + 5, { font: 'sm', color: c.sold || poor ? C.mauve_1 : C.cyan_3, shadow: true });
     if (c.sold) drawText(g, '품절', rect.x + 35, rect.y + 19, { font: 'sm', color: C.orange_3, shadow: true });
     else drawGold(g, c.price, rect.x + 35, rect.y + 19, { font: 'sm', color: c.price > gold() ? C.orange_3 : C.yellow_3 });
     if (full && !poor) drawText(g, '교체', rect.x + rect.w - 6, rect.y + 19, { font: 'sm', align: 'right', color: C.cyan_3, shadow: true });
   }
 
-  const isCoinKey = (k) => !!k && k.startsWith('coin:');
-  /** 아래 상세 패널이 보여 줄 칸: 코인은 가리키는 것만으로는 안 바뀌고(툴팁이 맡는다) 고른 칸만, 나머지는 가리키는 칸. */
-  const panelKey = () => (hoverKey && !isCoinKey(hoverKey) ? hoverKey : sel);
+  /** 아래 상세 패널이 보여 줄 칸(FX57): 가리키는 칸(코인 포함, 선택은 안 바꿈)이 있으면 그 칸, 없으면 고른 칸. */
+  const panelKey = () => focus.key(sel);
 
   function detailFor(key) {
     if (!key) return null;
@@ -329,12 +351,25 @@ export function createShopScene(ctx) {
     return keywordsFor(texts);
   }
 
+  /** FX57: Shift/길게 누르기 상세 — 태그·직업 줄을 패널 안(바닥 338)에서만 이어 그린다. */
+  function drawCoinDetail(g, v, x, y0) {
+    const m = coinTooltipModel(v, { level: 'detail' });
+    const rows = [m.tagLine, ...m.chips.filter((c) => c.kind !== 'curse').map((c) => c.text)].filter(Boolean);
+    let y = y0;
+    for (const r of rows) {
+      const h = wrapText(r, 344, 'sm').length * 10 + 1;
+      if (y + h > 338) break;
+      drawText(g, r, x, y, { font: 'sm', color: C.cyan_3, shadow: true, maxWidth: 344 });
+      y += h;
+    }
+  }
+
   function drawDetail(g) {
     drawPanel(g, 'ui_frame_dark', 166, 262, 362, 86, { alpha: 0.95 });
     const d = detailFor(panelKey());
     if (!(coach && coach.card && coach.card.active)) drawKeywordPanel(g, shopKeywords(d), null, null, { at: { x: 13, y: 42, w: 142, maxH: 98 } });
-    if (!d) { drawText(g, '물건을 누르면 설명이 떠요. 사려면 「구매」 버튼을 눌러요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 }); return; }
-    if (sel && (!hoverKey || hoverKey === sel) && d.kind !== 'service') {
+    if (!d) { drawText(g, '올리거나 누르면 설명이 떠요. 사려면 「구매」 버튼을 눌러요.', 178, 296, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 }); return; }
+    if (sel && panelKey() === sel && d.kind !== 'service') {
       const bs = buyState();
       if (bs.why) drawText(g, bs.why, 520, 338, { font: 'sm', color: bs.ok ? C.lime_3 : C.orange_3, align: 'right', shadow: true });
     }
@@ -348,10 +383,11 @@ export function createShopScene(ctx) {
       drawStratRow(g, v, chipX, 268, { align: 'left', maxW: 520 - measureText(subText, 'sm') - 10 - chipX, mark: !!d.mark, tick: t, reduceFx: ctx.cycle.reduceFx });
       drawText(g, subText, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       const fh = drawFaceLines(g, v, 176, 286, 344, { faces: ['H', 'T', 'E'], gap: 2 });
-      const extra = d.dealer ? `뒷골목 거래: 받으면 별빛 조각 +${d.dealer.bonusGold}, 저주가 주머니에 들어와요` : chip && chip.held ? chip.held : null;
+      const extra = d.dealer ? `뒷골목 거래: 받으면 칩 +${d.dealer.bonusGold}, 저주가 주머니에 들어와요` : chip && chip.held ? chip.held : null;
       if (extra) drawText(g, extra, 176, 286 + fh, { font: 'sm', color: d.dealer ? C.orange_3 : C.violet_3, shadow: true, maxWidth: 344 });
       const syn = synergyLine(v, curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: run().pouch.cards }));
       if (syn) drawText(g, syn.text.replace('보유', '보유 중'), 176, 286 + fh + (extra ? 11 : 0), { font: 'sm', color: syn.active ? C.lime_3 : C.mauve_2, shadow: true });
+      if (tipState.shift || detailKey === panelKey()) drawCoinDetail(g, v, 176, 286 + fh + (extra ? 11 : 0) + (syn ? 11 : 0));
       if (d.mark) drawText(g, MARK_TIP, 176, 286 + fh + (extra ? 11 : 0) + (syn ? 11 : 0), { font: 'sm', color: C.lime_3, shadow: true, maxWidth: 344 });
     } else if (d.kind === 'relic') {
       // FX38: 본문·대가·설명을 잰 높이로 쌓는다(고정 y 로 겹치지 않게). 바닥(338)을 넘으면 설명(flavor)부터 뺀다.
@@ -420,6 +456,10 @@ export function createShopScene(ctx) {
       flyers = [];
       sel = null;
       lastShop = null;
+      dim = createDimTrack();
+      stats.coinBuilds = 0;
+      stats.dimStarts = 0;
+      ctx.shopStats = () => ({ ...stats });
       if (!guardScreen(ctx, 'shop')) return;
       ui = createUi(ctx);
       hud = createRunHud(ctx, ui);
@@ -427,6 +467,7 @@ export function createShopScene(ctx) {
       pending = createPendingFlow(ctx, { ui, refresh: () => { hud.snap(); hud.refresh(tips); }, onSettled: () => { hud.snap(); hud.refresh(tips); } });
       ctx.assets.load((a) => (a.kind === 'relic' || a.kind === 'consum') && ctx.assets.status(a.id) !== 'loaded', { priority: 9 }); // 유물·소모품 아이콘 우선 로드
       makeSlots();
+      syncDim();
       const three = curseRelicsHeld().length > 0; // 저주 유물이 있으면 「저주 유물 해제」 버튼이 세 번째로 붙는다(제거 서비스의 일부, 횟수 제한 공유)
       const bw = three ? 146 : 196;
       const step = three ? 154 : 208;
@@ -479,6 +520,8 @@ export function createShopScene(ctx) {
     update() {
       if (!ui) return;
       t++;
+      syncDim();
+      dim.tick();
       if (coach) coach.update();
       hud.update();
       ui.update();
@@ -486,6 +529,8 @@ export function createShopScene(ctx) {
       if (buyBtn) { const bs = buyState(); buyBtn.label = bs.label; buyBtn.disabled = !bs.ok; buyBtn.priceText = (/(\d+)$/.exec(bs.label) || [])[1] || ''; }
       const hw = ui.hovered();
       hoverKey = hw && (hw.skey || hw.key2) ? (hw.skey || hw.key2) : null;
+      focus.update(hoverKey, t);
+      if (detailKey && detailKey !== panelKey()) detailKey = null;
       const hk = hoverKind(hoverKey);
       const stale = say.kind === 'browse' && say.about && hk && hk !== say.about; // 이전 호버 대사가 남아 있으면 즉시 교체
       if (hoverKey && hoverKey !== lastHoverKey && (stale || (t - lastBrowse > 150 && t - say.born > 120))) { lastBrowse = t; speak('browse', hk); }
@@ -534,6 +579,8 @@ export function createShopScene(ctx) {
       if (coach && coach.onInput(ev)) return;
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
+      if (ev.type === 'pointerdown') detailKey = null;
+      if (ev.type === 'longpress' && ev.pointerType !== 'mouse') { const w = ui.widgetAt(ev.x, ev.y); if (w && w.kindOf === 'coin') { detailKey = w.skey; sel = w.skey; } }
       if (ev.type === 'pointerdown' && !ui.widgetAt(ev.x, ev.y)) sel = null;
       ui.onInput(ev);
     },
@@ -541,10 +588,7 @@ export function createShopScene(ctx) {
   };
 
   function tips(u) {
-    // FX41: 코인 칸 툴팁 — 가리키면 기본, Shift 면 상세(터치: 탭=기본 고정·길게 누르기=상세). 아래 상세 패널은 고른 칸(sel)만 보여 준다.
-    shop().coins.forEach((c, i) => {
-      u.tipRegion(slotRect('coin', i), (g, anchor) => { const v = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false }); drawCoinTip(g, c.mark ? { ...v, deckMark: true } : v, anchor, { prefer: ctx.touch ? 'above' : 'right' }); }, `shopcoin${i}`, { coin: true, noTapPin: true });
-    });
+    // FX57: 상점 칸(코인·유물·소모품)의 떠다니는 툴팁은 없다 — 하단 설명창이 호버·선택을 보여 준다(Shift/길게 누르기 = 패널 안 상세).
     SERVICES.forEach((s, i) => {
       const b = svcBtns[i];
       if (!b) return;

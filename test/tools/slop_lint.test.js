@@ -182,6 +182,9 @@ describe('규칙별 단위 테스트(양성·음성)', () => {
     ['S36', 'event:body', '모래시계 모양의 스핑크스가 모래로 문장을 쓴다.', '둘 다 그 쪽이 마음에 드는 모양이다.'],
     ['S37', 'flavor:item', '삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.', '재채기 한 번에 앞면 확률이 떨어진다. 본인은 꽃가루 탓이라 믿는다.', { name: '응급 젤리' }],
     ['S38', 'flavor:screen', '코인에 작은 ▲가 새겨졌다. 손톱으로 긁어도 안 지워진다.', '문을 닫자 룰렛 소리가 희미해졌다.', { key: 'rest.upgrade[2]' }],
+    // FX68
+    ['S42', 'flavor:lore', '배드 바이브는 하우스가 고용한 직원이다. 근무표는 막마다 바뀐다.', '배드 바이브는 하우스가 고용한 직원이다. 월급은 별빛 조각으로 나온다.'],
+    ['S42', 'flavor:lore', '장부는 두껍다. 규칙은 밤마다 달라진다.', '장부는 두껍다. 잉크는 석 달에 한 번 간다.'],
     // TERM1(용어집) 규칙 — 패턴은 data/v2/glossary.json forbidden
     ['S39', 'system:relic', '턴마다 첫 저주가 던져지면 그 앞 코인을 복제해요.', '턴마다 첫 저주가 던져지면 그 직전 코인을 복제해요.'],
     ['S39', 'ui:scene', '내 덱 방향이에요. 조금 더 자주 나와요', '내 주머니 방향이에요. 조금 더 자주 나와요'],
@@ -295,7 +298,7 @@ describe('옵션·출력', () => {
     for (const [k, v] of Object.entries(rules.lexicons)) {
       if (k.endsWith('_regex') || k === 'abstract_as_object') for (const p of Array.isArray(v) ? v : typeof v === 'string' ? [v] : Object.values(v)) assert.ok(new RegExp(p, 'u'), k);
     }
-    assert.equal(rules.rules.length, 41); // TXT2a 33 + TXT3(2차 리뷰) S34~S38 + TERM1(용어집) S39~S41
+    assert.equal(rules.rules.length, 42); // TXT2a 33 + TXT3(2차 리뷰) S34~S38 + TERM1(용어집) S39~S41 + FX68 S42
     assert.ok(Object.keys(sev).every((id) => ['error', 'warn', 'info'].includes(sev[id])));
   });
 });

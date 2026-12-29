@@ -68,7 +68,7 @@ test('신기루 시장: 상점 열림 칩(할인·하나만) · 구입 칩 · �
   const chips = summarizeEvents([{ t: 'shopOpened', shop: { discountPct: 50, single: true } }], content).map((c) => c.text);
   assert.deepEqual(chips, ['시장 열림', '모든 상품 50% 할인', '하나만 구입']);
   const coin = content.listCoins ? content.listCoins()[0] : null;
-  if (coin) assert.equal(summarizeEvents([{ t: 'purchased', kind: 'coin', id: coin.id, price: 22 }], content)[0].text, `「${coin.name}」 구입 −22 별빛 조각`);
+  if (coin) assert.equal(summarizeEvents([{ t: 'purchased', kind: 'coin', id: coin.id, price: 22 }], content)[0].text, `「${coin.name}」 구입 −22 칩`);
 
   let { run } = createRun(content, { seed: 5, speciesId: 'SP_glim' });
   run = { ...run, act: 2, gold: 300, screen: 'event', event: { id: 'EV_mirage_market', chosen: null, result: null, success: null, toss: null } };

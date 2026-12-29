@@ -5,7 +5,7 @@ export const MAX_TUTORIAL_STEPS = 12;
 export const COPY = Object.freeze({
   welcome: {
     title: 'TRIPFLIP 에 어서 와요!',
-    body: '코인을 던져 배드 바이브(외계인)를 쓰러뜨리고 확률을 되찾는 게 목표예요. 한 판은 맵 → 전투 → 보상 → 보스 순서로 흘러가요.',
+    body: '코인을 던져 배드 바이브를 쓰러뜨리고 확률을 되찾는 게 목표예요. 한 판은 맵 → 전투 → 보상 → 보스 순서로 흘러가요.',
   },
   intent: {
     title: '적의 다음 행동과 내 체력',

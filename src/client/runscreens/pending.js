@@ -2,6 +2,7 @@
 // 코인 대상 선택(제거·강화·합성·변환·면 교환)은 pouchView 를 pick 모드로 push, 카드형(코인/유물 선택·소모품 교체·유물 잃기)은 오버레이 선택기.
 import { createPicker } from './picker.js';
 import { runAct } from './flow.js';
+import { ITEM_TAGS } from './item_row.js';
 
 const TITLES = {
   coinChoice: ['코인을 하나 골라요', ''], // 건너뛰기는 지급 없음(P2-BG-1 FX49)
@@ -91,7 +92,7 @@ export function createPendingFlow(ctx, owner) {
       return true;
     }
     if (p.kind === 'itemReplace') {
-      const slots = ctx.state.run.items.map((id, slot) => (id ? { kind: 'item', id, slot, tag: `${slot + 1}번 칸 교체` } : null)).filter(Boolean);
+      const slots = ctx.state.run.items.map((id, slot) => (id ? { kind: 'item', id, slot, tag: ITEM_TAGS.slot(slot + 1) } : null)).filter(Boolean);
       const fresh = ctx.content.getItem(p.item);
       rowsPicker.open({
         title, sub: `${sub}  (새 소모품: ${fresh.name} — ${fresh.text})`, skippable: true, skipLabel: '새 것을 버리기', entries: slots, target: () => ({ x: 440, y: 16 }),

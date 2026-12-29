@@ -15,7 +15,7 @@ const RUN = { shard: 'shardGain', relic: 'relicGain', item: 'itemGain', elite: '
 const out = [];
 for (const k of kws) {
   let stage; let trigger; let maxShows;
-  if (k.id === 'oneshot' || k.id === 'consume') { stage = 'demand'; trigger = 'manual'; maxShows = 0; } // 감지할 사건이 없다 — 수동 열람만
+  if (k.id === 'oneshot' || k.id === 'consume' || k.id === 'bad_vibe') { stage = 'demand'; trigger = 'manual'; maxShows = 0; } // 감지할 사건이 없다 — 수동 열람만
   else if (CORE.has(k.id)) { stage = 'core'; trigger = k.id === 'intent_attack' ? 'intentSeen' : 'battleStart'; maxShows = 0; }
   else if (STATUS.has(k.id)) { stage = 'occurrence'; trigger = `status:${k.id}`; maxShows = 1; }
   else if (OCC[k.id]) { stage = 'occurrence'; trigger = OCC[k.id]; maxShows = 1; }

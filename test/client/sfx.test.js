@@ -10,7 +10,7 @@ import { FakeAudioContext, makeWin } from './audio_fakes.js';
 describe('SFX 정의 완전성', () => {
   test('SFX_DEFS 키 = constants.SFX_NAMES (GDD §10.2 전부, 초과·누락 없음)', () => {
     assert.deepEqual(Object.keys(SFX_DEFS).sort(), [...SFX_NAMES].sort());
-    assert.equal(SFX_NAMES.length, 57);
+    assert.equal(SFX_NAMES.length, 80); // 57 + FX65 타격 사운드 23
   });
 
   test('보이스 스펙 유효성(파형·주파수·시간·음량)', () => {

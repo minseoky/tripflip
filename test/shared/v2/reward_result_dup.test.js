@@ -22,18 +22,18 @@ describe('보상 결과 기록(FX24-1)', () => {
       assert.equal(rw.coinResult.id, run.reward.coins[1]);
       assert.ok(r.events.some((e) => e.t === 'rewardPicked' && e.index === 1), kind);
       assert.ok(!r.events.some((e) => e.t === 'rewardSkipped'));
-      assert.notEqual(coinResultText(rw), '코인을 건너뛰고 별빛 조각을 받았어요');
+      assert.notEqual(coinResultText(rw), '코인을 건너뛰고 칩을 받았어요');
     }
   });
 
-  test('건너뛰면 coinResult=skipped + 별빛 조각, 문구는 건너뜀', () => {
+  test('건너뛰면 coinResult=skipped + 칩, 문구는 건너뜀', () => {
     const { run } = fresh();
     const gold = run.gold;
     const r = V.dispatchRun(C, run, { type: 'skipCoins' });
     assert.equal(r.run.reward.coinResult.result, 'skipped');
     assert.ok(r.run.gold > gold);
     assert.ok(r.events.some((e) => e.t === 'rewardSkipped'));
-    assert.equal(coinResultText(r.run.reward), '코인을 건너뛰고 별빛 조각을 받았어요');
+    assert.equal(coinResultText(r.run.reward), '코인을 건너뛰고 칩을 받았어요');
   });
 
   test('더블 클릭·빠른 탭: 두 번째 takeCoin/skipCoins 는 거부되고 결과 기록은 첫 번째로 남는다', () => {

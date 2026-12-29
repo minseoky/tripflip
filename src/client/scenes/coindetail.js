@@ -11,7 +11,7 @@ import { upgradePreview } from '../runscreens/model.js';
 import { tagText } from '../tags.js';
 import { drawStratRow } from '../gfx/stratchip.js';
 import { jobTipText, stratChips } from '../strat.js';
-import { isV2View, typeLabel, coinOddsFor, readRepeat, SYMBOL_GUIDE } from '../gfx/coinfaces.js';
+import { isV2View, typeLabel, coinOddsFor, readRepeat, jackpotTipOf, SYMBOL_GUIDE } from '../gfx/coinfaces.js';
 import { hintSeen, hintSeenPatch } from '../explain/schedule.js';
 import { curseChipOf, drawCurseChip, synergyLine, curseCounts } from '../gfx/cursechip.js';
 import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
@@ -129,7 +129,7 @@ export function createCoinDetailScene(ctx) {
         const fv = view.faces[f];
         const isDefault = f === 'E' && !fv;
         const jt = f === 'E' && isV2View(view) && view.jackpotText ? `★ ${view.jackpotText}` : ''; // FX44: 잭팟 분기 코인은 E 칸에 자동 생성 문구
-        const kl = layoutKeywordText(jt || (isDefault ? (isV2View(view) ? '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)' : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : readRepeat(fv.text) || '효과 없음'), 290, 'md');
+        const kl = layoutKeywordText(jt || (isDefault ? (isV2View(view) ? jackpotTipOf(view) : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : readRepeat(fv.text) || '효과 없음'), 290, 'md');
         const lines = kl.lines;
         if (!isDefault && fv) kwTexts.push(fv.text);
         drawPanel(g, f === 'H' ? 'ui_frame_warm' : f === 'T' ? 'ui_frame_cool' : 'ui_frame_neon', X, y, 340, Math.max(26, lines.length * 13 + 12));

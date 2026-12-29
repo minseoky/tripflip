@@ -140,7 +140,7 @@ describe('D3 저주 · ③④ 정산 끝', () => {
     assert.equal(r.state.player.heat, V.carryHeat(heatAfter, r.state.player.statuses.ember ?? 0, C.constants));
   });
 
-  test('고정형(연체 고지서): 별빛 조각 −15·체력 −4, 코인은 coinMoved curseFixed, 빈 판 정산에는 발동 없음', () => {
+  test('고정형(연체 고지서): 칩 −15·체력 −4, 코인은 coinMoved curseFixed, 빈 판 정산에는 발동 없음', () => {
     const ids = ['CUR_late_fee', ...JABS(5)];
     const s0 = start(ids, ids, { patch: noHeat });
     const t = V.dispatch(C, s0, { type: 'toss', inst: jabOf(s0) });
@@ -204,16 +204,15 @@ describe('D3 저주 · ⑤ 터질 때', () => {
     assert.equal(r.state.player.heat, 0);
   });
 
-  test('보험(cancelBust)으로 취소된 터짐에는 발동하지 않는다', () => {
+  test('BUST1: 보험 유물이 있어도 터짐은 취소되지 않으므로 터질 때 저주가 발동한다', () => {
     const s0 = mk({ relics: ['REL_insurance'] });
     seq(s0, { toss: ['H'], bust: [true] });
     const r = V.dispatch(C, s0, { type: 'toss', inst: jabOf(s0) });
-    assert.equal(of(r.events, 'bustCancelled').length, 1);
-    assert.equal(fired(r.events).length, 0);
-    assert.ok(r.state.hand.some((c) => c.id === 'CUR_ominous_clap'));
+    assert.equal(of(r.events, 'bustCancelled').length, 0);
+    assert.equal(of(r.events, 'bust').length >= 1, true);
   });
 
-  test('고정형(이중 청구서): 터지면 체력 −4·별빛 조각 −15', () => {
+  test('고정형(이중 청구서): 터지면 체력 −4·칩 −15', () => {
     const ids = ['CUR_double_bill', ...JABS(5)];
     const s0 = start(ids, ['BAS_jab', 'CUR_double_bill'], { patch: (s) => { s.player.heat = 9; } });
     seq(s0, { toss: ['H'], bust: [true] });

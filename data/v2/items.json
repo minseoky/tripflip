@@ -6,7 +6,7 @@
       "price": 40,
       "art": "consum_trip_candy",
       "target": "none",
-      "text": "식히기 3.",
+      "text": "식히기로 열기를 3 낮춰요.",
       "effects": [
         {
           "op": "cool",
@@ -20,7 +20,7 @@
       "price": 45,
       "art": "consum_luck_drop",
       "target": "none",
-      "text": "축복 2.",
+      "text": "축복 2를 얻어요.",
       "effects": [
         {
           "op": "apply",
@@ -36,7 +36,7 @@
       "price": 50,
       "art": "consum_mirror_candy",
       "target": "tableCoin",
-      "text": "판 위 코인 1장을 뒤집는다.",
+      "text": "판 위 코인 1장을 뒤집어요.",
       "effects": [
         {
           "op": "flip",
@@ -50,7 +50,7 @@
       "price": 45,
       "art": "consum_retoss_jelly",
       "target": "tableCoin",
-      "text": "판 위 코인 1장을 뒤집는다.",
+      "text": "판 위 코인 1장을 뒤집어요.",
       "effects": [
         {
           "op": "flip",
@@ -64,7 +64,7 @@
       "price": 50,
       "art": "consum_mojo_soda",
       "target": "none",
-      "text": "뽑기 2.",
+      "text": "코인 2장을 뽑아요.",
       "effects": [
         {
           "op": "draw",
@@ -78,7 +78,7 @@
       "price": 50,
       "art": "consum_heal_jelly",
       "target": "none",
-      "text": "체력 15 회복.",
+      "text": "체력 15를 회복해요.",
       "effects": [
         {
           "op": "heal",
@@ -94,7 +94,7 @@
       "price": 40,
       "art": "consum_bubble_wrap",
       "target": "none",
-      "text": "방어 12.",
+      "text": "방어 12를 얻어요.",
       "effects": [
         {
           "op": "block",
@@ -109,7 +109,7 @@
       "price": 45,
       "art": "consum_chill_mint",
       "target": "none",
-      "text": "식히기 2.",
+      "text": "식히기로 열기를 2 낮춰요.",
       "effects": [
         {
           "op": "cool",
@@ -123,7 +123,7 @@
       "price": 45,
       "art": "consum_hype_pepper",
       "target": "none",
-      "text": "열기 +3.",
+      "text": "열기를 3 올려요.",
       "effects": [
         {
           "op": "heat",
@@ -137,7 +137,7 @@
       "price": 55,
       "art": "consum_bless_incense",
       "target": "none",
-      "text": "축복 2.",
+      "text": "축복 2를 얻어요.",
       "effects": [
         {
           "op": "apply",
@@ -154,7 +154,7 @@
       "price": 60,
       "art": "consum_clone_jelly",
       "target": "none",
-      "text": "판의 마지막 코인을 복제한다.",
+      "text": "판 위의 마지막 코인을 복제해요.",
       "effects": [
         {
           "op": "clone",
@@ -170,7 +170,7 @@
       "price": 40,
       "art": "consum_oracle_lens",
       "target": "none",
-      "text": "축복 3.",
+      "text": "축복 3을 얻어요.",
       "effects": [
         {
           "op": "apply",
@@ -187,7 +187,7 @@
       "price": 45,
       "art": "consum_antidote",
       "target": "none",
-      "text": "나쁜 상태 전부 제거.",
+      "text": "나쁜 상태를 전부 없애요.",
       "effects": [
         {
           "op": "cleanse",
@@ -202,7 +202,7 @@
       "price": 55,
       "art": "consum_firecracker",
       "target": "none",
-      "text": "모든 적에게 피해 10.",
+      "text": "모든 적에게 피해 10을 줘요.",
       "effects": [
         {
           "op": "damage",
@@ -218,7 +218,7 @@
       "price": 40,
       "art": "consum_call_token",
       "target": "none",
-      "text": "뽑기 2.",
+      "text": "코인 2장을 뽑아요.",
       "effects": [
         {
           "op": "draw",

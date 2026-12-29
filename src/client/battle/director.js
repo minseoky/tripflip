@@ -662,9 +662,23 @@ export class Director {
   }
 
   *doDamage(ev) {
+    const byEnemy = this.damageFx(ev);
+    if (this.fast) return;
+    if (byEnemy) yield this.wt(ev.hits > 1 && ev.hit < ev.hits ? ENEMY.hitMulti : ENEMY.hit); // 명중 0.3s(다단 히트는 타마다 짧게, 마지막 타만 길게)
+    else yield this.wt(ev.hits > 1 ? 4 : 7);
+  }
+
+  /** FX65 확장점: 적 피격 기본 연출(임팩트 시트·타격음·점 파티클·흔들림)을 코인별 연출이 대신하면 true. v1 은 항상 false. */
+  hitFxEnemy() { return false; }
+
+  /** FX65 확장점: 히트스톱 틱(기본: 큰 타격 3 · 그 밖 2). */
+  hitStopOf(ev, heavy) { return heavy ? 3 : 2; }
+
+  /** 피해 한 건의 반영 + 연출 시작(대기 없음). FX63: 전체 피해 묶음이 여러 건을 같은 틱에 부르려고 doDamage 에서 뗐다. 적 명중이면 true. */
+  damageFx(ev) {
     const E = this.E;
     this.apply(ev);
-    if (this.fast) return;
+    if (this.fast) return false;
     const fx = E.ctx.fx;
     const isPlayer = ev.target === 'player';
     const byEnemy = isPlayer && !!this.act && ev.source === this.act.instId; // 적 행동의 명중: 숫자를 더 오래 보여 준다
@@ -681,7 +695,7 @@ export class Director {
       fx.text('막음', c.x, hy - 22, { font: 'sm', color: C.cyan_4, ticks: Math.max(28, hold) });
     } else fx.text('0', c.x, hy - 6, { font: 'md', color: C.mauve_2, ticks: Math.max(24, hold) });
     const heavy = ev.hpLoss >= 15 || ev.amount >= 20;
-    if (ev.hpLoss > 0 && E.hitStop) E.hitStop(heavy ? 3 : 2);
+    if (ev.hpLoss > 0 && E.hitStop) { const hs = this.hitStopOf(ev, heavy); if (hs > 0) E.hitStop(hs); }
     if (isPlayer) {
       if (ev.hpLoss > 0 || ev.blocked > 0) E.stage.player.hit({ dir: -1 });
       fx.play('fx_impact', c.x, c.y, {});
@@ -692,17 +706,18 @@ export class Director {
       if ((ev.kind === 'bust' || heavy) && this.tierGE(2)) fx.vignette(C.magenta_1, 10);
     } else {
       const u = E.stage.unit(ev.target);
-      if (u && (ev.hpLoss > 0 || ev.blocked > 0)) { u.actor.hit({ dir: 1 }); u.sats.forEach((s) => s.hit({ dir: 1 })); }
-      fx.play('fx_impact', c.x + (u ? -6 : 0), c.y, { scale: heavy ? 1 : 1 });
-      this.sfx(ev.hpLoss > 0 ? (heavy ? 'sfx_hit_heavy' : 'sfx_hit_light') : 'sfx_block');
-      if (this.tierGE(2)) { // UIQ3: T1 정산의 적 피격은 스프라이트 반응만
-        if (heavy) fx.shake(this.tierGE(3) ? 3 : 2, 8);
-        else if (ev.hpLoss >= 8) fx.shake(2, 6);
+      if (!this.hitFxEnemy(ev, c, u, heavy)) { // FX65: 코인별 타격 연출이 맡으면 아래 기본 연출은 건너뛴다
+        if (u && (ev.hpLoss > 0 || ev.blocked > 0)) { u.actor.hit({ dir: 1 }); u.sats.forEach((s) => s.hit({ dir: 1 })); }
+        fx.play('fx_impact', c.x + (u ? -6 : 0), c.y, { scale: heavy ? 1 : 1 });
+        this.sfx(ev.hpLoss > 0 ? (heavy ? 'sfx_hit_heavy' : 'sfx_hit_light') : 'sfx_block');
+        if (this.tierGE(2)) { // UIQ3: T1 정산의 적 피격은 스프라이트 반응만
+          if (heavy) fx.shake(this.tierGE(3) ? 3 : 2, 8);
+          else if (ev.hpLoss >= 8) fx.shake(2, 6);
+        }
+        fx.burst('dot', c.x, c.y, { count: heavy ? 8 : 4 });
       }
-      fx.burst('dot', c.x, c.y, { count: heavy ? 8 : 4 });
     }
-    if (byEnemy) yield this.wt(ev.hits > 1 && ev.hit < ev.hits ? ENEMY.hitMulti : ENEMY.hit); // 명중 0.3s(다단 히트는 타마다 짧게, 마지막 타만 길게)
-    else yield this.wt(ev.hits > 1 ? 4 : 7);
+    return byEnemy;
   }
 
   *doStatus(ev) {

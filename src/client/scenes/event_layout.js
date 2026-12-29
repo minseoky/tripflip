@@ -1,22 +1,24 @@
 // 이벤트 선택지 배치(순수): 선택지 N개(최대 5)가 문구 줄 수·불충족 이유와 무관하게 [top, bottom] 안에 들어오게 y·높이를 정한다.
 // 단계: ① 기본 높이(여유) → ② 필요한 높이만 → ③ 위로 당김(minTop) → ④ 이유 줄을 우측 한 줄로 → ⑤ 문구 줄 수 제한(…). 스크롤은 쓰지 않는다.
-export const CHOICE_LAYOUT = Object.freeze({ top: 240, bottom: 358, minTop: 226, gap: 3, baseH: 29, lineH: 12, reasonH: 11, padY: 4, minH: 20 });
+export const CHOICE_LAYOUT = Object.freeze({ top: 240, bottom: 358, minTop: 226, gap: 3, baseH: 29, lineH: 12, reasonH: 11, padY: 4, minH: 20, chipH: 16 });
 
 /**
- * items: [{ lines, reason, linesInline? }] (lines = 문구 줄 수, reason = 불충족 이유 줄을 따로 그리나, linesInline = 이유를 우측에 붙일 때(폭이 줄어듦)의 줄 수).
+ * items: [{ lines, reason, linesInline?, chips? }] (chips = FX56 참조 칩 줄을 문구 아래에 하나 더 그리나, lines = 문구 줄 수, reason = 불충족 이유 줄을 따로 그리나, linesInline = 이유를 우측에 붙일 때(폭이 줄어듦)의 줄 수).
  * 반환 { top, rects: [{ y, h, labelY, reasonY|null, maxLines }], overflow }  (y·labelY·reasonY 는 캔버스 논리 좌표)
  */
 export function choiceLayout(items, o = {}) {
   const L = { ...CHOICE_LAYOUT, ...o };
   const n = items.length;
-  const need = (it, lines, inlineReason) => L.padY * 2 + lines * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0);
+  const chipsH = (it) => (it.chips ? L.chipH + 1 : 0);
+  const padOf = (it, compress) => (compress && it.chips ? 2 : L.padY); // 칩 줄이 있는 선택지는 줄여 쓸 때 위아래 여백을 2px 로
+  const need = (it, lines, inlineReason, compress = false) => padOf(it, compress) * 2 + lines * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0) + chipsH(it);
   const make = (top, hs, gap, lines, inlineReason) => {
     let y = top;
     const rects = items.map((it, i) => {
       const h = hs[i];
-      const block = lines[i] * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0);
+      const block = lines[i] * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0) + chipsH(it);
       const labelY = y + Math.floor((h - block) / 2);
-      const r = { y, h, labelY, reasonY: it.reason ? (inlineReason ? labelY + Math.floor((L.lineH - L.reasonH) / 2) : labelY + lines[i] * L.lineH + 1) : null, maxLines: lines[i], inlineReason: !!(it.reason && inlineReason) };
+      const r = { y, h, labelY, reasonY: it.reason ? (inlineReason ? labelY + Math.floor((L.lineH - L.reasonH) / 2) : labelY + lines[i] * L.lineH + 1) : null, maxLines: lines[i], inlineReason: !!(it.reason && inlineReason), chipY: it.chips ? labelY + lines[i] * L.lineH + (it.reason && !inlineReason ? L.reasonH + 1 : 0) + 1 : null };
       y += h + gap;
       return r;
     });
@@ -25,7 +27,7 @@ export function choiceLayout(items, o = {}) {
   const lines0 = items.map((it) => Math.max(1, it.lines || 1));
   const linesIn = items.map((it, i) => (it.reason ? Math.max(lines0[i], it.linesInline || 1) : lines0[i]));
   const fits = (p) => p.end <= L.bottom;
-  const tryStep = (top, gap, lines, inline, compress) => make(top, items.map((it, i) => (compress ? Math.max(L.minH, need(it, lines[i], inline)) : Math.max(L.baseH, need(it, lines[i], inline)))), gap, lines, inline);
+  const tryStep = (top, gap, lines, inline, compress) => make(top, items.map((it, i) => (compress ? Math.max(L.minH, need(it, lines[i], inline, true)) : Math.max(L.baseH, need(it, lines[i], inline)))), gap, lines, inline);
   const steps = [
     () => tryStep(L.top, L.gap, lines0, false, false),
     () => tryStep(L.top, L.gap, lines0, false, true),

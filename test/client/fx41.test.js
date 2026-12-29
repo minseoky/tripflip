@@ -21,7 +21,7 @@ describe('coinTooltipModel level (FX41)', () => {
       assert.deepEqual(Object.keys(m).sort(), [...BASIC_FIELDS].sort(), id);
       assert.equal(m.level, 'basic');
       assert.ok(m.name, id);
-      assert.match(m.oddsText, /^앞 \d+% · 뒤 \d+% · 잭팟 \d+%$/, id);
+      assert.match(m.oddsText, /^앞 \d+% · 뒤 \d+% · 잭팟 (\d+%|없음)$/, id); // FX67: jackpot 0 코인은 "잭팟 없음"
       for (const f of ['H', 'T']) {
         assert.ok(m.faces[f].text, `${id} ${f}`);
         assert.deepEqual(Object.keys(m.faces[f]).sort(), ['diff', 'heat', 'label', 'text', 'up'], `${id} ${f} 필드`);

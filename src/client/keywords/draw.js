@@ -12,6 +12,7 @@ import { currentTipLevel } from '../tipstate.js';
 import { PANEL_MAX, rankKeywords, segmentLine } from '../../shared/keywords.js';
 import { noteTipRect } from '../tooltip.js';
 import { toneMap, toneColor } from '../gfx/facetone.js';
+import { isCondFace } from '../../shared/v2/facecond.js';
 
 /** 문자열 s(전체 문구의 at 번째부터)를 같은 구간끼리 묶어 [[조각, 구간|null]] 로(공백은 앞 조각에 붙는다). */
 function toneRuns(s, tmap, at) {
@@ -40,7 +41,7 @@ export const layoutKeywordText = (text, maxWidth, font = 'sm') => keywordLines(t
 
 /** layoutKeywordText 결과를 (x,y) 에 그린다. 키워드는 강조색 + 점선 밑줄. 반환 그려진 높이. */
 export function drawKeywordLayout(g, kl, x, y, { font = 'sm', color = C.white, hi = KW_COLOR, lineHeight = LH[font] || 10, shadow = false, align = 'left', cx = 0, tone = false } = {}) {
-  // FX33: tone=true 면 "조건 ▶ 성공 or 실패" 구간(조건·성공·or·실패·가산항·소진)마다 색을 입힌다(키워드 강조가 우선)
+  // FX33: tone=true 면 "조건이면 참 혹은 거짓" 구간(조건·참·혹은·거짓·가산항·소진)마다 색을 입힌다(키워드 강조가 우선)
   const tmap = tone ? toneMap(kl.lines.join('\n')) : null;
   let base = 0;
   kl.segs.forEach((segs, i) => {
@@ -77,10 +78,13 @@ export function drawKeywordLines(g, lines, fullText, x, y, { font = 'md', color 
   return drawKeywordLayout(g, { segs, lines, n: spans.length }, x, y, { font, color, lineHeight, shadow });
 }
 
+/** FX70: 면 문구엔 문장 끝 마침표가 없다. 마침표가 있으면 여러 문장짜리 유물·설명 문구라 "…이면" 이 있어도 조건 구간 색을 입히지 않는다. */
+export const SENTENCE_END = /\.(?:\s|$)/;
+
 /** 한 번에: 줄바꿈 + 그리기. */
 export function drawKeywordText(g, text, x, y, { maxWidth = 160, font = 'sm', maxLines = 0, ...o } = {}) {
   const kl = layoutKeywordText(text, maxWidth, font);
-  return drawKeywordLayout(g, maxLines ? clampKeywordLayout(kl, maxLines, maxWidth, font) : kl, x, y, { font, tone: text.includes(' ▶ '), ...o }); // FX33: 조건 문구는 구간 색
+  return drawKeywordLayout(g, maxLines ? clampKeywordLayout(kl, maxLines, maxWidth, font) : kl, x, y, { font, tone: isCondFace(text) && !SENTENCE_END.test(text), ...o }); // FX33·FX61: 조건 문구는 구간 색(하늘·회색·살구)
 }
 
 /** 줄 수 제한(말줄임 …): maxLines 를 넘으면 뒤를 자르고 마지막 줄 끝에 …(폭 안에 들어오게 글자를 덜어 낸다). */
@@ -177,8 +181,10 @@ export function drawKeywordPanel(g, entries, main, anchor, { now = Date.now(), d
     }
     if (!p) return null;
   }
-  drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
-  noteTipRect('kw', { x: p.x, y: p.y, w: m.w, h: m.h });
+  if (!(at && at.bare)) { // FX66: bare = 도감 설명 상자 안 줄 — 틀·감사 사각형 없이 줄만 그린다(스크롤로 클립)
+    drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
+    noteTipRect('kw', { x: p.x, y: p.y, w: m.w, h: m.h });
+  }
   if (onShown) onShown(m.rows.filter((r) => r.k.category !== 'coinref').map((r) => r.k.id));
   for (const r of m.rows) {
     const ry = p.y + r.y;

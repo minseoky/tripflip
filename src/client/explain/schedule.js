@@ -11,6 +11,7 @@ export const HINT_BITS = Object.freeze([
   'ui_tip_detail', 'ui_double_tap', // FX41: 상세 툴팁(Shift·길게 누르기)·더블탭 선택 안내(한 번만)
   'consume', // FX32: 키워드 소진(맨 끝에 추가 — 기존 비트 자리는 그대로)
   'warmup', // DIFF1: 키워드 달아오름(맨 끝에 추가)
+  'bad_vibe', // FX68: 키워드 배드 바이브(맨 끝에 추가 — 비트 47/48)
 ]);
 const MASK_KEY = /^hn[0-9a-f]{1,12}$/;
 const seenObj = (settings) => (settings && settings.tutorialSeen) || {};

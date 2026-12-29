@@ -1,4 +1,4 @@
-// Rules v2 — 터짐 절차(순서 고정): ① beforeBust(보험 cancelBust / keepTable 절반 지급) ② lost ③ 판 소실
+// Rules v2 — 터짐 절차(순서 고정): ① beforeBust(BUST1: 취소·보존 없음) ② lost ③ 판 소실
 // ④ 자해 min(코인 수,10) × bustDamagePct ⑤ 열기 0·busts+1 ⑥ afterBust ⑦ 토스 계속. 자해 사망.
 // 근거: REDESIGN_V2 §4.4-8·부록 B V7·V8·V9·V20. 계약: API_CONTRACT_V2 §3(bustSelfDamage)·§7.7·§8.2, 결정 D5·D17.
 import { test, describe, before } from 'node:test';
@@ -45,7 +45,7 @@ describe('Rules v2 · bust(터짐 절차)', () => {
       const b = firstEvent(events, 'bust');
       assert.equal(b.lost, 4);
       assert.equal(b.selfDamage, 4);
-      assert.equal(b.kept, false);
+      assert.equal(b.kept, undefined, 'BUST1: kept 필드 삭제');
       assert.equal(b.insts.length, 4);
       assert.equal(state.table.length, 0);
       assert.equal(state.player.hp, 66);
@@ -116,42 +116,29 @@ describe('Rules v2 · bust(터짐 절차)', () => {
       assert.equal(state.hand.length, handBefore - 1 + 1);
     });
 
-    test('V20: 보험(cancelBust, 전투 1회) — 첫 터짐 취소: 열기·판 유지 / 두 번째는 터짐', () => {
+    test('BUST1: 보험 유물이 있어도 터짐은 취소되지 않는다 — 판 소실·열기 0·자해, 그 뒤 방어 10(전투 1회)', () => {
       let s = startV2(V, C, { relics: ['REL_insurance'] });
       s = layH(s, 2); // 열기 4
       const first = tossAs(V, C, s, handInst(s), 'H', { bust: true });
-      assert.ok(firstEvent(first.events, 'bustCancelled'));
-      assert.equal(eventsOf(first.events, 'bust').length, 0);
-      assert.equal(first.state.player.heat, 6, '열기 유지');
-      assert.equal(first.state.table.length, 3, '판 유지(던진 코인 포함)');
-      assert.equal(first.state.stats.busts, 0);
-      assert.equal(first.state.player.hp, 70);
-      const trig = first.events.findIndex((e) => e.t === 'trigger' && e.on === 'beforeBust');
-      assert.ok(trig >= 0 && trig < first.events.findIndex((e) => e.t === 'bustCancelled'));
-      const second = tossAs(V, C, first.state, handInst(first.state), 'H', { bust: true });
-      assert.equal(firstEvent(second.events, 'bust').lost, 4);
-      assert.equal(second.state.player.heat, 0);
+      assert.equal(eventsOf(first.events, 'bust').length, 1);
+      assert.equal(firstEvent(first.events, 'bust').lost, 3);
+      assert.equal(first.state.player.heat, 0);
+      assert.equal(first.state.table.length, 0);
+      assert.equal(first.state.stats.busts, 1);
+      assert.equal(first.state.player.hp, 67, '자해 그대로');
+      assert.equal(first.state.player.block, 10, '터진 뒤 방어');
+      const s2 = layH({ ...first.state, player: { ...first.state.player, block: 0 } }, 1);
+      const second = tossAs(V, C, s2, handInst(s2), 'H', { bust: true });
+      assert.equal(second.state.player.block, 0, '두 번째 터짐엔 방어 없음');
     });
 
-    test('keepTable: 절반 지급(기본 수치 floor 1/2 → 그 시점 열기 배수) 후 소실, bust.kept true (D17)', () => {
-      let s = startV2(V, C, { relics: ['REL_keep'] });
-      s = layH(s, 1); // 열기 2
-      const { state, events } = tossAs(V, C, s, handInst(s), 'H', { bust: true }); // 열기 4 에서 터짐
-      const pays = eventsOf(events, 'payout');
-      assert.equal(pays.length, 2);
-      for (const p of pays) {
-        assert.equal(p.half, true);
-        assert.equal(p.mult, 160);
-      }
-      // floor(6/2)=3 → floor(3×160/100)=4, 두 장
-      const hits = eventsOf(events, 'damage').filter((e) => e.source === 'player' && e.target === 'e0');
-      assert.deepEqual(hits.map((e) => e.amount), [4, 4]);
-      assert.equal(state.enemies[0].hp, 300 - 8);
-      const b = firstEvent(events, 'bust');
-      assert.equal(b.kept, true);
-      assert.ok(events.indexOf(pays.at(-1)) < events.indexOf(b), 'payout 이 bust 보다 먼저');
-      assert.equal(state.player.hp, 68);
-      assert.equal(state.table.length, 0);
+    test('BUST1: 터짐 때는 정산(payout)이 없다 — 쌓인 효과를 모두 잃는다', () => {
+      let s = startV2(V, C, {});
+      s = layH(s, 1);
+      const { events, state } = tossAs(V, C, s, handInst(s), 'H', { bust: true });
+      assert.equal(eventsOf(events, 'payout').length, 0);
+      assert.equal(state.enemies[0].hp, 300);
+      assert.equal(firstEvent(events, 'bust').kept, undefined);
     });
 
     test('복제(temp) 코인은 터지면 제거(coinMoved to gone), 일회용 코인은 소멸 더미', () => {

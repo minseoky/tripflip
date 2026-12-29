@@ -22,10 +22,10 @@ describe('Rules v2 · dsl(효과 DSL)', () => {
 
   describe('§5.1 op 표', () => {
     test('v2 op 존재, 삭제 op 부재', () => {
-      for (const op of ['damage', 'block', 'heal', 'loseHp', 'maxHp', 'apply', 'cleanse', 'draw', 'heat', 'cool', 'flip', 'clone', 'vanishCoin', 'addCoin', 'summon', 'cancelBust', 'keepTable', 'rewindTurn', 'if', 'repeat', 'gold', 'relic', 'item', 'coinChoice', 'upgradeFace', 'removeCoin', 'mergeCoin', 'transformCoin', 'combat', 'setFlag', 'swapFaces', 'modifier', 'loseRelic', 'nextCombat', 'shop']) {
+      for (const op of ['damage', 'block', 'heal', 'loseHp', 'maxHp', 'apply', 'cleanse', 'draw', 'heat', 'cool', 'flip', 'clone', 'vanishCoin', 'addCoin', 'summon', 'if', 'repeat', 'gold', 'relic', 'item', 'coinChoice', 'upgradeFace', 'removeCoin', 'mergeCoin', 'transformCoin', 'combat', 'setFlag', 'swapFaces', 'modifier', 'loseRelic', 'nextCombat', 'shop']) {
         assert.ok(op in V.OPS, `OPS.${op} 없음`);
       }
-      assert.deepEqual([...V.REMOVED_OPS].sort(), ['calls', 'discard', 'doubleStatus', 'foresee', 'luck', 'mojo', 'retoss', 'trip', 'vision']);
+      assert.deepEqual([...V.REMOVED_OPS].sort(), ['calls', 'cancelBust', 'discard', 'doubleStatus', 'foresee', 'keepTable', 'luck', 'mojo', 'retoss', 'rewindTurn', 'trip', 'vision']);
       for (const op of V.REMOVED_OPS) assert.ok(!(op in V.OPS), `삭제 op ${op} 가 OPS 에 남아 있다`);
     });
     test('단계: heat·cool·draw·flip·clone = IT, damage·block = PBT', () => {

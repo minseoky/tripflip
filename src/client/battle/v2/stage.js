@@ -3,8 +3,9 @@ import { AlienActor } from '../../gfx/aliens.js';
 import { drawAsset, drawIcon, assetInfo } from '../../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../../text.js';
 import { enemyLayout, PLAYER, PLAYER_HP } from '../../layout.js';
-import { statusListV2, isTimedStatusV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts } from './model.js';
+import { statusListV2, isTimedStatusV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts, foldIntentChip } from './model.js';
 import { fillEllipse } from '../draw.js';
+import { hpFill, blockBand, blockFrac, stepBand, hpBeatStep, HP_GHOST, BLOCK_BAND, BLOCK_CAP } from './hpbar_model.js';
 
 const FLOOR = 236;
 const DEFAULT_BBOX = { x: 8, y: 6, w: 48, h: 52 };
@@ -14,6 +15,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
   const player = new AlienActor({ id: sprite, x: PLAYER.cx, y: FLOOR, scale: 2, seed: 5, reduceFx: reduceFx() });
   const units = new Map(); // instId → unit
   let t = 0;
+  let playerBlockShown = 0; // FX60: 방어도 띠 트윈(비율)
 
   function bboxOf(a) {
     const an = a.analysis;
@@ -28,7 +30,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
     if (def.size === 'boss' && def.satellites && !(def.party && def.party.length)) {
       def.satellites.forEach((s, i) => sats.push(new AlienActor({ id: s.art, x: i ? 596 : 404, y: 152, scale: 1, seed: 40 + i, floating: true, shadow: false, reduceFx: reduceFx(), sway: true })));
     }
-    const u = { instId: e.instId, id: e.id, slot: e.slot, def, actor, sats, tx: 500, dying: false, gone: false, intentPop: 99, hpGhost: e.hp / e.maxHp, hpShown: e.hp, phaseFlash: 0, hot: [] };
+    const u = { instId: e.instId, id: e.id, slot: e.slot, def, actor, sats, tx: 500, dying: false, gone: false, intentPop: 99, hpGhost: e.hp / e.maxHp, hpShown: e.hp, blockShown: blockFrac(e.block, e.maxHp), phaseFlash: 0, hot: [] };
     units.set(e.instId, u);
     if (appear) { actor.summon({}); u.appearing = true; }
     return u;
@@ -57,6 +59,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
     t++;
     player.setReduceFx(reduceFx());
     player.update();
+    if (disp && disp.player) playerBlockShown = stepBand(playerBlockShown, blockFrac(disp.player.block, disp.player.maxHp), reduceFx());
     for (const u of units.values()) {
       const a = u.actor;
       a.setReduceFx(reduceFx());
@@ -71,10 +74,17 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const e = disp.enemies.find((x) => x.instId === u.instId);
       if (e) {
         const f = e.hp / Math.max(1, e.maxHp);
+        u.blockShown = stepBand(u.blockShown, blockFrac(e.block, e.maxHp), reduceFx());
+        if (u.hpAnim) { // FX63: 전체 피해 묶음 — 같은 길이로 같이 줄어든다
+          const r = hpBeatStep(u.hpAnim, e.hp, f);
+          u.hpShown = r.shown; u.hpGhost = r.ghost;
+          if (r.done) u.hpAnim = null;
+        } else {
         if (u.hpGhost > f) u.hpGhost = Math.max(f, u.hpGhost - 0.012);
         else u.hpGhost = f;
         if (u.hpShown > e.hp) u.hpShown = Math.max(e.hp, u.hpShown - Math.max(1, Math.ceil((u.hpShown - e.hp) / 5)));
         else if (u.hpShown < e.hp) u.hpShown = Math.min(e.hp, u.hpShown + Math.max(1, Math.ceil((e.hp - u.hpShown) / 5)));
+        }
       }
       if (u.gone) units.delete(u.instId);
     }
@@ -166,7 +176,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
   }
 
   /** 체력 막대: void 외곽 1px + indigo 바닥 + 채움 + 잔상(ghost) + 채움 끝 밝은 눈금(색에 기대지 않는 끝 표시). */
-  function hpBar(g, x, y, w, h, frac, ghost, fill) {
+  function hpBar(g, x, y, w, h, frac, ghost, fill, danger = false) {
     g.fillStyle = PAL[0];
     g.fillRect(x - 1, y - 1, w + 2, h + 2);
     g.fillStyle = PAL[2];
@@ -175,7 +185,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
     const gf = ghost == null ? 0 : Math.max(0, Math.min(1, ghost));
     const fw = Math.round(w * f);
     const gw = Math.round(w * gf);
-    if (gw > fw) { g.fillStyle = PAL[22]; g.fillRect(x + fw, y, gw - fw, h); }
+    if (gw > fw) { g.fillStyle = PAL[HP_GHOST]; g.fillRect(x + fw, y, gw - fw, h); }
     if (fw > 0) {
       g.fillStyle = fill;
       g.fillRect(x, y, fw, h);
@@ -183,8 +193,20 @@ export function createStage({ ctx, content, species, reduceFx }) {
       g.globalAlpha = 0.28;
       g.fillRect(x, y, fw, 1);
       g.globalAlpha = 1;
-      if (f < 1) { g.fillStyle = PAL[31]; g.fillRect(x + fw - 1, y, 1, h); }
+      if (f < 1) { g.fillStyle = PAL[31]; const tw = danger && fw > 1 ? 2 : 1; g.fillRect(x + fw - tw, y, tw, h); } // 위험(≤30%)은 끝 눈금을 굵게 — 색에 기대지 않는 표시
     }
+  }
+
+  /** FX60: 방어도 띠 — 막대 바로 아래 2px, 길이 = 체력 대비 비율(shown 은 트윈 중인 비율). 최대 체력 이상이면 꽉 차고 끝에 밝은 넘침 눈금. */
+  function blockBandDraw(g, x, y, w, h, shownFrac, block, maxHp) {
+    const { over } = blockBand(block, maxHp, w);
+    const len = Math.round(w * Math.max(0, Math.min(1, shownFrac)));
+    if (len <= 0) return;
+    g.fillStyle = PAL[0];
+    g.fillRect(x - 1, y + h, len + 2, 4);
+    g.fillStyle = PAL[BLOCK_BAND];
+    g.fillRect(x, y + h + 1, len, 2);
+    if (over && len >= w) { g.fillStyle = PAL[BLOCK_CAP]; g.fillRect(x + w - 3, y + h + 1, 3, 2); }
   }
 
   const INTENT_COLOR = (icon) => (/attack/.test(icon) ? C.orange_3 : /defend/.test(icon) ? C.cyan_3 : /buff|heal/.test(icon) ? C.lime_3 : /summon/.test(icon) ? C.yellow_3 : /debuff|hex|jinx|tilt|heat|stun|vibe/.test(icon) ? C.orange_4 : C.yellow_4);
@@ -200,7 +222,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const cx = Math.round(u.actor.x);
       const ty = Math.max(54, top(u));
       const boss = u.def.size === 'boss';
-      // 체력 막대(적: 짧고 낮게, 채움 mauve_2 · 30% 이하만 orange_2) + 숫자
+      // 체력 막대(적: 짧고 낮게, 채움 orange_3 · 30% 이하 orange_2 + 굵은 끝 눈금) + 숫자 + 방어도 띠
       const solo = aliveN === 1;
       const bw = boss && solo ? 96 : aliveN >= 3 ? 48 : 56; // 셋이 나란히 서면(보스 합창단) 이웃 막대와 안 닿게 좁힌다
       const bh = boss && solo ? 6 : 5;
@@ -209,13 +231,18 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const hpTxt = `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`;
       // UIQ7: 오른쪽 끝 적(합창단 셋째 등)은 숫자가 화면 밖으로 잘린다 → 막대·숫자를 넘친 만큼 통째로 왼쪽으로 민다
       const sx = Math.max(0, cx + (bw >> 1) + 3 + measureText(hpTxt, 'sm') - 636);
-      hpBar(g, cx - (bw >> 1) - sx, by, bw, bh, frac, u.hpGhost, frac <= 0.3 ? PAL[23] : PAL[30]);
+      const fillE = hpFill('enemy', frac);
+      hpBar(g, cx - (bw >> 1) - sx, by, bw, bh, frac, u.hpGhost, PAL[fillE.idx], fillE.danger);
+      blockBandDraw(g, cx - (bw >> 1) - sx, by, bw, bh, u.blockShown, e.block, e.maxHp);
       if (boss && solo) for (const q of [0.25, 0.5, 0.75]) { g.fillStyle = PAL[0]; g.fillRect(cx - (bw >> 1) - sx + Math.round(bw * q), by, 1, bh); } // 보스 눈금
       drawText(g, hpTxt, cx + (bw >> 1) + 3 - sx, by - 2, { font: 'sm', color: C.white, outline: PAL[0] });
       if (e.block > 0) {
-        const bx = cx - (bw >> 1) - 19;
-        drawIcon(g, 'icon_intent_defend', bx, by - 6);
-        drawText(g, `${e.block}`, bx + 17, by - 2, { font: 'sm', color: C.cyan_4, outline: PAL[0] });
+        // FX60: 숫자는 막대 왼쪽 끝에서 2px 띄워 오른쪽 맞춤(두 자리 이상이 막대·방어도 띠를 덮지 않게), 색은 띠와 같은 cyan_3
+        const bnw = measureText(`${e.block}`, 'sm');
+        const ico = aliveN < 3; // 셋이 나란히 서면(48폭) 이웃 체력 숫자와 닿지 않게 방패 아이콘은 빼고 숫자만(색·띠가 방어도임을 말한다)
+        const bx = cx - (bw >> 1) - sx - (ico ? 3 : 2) - bnw - (ico ? 17 : 0);
+        if (ico) drawIcon(g, 'icon_intent_defend', bx, by - 6);
+        drawText(g, `${e.block}`, bx + (ico ? 17 : 0), by - 2, { font: 'sm', color: C.cyan_3, outline: PAL[0] });
       }
       hot.push({ x: cx - (bw >> 1) - 2, y: by - 6, w: bw + 4, h: 18, kind: 'enemy', id: e.instId });
       // 의도(둥근 indigo 바탕 + 아이콘 16 + lg 숫자)
@@ -228,12 +255,15 @@ export function createStage({ ctx, content, species, reduceFx }) {
       if (view && chip.length) {
         // FX24-5: 복합 행동은 구성요소마다 아이콘+숫자. 상시 표시 — 호버 없이도 모두 보인다
         const solo = chip.length === 1;
-        const cells = chip.map((c) => { const word = solo && !WORDLESS.test(c.icon) ? c.word : ''; const nw = measureText(c.num, 'lg'); const ww = word ? measureText(word, 'sm') : 0; return { c, word, nw, ww, w: 16 + (word ? 3 + ww : 0) + 3 + nw }; });
+        const cellW = (c) => 16 + 3 + measureText(c.num, 'lg');
+        const shown = foldIntentChip(chip, (c) => (c.fold ? measureText(c.num, 'sm') : cellW(c)), 90);
+        const cells = shown.map((c) => { if (c.fold) { const fw = measureText(c.num, 'sm'); return { c, word: '', nw: fw, ww: 0, w: fw }; } const word = solo && !WORDLESS.test(c.icon) ? c.word : ''; const nw = measureText(c.num, 'lg'); const ww = word ? measureText(word, 'sm') : 0; return { c, word, nw, ww, w: 16 + (word ? 3 + ww : 0) + 3 + nw }; });
         const tw = cells.reduce((n, c) => n + c.w, 0) + (cells.length - 1) * 8;
         let nx = cx - (tw >> 1);
         const ix = nx;
         roundBox(g, ix - 4, iy - 3, tw + 8, 22, PAL[2]);
         cells.forEach(({ c, word, ww, w }) => {
+          if (c.fold) { drawText(g, c.num, nx, iy + 5, { font: 'sm', color: C.mauve_2 }); nx += w + 8; return; }
           drawIcon(g, c.icon, nx, iy);
           let x = nx + 19;
           if (word) { drawText(g, word, x, iy + 5, { font: 'sm', color: C.mauve_2 }); x += ww + 3; }
@@ -313,7 +343,9 @@ export function createStage({ ctx, content, species, reduceFx }) {
     plate(g, x0 - 3, by - 21, w + 6, 32);
     drawText(g, num, x0, by - 19, { font: 'lg', color: C.white });
     drawText(g, '체력', x0 + nw + 5, by - 12, { font: 'sm', color: C.mauve_2 });
-    hpBar(g, x0, by, w, 8, frac, ghost, frac <= 0.3 ? PAL[24] : frac <= 0.5 ? PAL[27] : PAL[16]);
+    const fillP = hpFill('player', frac);
+    hpBar(g, x0, by, w, 8, frac, ghost, PAL[fillP.idx], fillP.danger);
+    blockBandDraw(g, x0, by, w, 8, playerBlockShown, p.block, p.maxHp);
     hot.push({ x: x0 - 2, y: by - 21, w: w + 4, h: 32, kind: 'hp' });
     if (p.block > 0) {
       const bw = 16 + 3 + measureText(`${p.block}`, 'lg');
@@ -324,8 +356,19 @@ export function createStage({ ctx, content, species, reduceFx }) {
     }
   }
 
+  /** FX63: 묶음 비트 — ids 의 체력 막대(숫자·잔상)를 같은 틱에 출발·같은 dur 틱에 도착시킨다. dur 0 이면 즉시(disp = 목표 체력의 출처). */
+  function hpBeat(ids, dur, disp) {
+    for (const id of ids) {
+      const u = units.get(id);
+      const e = disp.enemies.find((x) => x.instId === id);
+      if (!u || !e) continue;
+      if (dur <= 0) { u.hpAnim = null; u.hpShown = e.hp; u.hpGhost = e.hp / Math.max(1, e.maxHp); continue; }
+      u.hpAnim = { t: 0, dur, shown: u.hpShown, ghost: u.hpGhost };
+    }
+  }
+
   return {
-    player, units, sync, relayout, update, addUnit,
+    player, units, sync, hpBeat, relayout, update, addUnit,
     center, head, feet, playerHpAnchor, drawActors, drawOverhead, drawPlayerOverhead,
     unit: (id) => units.get(id) || null,
     assetOk: (id) => assetInfo(id).loaded,

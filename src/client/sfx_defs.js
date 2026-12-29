@@ -2,6 +2,7 @@
 // 보이스: { w, f:[Hz,Hz], t, d, v, a, flt, vib, trem, fm:{r,i,decay}, crush, pan, det } — dsp.js 머리말 참조.
 // 정의: 보이스 배열 또는 { voices, loop?, gain?, fx?:{delay,reverb}, sd?, rv? }. 최상위에서 Web Audio 에 접근하지 않는다.
 import { SFX_NAMES } from '../shared/constants.js';
+import { SFX_HIT_DEFS } from './battle/v2/hitfx/sfx_hit_defs.js';
 
 const v = (w, f0, f1, t, d, vol, x = {}) => ({ w, f: [f0, f1], t, d, v: vol, ...x });
 const nz = (t, d, vol, type, f0, f1, q = 1, x = {}) => ({ w: 'noise', f: [0, 0], t, d, v: vol, flt: { type, f: [f0, f1], q }, ...x });
@@ -86,6 +87,7 @@ export const SFX_DEFS = {
   sfx_remove: [nz(0, 0.25, 0.35, 'bandpass', 4000, 300, 1.4, { crush: { bits: 6, hold: 2 } }), v('square', 600, 80, 0, 0.22, 0.15, { crush: { bits: 5, hold: 3 } })],
   sfx_unlock: { voices: [v('square', 262, 262, 0, 0.08, 0.14), v('square', 330, 330, 0.08, 0.08, 0.14), v('square', 392, 392, 0.16, 0.08, 0.14), ...ring(1568, 0.26, 0.7, 0.18), bell(784, 0.26, 0.7, 0.1, 2, 2)], rv: 0.35, fx: { reverb: { size: 0.65, mix: 0.5 } } },
   sfx_achievement: { voices: [...arp((f, t) => [v('square', f, f, t, 0.12, 0.13), v('triangle', f * 2, f * 2, t, 0.16, 0.08)], notes(523, 0, 4, 7, 12), 0.08), ...ring(3136, 0.3, 0.9, 0.16), bell(2093, 0.32, 0.9, 0.1, 2, 3), v('sine', 131, 131, 0, 0.7, 0.2)], rv: 0.35, sd: 0.15, fx: { delay: { time: 0.16, fb: 0.35, mix: 0.4 }, reverb: { size: 0.7, mix: 0.6 } } },
+  ...SFX_HIT_DEFS, // FX65: 코인별 타격 사운드(battle/v2/hitfx/sfx_hit_defs.js)
 };
 
 /** 정의를 { voices, loop, gain, fx, sd, rv } 로 정규화. */

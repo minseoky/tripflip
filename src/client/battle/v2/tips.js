@@ -5,7 +5,7 @@ import { drawPanel } from '../../gfx/sprites.js';
 import { placePanel, noteTipRect } from '../../tooltip.js';
 import { tipFonts, tipLh, tipW } from '../../gfx/tipfont.js';
 import { rollDetailLine, bustRunLine, liveBustStats } from '../bust_text.js';
-import { STATUS_INFO_V2, statusLineV2, describeEffectsV2, intentChipParts, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
+import { STATUS_INFO_V2, statusLineV2, describeEffectsV2, intentChipParts, multText, multSourceLine, multBonusSource, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
 import { stageText } from './hud.js';
 import { oddsBarModel, barString } from './oddsbar.js';
 import { badgeSentence, breakdownText, tossBustText } from './bustbadge.js';
@@ -20,12 +20,12 @@ const SELF_KW = { gauge: ['heat'], pile: ['pouch'] };
 const decayOf = (v) => v.content.constants.HEAT_DECAY_FLAT ?? 3; // 턴 사이 열기 감소량(0 이면 이월 — DIFF1)
 
 /** 열기 게이지 툴팁 줄(순수 입력: heat, row(table[heat]), carryNext, safeHeat, ember). */
-export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, roll = null, runLine = null, nextRow = null, decay = 3 }) {
+export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, roll = null, runLine = null, nextRow = null, decay = 3, multSrc = '' }) {
   const st = bustStage(row.bust);
   const lines = [
     { text: `열기 🔥${heat} · 이 열기에서 터지는 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
     { text: '면에 적힌 만큼 열기가 먼저 오르고, 그 열기로 터짐을 판정해요. 이번 토스 터짐은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
-    { text: `배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해와 방어에 곱해져요.`, color: stageText(st) },
+    { text: `배수 ${multText(row.mult)}${multSrc ? ` (${multSrc})` : ''} — 정산할 때 코인의 면 피해와 방어에 곱해져요.`, color: stageText(st) },
     ...(nextRow ? [{ text: `한 칸 더 오르면 터질 확률 ${row.bust}% → ${nextRow.bust}%`, color: stageText(bustStage(nextRow.bust)) }] : []), // FX26
     { text: decay > 0 ? `턴이 바뀌면 열기가 ${decay} 줄어요. 지금 정산하면 다음 턴 열기 ${Math.min(10, carryNext + ember)}.` : `열기는 턴이 바뀌어도 그대로 남아요. 식히기나 터짐으로만 내려가요.${ember > 0 ? ` 다음 턴은 불씨 ${ember}가 더해져 열기 ${Math.min(10, carryNext + ember)}로 시작해요.` : ''}`, color: C.mauve_2 },
   ];
@@ -120,8 +120,9 @@ function tipForV2Raw(v, h, opts = {}) {
       const hv = v.heatView;
       const row = hv.table[heat];
       const table = { heat, rows: hv.table.map((r) => ({ bust: r.bust, mult: r.mult })) };
-      if (opts.level !== 'detail') return { heatTable: table, rule: decayOf(v) > 0 ? `열기가 높을수록 터질 확률과 배수가 함께 커져요. 턴이 바뀌면 열기가 ${decayOf(v)} 줄어요.` : '열기가 높을수록 터질 확률과 배수가 함께 커져요. 열기는 턴이 바뀌어도 그대로 남아요.', exclude: ['heat'] }; // UIQ1: 기본 = 표 + 규칙 한 줄(≤ 14줄), 자세히는 Shift·길게 누르기
-      return { heatTable: table, lines: gaugeTipLines({ heat, row, nextRow: heat < 10 ? hv.table[heat + 1] : null, carryNext: carryHeat(heat, 0, v.content.constants), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, decay: decayOf(v), roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
+      const src = multSourceLine(row.mult, v.content.constants.MULT_PCT[heat], multBonusSource(v.content, v.real ? v.real.relics : [])); // FX69·FX70: 보너스가 있으면 합계 옆에 출처(유물 이름)
+      if (opts.level !== 'detail') return { heatTable: table, rule: (decayOf(v) > 0 ? `열기가 높을수록 터질 확률과 배수가 함께 커져요. 턴이 바뀌면 열기가 ${decayOf(v)} 줄어요.` : '열기가 높을수록 터질 확률과 배수가 함께 커져요. 열기는 턴이 바뀌어도 그대로 남아요.') + (src ? ` 지금 배수는 ${src}.` : ''), exclude: ['heat'] }; // UIQ1: 기본 = 표 + 규칙 한 줄(≤ 14줄), 자세히는 Shift·길게 누르기
+      return { heatTable: table, lines: gaugeTipLines({ heat, row, nextRow: heat < 10 ? hv.table[heat + 1] : null, carryNext: carryHeat(heat, 0, v.content.constants), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, decay: decayOf(v), multSrc: src, roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
     }
     case 'settleLine': {
       const pvs = v.previewMap ? [...v.previewMap.values()] : [];

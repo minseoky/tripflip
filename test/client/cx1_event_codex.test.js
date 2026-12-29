@@ -39,9 +39,9 @@ test('검증: 옛 세이브(키 없음)는 유효, 잘못된 선택 번호·미�
   const old = fresh();
   delete old.codex.events; delete old.codex.evPick;
   assert.equal(validateSave(old).ok, true);
-  const mig = migrateSave(old);
-  assert.deepEqual(mig.codex.events, []);
-  assert.deepEqual(mig.codex.evPick, {});
+  assert.equal(validateSave(migrateSave(old)).ok, true);
+  assert.deepEqual(buildCodex(content, old, 'events'), []);
+  assert.deepEqual(addCodex(old, { events: ['EV_coin_well'] }).codex.events, ['EV_coin_well']);
   const bad = addCodex(fresh(), { events: ['EV_coin_well'] });
   bad.codex.evPick = { EV_coin_well: 12 };
   assert.equal(validateSave(bad).ok, false);

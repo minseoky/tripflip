@@ -378,16 +378,14 @@ describe('Rules v2 · odds(tossOdds·부록 B)', () => {
       assert.equal(V.cashoutPreview(C, s).mult, 100);
     });
 
-    test('V20: 보험 유물, 첫 터짐 → 취소, 열기·판 유지; 두 번째는 터짐', () => {
+    test('BUST1: 보험 유물이 있어도 첫 터짐이 그대로 터진다 — 열기 0·판 0', () => {
       let s = startV2(V, C, { relics: ['REL_insurance'] });
       s = tossAs(V, C, s, handInst(s), 'H').state;
       const a = tossAs(V, C, s, handInst(s), 'H', { bust: true });
-      assert.ok(firstEvent(a.events, 'bustCancelled'));
-      assert.equal(a.state.player.heat, 4);
-      assert.equal(a.state.table.length, 2);
-      const b = tossAs(V, C, a.state, handInst(a.state), 'H', { bust: true });
-      assert.ok(firstEvent(b.events, 'bust'));
-      assert.equal(b.state.table.length, 0);
+      assert.ok(!firstEvent(a.events, 'bustCancelled'));
+      assert.ok(firstEvent(a.events, 'bust'));
+      assert.equal(a.state.player.heat, 0);
+      assert.equal(a.state.table.length, 0);
     });
 
     test('V21: 손 0장 → cashout 허용, 정산 없음, 턴 종료', () => {

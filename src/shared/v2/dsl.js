@@ -223,8 +223,8 @@ function stageAllows(op, stage) {
   switch (stage) {
     case 'I': case 'P': case 'B': case 'R': return s.includes(stage);
     case 'T': return /[IPBT]/.test(s);
-    case 'X': return /[IPBT]/.test(s) || s === 'X';
-    case 'M': return s.includes('I') || op === 'rewindTurn';
+    case 'X': return /[IPBT]/.test(s);
+    case 'M': return s.includes('I');
     case 'ITEM': return /[IP]/.test(s);
     default: return false;
   }
@@ -245,9 +245,7 @@ export function validateEffect(effect, where) {
   if (typeof op !== 'string' || !Object.hasOwn(OPS, op)) return [err('UNKNOWN_OP', where, `알 수 없는 op: ${op}`, '.op')];
   const { stage } = where;
 
-  if (op === 'cancelBust' || op === 'keepTable') {
-    if (stage !== 'X') errs.push(err('BUST_OP', where, `${op} 는 beforeBust 트리거에서만`));
-  } else if (!stageAllows(op, stage) && op !== 'if' && op !== 'repeat') {
+  if (!stageAllows(op, stage) && op !== 'if' && op !== 'repeat') {
     errs.push(err('OP_STAGE', where, `${op} 는 단계 ${stage} 에서 쓸 수 없다`));
   }
 

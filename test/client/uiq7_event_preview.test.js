@@ -13,13 +13,13 @@ describe('이벤트 결과 미리보기(UIQ7)', () => {
   const content = contentV2();
   const events = loadRawV2().events.events ?? loadRawV2().events;
 
-  test('별빛 조각·체력·확률 선택지가 결과 칩과 같은 말로 나온다', () => {
+  test('칩·체력·확률 선택지가 결과 칩과 같은 말로 나온다', () => {
     const well = events.find((e) => e.id === 'EV_coin_well');
     const a = choicePreview(well.choices[0], content);
-    assert.deepEqual(a.sure.map((c) => c.text), ['코인 제거 1', '별빛 조각 +40']);
+    assert.deepEqual(a.sure.map((c) => c.text), ['코인 제거 1', '칩 +40']);
     const b = choicePreview(well.choices[1], content);
     assert.equal(b.chance.p, 50);
-    assert.deepEqual(b.sure.map((c) => c.text), ['별빛 조각 -20']);
+    assert.deepEqual(b.sure.map((c) => c.text), ['칩 -20']);
     assert.deepEqual(b.chance.lose.map((c) => c.text), ['체력 -8']);
     assert.deepEqual(choicePreview(well.choices[2], content).sure, []);
   });

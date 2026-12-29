@@ -6,11 +6,11 @@ import { createBackdrop, drawHeader, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
-import { drawCoin, drawCoinTip } from '../gfx/coins.js';
+import { drawCoin, drawCoinTip, coinTipModel, coinTipTexts } from '../gfx/coins.js';
 import { AlienActor } from '../gfx/aliens.js';
 import { drawText, wrapText, measureText, PAL, C } from '../text.js';
 import {
-  CODEX_TABS, KIND_LABEL, buildCodex, completion, filterEntries, chunkRows, groupChoices, achProgress, rewardText,
+  CODEX_TABS, KIND_LABEL, speciesStarter, buildCodex, completion, filterEntries, chunkRows, groupChoices, achProgress, rewardText, eventRecap,
 } from '../meta/model.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { drawEntryIcon, drawAchBadge, drawBar, rainbowAt, RARITY_COLOR } from '../meta/draw.js';
@@ -18,12 +18,14 @@ import { drawTagIcon, drawJobStar } from '../gfx/stratchip.js';
 import { STRAT_META, stratName } from '../strat.js';
 import { STRAT_TAGS } from '../../shared/v2/constants.js';
 import { tipW } from '../gfx/tipfont.js';
+import { panelModel } from '../keywords/layout.js';
+import { detailLayout, createScroll, thumbRect, hintFlags, HINT_H } from './codex_panel.js';
 
 const GRID = { x: 12, y: 92, w: 388, h: 258 };
 const DET = { x: 408, y: 92, w: 220, h: 258 };
 const GEOM = {
   coins: { cell: 40, cols: 9 }, relics: { cell: 40, cols: 9 }, items: { cell: 40, cols: 9 },
-  enemies: { cell: 68, cols: 5 }, species: { cell: 68, cols: 5 }, achievements: { cell: 38, cols: 1 },
+  enemies: { cell: 68, cols: 5 }, species: { cell: 68, cols: 5 }, achievements: { cell: 38, cols: 1 }, events: { cell: 44, cols: 1 },
 };
 
 export function createCodexScene(ctx) {
@@ -47,6 +49,7 @@ export function createCodexScene(ctx) {
   let actor = null;
   let t = 0;
   let mouse = { x: -1, y: -1 };
+  const scroll = createScroll(); // FX66: 코인 상세 설명 상자 안 세로 스크롤(캔버스 UI 스크롤)
   let overall = { found: 0, total: 0, pct: 0 };
 
   const save = () => ctx.state.save;
@@ -62,6 +65,7 @@ export function createCodexScene(ctx) {
     for (const w of stratW) w.hidden = tab !== 'coins';
     listW.rowH = g.cell + 2;
     listW.w = tab === 'achievements' ? 616 : GRID.w;
+    if (seenW) seenW.hidden = tab === 'events'; // CX1: 이벤트 탭은 발견한 것만 있으므로 '미발견' 필터가 없다
     listW.hit = { x: listW.x, y: listW.y, w: listW.w, h: listW.h };
     listW.items = tab === 'achievements' ? filtered.map((e) => [e]) : chunkRows(filtered, g.cols);
     listW.setScroll(0);
@@ -72,6 +76,7 @@ export function createCodexScene(ctx) {
   function pick(e) {
     sel = e;
     page = 0;
+    scroll.reset();
     actor = null;
     if (e && e.discovered && (e.tab === 'enemies' || e.tab === 'species')) actor = new AlienActor({ id: e.art, x: DET.x + 46, y: DET.y + 80, scale: 1, seed: 3 });
     loreBtn.hidden = !(e && e.discovered && (e.tab === 'enemies' || e.tab === 'species'));
@@ -103,7 +108,7 @@ export function createCodexScene(ctx) {
     const r = listW.rowAt(x, y);
     if (r < 0) return null;
     const g = geom();
-    const c = Math.floor((x - listW.x) / (g.cell + 2));
+    const c = tab === 'events' ? 0 : Math.floor((x - listW.x) / (g.cell + 2));
     return listW.items[r][c] || null;
   }
 
@@ -112,6 +117,7 @@ export function createCodexScene(ctx) {
     row.forEach((e, c) => {
       const cx = x + c * (gm.cell + 2);
       if (tab === 'achievements') { renderAch(g, e, x, y, w, h, st.hover); return; }
+      if (tab === 'events') { renderEvent(g, e, x, y, w, h); return; }
       const hov = st.hover && mouse.x >= cx && mouse.x < cx + gm.cell + 2;
       const on = e === sel;
       const size = gm.cell;
@@ -125,6 +131,16 @@ export function createCodexScene(ctx) {
       }
       if (on) { g.fillStyle = PAL[rainbowAt(ctx, c, 20)]; g.fillRect(cx, y - 1, size, 1); g.fillRect(cx, y + size, size, 1); }
     });
+  }
+
+  function renderEvent(g, e, x, y, w, h) {
+    const on = e === sel;
+    drawPanel(g, on ? 'ui_frame_neon' : 'ui_frame_dark', x, y, w, h - 2, { slice: 5 });
+    drawAsset(g, e.art, x + 4, y + 4, { w: 34, h: 34 });
+    drawText(g, e.name, x + 46, y + 6, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 54 });
+    const rc = eventRecap(e.ref, e.pick);
+    drawText(g, rc.pickLabel ? `고른 것: ${rc.pickLabel.replace(/\s*\(.*$/, '')}` : rc.situation, x + 46, y + 22, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: w - 54 });
+    if (on) { g.fillStyle = PAL[rainbowAt(ctx, 0, 20)]; g.fillRect(x, y - 1, w, 1); g.fillRect(x, y + h - 2, w, 1); }
   }
 
   let achHover = null;
@@ -159,12 +175,74 @@ export function createCodexScene(ctx) {
     drawKeywordPanel(g, keywordsFor(texts, { extraIds }), null, null, { at: { x: DET.x + 10, y: y + 4, w, maxH: DET.y + DET.h - (tab === 'enemies' || tab === 'species' ? 38 : 8) - (y + 4) } });
   }
 
+  // FX66: 코인 상세 — 코인 그림(고정 32×32, 가로 중앙)·검은 설명 상자(고정 높이, 안에서 스크롤). 코인·발견 여부와 무관하게 구성 요소 위치가 같다.
+  const boxFrame = (g, L) => { drawPanel(g, 'ui_frame_dark', L.box.x, L.box.y, L.box.w, L.box.h, { slice: 5 }); g.fillStyle = PAL[0]; g.fillRect(L.clip.x, L.clip.y, L.clip.w, L.clip.h); };
+  function drawCoinLocked(g, e) {
+    const L = detailLayout(DET, tipW());
+    drawEntryIcon(g, ctx, e, L.coin.x - 16, L.coin.y - 16, 64, { discovered: false }); // 실루엣 = 기준 자리(32×32 를 64 칸 가운데에 그린다)
+    boxFrame(g, L);
+    scroll.setView(L.clip.h);
+    const w = L.content.w - 16;
+    const body = e.locked ? [{ t: e.lockText, c: C.orange_3 }] : [{ t: '아직 발견하지 못했어요.', c: C.mauve_2 }, { t: '런을 진행하다 보면 만나게 돼요.', c: C.mauve_2 }];
+    drawText(g, '???', L.box.x + (L.box.w >> 1), L.clip.y + 10, { font: 'lg', align: 'center', color: C.mauve_1, shadow: true });
+    let y = L.clip.y + 36;
+    for (const p of body) { y = lines(g, p.t, L.content.x + 8, y, w, p.c) + 6; }
+    scroll.setContent(0);
+    if (globalThis.__tf) globalThis.__tf.codexDetail = { coin: L.coin, box: L.box, pos: 0, max: 0, contentH: 0, id: e.id, discovered: false, at: Date.now() };
+  }
+  function drawCoinDetail(g, e) {
+    const L = detailLayout(DET, tipW());
+    const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
+    const spin = spinOpts(t, ctx.cycle.reduceFx, 6);
+    const hovered = mouse.x >= L.coin.x && mouse.x < L.coin.x + L.coin.w && mouse.y >= L.coin.y && mouse.y < L.coin.y + L.coin.h;
+    drawCoin(g, view, { x: L.coin.x, y: L.coin.y + (hovered && !ctx.cycle.reduceFx ? -2 : 0), frame: spin.frame, xfade: spin.xfade, scale: 1, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -34, w: 112, h: 100 } });
+    boxFrame(g, L);
+    // 내용 높이: 설명 모델 + 키워드 줄 + flavor (모두 상자 안 좌표)
+    const m = coinTipModel(view, { level: 'detail', maxH: 100000 });
+    const ents = keywordsFor(coinTipTexts(m));
+    const km = ents.length ? panelModel(ents, { detail: false, w: m.w }) : null;
+    const fl = r_flavor(e) ? wrapText(r_flavor(e), m.w - 16, 'sm') : [];
+    const kwY = m.h + 2;
+    const flY = kwY + (km ? km.h : 0) + 4;
+    const contentH = flY + (fl.length ? fl.length * 10 + 8 : 4);
+    scroll.setView(L.clip.h);
+    scroll.setContent(contentH);
+    const oy = L.clip.y - scroll.pos;
+    g.save();
+    g.beginPath(); g.rect(L.clip.x, L.clip.y, L.clip.w, L.clip.h); g.clip();
+    drawCoinTip(g, view, { x: L.content.x, y: oy, w: 0, h: 0 }, { panel: false, level: 'detail', maxH: 100000, bare: { x: L.content.x, y: oy, rect: L.box } });
+    if (km) drawKeywordPanel(g, ents, null, null, { detail: false, at: { x: L.content.x, y: oy + kwY, w: m.w, bare: true } });
+    if (fl.length) drawText(g, fl.join('\n'), L.content.x + 8, oy + flY, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 });
+    g.restore();
+    // 스크롤 표시: 넘칠 때만 — 얇은 막대 + 위/아래 그라데이션 힌트
+    const th = thumbRect(L.bar, L.clip.h, contentH, scroll.pos);
+    if (th) {
+      const hf = hintFlags(L.clip.h, contentH, scroll.pos);
+      g.fillStyle = PAL[3]; g.fillRect(L.bar.x, L.bar.y, L.bar.w, L.bar.h);
+      g.fillStyle = PAL[27]; g.fillRect(th.x, th.y, th.w, th.h);
+      if (hf.up) fadeHint(g, L.clip.x, L.clip.y, L.clip.w - 6, 1);
+      if (hf.down) fadeHint(g, L.clip.x, L.clip.y + L.clip.h - HINT_H, L.clip.w - 6, -1);
+    }
+    if (globalThis.__tf) globalThis.__tf.codexDetail = { coin: L.coin, box: L.box, pos: scroll.pos, max: scroll.max, contentH, id: e.id, discovered: true, at: Date.now() };
+  }
+  const r_flavor = (e) => (e.ref && e.ref.flavor) || '';
+  function fadeHint(g, x, y, w, dir) { // 위(dir 1: 위가 진함)/아래(dir -1) 가장자리를 검은색으로 점점 옅게
+    for (let i = 0; i < HINT_H; i++) {
+      const a = 0.85 * (1 - i / HINT_H);
+      g.globalAlpha = a; g.fillStyle = PAL[0];
+      g.fillRect(x, dir > 0 ? y + i : y + HINT_H - 1 - i, w, 1);
+    }
+    g.globalAlpha = 1;
+  }
+
   function drawDetail(g) {
     drawPanel(g, 'ui_frame_act_mauve', DET.x, DET.y, DET.w, DET.h);
     const e = sel;
     const x = DET.x + 10;
     const w = DET.w - 20;
+    if (!e && tab === 'events') { lines(g, '이벤트를 만나면 여기에 기록돼요.', x, DET.y + 100, w, C.mauve_2); return; }
     if (!e) { drawText(g, '표시할 항목이 없어요', DET.x + (DET.w >> 1), DET.y + 110, { font: 'md', align: 'center', color: C.mauve_2 }); return; }
+    if (!e.discovered && tab === 'coins') { drawCoinLocked(g, e); return; }
     if (!e.discovered) {
       drawEntryIcon(g, ctx, e, DET.x + ((DET.w - 64) >> 1), DET.y + 12, 64, { discovered: false });
       drawText(g, '???', DET.x + (DET.w >> 1), DET.y + 84, { font: 'lg', align: 'center', color: C.mauve_1, shadow: true });
@@ -173,22 +251,33 @@ export function createCodexScene(ctx) {
       return;
     }
     const r = e.ref;
+    if (tab === 'events') {
+      const rc = eventRecap(r, e.pick);
+      drawPanel(g, 'ui_frame_dark', DET.x + 8, DET.y + 8, 70, 70, { slice: 5 });
+      drawAsset(g, e.art, DET.x + 11, DET.y + 11, { w: 64, h: 64 });
+      drawText(g, r.name, DET.x + 86, DET.y + 14, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 78 });
+      const acts = r.acts ? r.acts.map((a) => `${a}막`).join('·') : '전 막';
+      drawText(g, acts, DET.x + 86, DET.y + 32, { font: 'sm', color: C.mauve_2, shadow: true });
+      let y = lines(g, rc.situation, x, DET.y + 88, w, C.white);
+      if (rc.pickLabel) {
+        drawText(g, '내가 고른 것', x, y + 10, { font: 'sm', color: C.mauve_2, shadow: true });
+        y = lines(g, rc.pickLabel, x, y + 22, w, C.cyan_3);
+        if (rc.result) {
+          drawText(g, '결과', x, y + 10, { font: 'sm', color: C.mauve_2, shadow: true });
+          lines(g, rc.result, x, y + 22, w, C.white);
+        }
+      } else lines(g, '고른 기록이 없어요.', x, y + 10, w, C.mauve_2);
+      return;
+    }
     if (tab === 'coins') {
-      const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
-      const spin = spinOpts(t, ctx.cycle.reduceFx, 6);
-      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - tipW()) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false, level: 'detail', at: { x: DET.x + DET.w - tipW() - 6, y: DET.y + 76 }, atBottom: DET.y + DET.h + 2, maxH: DET.y + DET.h + 2 - 62 }); // FX45: 카드 바닥을 상세 영역 안(도감 틀 안쪽)에 맞춘다 // 오른쪽 정렬 — 키 큰 카드가 위로 올라와도 왼쪽 코인 그림은 가리지 않는다
-      const tall = tip.y < DET.y + 76; // 카드가 화면 아래에 걸려 위로 올라왔다: 코인 그림은 한 배로, 키워드 패널은 남은 높이만큼만
-      drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: tall ? 1 : 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
-      drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: Math.min(66, tip.y - (DET.y + 6) - 2) } });
-      const yy = DET.y + 232;
-      if (r.flavor && tip.y + tip.h <= yy) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 });
+      drawCoinDetail(g, e);
     } else if (tab === 'relics' || tab === 'items') {
       if (tab === 'relics') drawRelicAura(g, r, DET.x + 38, DET.y + 38, 48, { reduceFx: ctx.cycle.reduceFx, clip: { x: -34, y: -34, w: 68, h: 68 } });
       drawAsset(g, tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', DET.x + 12, DET.y + 12, { scale: 2, frame: 0 });
       drawIcon(g, e.art, DET.x + 12 + (tab === 'relics' ? 2 : 4) * 2, DET.y + 12 + (tab === 'relics' ? 2 : 4) * 2, { scale: 2 });
       drawText(g, r.name, DET.x + 80, DET.y + 16, { font: 'md', color: C.yellow_3, shadow: true, maxWidth: w - 72 });
       if (tab === 'relics') drawRelicChips(g, DET.x + 84 + Math.min(measureText(r.name, 'md'), w - 72), DET.y + 17, r);
-      const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${(ctx.viewContent || ctx.content).getSpecies(r.species).name}` : ''}` : `소모품 · 별빛 ${r.price}`;
+      const sub = tab === 'relics' ? `${KIND_LABEL[r.kind] || r.kind} 유물${r.species ? ` · ${(ctx.viewContent || ctx.content).getSpecies(r.species).name}` : ''}` : `소모품 · 칩 ${r.price}`;
       drawText(g, sub, DET.x + 80, DET.y + 34, { font: 'sm', color: C.mauve_2, shadow: true });
       let y = lines(g, r.text, x, DET.y + 80, w, C.white, 'md', 13, true);
       kwBelow(g, [r.text], y);
@@ -209,13 +298,15 @@ export function createCodexScene(ctx) {
           y = lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white, 'sm', 10, true);
           kwBelow(g, [r.mechanic, r.vibe && plainVibe(r.vibe.text)].filter(Boolean), y, r.vibe ? ['vibe'] : []);
         } else {
-          const relic = (ctx.viewContent || ctx.content).getRelic(r.relic);
+          const relic = speciesStarter(ctx.viewContent || ctx.content, r);
           drawIcon(g, relic.art, x, y);
           drawText(g, relic.name, x + 28, y + 2, { font: 'sm', color: C.yellow_3, shadow: true, maxWidth: w - 30 });
           drawText(g, '시작 유물', x + 28, y + 13, { font: 'sm', color: C.mauve_2, shadow: true });
           y += 34;
-          y = lines(g, r.desc, x, y, w, C.white, 'sm', 10, true);
-          kwBelow(g, [r.desc], y);
+          // FX70: 종족 효과는 전부 시작 유물 문구에 있다 — 문구를 먼저, 한 줄 요약(desc)은 그 아래 작게
+          y = lines(g, relic.text, x, y, w, C.white, 'sm', 10, true);
+          y = lines(g, r.desc, x, y + 6, w, C.mauve_2, 'sm', 10, true);
+          kwBelow(g, [relic.text, r.desc], y);
         }
       } else {
         const L = ctx.raw.lore || {};
@@ -286,18 +377,23 @@ export function createCodexScene(ctx) {
       rebuildGroupTabs();
       refresh(false);
       let f = 0; let n = 0;
-      for (const c of CODEX_TABS) { const cc = completion(buildCodex((ctx.viewContent || ctx.content), save(), c.id)); f += cc.found; n += cc.total; }
+      for (const c of CODEX_TABS) { if (c.id === 'events') continue; const cc = completion(buildCodex((ctx.viewContent || ctx.content), save(), c.id)); f += cc.found; n += cc.total; }
       overall = { found: f, total: n, pct: n ? Math.floor((f * 100) / n) : 0 };
+      const evArt = new Set(buildCodex((ctx.viewContent || ctx.content), save(), 'events').map((e) => e.art));
+      if (evArt.size && ctx.assets && ctx.assets.load) ctx.assets.load((a) => evArt.has(a.id), { priority: 5 });
       ctx.audio.playSfx('sfx_ui_click');
     },
-    update() { t++; backdrop.update(); if (actor) actor.update(); ui.update(); },
+    update() { t++; backdrop.update(); if (actor) actor.update(); scroll.tick(); ui.update(); },
     render(g) {
       backdrop.render(g);
       drawHeader(g, ctx, '도감', `전체 ${overall.pct}%`);
       const cc = completion(entries);
-      drawText(g, `${CODEX_TABS.find((c) => c.id === tab).label} ${cc.found}/${cc.total}`, 372, 8, { font: 'sm', color: C.white, shadow: true });
-      drawBar(g, 372, 20, 110, 8, cc.pct / 100, 'ui_bar_hp');
-      drawText(g, `${cc.pct}%`, 488, 19, { font: 'sm', color: C.yellow_3, shadow: true });
+      if (tab === 'events') drawText(g, '이벤트', 372, 8, { font: 'sm', color: C.white, shadow: true }); // CX1: 총량·완성률을 보이지 않는다
+      else {
+        drawText(g, `${CODEX_TABS.find((c) => c.id === tab).label} ${cc.found}/${cc.total}`, 372, 8, { font: 'sm', color: C.white, shadow: true });
+        drawBar(g, 372, 20, 110, 8, cc.pct / 100, 'ui_bar_hp');
+        drawText(g, `${cc.pct}%`, 488, 19, { font: 'sm', color: C.yellow_3, shadow: true });
+      }
       // 검색 상자
       drawPanel(g, 'ui_frame_dark', 366, 38, 150, 22, { slice: 5 });
       drawText(g, query ? query : '이름 검색…  (/)', 374, 44, { font: 'sm', color: query ? C.white : C.mauve_1, shadow: true, maxWidth: 134 });
@@ -310,6 +406,18 @@ export function createCodexScene(ctx) {
     },
     onInput(ev) {
       if (ev.type === 'pointermove') mouse = { x: ev.x, y: ev.y };
+      if (tab === 'coins' && sel && sel.discovered && !ui.hasModal()) { // FX66: 설명 상자 스크롤 — 휠·드래그·키보드(상자 위에서만 휠·드래그 소비, 페이지 스크롤은 input.js 가 막는다)
+        const bx = detailLayout(DET, tipW()).box;
+        const inBox = (x, y) => x >= bx.x && x < bx.x + bx.w && y >= bx.y && y < bx.y + bx.h;
+        if (ev.type === 'wheel' && inBox(ev.x, ev.y)) { scroll.wheel(ev.dy); return; }
+        if (ev.type === 'pointerdown' && inBox(ev.x, ev.y)) scroll.dragStart();
+        else if (ev.type === 'drag' && inBox(ev.sx ?? ev.x, ev.sy ?? ev.y)) { scroll.dragMove(ev.dy || 0); return; }
+        else if (ev.type === 'pointerup') scroll.dragEnd();
+        else if (ev.type === 'keydown' && !ev.ctrl) {
+          const arrow = ev.key === 'ArrowUp' || ev.key === 'ArrowDown';
+          if ((!arrow || inBox(mouse.x, mouse.y)) && scroll.key(ev.key)) return; // ↑↓ 는 포인터가 상자 위일 때만(위젯 포커스 이동과 안 부딪히게), PageUp/PageDown/Home/End 는 항상
+        }
+      }
       if (ev.type === 'keydown' && !ui.hasModal()) {
         if (ev.key === 'Backspace' && query) { query = query.slice(0, -1); refresh(false); return; }
         if (ev.key === 'Escape' && query) { query = ''; refresh(false); return; }

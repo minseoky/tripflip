@@ -6,7 +6,10 @@
       "kind": "starter",
       "species": "SP_glim",
       "art": "relic_lucky_antenna",
-      "text": "전투 시작 시 축복 1.",
+      "text": "앞면 확률 +10%p. 정산 배수 +0.3. 전투 시작 시 축복 1.",
+      "modifiers": {
+        "headsBonus": 10
+      },
       "triggers": [
         {
           "on": "combatStart",
@@ -28,7 +31,11 @@
       "kind": "starter",
       "species": "SP_moog",
       "art": "relic_spore_cap",
-      "text": "열기 5 이상으로 정산하면 체력 1 회복.",
+      "text": "터질 확률이 열기 1칸 낮아져요. 터져도 체력을 잃지 않아요. 열기 5 이상으로 정산하면 체력 1 회복.",
+      "modifiers": {
+        "safeHeat": 1,
+        "bustDamagePct": 0
+      },
       "triggers": [
         {
           "on": "beforeCashout",
@@ -59,7 +66,10 @@
       "kind": "starter",
       "species": "SP_carapace",
       "art": "relic_chitin_plate",
-      "text": "정산 시 판에 뒷면이 2장 이상이면 방어 2.",
+      "text": "전투 시작 시 가시 1. 턴이 바뀌어도 방어의 40%가 남아요. 정산 시 판에 뒷면이 2장 이상이면 방어 2.",
+      "modifiers": {
+        "keepBlockPct": 25
+      },
       "triggers": [
         {
           "on": "beforeCashout",
@@ -80,6 +90,17 @@
               ]
             }
           ]
+        },
+        {
+          "on": "combatStart",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "spikes",
+              "n": 1,
+              "target": "self"
+            }
+          ]
         }
       ],
       "flavor": "뒷면이 나오면 등을 돌린다. 등이 제일 단단하니까.",
@@ -91,7 +112,10 @@
       "kind": "starter",
       "species": "SP_zizi",
       "art": "relic_eel_coil",
-      "text": "연속 2 이상이 될 때마다 무작위 적에게 피해 3.",
+      "text": "턴당 뽑기 +1. 연속 2 이상이 될 때마다 무작위 적에게 피해 3. 연속 3 이상이 될 때 뽑기 1(턴당 1회).",
+      "modifiers": {
+        "drawPerTurn": 1
+      },
       "triggers": [
         {
           "on": "streak",
@@ -105,6 +129,19 @@
               "target": "randomEnemy"
             }
           ]
+        },
+        {
+          "on": "streak",
+          "filter": {
+            "min": 3
+          },
+          "oncePerTurn": true,
+          "effects": [
+            {
+              "op": "draw",
+              "n": 1
+            }
+          ]
         }
       ],
       "rarity": "common"
@@ -115,7 +152,11 @@
       "kind": "starter",
       "species": "SP_null",
       "art": "relic_void_pupil",
-      "text": "정산 직전 판이 전부 뒷면이면 열기 +3.",
+      "text": "앞면 확률 −20%p. 뒷면 정산 수치 +3. 턴의 첫 뒷면마다 식히기 1. 정산 직전 판이 전부 뒷면이면 열기 +3.",
+      "modifiers": {
+        "headsBonus": -20,
+        "tailsBonus": 2
+      },
       "triggers": [
         {
           "on": "beforeCashout",
@@ -149,6 +190,19 @@
               ]
             }
           ]
+        },
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "T"
+          },
+          "perTurn": 1,
+          "effects": [
+            {
+              "op": "cool",
+              "n": 1
+            }
+          ]
         }
       ],
       "rarity": "common"
@@ -159,7 +213,7 @@
       "kind": "starter",
       "species": "SP_echo",
       "art": "relic_twin_bell",
-      "text": "턴의 첫 코인이 앞면이면 그 코인을 복제해요.",
+      "text": "턴의 첫 코인이 앞면이면 복제해요. 전투의 첫 앞면도 복제해요. 복제될 때마다 축복 1.",
       "triggers": [
         {
           "on": "tossed",
@@ -182,6 +236,29 @@
               ]
             }
           ]
+        },
+        {
+          "on": "tossed",
+          "filter": {
+            "face": "H"
+          },
+          "once": true,
+          "effects": [
+            {
+              "op": "clone",
+              "target": "last"
+            }
+          ]
+        },
+        {
+          "on": "cloned",
+          "effects": [
+            {
+              "op": "apply",
+              "status": "blessed",
+              "n": 1
+            }
+          ]
         }
       ],
       "rarity": "common"
@@ -191,18 +268,15 @@
       "name": "터짐 보험 증서",
       "kind": "common",
       "art": "relic_insurance",
-      "text": "전투마다 첫 터짐을 무효로 해요(열기와 판은 그대로). 체력 7 을 잃어요.",
+      "text": "전투마다 첫 터짐 뒤 방어 10을 얻어요.",
       "triggers": [
         {
-          "on": "beforeBust",
+          "on": "afterBust",
           "once": true,
           "effects": [
             {
-              "op": "cancelBust"
-            },
-            {
-              "op": "loseHp",
-              "n": 7,
+              "op": "block",
+              "n": 10,
               "target": "player"
             }
           ]
@@ -318,7 +392,7 @@
       "name": "더블 오어 낫싱",
       "kind": "common",
       "art": "relic_double_or_nothing",
-      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3 더 잃어요.",
+      "text": "열기 6 이상으로 정산하면 모든 적에게 피해 8. 터지면 체력 3을 더 잃어요.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -370,7 +444,7 @@
       "name": "두툼한 지갑",
       "kind": "common",
       "art": "relic_fat_wallet",
-      "text": "별빛 조각 보상 +25%.",
+      "text": "칩 보상 +25%.",
       "modifiers": {
         "goldBonusPct": 25
       },
@@ -708,7 +782,7 @@
       "name": "잔돈",
       "kind": "common",
       "art": "relic_spare_change",
-      "text": "코인 보상 건너뛰기 별빛 조각 +10(5 → 15).",
+      "text": "코인 보상을 건너뛰면 칩을 10 더 받아요(총 15).",
       "modifiers": {
         "skipGoldBonus": 10
       },
@@ -859,7 +933,7 @@
     },
     {
       "id": "REL_house_chip",
-      "name": "하우스 칩",
+      "name": "하우스 명찰",
       "kind": "boss",
       "art": "relic_house_chip",
       "text": "턴당 뽑기 +1, 최대 체력 −10.",
@@ -900,7 +974,7 @@
       "name": "과속 엔진",
       "kind": "boss",
       "art": "relic_greed_engine",
-      "text": "터질 확률이 열기 2칸 낮아져요. 터지면 자해 3배. 최대 체력 −14.",
+      "text": "터질 확률이 열기 2칸 낮아져요. 터지면 받는 피해가 3배예요. 최대 체력 −14.",
       "modifiers": {
         "safeHeat": 2,
         "bustDamagePct": 300,
@@ -914,7 +988,7 @@
       "name": "수도승 방석",
       "kind": "boss",
       "art": "relic_monks_calm",
-      "text": "열기가 4 를 넘어 오르지 않아요. 모든 코인 효과의 첫 수치 +1. 최대 체력 −16.",
+      "text": "열기가 4를 넘어 오르지 않아요. 모든 코인 효과의 첫 수치 +1. 최대 체력 −16.",
       "modifiers": {
         "heatCap": 4,
         "payoutBonus": 1,
@@ -1012,7 +1086,7 @@
       "name": "피의 칩",
       "kind": "boss",
       "art": "relic_blood_chips",
-      "text": "정산 배수 +0.3. 정산할 때마다 체력 2 잃어요.",
+      "text": "정산 배수 +0.3. 정산할 때마다 체력 2를 잃어요.",
       "modifiers": {
         "multBonus": 30
       },
@@ -1039,21 +1113,24 @@
       "name": "시간 고리",
       "kind": "boss",
       "art": "relic_time_loop",
-      "text": "전투마다 1회: 이번 턴을 턴이 시작하던 때로 되돌려요.",
-      "manual": {
-        "label": "되감기",
-        "perCombat": 1,
-        "effects": [
-          {
-            "op": "rewindTurn"
-          }
-        ]
-      },
+      "text": "전투마다 첫 터짐 뒤 뽑기 3.",
       "unlock": {
         "ach": "ACH_house_down"
       },
       "flavor": "같은 턴을 두 번 산다. 너만 기억한다.",
-      "rarity": "rare"
+      "rarity": "rare",
+      "triggers": [
+        {
+          "on": "afterBust",
+          "once": true,
+          "effects": [
+            {
+              "op": "draw",
+              "n": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "REL_croupier_badge",
@@ -1119,7 +1196,7 @@
       "name": "럭키 세븐",
       "kind": "event",
       "art": "relic_lucky_sevens",
-      "text": "열기가 딱 7 일 때 정산하면 열기 10(배수 3.0)으로 정산해요.",
+      "text": "열기가 딱 7일 때 정산하면 열기 10(배수 3.0)으로 정산해요.",
       "triggers": [
         {
           "on": "beforeCashout",
@@ -1141,7 +1218,7 @@
           ]
         }
       ],
-      "flavor": "7 에서 멈추면 잭팟. 6 은 아쉽고 8 은 욕심이다. 7 은 가끔 온다.",
+      "flavor": "7에서 멈추면 잭팟. 6은 아쉽고 8은 욕심이다. 7은 가끔 온다.",
       "rarity": "rare"
     },
     {
@@ -1575,10 +1652,10 @@
       "name": "보증 도장",
       "rarity": "rare",
       "kind": "common",
-      "text": "손에 저주가 있을 때 터지면 판의 절반을 정산해요.",
+      "text": "손에 저주가 있을 때 터지면 방어 6을 얻어요.",
       "triggers": [
         {
-          "on": "beforeBust",
+          "on": "afterBust",
           "effects": [
             {
               "op": "if",
@@ -1589,7 +1666,9 @@
               },
               "then": [
                 {
-                  "op": "keepTable"
+                  "op": "block",
+                  "n": 6,
+                  "target": "player"
                 }
               ]
             }
@@ -1699,7 +1778,7 @@
       "name": "뒷골목 명함",
       "rarity": "uncommon",
       "kind": "common",
-      "text": "상점에 저주 진열 1칸이 생겨요(저주 코인을 받으면 별빛 조각 +45). 일반 코인 진열 1칸이 줄어들어요.",
+      "text": "상점에 저주 진열 1칸이 생겨요(저주 코인을 받으면 칩 +45). 일반 코인 진열 1칸이 줄어들어요.",
       "modifiers": {
         "curseShopSlot": true
       },
@@ -1838,7 +1917,7 @@
     {
       "id": "REL_tax_stamp",
       "name": "세금 도장",
-      "text": "별빛 조각 보상 −30%.",
+      "text": "칩 보상 −30%.",
       "modifiers": {
         "goldBonusPct": -30
       },

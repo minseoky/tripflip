@@ -1,6 +1,7 @@
 // 코인 표시 어댑터(Rules v2 · C1): v1(`faces.H/T/E {text,trip…}`·`cost`)과 v2(`faces.H/T {heat,text}`·`jackpot`·`type`) 코인 뷰를
 // 한 곳에서 흡수한다. 코인 카드·툴팁·손패 요약이 이 모듈의 순수 함수만 읽는다(DOM 없음 → 단위 테스트).
 import { PAL } from '../text.js';
+import { splitCondFace } from '../../shared/v2/facecond.js';
 import { coinDisplayName } from '../coinname.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { headsChance as headsV2, jackpotChance as jackpotV2 } from '../../shared/v2/toss.js';
@@ -53,13 +54,12 @@ export function effectKind(text) {
   return 'other';
 }
 
-/** 손 요약이 보여 줄 대표 절: "연속 2 이상 ▶ 피해 10 or 피해 5" → "피해 10"(성공 쪽), "축복 1 · 방어 6" → "방어 6"(피해·방어·회복이 있으면 그 절), 없으면 첫 절. */
+/** 손 요약이 보여 줄 대표 절: "연속 2 이상이면 피해 10 혹은 피해 5" → "피해 10"(참인 쪽), "축복 1 · 방어 6" → "방어 6"(피해·방어·회복이 있으면 그 절), 없으면 첫 절. */
 export function mainClause(text) {
   let t = effectText(text);
-  const ai = t.indexOf(' ▶ ');
-  if (ai >= 0) t = t.slice(ai + 3).trim(); // 조건 접두("연속 2 이상 ▶")
+  const sp = splitCondFace(t);
+  if (sp) t = sp.good; // 조건 접두("연속 2 이상이면")·거짓 쪽("혹은 …")을 뗀다
   else { const ci = t.indexOf(':'); if (ci >= 0) t = t.slice(ci + 1).trim(); } // 칩 접두("정산 끝: …")
-  t = t.split(' or ')[0];
   const clauses = t.split(' · ');
   return clauses.find((c) => /피해|방어|회복/.test(c)) || clauses[0] || '';
 }
@@ -126,6 +126,9 @@ export const SYMBOL_GUIDE = Object.freeze([
 ]);
 
 export const JACKPOT_TIP = '잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)';
+export const JACKPOT_NONE_TIP = '잭팟 없음: 이 코인은 유물이 있어도 잭팟이 나지 않아요'; // FX67: 코인 jackpot 0
+/** 안내 줄 문구 — jackpot 0 코인은 "잭팟 없음". */
+export const jackpotTipOf = (view) => (view && view.jackpot === 0 ? JACKPOT_NONE_TIP : JACKPOT_TIP);
 
 // ───────── 코인 한 줄 정보·확률·정렬 키(v1/v2 한 곳 — 보상·상점·주머니·상세 화면이 같이 쓴다) ─────────
 /**

@@ -41,13 +41,10 @@
           "count": 1
         }
       ],
-      "modifiers": {
-        "headsBonus": 10
-      },
       "unlock": {},
       "sprite": "species_glim",
       "portrait": "portrait_glim",
-      "desc": "앞면이 잘 나온다",
+      "desc": "앞면이 잘 나오고, 정산 배수가 더 붙는다",
       "flavor": "글림은 코인이 떠 있는 동안 눈을 깜빡이지 않는다. 착지하면 한꺼번에 세 번 깜빡인다.",
       "lines": [
         "운은 확률이 아니라 태도야.",
@@ -108,10 +105,6 @@
           "count": 1
         }
       ],
-      "modifiers": {
-        "safeHeat": 1,
-        "bustDamagePct": 0
-      },
       "unlock": {},
       "sprite": "species_moog",
       "portrait": "portrait_moog",
@@ -127,7 +120,7 @@
           "tag": "heat",
           "name": "불장난꾼",
           "line": "열기를 끝까지 밀고 식히기와 불씨로 조절한다",
-          "feel": "터짐 %가 30 을 넘어도 한 번 더. 터져도 웃는다."
+          "feel": "터짐 %가 30을 넘어도 한 번 더. 터져도 웃는다."
         },
         {
           "tag": "curse",
@@ -176,22 +169,6 @@
         {
           "id": "CAR_shell_toss",
           "count": 1
-        }
-      ],
-      "modifiers": {
-        "keepBlockPct": 25
-      },
-      "triggers": [
-        {
-          "on": "combatStart",
-          "effects": [
-            {
-              "op": "apply",
-              "status": "spikes",
-              "n": 1,
-              "target": "self"
-            }
-          ]
         }
       ],
       "unlock": {},
@@ -257,28 +234,10 @@
           "count": 1
         }
       ],
-      "modifiers": {
-        "drawPerTurn": 1
-      },
-      "triggers": [
-        {
-          "on": "streak",
-          "filter": {
-            "min": 3
-          },
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "op": "draw",
-              "n": 1
-            }
-          ]
-        }
-      ],
       "unlock": {},
       "sprite": "species_zizi",
       "portrait": "portrait_zizi",
-      "desc": "같은 면이 이어지면 코인이 는다",
+      "desc": "코인을 더 뽑고, 같은 면이 이어지면 피해를 준다",
       "flavor": "지지는 가만히 있는 법이 없다. 가만히 있으면 전기가 남아서 귀 끝이 찌릿하다.",
       "lines": [
         "같은 거 또! 같은 거 또!",
@@ -337,25 +296,6 @@
         {
           "id": "NUL_lights_out",
           "count": 1
-        }
-      ],
-      "modifiers": {
-        "headsBonus": -20,
-        "tailsBonus": 2
-      },
-      "triggers": [
-        {
-          "on": "tossed",
-          "filter": {
-            "face": "T"
-          },
-          "perTurn": 1,
-          "effects": [
-            {
-              "op": "cool",
-              "n": 1
-            }
-          ]
         }
       ],
       "unlock": {
@@ -423,31 +363,6 @@
         {
           "id": "ECH_jelly_drop",
           "count": 1
-        }
-      ],
-      "triggers": [
-        {
-          "on": "tossed",
-          "filter": {
-            "face": "H"
-          },
-          "once": true,
-          "effects": [
-            {
-              "op": "clone",
-              "target": "last"
-            }
-          ]
-        },
-        {
-          "on": "cloned",
-          "effects": [
-            {
-              "op": "apply",
-              "status": "blessed",
-              "n": 1
-            }
-          ]
         }
       ],
       "unlock": {

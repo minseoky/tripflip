@@ -75,7 +75,7 @@ describe('코인 풀 v2 — 스키마 불변식', () => {
         for (const [where, face] of faces) {
           assert.ok(Number.isInteger(face.heat) && face.heat >= 0 && face.heat <= 3, `${where} 열기 ${face.heat}`);
           assert.equal(face.text, faceTextPlain(face, { names: NAMES, curse: c.curse ?? null }), `${where} 텍스트가 faceTextPlain 와 다르다`);
-          assert.ok(!/[\n\r]/.test(face.text) && faceLines(face.text).every((l) => [...l].length <= 24), `${where} 줄 길이(조건 ▶ 는 두 줄, 줄마다 24자): ${face.text}`);
+          assert.ok(!/[\n\r]/.test(face.text) && faceLines(face.text).every((l) => [...l].length <= 24), `${where} 줄 길이(조건이면 는 두 줄, 줄마다 24자): ${face.text}`);
           assert.deepEqual(retiredIn(face.text), [], `${where} 폐기어: ${face.text}`);
           walk([...(face.instant || []), ...(face.payout || [])], (e) => {
             assert.ok(e.op in OPS, `${where} op ${e.op}`);

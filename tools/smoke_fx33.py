@@ -1,4 +1,4 @@
-"""FX33 스모크: 조건 면 "조건 ▶ 성공 or 실패" 두 줄 레이아웃·구간 색·잘림 없음.
+"""FX33 스모크: 조건 면 "조건이면 참 혹은 거짓" 두 줄 레이아웃·구간 색·잘림 없음.
 보상 선택창에 먹통 북·천둥 박수·재 빗자루(소멸)를 올려 기본(호버)·상세(Shift/롱프레스) 툴팁을 캡처한다. PC 1280×720 · 터치 844×390.
 usage: bash tools/fx33_srv.sh start; docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx33.py [BASE] [pc|touch]
 결과 캡처: out/fx33/*.png"""

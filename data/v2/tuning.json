@@ -54,7 +54,6 @@
       "file": "species",
       "id": "SP_glim",
       "set": {
-        "modifiers.multBonus": 30,
         "maxHp": 84
       }
     },
@@ -69,15 +68,13 @@
       "file": "species",
       "id": "SP_carapace",
       "set": {
-        "maxHp": 92,
-        "modifiers.keepBlockPct": 40
+        "maxHp": 92
       }
     },
     {
       "file": "species",
       "id": "SP_null",
       "set": {
-        "modifiers.tailsBonus": 3,
         "maxHp": 70
       }
     },
@@ -93,6 +90,27 @@
       "id": "SP_echo",
       "set": {
         "maxHp": 66
+      }
+    },
+    {
+      "file": "relics",
+      "id": "REL_lucky_antenna",
+      "set": {
+        "modifiers.multBonus": 30
+      }
+    },
+    {
+      "file": "relics",
+      "id": "REL_chitin_plate",
+      "set": {
+        "modifiers.keepBlockPct": 40
+      }
+    },
+    {
+      "file": "relics",
+      "id": "REL_void_pupil",
+      "set": {
+        "modifiers.tailsBonus": 3
       }
     }
   ],

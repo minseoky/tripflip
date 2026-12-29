@@ -183,6 +183,10 @@ export const SFX_NAMES = F([
   'sfx_ui_click', 'sfx_ui_cancel', 'sfx_ui_hover', 'sfx_text_tick', 'sfx_node_select', 'sfx_shop_buy', 'sfx_upgrade',
   'sfx_merge', 'sfx_remove', 'sfx_unlock', 'sfx_achievement',
   'sfx_heartbeat', 'sfx_cashout_big', // Rules v2: 터질 확률 ≥25% 서스펜스 · 대박 정산
+  // FX65: 코인별 타격 사운드(원형 16 + 고르기 큐 + 보이스가 달라지는 톤 6) — 정의는 battle/v2/hitfx/sfx_hit_defs.js
+  'sfx_hit_slash', 'sfx_hit_pierce', 'sfx_hit_blunt', 'sfx_hit_burst', 'sfx_hit_fire', 'sfx_hit_shock', 'sfx_hit_spore', 'sfx_hit_spike',
+  'sfx_hit_sonic', 'sfx_hit_echo', 'sfx_hit_mirror', 'sfx_hit_star', 'sfx_hit_jackpot', 'sfx_hit_hex', 'sfx_hit_shadow', 'sfx_hit_chaos', 'sfx_hit_pick',
+  'sfx_hit_pierce_beam', 'sfx_hit_blunt_drum', 'sfx_hit_burst_implode', 'sfx_hit_sonic_clap', 'sfx_hit_sonic_bell', 'sfx_hit_mirror_glass',
 ]);
 
 export const SAVE_VERSION = 1;

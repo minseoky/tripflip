@@ -13,7 +13,7 @@ describe('교환 문구(FX47-5)', () => {
     assert.deepEqual(bad, []);
   });
 
-  test('재화를 받고 코인·유물을 내주는 선택지는 라벨에 내주는 것과 받는 별빛 조각 수가 둘 다 적힌다', () => {
+  test('재화를 받고 코인·유물을 내주는 선택지는 라벨에 내주는 것과 받는 칩 수가 둘 다 적힌다', () => {
     const bad = [];
     for (const e of EVENTS) {
       for (const c of e.choices) {

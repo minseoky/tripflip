@@ -7,6 +7,7 @@ import { createUi } from '../gfx/widgets.js';
 import { drawText, measureText, C, PAL } from '../text.js';
 import { drawCoinTip } from '../gfx/coins.js';
 import { diffParts } from '../coininfo.js';
+import { toneRuns } from '../gfx/facetone.js';
 import { upgradableFaces, mergeCandidates } from '../../shared/pouch.js';
 import { doseEffects } from '../../shared/run.js';
 import { createRunHud } from '../runscreens/hud.js';
@@ -153,7 +154,7 @@ export function createRestScene(ctx) {
         let dx = two ? 236 : 236 + measureText(`${lab}${rs.from} ▸ `, 'sm');
         const dy = two ? 284 : 272;
         if (two) { drawText(g, '▸', 236, dy, { font: 'sm', color: C.mauve_2, shadow: true }); dx += measureText('▸ ', 'sm'); }
-        for (const pt of rs.parts) { drawText(g, pt.text, dx, dy, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: true }); dx += measureText(pt.text, 'sm'); }
+        for (const pt of toneRuns(rs.parts, C.lime_3, C.white)) { drawText(g, pt.text, dx, dy, { font: 'sm', color: pt.color, shadow: true }); dx += measureText(pt.text, 'sm'); }
       } else drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       // TXT3: 강화·합성 결과는 코인과 효과 변화(rs.text)만 — 반복 행동마다 뜨던 분위기 문구(flavor.rest.upgrade/merge)는 삭제
     }

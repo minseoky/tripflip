@@ -75,8 +75,9 @@ export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'], ext
 }
 
 /** 오른쪽 패널 좌표. mode: 유물 'none'|'auto'|'pick'. 반환 사각형들은 서로·코인 영역과 겹치지 않는다. */
-export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, hasGold = true, relicH = 76 } = {}) {
-  const LIMIT = 318; // 버튼 줄(324) 위 여백
+export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, hasGold = true, relicH = 76, itemNote = false } = {}) {
+  const NOTE_H = hasItem && itemNote ? 12 : 0; // FX62: 소모품 카드 밖 안내줄 자리(카드 바로 아래 한 줄)
+  const LIMIT = 318 - NOTE_H; // 버튼 줄(324) 위 여백
   const out = { gold: hasGold ? { x: RIGHT_X, y: 38, w: RIGHT_W, h: 44 } : null, relic: null, item: null, rowH: 64 };
   let y = 92;
   // FX37: 유물을 받지 않을 수 있다 — 자동 유물은 카드 아래 [받지 않기](카드를 누르면 받음), 선택형은 목록 아래 [받지 않기] 한 줄을 남긴다
@@ -99,12 +100,13 @@ export function rewardRight({ relicMode = 'none', relicN = 0, hasItem = false, h
     y += BTN_H;
   }
   if (hasItem) out.item = { x: RIGHT_X, y, w: RIGHT_W, h: out.rowH };
+  if (NOTE_H) out.itemNote = { x: RIGHT_X, y: y + out.rowH + 2, w: RIGHT_W, h: 10 };
   out.skip = { x: RIGHT_X, y: 324, w: 100, h: 28 };
   out.go = { x: 546, y: 324, w: 86, h: 28 };
   return out;
 }
 
 /** 오른쪽 영역 사각형 전부(테스트·z-순서 점검용). */
-export const rightRects = (r) => [r.gold, r.relic, r.relicSkip, r.item, r.skip, r.go].filter(Boolean);
+export const rightRects = (r) => [r.gold, r.relic, r.relicSkip, r.item, r.itemNote, r.skip, r.go].filter(Boolean);
 
 export const rectsOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

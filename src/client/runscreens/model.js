@@ -5,6 +5,7 @@ import { faceOddsPct } from '../../shared/toss.js';
 import { costKey } from '../gfx/coinfaces.js';
 import { STATUS_INFO } from '../battle/model.js';
 import { coinNameText } from '../coinname.js';
+import { refOfEffect } from './eventrefs.js';
 
 // ───────── 노드 맵 ─────────
 export const NODE_INFO = Object.freeze({
@@ -272,10 +273,10 @@ export function splitRelicText(text) {
 }
 
 // ───────── 이벤트 ─────────
-const VAR_LABEL = { gold: '별빛 조각', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: '도즈', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인', curseRelics: '저주 유물' };
+const VAR_LABEL = { gold: '칩', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: '도즈', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인', curseRelics: '저주 유물' };
 const OP_LABEL = { '>=': '이상', '>': '초과', '<=': '이하', '<': '미만', '==': '', '!=': '아님' };
 
-/** require 조건 → "별빛 조각 20 이상 필요(지금 12)". 복합 조건은 조각을 이어 붙인다. */
+/** require 조건 → "칩 20 이상 필요(지금 12)". 복합 조건은 조각을 이어 붙인다. */
 export function requireText(req, content, getVar = () => null) {
   if (!req) return '';
   if (req.all) return req.all.map((c) => requireText(c, content, getVar)).join(' · ');
@@ -332,16 +333,16 @@ export function summarizeEvents(events, content, pouch = null) {
   const coinName = (id, inst) => { const card = pouch && inst ? pouch.cards.find((c) => c.inst === inst) : null; if (card) { try { return coinNameText(content.coinView(card)); } catch { /* 기본 이름 */ } } return nameOf((i) => content.getCoin(i), id); };
   for (const e of events) {
     switch (e.t) {
-      case 'gold': out.push({ text: `별빛 조각 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
+      case 'gold': out.push({ text: `칩 ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
       case 'hp': out.push({ text: `${e.max ? '최대 체력' : '체력'} ${e.delta >= 0 ? '+' : ''}${e.delta}`, tone: e.delta >= 0 ? 'good' : 'bad' }); break;
-      case 'relicGained': { const cur = relicIsCurse(content, e.id); out.push({ text: `${cur ? '저주 ' : ''}유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
+      case 'relicGained': { const cur = relicIsCurse(content, e.id); out.push({ text: `${cur ? '저주 ' : ''}유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: cur ? 'bad' : 'good', ref: { kind: 'relic', id: e.id } }); break; }
       case 'relicLost': out.push({ text: `유물 「${nameOf((i) => content.getRelic(i), e.id)}」 잃음`, tone: 'bad' }); break;
       case 'coinAdded': { const cur = e.id.startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${coinName(e.id, e.inst)}」`, tone: cur ? 'bad' : 'good', coin: { id: e.id, inst: e.inst } }); break; }
       case 'coinRemoved': out.push({ text: `코인 「${nameOf((i) => content.getCoin(i), e.id)}」 제거`, tone: 'info' }); break;
       case 'coinUpgraded': out.push({ text: `「${coinName(e.id, e.inst)}」 ${e.face === 'H' ? '앞면' : '뒷면'} 강화`, tone: 'good', coin: { id: e.id, inst: e.inst, face: e.face } }); break;
       case 'coinMerged': out.push({ text: `「${coinName(e.id, e.inst)}」 합성`, tone: 'good', coin: { id: e.id, inst: e.inst } }); break;
       case 'coinTransformed': out.push({ text: `「${nameOf((i) => content.getCoin(i), e.from)}」 → 「${coinName(e.to, e.inst)}」`, tone: 'info', coin: { id: e.to, inst: e.inst } }); break;
-      case 'itemGained': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」`, tone: 'good' }); break;
+      case 'itemGained': out.push({ text: `소모품 「${nameOf((i) => content.getItem(i), e.id)}」`, tone: 'good', ref: { kind: 'item', id: e.id } }); break;
       case 'modifierAdded': out.push(modifierChip(e)); break;
       case 'foresightQueued': out.push({ text: `다음 전투 예지 +${e.n}`, tone: 'good' }); break;
       case 'nextCombatStatus': out.push({ text: `다음 전투 「${STATUS_INFO[e.status] ? STATUS_INFO[e.status].name : e.status}」 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: STATUS_INFO[e.status] && STATUS_INFO[e.status].kind === 'buff' ? 'good' : 'bad' }); break;
@@ -356,7 +357,7 @@ export function summarizeEvents(events, content, pouch = null) {
         break;
       case 'purchased':
         if (e.kind === 'dealer') out.push({ text: `저주 ${purchasedName(e, content)} 받음`, tone: 'bad' });
-        else out.push({ text: `${purchasedName(e, content)} ${e.relic ? '해제' : '구입'} −${e.price} 별빛 조각`, tone: 'info' });
+        else out.push({ text: `${purchasedName(e, content)} ${e.relic ? '해제' : '구입'} −${e.price} 칩`, tone: 'info' });
         break;
       default: break;
     }
@@ -371,8 +372,9 @@ export function previewEffects(effects, content) {
   const out = [];
   const nameOf = (get, id) => { try { return get(id).name; } catch { return id; } };
   for (const e of effects || []) {
+    const before = out.length;
     switch (e.op) {
-      case 'gold': out.push({ text: `별빛 조각 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: e.n >= 0 ? 'good' : 'bad' }); break;
+      case 'gold': out.push({ text: `칩 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: e.n >= 0 ? 'good' : 'bad' }); break;
       case 'loseHp': out.push({ text: `체력 -${e.n}`, tone: 'bad' }); break;
       case 'heal': out.push({ text: `체력 +${e.n}`, tone: 'good' }); break;
       case 'maxHp': out.push({ text: `최대 체력 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: e.n >= 0 ? 'good' : 'bad' }); break;
@@ -396,6 +398,8 @@ export function previewEffects(effects, content) {
       case 'shop': out.push({ text: '시장 열림', tone: 'info' }); if (e.discountPct > 0) out.push({ text: `모든 상품 ${e.discountPct}% 할인`, tone: 'good' }); break;
       default: break;
     }
+    const ref = out.length > before ? refOfEffect(e) : null; // FX56: 참조가 있는 칩은 가리키면 카드
+    if (ref) out[out.length - 1].ref = ref;
   }
   return out;
 }

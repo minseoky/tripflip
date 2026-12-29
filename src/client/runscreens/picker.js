@@ -15,6 +15,7 @@ import { placePanel, noteTipRect } from '../tooltip.js';
 import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
 import { splitRelicText } from './model.js';
 import { pickRowLayout } from './relic_fit.js';
+import { itemRowLayout } from './item_row.js';
 import { layoutKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { coinColumns, coinDescLayout } from './reward_layout.js';
 import { coinSubline } from '../gfx/coinfaces.js';
@@ -256,11 +257,6 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const compact = c.h < 52; // 한 화면에 5줄 이상일 때: 아이콘 1배·설명은 한 줄만
     if (compact) drawIcon(g, art, c.x + dx + 8, c.y + ((c.h - 24) >> 1) + bob, { scale: 1, recolor: dis ? 'mauve' : undefined });
     else drawIcon(g, art, c.x + dx + 10, c.y + ((c.h - 48) >> 1) + bob, { scale: 2, recolor: dis ? 'mauve' : undefined });
-    const tx = c.x + dx + (compact ? 40 : 68);
-    if (e.kind !== 'relic') {
-      drawText(g, name, tx, c.y + 7, { font: 'md', color: C.cyan_3, shadow: true });
-      if (e.tag) drawText(g, e.tag, c.x + dx + c.w - 8, c.y + 8, { font: 'sm', color: C.lime_3, align: 'right', shadow: true });
-    }
     if (e.kind === 'relic') {
       // FX38: relic_fit 이 잰 좌표 — 이름·칩 줄 아래에서 태그·본문·대가가 시작해 서로 겹치지 않고, 행에 안 들어가는 줄은 호버 패널로 접는다.
       const L = pickRowLayout(v.rel, c.w, c.h, { tag: !!(e.tag) });
@@ -276,7 +272,15 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       if (L.cost) drawKeywordLayout(g, clipKw(L.costL, L.cost.n), ox + L.cost.x, c.y + L.cost.y, { font: 'sm', color: C.orange_3, shadow: true });
       if (L.truncated) drawText(g, '…', ox + c.w - 12, c.y + c.h - 11, { font: 'sm', color: C.mauve_2, shadow: true });
     } else {
-      drawKeywordLayout(g, clipKw(layoutKeywordText(v.item.text, c.w - (compact ? 48 : 76), 'sm'), 3), tx, c.y + (compact ? 20 : 22), { font: 'sm', color: C.white, shadow: true });
+      // FX62: item_row 가 잰 좌표 — 태그는 오른쪽 위 칩, 이름은 칩 왼쪽 폭 안(2줄까지), 설명은 이름 아래.
+      const L = itemRowLayout(v.item, c.w, c.h, { tag: e.tag || '' });
+      const ox = c.x + dx;
+      drawText(g, L.name.lines.join('\n'), ox + L.name.x, c.y + L.name.y + 1, { font: 'md', color: C.cyan_3, shadow: true, lineHeight: 12 });
+      if (L.tag) {
+        g.fillStyle = PAL[0]; g.globalAlpha = alpha * 0.7; g.fillRect(ox + L.tag.x, c.y + L.tag.y, L.tag.w, L.tag.h); g.globalAlpha = alpha;
+        drawText(g, e.tag, ox + L.tag.x + 3, c.y + L.tag.y + 1, { font: 'sm', color: C.lime_3, shadow: true });
+      }
+      if (L.body.n) drawKeywordLayout(g, clipKw(L.body.kl, L.body.n), ox + L.body.x, c.y + L.body.y, { font: 'sm', color: C.white, shadow: true });
     }
     g.globalAlpha = 1;
   }

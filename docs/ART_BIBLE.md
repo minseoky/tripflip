@@ -941,7 +941,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `boss_choir_static_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 깨진 마이크 |
 | `boss_the_house` | boss | boss | 64×64 | 1 | rd | 최종 하우스(`BOSS_the_house`), 체형 cosmic 변형(룰렛 머리 + 실크해트), 세트 H(마젠타+옐로) |
 | `boss_the_house_sat1` | boss | boss_sat | 64×64 | 1 | rd | 위성 1 룰렛 휠(기울어진 타원, 공) |
-| `boss_the_house_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 별빛 칩 탑(나선으로 비틀린 칩 9) |
+| `boss_the_house_sat2` | boss | boss_sat | 64×64 | 1 | rd | 위성 2 칩 탑(나선으로 비틀린 칩 9) |
 
 #### 12.4.5 종족·초상화 (`species`, `portrait`) — GDD §2.2 종족 6 + 초상화 21(종족 6·보스 7·NPC 8). 캡션 `captions_species.json`·`captions_portraits.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
@@ -1028,7 +1028,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `icon_intent_heat` | icon | intent_sub | 16×16 | 1 | code | 달아오름(DIFF1): 적 행동이 내 열기를 올림 — 주황 불꽃 + 위로 오르는 노랑 화살표(`tools/diff1_icon.py` 로 한 장만 빌드, 불씨 `tilt`·큰 불꽃 `hype` 와 실루엣 구분) |
 | `icon_node_start` `icon_node_battle` `icon_node_elite` `icon_node_event` `icon_node_shop` `icon_node_rest` `icon_node_boss` | icon | node | 16×16 | 1 | code | 노드 7종(start = 막 시작점; treasure 는 폐기) |
 | `icon_node_start_visited` `icon_node_start_current` `icon_node_start_locked` `icon_node_battle_visited` `icon_node_battle_current` `icon_node_battle_locked` `icon_node_elite_visited` `icon_node_elite_current` `icon_node_elite_locked` `icon_node_event_visited` `icon_node_event_current` `icon_node_event_locked` `icon_node_shop_visited` `icon_node_shop_current` `icon_node_shop_locked` `icon_node_rest_visited` `icon_node_rest_current` `icon_node_rest_locked` `icon_node_boss_visited` `icon_node_boss_current` `icon_node_boss_locked` | icon | node_state | 16×16 | 1 | code | 노드 상태 변형 7×3(visited = 어둡게, current = yellow_3 링, locked = mauve) |
-| `icon_res_shard` `icon_res_mojo` `icon_res_luck` `icon_res_trip` `icon_res_call` `icon_res_pouch` `icon_res_discard` `icon_res_exhaust` | icon | res | 12×12 | 1 | code | 자원·키워드 아이콘 8종(별빛 조각(골드)·모조·행운·트립·콜·주머니·버림·소멸) — 텍스트 인라인 |
+| `icon_res_shard` `icon_res_mojo` `icon_res_luck` `icon_res_trip` `icon_res_call` `icon_res_pouch` `icon_res_discard` `icon_res_exhaust` | icon | res | 12×12 | 1 | code | 자원·키워드 아이콘 8종(칩(골드)·모조·행운·트립·콜·주머니·버림·소멸) — 텍스트 인라인 |
 | `icon_status_strength` | icon | status | 12×12 | 1 | code | 힘 ↑주먹(RULES §5 `strength`) |
 | `icon_status_dexterity` | icon | status | 12×12 | 1 | code | 민첩 ↑깃털(RULES §5 `dexterity`) |
 | `icon_status_weak` | icon | status | 12×12 | 1 | code | 약화 처진 팔(RULES §5 `weak`) |

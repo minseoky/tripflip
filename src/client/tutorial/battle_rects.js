@@ -19,7 +19,7 @@ export function playerBlockRect(headY = PLAYER_HEAD_Y) {
 }
 /** 플레이어 발밑 상태이상 줄. */
 export const playerStatusRect = () => ({ x: PLAYER.cx - 60, y: FLOOR + 14, w: 120, h: 20 });
-/** 별빛(골드)·현재 막/층·턴 표시(상단 바 왼쪽). */
+/** 칩(골드)·현재 막/층·턴 표시(상단 바 왼쪽). */
 export const goldRect = () => ({ x: 2, y: 0, w: 82, h: 28 });
 export const playerBodyRect = () => ({ x: PLAYER.cx - 40, y: 120, w: 80, h: 116 });
 /** 적 하나(첫 번째 적) 몸 영역. cx = 적 중심 x. */

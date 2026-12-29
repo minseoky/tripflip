@@ -209,12 +209,12 @@ describe('도움말·팁·허브 가이드·키워드 사전(v2)', () => {
     assert.ok(16 + 4 + ids.length <= 64);
   });
 
-  test('용어 사전 v2: 그룹 필터 5개 + 전체, 38개가 그룹으로 빠짐없이 나뉜다', () => {
+  test('용어 사전 v2: 그룹 필터 5개 + 전체, 39개가 그룹으로 빠짐없이 나뉜다', () => {
     const list = json('data/v2/keywords.json').keywords;
-    assert.equal(list.length, 38);
+    assert.equal(list.length, 39); // FX68: bad_vibe 추가
     assert.deepEqual(FILTERS_V2.map((f) => f.id), ['all', ...Object.keys(GROUP_LABEL_V2)]);
     const total = Object.keys(GROUP_LABEL_V2).reduce((n, g) => n + glossaryRows(list, g, true).length, 0);
-    assert.equal(total, 38);
-    assert.equal(glossaryRows(list, 'all', true).length, 38);
+    assert.equal(total, 39);
+    assert.equal(glossaryRows(list, 'all', true).length, 39);
   });
 });

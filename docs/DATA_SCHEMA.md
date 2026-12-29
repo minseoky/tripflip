@@ -231,7 +231,7 @@ interface Species {
   id: SpeciesId; name: string; subtitle: string; maxHp: number;      // 50~100
   relic: string;                                                     // 시작 유물(kind:"starter", species 일치)
   pouch: { id: string; count: number }[];                            // 합 10
-  modifiers?: Modifiers; triggers?: Trigger[];                       // 패시브
+  // FX70: modifiers·triggers(옛 종족 패시브) 없음 — 종족 효과는 시작 유물(relic)의 modifiers·triggers 에 있다
   unlock: { ach?: string };                                          // 없으면 처음부터
   sprite: string; portrait: string; desc: string; flavor?: string;
 }
@@ -327,6 +327,7 @@ interface Event {
   text: string[]; acts?: (1|2|3|4)[];               // 등장 막(없으면 1~3 공용)
   choices: {
     label: string; require?: Cond;                  // var: gold, hp, maxHp, pouchSize, hasRelic:<id>, hasFlag:<f>
+    refs?: { text: string; nth?: number } & ({ coin: string } | { relic: string } | { item: string } | { cat: string })[];  // FX56: 라벨 속 구절(text, nth 번째 등장) → 가리키면 카드가 뜨는 코인·유물·소모품 id 또는 범주(cat: coin_rare|coin_uncommon|coin_any|coin_curse|xform_rare|xform_uncommon|item_random|<common|uncommon|boss|curse>_relic). 효과(effects·chance 양쪽)가 주는 고정 id·범주는 전부 있어야 한다(test/client/fx56_event_refs.test.js). 정본 도출: client/runscreens/eventrefs.js deriveRefs
     effects: Effect[];                              // 단계 R
     resultText: string;
     chance?: { p: number; effects: Effect[]; resultText: string; else: Effect[]; elseText: string; tossFx?: boolean };  // rng.events, p∈(0,1). tossFx = 코인 토스 연출로 표시
@@ -425,7 +426,7 @@ interface RunSnapshot {
   screen: "map"|"battle"|"reward"|"shop"|"rest"|"event"|"over";
   battle: BattleState | null;        // RULES §1.1 (rng 는 run.rng 와 동기화: 전투 중에는 battle.rng 가 정본)
   reward: { gold: number; coins: string[]; item: string|null; relics: string[]; taken: {...} } | null;
-  shop: { coins: { id: string; price: number; sold: boolean }[]; relics: {...}[]; items: {...}[]; removeUsed: boolean } | null;
+  shop: { coins: { id: string; price: number; sold: boolean }[]; relics: {...}[]; items: {...}[]; removeUsed: boolean; upgradeUsed?: boolean /* FX59: 없으면 false, 상점당 면 강화 1회 */ } | null;
   event: { id: string; chosen: number|null; result: string|null } | null;
   pending: { kind: "upgradeFace"|"removeCoin"|"merge"|"transform"|"itemReplace"; … } | null;
   stats: { floors: number; kills: number; elites: number; bosses: number; tosses: number; heads: number; tails: number; edges: number; busts: number; maxStreak: number; maxTrip: number; calls: number; callHits: number; timeMs: number };

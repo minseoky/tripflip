@@ -43,7 +43,7 @@ function blockRows(lines, { width, measure, numW }, cap) {
         x = indent;
       }
       if (i > 0 && x > indent) { row.runs.push({ x, text: SEP, tone: 'info', sep: true }); x += measure(SEP); w = measure(c.text); }
-      row.runs.push({ x, text: c.text, tone: c.tone });
+      row.runs.push({ x, text: c.text, tone: c.tone, ref: c.ref });
       x += w;
       row.end = x;
     });
@@ -71,7 +71,7 @@ export function layoutPreview(blocks, opts) {
   let y = 0;
   best.rowsOf.forEach((rows, bi) => {
     items.push({ block: bi, x: 0, y, text: `${bi + 1}.`, num: true });
-    rows.forEach((row, ri) => row.runs.forEach((r) => items.push({ block: bi, x: r.x, y: y + ri * lineH, text: r.text, tone: r.tone, role: r.role, sep: r.sep, ellipsis: r.ellipsis })));
+    rows.forEach((row, ri) => row.runs.forEach((r) => items.push({ block: bi, x: r.x, y: y + ri * lineH, text: r.text, tone: r.tone, role: r.role, sep: r.sep, ellipsis: r.ellipsis, ref: r.ref })));
     bars.push({ block: bi, y, h: rows.length * lineH });
     y += rows.length * lineH + gap;
   });

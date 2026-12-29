@@ -333,7 +333,7 @@ function openShop(content, st, { discountPct = 0, single = false } = {}) {
   const discount = r.modifiers.shopDiscountPct + discountPct;
   const pool = content.rewardCoinPool({ speciesId: r.speciesId, unlockedCoins: r.unlocks.coins });
   const bias = coinBias(content, r);
-  const shop = { coins: [], relics: [], items: [], removeCost: removeCost(r.removals, K), removeCurseCost: K.CURSE_REMOVE_PRICE, removeCurseRelicCost: K.CURSE_RELIC_REMOVE_PRICE, removeUsed: false, services: { ...K.SHOP.service }, single, discountPct };
+  const shop = { coins: [], relics: [], items: [], removeCost: removeCost(r.removals, K), removeCurseCost: K.CURSE_REMOVE_PRICE, removeCurseRelicCost: K.CURSE_RELIC_REMOVE_PRICE, removeUsed: false, upgradeUsed: false, services: { ...K.SHOP.service }, single, discountPct };
   rollWith(r, 'shop', (g) => {
     const price = (base) => Math.max(1, Math.floor((Math.floor((base * (90 + g.int(0, 20)) + 50) / 100) * (100 - discount)) / 100));
     const rars = ['common', 'uncommon', 'rare'];
@@ -359,7 +359,7 @@ function openShop(content, st, { discountPct = 0, single = false } = {}) {
       const id = g.pick(cands);
       shop.items.push({ id, price: price(content.getItem(id).price), sold: false });
     }
-    // curseShopSlot(뒷골목 명함): 일반 코인 진열 1칸을 저주 딜러 진열로 바꾼다(받으면 별빛 조각 +bonusGold). 저주 ≥ SOFTCAP 이면 없음
+    // curseShopSlot(뒷골목 명함): 일반 코인 진열 1칸을 저주 딜러 진열로 바꾼다(받으면 칩 +bonusGold). 저주 ≥ SOFTCAP 이면 없음
     if (r.modifiers.curseShopSlot && runVar(r, 'curses') < K.CURSE_POUCH_SOFTCAP) {
       const id = pickRandomCurse(content, g);
       if (id) {
@@ -704,6 +704,7 @@ export function dispatchRun(content, run, action) {
       break;
     }
     case 'buyUpgrade': {
+      if (r.shop.upgradeUsed) return rej('upgradeUsed');
       const card = r.pouch.cards.find((c) => c.inst === action.inst);
       if (!card) return rej('notInPouch');
       try {
@@ -715,6 +716,7 @@ export function dispatchRun(content, run, action) {
       if (price > r.gold) return rej('notEnoughGold');
       addGold(st, -price);
       r.pouch = upgradeFace(content, r.pouch, action.inst, action.face);
+      r.shop.upgradeUsed = true;
       st.events.push({ t: 'coinUpgraded', inst: action.inst, id: card.id, face: action.face });
       st.events.push({ t: 'purchased', kind: 'upgrade', id: card.id, price });
       break;
@@ -875,7 +877,7 @@ export function legalRunActions(content, run) {
         if (K.CURSE_RELIC_REMOVE_PRICE <= run.gold) for (const id of run.relics) if (content.relicRarity(id) === 'curse') out.push({ type: 'buyRemove', relicId: id });
       }
       if (sh.dealer && !sh.dealer.taken) out.push({ type: 'takeDealer' });
-      if (sh.services.upgrade <= run.gold) for (const o of upgradableFaces(content, run.pouch)) out.push({ type: 'buyUpgrade', inst: o.inst, face: o.face });
+      if (!sh.upgradeUsed && sh.services.upgrade <= run.gold) for (const o of upgradableFaces(content, run.pouch)) out.push({ type: 'buyUpgrade', inst: o.inst, face: o.face });
       out.push({ type: 'leaveShop' });
       break;
     }

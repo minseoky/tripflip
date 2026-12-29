@@ -788,3 +788,233 @@ FX53 | 고침 | src/shared/{run,v2/run}.js(summarizeRun.actFloor), src/client/me
 
 ## FX55
 FX55 | 고침 | runscreens/flytray.js(신규 경로·시간 모델)·picker.js(commit/onDone·deferFly·renderFlyTop)·hud.js(holdRelics·flashRelic)·scenes/reward.js(자동 유물 비행·카드 제거·소모품 슬라이드·수령 직후 0.4초 소모품 입력 보호), 보스 3택1 목표 칸 버그(relics.length+i) 수정 | 유물 수령 시 상태 즉시 확정 → 카드가 유물 줄 칸으로 호를 그리며 날아가 도착 칸 반짝(T1, reduceFx=제자리 페이드+반짝), 나머지 보스 카드는 페이드 후 제거, 복원 시 카드 없음. 해제형(저주)은 기존 연출 유지. 소모품·코인은 범위 밖. fx55_relic_fly.test.js·smoke_fx55(8351)·resume_audit(+2상태)·fx40/fx41/c1/sw1/t1·layer/ui_audit 통과, npm test 실패 3건은 DIFF1 키워드 38≠37(무관)
+
+## DIFF1
+- DIFF1-engine | 고침 | `src/shared/v2/{battle,constants,tuning}.js`(적 행동 `heat` 연산 = 달아오름: heat 이벤트 `cause:'enemy'`, 의도 `parts.heat {n,gain}`·분류 hinder·라벨 `달아오름 +N`, 예고는 상한·`heatCap`·`noHeat`·앞 적 누적 반영, OPS heat 에 B 허용, `tuning.heatUp` 중립 스위치) | `test/shared/v2/heatup.test.js`(열기 0~10 전수 예고=실제, 상한·noHeat·두 적·직렬화·실데이터 감사), `tools/fx28_repro.mjs` 열기 감사 확장
+- DIFF1-client | 고침 | `battle/v2/{model,stage,tips,cause}.js`(칩 요소·툴팁 줄·`foldIntentChip` 폭 90px 접기(열기 > 피해 > 나머지)·원인 "← 달아오름 「행동」"·열기 툴팁이 `HEAT_DECAY_FLAT` 0 이면 이월 문구), `assets/icons/icon_intent_heat.png`(+매니페스트·ART_BIBLE, `tools/diff1_icon.py`), 키워드 「달아오름」(`keywords.json`·내장 복사본·`glossary.json`·`TERMS.md`) | `test/client/diff1_intent_chip.test.js`, 캡처 `out/diff1/*.png`(PC·터치, 막1·2·3·4)
+- DIFF1-balance | 부분 | 이월 제거(`HEAT_DECAY_FLAT` 0)·`BUST_PCT` 상향·`heatUp` 켬(`data/v2/tuning.json`), 문구 정정(`tools/diff1_text.py`: tips·키워드 열기·용어집·concepts_v2·TERMS·RULES). d 클리어 36.7→20.6%(목표 8~12% 미달), 4~6 토스 14.8→16.2%(목표 25% 미달), 하우스 도달 30.6%·격파 67.3%, S 0 < M 3.3·R 2.8 | `docs/BALANCE_V2.md` DIFF1 절, `out/diff1/*.json`. 게이트 하한 25→5%
+- 달아오름 후보 표(정예·보스, 막1 제외·일반 적 제외): 모래 거상 짓밟기 +1(사막 열기) · 모래시계 딜러 모래 폭풍 +1(뜨거운 모래) · 정전기 베이스 저음 진동 +2(진동이 판을 달굼) · 핏 보스 부추기기 +2(이름 그대로 부추김) · 하우스 틸트 유도 +3·판돈 회수 +2(판을 달구는 관리자). 제외: 슬라임 크루피에·달나방 여왕(막1), 만화경 여왕·글리치 세라핌(이미 불씨/징크스 위주)
+- 결정 필요: d 클리어 목표 8~12% 를 맞추려면 일반 적 달아오름(addendum 제외) 또는 막 체력 상향이 필요 — BALANCE_V2 DIFF1 절 해석 3
+- resume_audit: reward_relic_taken_elite/boss 2건 불일치는 원래 tuning(HEAD)에서도 동일(DIFF1 무관). smoke c1·fx41·t1 27/27·sw1 68/68·layer·tooltip·ui 위반 0, npm test 4253 통과/0 실패
+
+## FX58
+**결정용 중복 후보(주인님 결정)** — 효과가 같은데 이름·역할이 다른 쌍. 이 항목은 수정하지 않았다(수치·효과 변경 금지).
+| # | 쌍 | 문제 | 추천 |
+|---|----|------|------|
+| ① | `합성 접착제`(REL_merge_glue) ↔ `잭팟 연마기`(REL_edge_grinder) | 이름은 합성인데 효과 `잭팟 확률 +5%p` 가 연마기와 같음 | **효과 차별화** — 합성 코인의 앞면·가장자리 보너스 +α(합성이 이름값을 하게) 또는 합성 비용 −n |
+| ② | `저주 파쇄기`(REL_hex_breaker) ↔ `딜러의 눈`(REL_dealers_eye) | 이름은 저주인데 효과 `전투마다 첫 징크스 1회 무시` 가 딜러의 눈 일부와 같음(징크스≠저주 코인) | **효과 차별화** — 저주 코인이 처음 발동할 때 1회 무효로 바꾸고 딜러의 눈은 의도 표시 전용으로 |
+| ③ | `추 달린 코인`(REL_weighted_coin) ↔ `토끼 발`(REL_rabbit_foot) | 둘 다 `앞면 확률 +5%p` | **의도된 변형으로 두되 차별화** — 토끼 발은 획득처(상점/이벤트)·아트로 구분하고, 실제 중복이면 토끼 발에 `축복 1`(전투 시작) 같은 작은 덤 |
+| ④ | `수정 구슬`(REL_crystal_ball) ↔ `나방 날개`(REL_moth_wings) | 둘 다 `전투 시작 시 축복 2` | **효과 차별화** — 나방 날개를 `턴 시작마다 축복 1`(약한 버전)으로 |
+| ⑤ | `거울 사탕`(ITM_mirror_candy) ↔ `리토스 젤리`(ITM_retoss_jelly) | 둘 다 `판 위 코인 1장 뒤집기` | **차별화** — 리토스 젤리는 `뒤집은 코인을 다시 던져요`(재토스)로 이름값 |
+| ⑥(추가 발견) | `플립 장갑`(REL_flip_glove) ↔ `리토스 토큰`(REL_retoss_token) | 둘 다 `전투마다 1회: 판 위 코인 하나를 뒤집어요` | **한쪽 차별화** — 리토스 토큰을 `전투마다 1회: 판 위 코인 하나를 다시 던져요`로 |
+
+### FX58 수정 기록
+- FX58-A 열기 불꽃 표기 | 고침 | 원인: `coininfo.diffParts` 가 문구를 `\d+` 로 쪼개 `🔥3` → `🔥`+`3` 두 토막이 되고, 화면이 토막마다 `drawText` 를 따로 불러 **불꽃(숫자 없음)+평문 숫자**가 됨(강화 후 줄·결과 카드·주머니 미리보기·이벤트 결과 칩이 같은 토막을 씀). `DIFF_SPLIT=/(🔥→?\d+|\d+)/` 로 배지 토큰을 한 토막으로 유지. 공용 렌더러(`text.js` `chars`→`paintBadge`)는 그대로. | `src/client/coininfo.js`·`test/client/fx30.test.js`·`test/client/fx58.test.js`(코인 전수×면 강화 diff 토막 불변식 + 정적 가드) | 캡처 `out/fx58/fx58_after_{pc,touch}_sel1.png`·`fx58_after_pc_result.png`(강화 후 줄 `▶ [🔥3] 피해 9` 배지 안 숫자)
+- 전수 점검표: 아래 화면은 모두 `drawText`/`drawKeywordLayout`/`wrapText`(= `chars()` 토큰화) 단일 경로. 표기가 달랐던 곳은 **diff 토막 렌더 3곳(휴식 강화 선택 미리보기·휴식 결과 카드·이벤트/주머니 diff 칩) = 같은 원인 1건**.
+| 화면 | 표기 방식 | 상태 |
+|---|---|---|
+| 전투 손패·판·툴팁·오즈바·원인 말풍선·열기 팝업 | 배지(`drawText` 토큰) | 정상 |
+| 코인 보상 카드·보상 직후 카드(`cards.js drawFaceLines`) | 배지 | 정상 |
+| 상점 하단 패널·주머니·도감·코인 상세 | 배지 | 정상(코인 정보 모델 한 곳) |
+| 휴식 강화 선택 "지금 ▸ 강화" 줄 · 강화 결과 카드 · 주머니 강화 미리보기 · 이벤트 강화 결과 칩 | 아이콘+숫자 토막 → **배지** | **고침**(diffParts) |
+| 합성 화면 | 합성 요약은 숫자만(`앞: 피해 6 ▸ 9`), 열기 접두 없음 | 정상 |
+| 튜토리얼·유물/키워드 설명 안의 🔥 | 배지(`drawText`) | 정상 |
+| 결과 화면 최고 열기(`stats.js`) | `🔥N` 문자열 → 배지 | 정상 |
+- 같은 구조의 다른 아이콘(피해/방어/식히기/뽑기/연속 ×N/상태 겹 수)은 **텍스트 안 토큰이 아니라 별도 위젯**이라 쪼개짐 없음. `×N` 은 평문 글자이므로 토막으로 나뉘어도 이어서 그려져 문제 없음.
+- FX58-B1 수+공백+조사 | 고침 49줄 | `tools/fx58_josa.mjs`(멱등·`--check`) 로 `체력 7을`·`열기가 4를`·`딱 7일`·`연속 5를`·`열기 0이`·`2로 시작`·`60에 한 번` 등. 오탐 보존: `🔥1 이 코인 복제`(지시어). v1 파일·내부 spec·주석 제외. 생성기(term_apply·d2·fx33)는 해당 문구를 재생성하지 않음(확인).
+- FX58-B2 소모품 문체 | 고침 15/15 | `tools/fx58_items.mjs`(멱등)로 `data/v2/items.json` 해요체 통일. `v2_text_check.mjs` 소모품 규칙·`slop_engine` S23 화이트리스트(`뒤집어요`·`없애요`) 동기화.
+- FX58-B4 전수 훑기 | 고침 | `잔돈`의 `(5 → 15)` → `코인 보상을 건너뛰면 별빛 조각을 10 더 받아요(총 15)`, `과속 엔진` `자해 3배` → `받는 피해가 3배예요`, `피의 칩`·`더블 오어 낫싱` 조사 누락. 이벤트 선택지의 `(50%: … / …)` 괄호 표기는 의도된 결과 요약이라 유지.
+- 보고만(변경 금지): `틸트 가드`의 `(항상 0)` 표기가 개발자식 — 문구를 `불씨가 쌓이지 않아요` 로 바꿀지 결정 필요.
+
+## FX57
+- FX57 | 고침 | scenes/shop.js(코인 tipRegion 제거·패널 포커스·Shift/길게 누르기 상세는 패널 안·안내 문구), scenes/shop_panel.js(신규, 호버 100ms 디바운스) | 코인·유물·소모품 호버 = 하단 설명창 미리보기(선택 불변), 해제 시 선택 항목 복귀, 코인 떠다니는 툴팁 없음(서비스 버튼 툴팁은 유지). test/client/fx57_shop_hover_panel.test.js, shop_input_consistency 갱신, 캡처 out/fx57/*.png(tools/fx57_shots.py), smoke_sw1 47/47. npm test 실패 26건은 §16~18 세이브·S23/S25 문구(event.js·items.json)·ART1 등 병렬 작업분(상점 무관)
+
+## FX59
+- FX59-1 | 고침 | shared/v2/run.js(`shop.upgradeUsed`·buyUpgrade 거부 `upgradeUsed`·legalActions 에서 제외, 옛 상점은 필드 없음=false), runscreens/flow.js(문구), scenes/shop.js(서비스 설명 "이번 상점에서는 1번"·사용 후 버튼 흐림·토스트·딜러 대사) | test/shared/v2/fx59_upgrade_once.test.js, tools/smoke_fx59.py(강화 뒤 두 번째 시도 막힘, 골드 불변), 캡처 out/fx59/upgrade_*.png. v1 엔진 불변, 봇은 합법 행동만 써서 수정 없음
+- FX59-2 | 고침 | 원인(재현 out/fx59/flicker_*.png·tools/fx59_probe.py): 장면·칸은 다시 만들지 않는다(coinBuilds 불변). 구매로 별빛 조각이 줄면 다른 코인·유물·소모품 칸이 **한 프레임에** 「살 수 없음」(오라 제거+회색 교체)으로 바뀌고, 날아가는 소모품이 코인 줄을 가로질러 새로고침처럼 보였음. scenes/shop_dim.js(칸별 흐림 12프레임 전환, 첫 등록은 즉시) + shop.js(오라 유지·알파만 낮춤, `ctx.shopStats()` 훅) | test/client/fx59_shop_dim.test.js, smoke_fx59(소모품 3연속 구매: coinBuilds 5 불변·돈 넉넉하면 dimStarts 불변)
+
+## CX1
+- CX1 | 고침 | shared/save.js(`codex.events` 방문 ID 집합·`codex.evPick` 선택 번호 0~9, 선택 키라 옛 세이브·서버 호환, validate/merge/단조성/addCodex), runscreens/flow.js(eventStarted 방문 즉시·eventChoice 선택 기록), meta/model.js(`이벤트` 탭·`eventRecap`), scenes/codex.js(발견한 것만·총량/완성률/미발견 필터 비노출·확률 선택지는 성공/실패 둘 다 표기) | test/client/cx1_event_codex.test.js, 캡처 out/cx1/*.png(pc·touch), npm test(잔여 실패는 다른 작업의 데이터/린트 변경: 린트 error 26·ART1·FX32), v2_content_check·smoke_sw1·resume_audit 통과
+- CX1 | 메모 | 데이터에 `hidden`/스토리 표지가 없어 별도 처리 없음 — 탭이 방문 목록만 만들므로 저주·미발견 이벤트는 방문 전 존재 자체가 안 드러남. 확률 선택지의 성공/실패는 기록하지 않음(1바이트 한도)
+
+## FX56
+이벤트가 말하는 코인·유물·소모품을 호버/탭으로 확인. 입력 방식(자율 결정): **참조 칩(ⓘ+이름)이 선택지 버튼 안 문구 아래 한 줄**에 PC·터치 공통으로 서고, PC 는 칩·라벨 구절(밑줄)·오른쪽 미리보기 칩 호버 = 카드, 터치는 칩/미리보기 칩 탭 = 카드 고정(버튼 본체 탭 = 기존 선택). 칩 3개 이상은 앞 2개 + 「외 N」(탭하면 펼침).
+- 데이터: `data/v2/events.json` 선택지 `refs[{text, coin|relic|item|cat, nth?}]`(38개 선택지, 구체 20 · 범주 33). 효과(`chance` 양쪽 포함)에서 `deriveRefs` 로 도출한 참조가 전부 refs 에 있어야 한다(전수 가드). 범주 카드 11종(희귀·고급·일반 코인 고르기, 저주 코인(무작위), 코인 변환 2종, 무작위 소모품, 일반·고급·보스·저주 유물)은 정체를 말하지 않고 후보 수만 효과 데이터에서 읽는다. 생성 `tools/fx56_apply_refs.mjs`(멱등), 표 `tools/fx56_table.mjs`.
+- 코드: `runscreens/eventrefs.js`(도출·범주 카드·해석), `scenes/event_refchips.js`(칩 배치·구절 위치·칩 위젯, 판정 영역은 자기 버튼 안으로만), `scenes/event_layout.js`(칩 줄 높이), `scenes/event.js`(통합, 카드는 선택지·미리보기 패널을 피함), `runscreens/model.js`(미리보기·결과 칩에 `ref`). 결과 칩의 유물·소모품, 상점 종료창에서 산 유물·소모품도 카드. 힌트 문구 `칩` → `항목`(S25).
+- 테스트: `test/client/fx56_event_refs.test.js` 25건(전수 refs 가드·라벨↔refs 일치·카드 모델·스포일러 없음·칩 배치·터치/마우스 칩 탭이 선택지를 실행하지 않음). `fx32.test.js` 전수 스캔에서 refs.text 제외.
+- 검증: 캡처 `out/fx56/*`(불길한 선물 상자·스테인드글라스·가챠·저주 시장·자판기 × PC·터치, `tools/fx56_shots.py` 자체 검사 전부 통과), smoke_sw1 47/47 · t1 27/27 · c1 FAILS 0 · tooltip_audit 위반 0 · ui_audit(이벤트, 시간 제한으로 50상태까지) 위반 0. smoke_fx45 의 shop·codex 4건과 smoke_fx41 shop 예외는 상점(FX54)·도감(CX1) 쪽 변경분(이벤트 항목은 전부 PASS). 슬롭 린트 남은 error 1건은 `REL_pattern_book`(S24, 타 작업).
+
+### 이벤트 전수 표 (저주 이벤트 7종 포함 32종)
+| 이벤트 ID | 선택지 | 언급된 것(라벨 구절) | 구체/범주 | 참조 연결 |
+|---|---|---|---|---|
+| EV_coin_well | 1 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_coin_well | 2 | 「유물」→ 범주 common_relic | 범주 | 연결 1 |
+| EV_street_flipper | 2 | 「희귀 코인 1택」→ 범주 coin_rare<br>내 것 고르기(removeCoin) | 범주 | 연결 1 · 내 것 고르기는 고르기 화면 몫 |
+| EV_mushroom_tea_house | — | 코인·유물·소모품 언급 없음 | — | 해당 없음 |
+| EV_lost_tourist | 1 | 「일반 유물」→ 범주 common_relic | 범주 | 연결 1 |
+| EV_mirror_booth | 1 | 내 것 고르기(swapFaces) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_mirror_booth | 2 | 내 것 고르기(upgradeFace) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_vending_alien | 1 | 「무작위 소모품」→ 범주 item_random | 범주 | 연결 1 |
+| EV_vending_alien | 2 | 「무작위 소모품」→ 범주 item_random<br>전투(1) 연결 — 보상 gold·item·coinChoice | 범주 | 연결 1 |
+| EV_forge_of_faces | 1 | 내 것 고르기(upgradeFace) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_forge_of_faces | 2 | 내 것 고르기(mergeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_pawn_shop | 1 | 내 것 고르기(loseRelic) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_pawn_shop | 2 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_tarot_slug | 3 | 「나방 날개」→ 나방 날개 | 구체 | 연결 1 |
+| EV_bad_trip_memory | 1 | 「희귀 코인 2택1」→ 범주 coin_rare | 범주 | 연결 1 |
+| EV_bad_trip_memory | 2 | 「럭키 세븐」→ 럭키 세븐 | 구체 | 연결 1 |
+| EV_coin_collector | 1 | 「보스 유물」→ 범주 boss_relic<br>내 것 고르기(removeCoin) | 범주 | 연결 1 · 내 것 고르기는 고르기 화면 몫 |
+| EV_coin_collector | 2 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_zen_garden | — | 코인·유물·소모품 언급 없음 | — | 해당 없음 |
+| EV_gacha_machine | 1 | 「희귀 코인 1택」→ 범주 coin_rare<br>「코인 1택」→ 범주 coin_any | 범주 | 연결 2 |
+| EV_gacha_machine | 2 | 「소모품」→ 범주 item_random | 범주 | 연결 1 |
+| EV_melting_clock | 1 | 「식힘 캔디」→ 식힘 캔디 | 구체 | 연결 1 |
+| EV_melting_clock | 2 | 「접힌 시계 코인」→ 접힌 시계 | 구체 | 연결 1 |
+| EV_spore_cloud | 1 | 「발광 벌레 코인」→ 발광 벌레 | 구체 | 연결 1 |
+| EV_spore_cloud | 2 | 「발광 벌레 코인」→ 발광 벌레 | 구체 | 연결 1 |
+| EV_moon_pool | 2 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_jelly_wedding | 2 | 전투(2) 연결 — 보상 gold·coinChoice | 해당 없음 | 라벨이 코인·유물·소모품을 말하지 않음(전투 뒤 보상 화면·상점 화면이 카드를 보여 줌) |
+| EV_mirage_market | 1 | 상점 연결 | 해당 없음 | 라벨이 코인·유물·소모품을 말하지 않음(전투 뒤 보상 화면·상점 화면이 카드를 보여 줌) |
+| EV_sand_oracle | 2 | 「희귀 코인 1택」→ 범주 coin_rare<br>「저주 코인 1」→ 범주 coin_curse | 범주 | 연결 2 |
+| EV_glass_desert | 2 | 「고급 코인 3택1」→ 범주 coin_uncommon | 범주 | 연결 1 |
+| EV_cactus_duel | 1 | 「보스 유물」→ 범주 boss_relic<br>전투(1) 연결 — 보상 relic | 범주 | 연결 1 |
+| EV_cactus_duel | 2 | 「일반 유물」→ 범주 common_relic | 범주 | 연결 1 |
+| EV_confession_booth | 1 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_confession_booth | 2 | 「저주 코인 1」→ 범주 coin_curse | 범주 | 연결 1 |
+| EV_confession_booth | 3 | 「유물」→ 범주 common_relic<br>「저주 코인 1」→ 범주 coin_curse | 범주 | 연결 2 |
+| EV_broken_stained_glass | 1 | 「깨진 거울」→ 깨진 거울 | 구체 | 연결 1 |
+| EV_broken_stained_glass | 2 | 내 것 고르기(upgradeFace)<br>내 것 고르기(upgradeFace) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_glitch_altar | 1 | 「희귀 코인」→ 범주 xform_rare | 범주 | 연결 1 |
+| EV_glitch_altar | 2 | 「저주 코인 1」→ 범주 coin_curse | 범주 | 연결 1 |
+| EV_pit_boss_office | 2 | 「딜러의 눈」→ 딜러의 눈<br>전투(1) 연결 — 보상 gold·relic | 구체 | 연결 1 |
+| EV_backalley_dealer (저주) | 1 | 「저주 코인 1장」→ 납 조각 | 구체 | 연결 1 |
+| EV_backalley_dealer (저주) | 2 | 「고급 유물」→ 범주 uncommon_relic<br>「저주 코인 2장」→ 나쁜 기운<br>「저주 코인 2장」→ 연체 고지서 | 범주·구체 | 연결 3 |
+| EV_overdue_notice (저주) | 1 | 내 것 고르기(loseRelic) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_overdue_notice (저주) | 2 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_overdue_notice (저주) | 3 | 「저주 유물 1」→ 범주 curse_relic | 범주 | 연결 1 |
+| EV_curse_shrine (저주) | 1 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_curse_shrine (저주) | 2 | 「고급 코인」→ 범주 xform_uncommon | 범주 | 연결 1 |
+| EV_curse_shrine (저주) | 3 | 「저주 코인 1장」→ 좀먹는 이자<br>「희귀 코인 1택」→ 범주 coin_rare | 구체·범주 | 연결 2 |
+| EV_ominous_gift (저주) | 1 | 「희귀 코인 1택」→ 범주 coin_rare<br>「저주 코인 1」→ 따라쟁이 곰팡이<br>「저주 유물 1」→ 범주 curse_relic | 범주·구체 | 연결 3 |
+| EV_ominous_gift (저주) | 2 | 「저주 코인 1」→ 녹슨 자물쇠<br>「무작위 소모품」→ 범주 item_random | 구체·범주 | 연결 2 |
+| EV_curse_market (저주) | 1 | 「저주 코인 1」→ 외상 장부<br>상점 연결 | 구체 | 연결 1 |
+| EV_curse_market (저주) | 2 | 「저주 코인 2」→ 번지는 곰팡이<br>「저주 코인 2」→ 불길한 박수<br>「희귀 코인 1택」→ 범주 coin_rare<br>「일반 유물」→ 범주 common_relic | 구체·범주 | 연결 4 |
+| EV_debt_octopus (저주) | 1 | 내 것 고르기(removeCoin) | 해당 없음 | 내 것 고르기 — 고르기 화면(주머니·유물 목록)이 카드를 보여 줌 |
+| EV_debt_octopus (저주) | 2 | 「저주 유물 1」→ 범주 curse_relic<br>「보스 유물 1」→ 범주 boss_relic | 범주 | 연결 2 |
+| EV_debt_octopus (저주) | 3 | 「저주 코인 2」→ 이중 청구서<br>「저주 코인 2」→ 빤히 보는 눈<br>「희귀 코인 2택1」→ 범주 coin_rare | 구체·범주 | 연결 3 |
+| EV_hex_tattoo (저주) | 1 | 「저주 유물 1」→ 범주 curse_relic | 범주 | 연결 1 |
+| EV_hex_tattoo (저주) | 2 | 「저주 코인 1」→ 소금 뿌린 상처 | 구체 | 연결 1 |
+
+합계: 구체 20 · 범주 33 · 내 것 고르기 18
+
+## CUR1
+재화 이름 "별빛 조각" → "하우스 칩"(화면 라벨 "칩") — 주인님 결정 2-B(docs/DECISIONS_20261229.md). 표시 문자열만 바꿨다(식별자 `gold`·`shard`·`icon_res_shard`·세이브 키 불변). 치환 도구: tools/cur1_apply.mjs(멱등) · cur1_manual.mjs · cur1_kw.mjs · cur1_relic.mjs.
+
+전수 조사표(옛 이름 "별빛 조각" 141곳 → 0):
+| 구역 | 건수 | 처리 |
+|---|---|---|
+| data/v2/*.json(events 17 · curse_spec 12 · coins 4 · relics 4 · glossary·keywords·acts·constants·bosses) | 46 | "칩 N"·"칩이 …"로 치환. 보스 위성 "별빛 칩 탑" → "칩 탑" |
+| src(상점 토스트·보상 문구·HUD 툴팁·이벤트 효과 칩·결과 통계 라벨·도감·허브·크레딧·migrate·keywords) | 약 30 | 치환. 단독 "별빛"(허브·도감 가격·결과 라벨·주석) → "칩" |
+| test/·tools/ 스모크·검사 도구 | 약 35 | 기대 문자열 동기화(v1 키워드 사전을 보는 keywords.test.js 는 동결이라 옛 이름 유지) |
+| docs(GDD·RULES_V2·TERMS·VOICE·CURSE_V2·API_CONTRACT_V2·CLIENT_API·UI_QUALITY_SPEC·ART_BIBLE) | 약 27 | 치환. 내역 문서(FIXES·playtest/*·PLAN_REVIEW·TEXT_DIET·SLOP_*)·v1 동결 data/*.json 은 제외 |
+- 첫 등장 풀이: HUD 재화 툴팁·전투 툴팁 제목 "하우스 칩 — 상점·보상에 쓰는 재화예요", 키워드 shard 이름 "하우스 칩"(짧은 풀이 "상점·보상에 쓰는 재화", "화면에는 줄여서 칩이라고 나와요. 코인과는 달라요.").
+- S25: 폐기어 "칩" 에서 재화 표기(`하우스 칩`·`칩 N`·`칩 +N`·`N 칩`·`칩 보상`) 를 허용하고, 코인을 칩이라 부르는 `칩을 던진다`·`칩 3장`·"별빛 조각" 은 계속 금지. 용어집 shard 항목(name "하우스 칩", forms 에 "칩 n", 금지 별칭 "별빛 조각"·"별빛"·골드). docs/TERMS.md 에 "하우스 칩 = 재화, 코인 = 전투 도구" 행.
+- "칩" 충돌 판정: 보스 대사·패턴("칩 던지기"·"칩 더미"·크루피에 대사) = 하우스 서사 소품이라 유지. 코인 "보험 칩"·유물 "피의 칩" 은 이름 안 단어라 S25 면제 — 유지(남은 충돌, 아래). **개명 1건: 유물 `REL_house_chip` "하우스 칩" → "하우스 명찰"**(재화 이름과 글자 그대로 같아서. 효과 문구 "들고 있으면 하우스 사람이 된다"에 맞는 소지품. id·art 불변).
+- 남은 충돌: 유물 "피의 칩"·코인 "보험 칩" 이 재화 "칩" 과 한 낱말(이름이라 린트 면제). 결정 필요 시 "피의 징표" 류로 개명 가능. 린트 error 1건(S24 REL_pattern_book "체력 3 회복" — 다른 작업의 미커밋 문구 수정, CUR1 무관).
+- 가드 테스트: test/shared/v2/cur1_house_chip.test.js(옛 이름 0건·키워드/용어집 이름·재화 허용/코인 오용 금지·유물 개명).
+- 검증: smoke_sw1 47/47 · smoke_t1 27/27 · v2_content_check 오류 0 · 슬롭 린트 error 1(위, 무관) · npm test 4334 중 실패 3→(키워드 2건 수정, 슬롭 게이트 1건=위 S24) · 캡처 out/cur1/*.png(상점·보상·이벤트·HUD 툴팁·도움말, PC 1280×720 + 터치 844×390) 확인. smoke_c1 터치(코인 탭=선택, FX41 이후 탭=정보라 낡음)·smoke_fx45 pc/scr_shop·smoke_fx41 shop_hover(FX57 이 상점 툴팁 제거) 실패는 CUR1 무관. resume_audit DIFF 2(reward_relic_taken_elite/boss, nosave) 무관.
+
+## FX68
+- FX68-A 「배드 바이브」 용어 일원화 | 고침 | **결정: 배드 바이브 = 하우스가 고용한 직원(= 적을 부르는 이름)**, "나쁜 상태를 거는 행동"은 키워드 **방해**(intent_hinder)가 전담. 원인: `intent_hinder.aliases` 에 `배드 바이브` 가 있어 허브 팁의 낱말이 방해 툴팁("나쁜 상태를 거는 행동")에 걸렸다. 변경: `data/v2/keywords.json`·`src/shared/v2/keywords.js`(별칭 제거 + 새 키워드 `bad_vibe` — short `하우스가 고용한 직원`, long `이 게임의 적을 부르는 이름이에요. 쓰러뜨리면 보상이 나와요.`, group run·scan 유지, 39항목), `data/v2/glossary.json`·`docs/TERMS.md`(용어 등재), `tools/fx26_gen_schedule.mjs`+`data/v2/concepts_schedule.json`(수동 열람만·maxShows 0, 43개념), `src/client/explain/schedule.js`(`HINT_BITS` 맨 끝 `bad_vibe` — 비트 47/48), `tools/v2_content_check.mjs`(항목 수 39), `src/client/tutorial/battle_copy.js`(`배드 바이브(외계인)` → `배드 바이브` — 키워드가 뜻을 설명). 전수 grep 결과 v2 문구에서 행동 뜻 용법은 별칭 하나뿐이었다. v1 동결(`data/keywords.json`·`battle/{hud,tips,director}.js` v1 경로)·저주 코인 id `CUR_bad_vibe`(표시 이름 나쁜 기운) 는 그대로.
+- FX68-B 허브 팁 슬롭 | 고침 | **삭제한 문장: `근무표는 막마다 바뀐다.`**(`data/flavor.json` loreTips[2] → `배드 바이브는 하우스가 고용한 직원이다.`). 같은 풀의 나머지 6개 점검: 같은 패턴(구체 대상 없는 주기 비유 끝문장) 없음 — 모두 사물·사건이 있는 끝문장이라 유지. 말뭉치 전체에서도 `막/밤/날마다 바뀐다·달라진다` 류 0건. 재생성 가드: `data/text_diet_new_TXT1b3_world.json`·`tools/txt1b3/entries.mjs` 의 해당 항목 after 를 새 문장으로 맞춰 `text_diet_apply` 가 옛 문장을 복원하지 않는다(already 판정).
+- FX68-C 슬롭 규칙 S42 | 추가 | `주기 변화로 끝내는 추상 마무리`(warn·delete) — `data/slop_rules.json`(`cycle_tail_regex`)·`tools/lib/slop_engine.mjs`·`docs/SLOP_RULES.md`. 현재 말뭉치 위반 0 이라 베이스라인 갱신 없음(규칙 수 42).
+- 검증: `test/client/fx68.test.js`(스캐너 bad_vibe/방해 분리·별칭·용법 가드·근무표 없음·개수/HINT_BITS)·`test/tools/slop_lint.test.js` S42 양/음성 · 개수 테스트(keywords_v2·fx26·fx32) 갱신 · 캡처 `out/fx68/hub_tip_hover.png`(PC)·`hub_tip_longpress_touch.png`(터치 길게 누르기) — 툴팁 `배드 바이브 — 하우스가 고용한 직원`.
+
+## FX66
+도감 코인 상세 패널: 코인 그림 크기·위치 통일 + 설명 상자 안 스크롤(캔버스 UI 스크롤, 페이지 스크롤 아님).
+- 원인(재현 `node tools/fx66_measure.mjs before` → `out/fx66/before_rects.json`): 이전 `codex.js` 는 코인 그림을 `(DET.x+8, DET.y+8)` 에 **카드(툴팁) 높이에 따라 2배(64px) 또는 1배(32px)** 로 그렸다(`tall = 카드가 화면 아래에 걸려 위로 올라옴`). 186종 중 76종 64px · 110종 32px, 크기 편차 **32px**. `???` 실루엣은 패널 가운데 32px(64 칸 중앙)라 위치도 최대 **106px(x)** 어긋났다. 스프라이트 원본 크기 차·강화(+)/합성(◆) 장식·등급 테두리는 원인이 아니다(코인은 항상 32×32 로 그려지고 장식은 그 안 모서리, 도감은 기본 코인이라 강화/합성이 없다).
+- 구조: `src/client/scenes/codex_panel.js`(순수: `detailLayout`·`createScroll`·`thumbRect`·`hintFlags`). 코인 그림 32×32 **패널 가로 중앙 (502,102)**, `???` 실루엣도 같은 자리. 그 밑 검은 설명 상자(폭 `tipW()+10`, 좌우 여백 13px 고정, 높이 패널 하단까지 고정). 상자 안에 툴팁 모델(이름·등급·전략·확률·앞/뒷면·태그) → 키워드 줄(압축, 틀 없음) → flavor 순, `ctx.clip` 으로 자른다. 짧은 설명은 위쪽 정렬·스크롤바 없음, 넘치면 오른쪽 2px 막대(썸 길이·위치) + 위/아래 8px 검은 그라데이션 힌트. 코인을 바꾸면 스크롤 0.
+- 입력: 상자 위 휠(26px/틱) · 드래그(마우스·터치 스와이프, 관성 약하게) · PageUp/PageDown/Home/End(항상) · ↑↓(포인터가 상자 위일 때만 — 위젯 포커스 이동과 안 부딪히게). 휠은 이미 `input.js` 가 `preventDefault`. 상자 밖은 기존 목록 스크롤 그대로.
+- 변경 파일: `scenes/codex.js`(코인 상세·미발견 코인 분기, 입력)·`scenes/codex_panel.js`(신규)·`gfx/coins.js`(`drawCoinTip opts.bare`: 틀·이동 없이 제자리)·`keywords/draw.js`(`at.bare`: 틀·감사 사각형 없음). 다른 탭(유물·적·종족·이벤트·업적)은 그대로 — 헬퍼는 공용이라 이벤트 상세에 같은 상자를 붙일 수 있다(확장 안 함).
+- 편차 전 → 후(`out/fx66/{before,after}_rects.json`, 186종): 코인 크기 편차 **32px → 0**, `???` 기준 위치 편차 **106px → 0**, 서로 다른 사각형 2종 → 1종. 논리 해상도가 640×360 고정이라 PC 1280·1366·터치 844 는 같은 사각형(브라우저 실측 `tools/fx66_audit.py` 전수 × 3해상도: 위반 0).
+- 검증: `test/client/fx66_codex_panel.test.js`(12: 레이아웃 불변·클램프·reset·휠/드래그/키·관성·썸), `tools/fx66_audit.py`·`fx66_shots.py`(캡처 `out/fx66/after_*.png`: 집게(긴 설명) 맨 위/스크롤 중/끝 · 네온 잽(짧음) · `???`, PC·터치), `codex_tip_audit.py` 186 × 3 위반 0, `v2_content_check` 오류 0, 슬롭 린트 error 0.
+- 보류: 키워드 줄은 기존대로 압축(`이름 — 짧은 설명`)만 — 상세 문구(long)로 넓힐지는 결정 필요. 코인 그림은 이전 `???` 기준 1배(32px)라 예전 2배 코인보다 작다(주인님 원문 "??? 와 같은 크기").
+
+## FX69
+- FX69-1 | 고침(표시 보강; 엔진은 정상) | 글림 열기 0 ×1.3 은 버그가 아니라 **종족 패시브**: `data/v2/tuning.json patch SP_glim modifiers.multBonus 30`(BAL11, `BALANCE_V2.md` "글림 `multBonus +30`"). 엔진 `multPct(0, 30)=130`, 열기 띠·정산 알약·`cashoutPreview`·툴팁 산식이 모두 같은 값. 이전 조사의 ×1.0 은 `tuning` 을 로드하지 않은 `c1_probe` 계열 스크립트 때문(`test/helpers/c1_v2.js` 도 tuning 미포함).
+- 변경 파일: `src/client/battle/v2/model.js`(`multSourceLine`), `src/client/battle/v2/tips.js`(열기 띠 툴팁: 기본 규칙 줄 끝·자세히 배수 줄에 "기본 ×1.0 + 보너스 0.3", 보너스 0 이면 없음).
+- 검증: `test/client/fx69_mult_display.test.js`(열기 0~10 × 보너스 0/+10/+30/−10 전수: heatView·표·cashoutPreview·게이지 라벨 == multPct; 글림 첫 전투 ×1.3), `tools/smoke_fx69.py`(+`fx69_srv.sh` 8364, 튜토리얼 ON/OFF, 캡처 `out/fx69/`), `tools/fx69_probe.mjs`(tuning ON/OFF 비교).
+- 제안(범위 밖): 열기 띠 큰 숫자 옆에 보너스 있음을 상시 표시, 종족 선택 화면 패시브 칩에 "정산 배수 +0.3"(이미 `species_passives.js` 에 있음) 강조, 테스트 헬퍼에 tuning 로드 옵션.
+
+## FX60
+ID | 상태 | 변경 파일 | 검증
+- FX60 전투 체력·방어도 막대 | 고침 — 적 채움 orange_3(≤30% orange_2 + 굵은 끝 눈금), 잔상 orange_1, 방어도 = 막대 아래 cyan_3 띠(min(1, block/maxHp), 넘침 cyan_4 끝 3px, 트윈 ≈8프레임·reduceFx 즉시), 적 방어 숫자는 막대 왼쪽 오른쪽 맞춤(3마리면 숫자만) | battle/v2/hpbar_model.js(신규), battle/v2/stage.js, scenes/battle_v2.js(debug 훅 fx60), tools/fx60_srv.sh·fx60_shots.py | test/client/fx60_hpbar.test.js, out/fx60/after_*.png, layer_audit 0, ui_audit --only battle 0
+
+## FX61
+조건부 면 표기 `조건 ▶ A or B` → **`조건이면 A 혹은 B`** + 세 구간 색. 전수 목록: `node tools/fx61_list.mjs`(before 스냅샷 `out/fx61/before.json`, after `after.json`), 생성기 `tools/fx33_apply.mjs`(멱등, 원천은 `migrate.js`) 로 coins.json 42·coin_pool_spec 32·curse_spec 8·job_spec 2 문구 재생성(재실행 0건).
+| 조건 원문 | 새 조건 끝말 | 처리 | 글자 수(줄마다) |
+|---|---|---|---|
+| `열기 N 이상` · `연속 N 이상` | `…이상이면` | 받침 있음 → 이면 | 조건 줄 ≤ 15 |
+| `뒷면 N연속` | `…N연속이면` | 〃 | ≤ 14 |
+| `앞뒤`·`앞뒤앞`·`뒤앞뒤`(섞인 패턴) | `앞뒤앞 순서면` | '순서면'(뒷면의 '면'과 안 섞이게 끝말 목록에 고정) | ≤ 14 |
+| `손의 저주 코인 1장 소멸` | `…소멸하면` | 비용 조건 → 하면 | 15 |
+| `손에 저주` · `판에 저주` | `손에/판에 저주 코인이 있으면` | 서술형 → 있으면(중복 조사 없음) | ≤ 17 |
+| `잭팟` | `잭팟이면` | 면 문구에는 안 남음(잭팟 줄 몫) | — |
+- 글자 수: 결과 줄 최대 20자(`모든 적 피해 27 혹은 적 하나 피해 8`) → **24자 한도 그대로**(줄마다 `faceLines`). 카드·툴팁은 `breakFaceText` 로 `조건이면` / `A 혹은 B`(A 혹은 B 가 17자 초과면 `혹은 B` 를 셋째 줄로 — 조건·혹은 위치에서만 줄바꿈). `job_weights.test` 의 면 문구 24자 검사는 전체 길이 → 줄마다로 바로잡음.
+- **색 토큰**: ① 조건+참인 결과 = **하늘 `cyan_3`**(#34f0ff) ② `혹은` = **회색 `mauve_2`**(#9a93b8) ③ 거짓 결과 = **살구 `orange_4`**(#ffc48a, 팔레트에 살구가 없어 가장 연한 주황 — 가산항 금색 yellow_3·소진 orange_3 와 구분). 어두운 패널 3종 위 대비 ≥ 4.5 테스트. `🔥` 배지는 평문색 유지, 가산항·소진은 덮개로 남음. 색은 `혹은` 글자와 함께라 색약에도 구분.
+- 조건 경계 정본: `shared/v2/facecond.js`(`splitCondFace`·`isCondFace`·`COND_END`) — `migrate.js faceLines`·`facetone.js`(toneMap·breakFaceText·splitFace·faceSentence·`toneRuns`)·`coinfaces.js mainClause`·`keywords/draw.js`·`gfx/coins.js` 가 공용. 강화 전후 diff 토막(`rest.js`·`pouchview.js`·`event.js`)은 `toneRuns` 로 바뀐 수치=강조 연두, 나머지=구간 색. "지금(강화 전)" 줄은 과거 표시라 일부러 흐린 회보라 단색 유지.
+- `▶`/`or` 도움말 설명은 `help.js`·`keywords.json`·`tips.json` 에 없어 추가·수정 없음. 다른 용도의 `▶`(`로어 ▶`·`다음 ▶`·`강화 ▸`) 는 그대로.
+- 테스트: `test/client/fx61_cond_face.test.js` 20건(▶·or 잔존 0 · 새 정규식 · 끝말 중복 조사 · 줄별 24자 · 줄바꿈 모델 · 세 구간 색 코인 전수 일관 · toneRuns · src 가드 · 멱등), `fx33.test.js`·`coin_pool`·`job_weights`·`tools/v2_content_check.mjs`(옛 표기 금지) 갱신. `node --test test/shared test/client` 3827 통과 · 3 실패는 다른 작업분(용어 사전 38→39개, curse_engine 보험, 아래 해결한 job_weights 제외).
+- 캡처 `out/fx61/after_{pc,touch}_{reward1,reward2,*_tip,shop*,rest_pick,rest_sel*,rest_result,codex_*,battle}.png` 를 눈으로 확인(하늘·회색·살구 3색, 3줄 감김, 강화 diff 색). smoke_fx33·smoke_c1 통과, smoke_fx45 의 `scr_shop` 예외는 기존(FX54 변경분), smoke_sw1 은 서버 부하(load 30~48)로 게스트 시작 단계에서 불안정 — 코드 무관 판단. `npm test` 전체는 같은 부하로 server start timeout 연쇄 실패(미완주), 대신 test/shared·test/client 전부 실행.
+- 미수행(부하): ui_audit·tooltip_audit·layer_audit·resume_audit·t1·k6·fx41 스모크는 돌리지 못함 — 렌더 경로는 기존 공용 함수이고 줄 수만 달라 위험은 낮으나 재확인 필요.
+
+## FX63
+ID | 상태 | 변경 파일 | 검증
+- FX63 전체 피해 한 번에 | 고침 — 같은 source·inst·kind 의 적 대상 damage(+낀 가시 반격·죽은 적의 death)를 한 "묶음 비트"로 묶어 같은 틱에 피격·팝업·타격음 1회·체력 막대(숫자·잔상 같은 길이) 시작, 사망도 같은 틱. 엔진 이벤트 불변(client 만). 다단 히트는 타마다 한 비트, 보스 처치는 묶지 않음(그 보스 damage 앞에서 끊음), 적 1마리·즉시(fast)는 기존, reduceFx 는 막대 즉시.
+- 변경 파일: `src/client/battle/v2/beat.js`(신규 planDamageBeat), `src/client/battle/v2/director.js`(doDamageBeat·sfx 1회·beaten), `src/client/battle/director.js`(doDamage → damageFx 분리), `src/client/battle/v2/stage.js`(hpBeat), `src/client/battle/v2/hpbar_model.js`(hpBeatStep)
+- 검증: `test/client/fx63_beat.test.js` 11건(묶는 기준·같은 시작 틱·사운드 1회·사망 틱·fast·1마리·reduce), 캡처 `out/fx63/{before,after}_{pc,touch}_*_t{03,09,20,40}.png`(before=e0 t3→e1 t20→e2 t40 순차, after=세 마리 t3 동시 감소·도착), `tools/fx63_shots.py`·`fx63_smokes.sh`
+- 주의: 캡처는 합성 damage 잡(엔진 상태 미반영)이라 마지막 프레임에서 체력이 엔진 값으로 복구돼 보인다 — 연출 결함 아님.
+
+## BUST1
+- BUST1 터짐 예외 없음 | 고침 — 유물 3종(보험·시간 고리·보증 도장)을 터진 뒤 방어/뽑기 보상으로 교체, 엔진 cancelBust·keepTable·rewindTurn·half·bustCancelled·rewind 삭제 | data/v2/relics.json·curse_spec.json·keywords.json·text_resolved.json, src/shared/v2/{battle,constants,dsl,migrate,keywords}.js, src/client/battle/v2/{bustresult,model,director}.js, docs/RULES_V2.md·BALANCE_V2.md | test/shared/v2/bust1_no_exception.test.js(속성 퍼저 400판), npm test, v2_content_check, smoke_sw1 47/47
+- 남긴 예외: safeHeat·heatCap·bustDamagePct(무그)·keepBlockPct, 열기 0·잭팟·정산 끝 저주 토스(판정 없음) — BALANCE_V2 BUST1
+
+## FX67
+잭팟이 모순·무효가 되는 코인의 잭팟 확률 0 — **규칙: 코인 `jackpot: 0` = 잭팟 없음**(`jackpotChance` 가 0 을 돌려줌; `jackpotBonus`·합성 +3 무시). 엔진·미리보기·봇이 같은 함수라 표시 = 실제.
+- 변경 파일: `src/shared/v2/toss.js`(규칙 1줄), `data/v2/coins.json`·`coin_pool_spec.json`(3종 `jackpot` 2→0; 원천은 이 두 파일, job_spec·migrate 에 값 없음), `src/client/coininfo.js`(`oddsLine`: 0% → `잭팟 없음`)·`gfx/coins.js`(확률 글줄·안내 줄)·`gfx/coinfaces.js`(`JACKPOT_NONE_TIP`·`jackpotTipOf`)·`scenes/coindetail.js`, `data/v2/keywords.json`·`src/shared/v2/keywords.js` 잭팟 long 한 문장, `docs/RULES_V2.md` §4, 테스트 `test/shared/v2/fx67_jackpot_none.test.js`(13건)·`test/client/fx41.test.js` 정규식.
+- 표시 결정: **글줄 확률(`앞 50% · 뒤 50% · 잭팟 없음`)과 안내 줄(`잭팟 없음: 이 코인은 유물이 있어도 잭팟이 나지 않아요`)은 "없음"**, 아이콘 숫자 줄(☀ 50% ☾ 50% ✦ 0%)은 숫자 0% 그대로(사실 표기, 숨기면 칸이 어긋남). 세이브: 주머니는 코인 id 로 데이터를 조회하므로 새 값이 즉시 적용, 마이그레이션 없음.
+- 도움말: `잭팟` 키워드 long 에 "잭팟 없음이라고 적힌 코인은 유물이 있어도 잭팟이 나지 않아요." 추가(유물 설명 `잭팟 확률 +5%p` 는 그대로).
+
+| 코인 | 앞면 | 뒷면 | 잭팟 순효과 | 판정 |
+|---|---|---|---|---|
+| RAR_fate_dial 눈금 없는 다이얼 | 축복 3 | 징크스 3 | 앞면 확률 +30 −30 = 0, 효과 없음 | **0** |
+| ZIZ_rhythm 박자 맞추기 | 뽑기 1·축복 1 | 뽑기 1·징크스 1 | 축복·징크스 상쇄, 뽑기 2 | **0** |
+| UNC_mirror 거울 코인 | 직전 코인 뒤집기 | 직전 코인 뒤집기 | 같은 코인 두 번 뒤집기 = 무효 | **0** |
+| MOG_slow_burn 느린 불 | 열기 +1·뽑기 1 | 식히기 1·뽑기 1 | 열기 상쇄, 뽑기 2 남음 | 경계 — 유지 |
+| MOG_compost 퇴비 더미 | 열기 +1·용해 2 | 식히기 1·용해 1 | 열기 상쇄, 용해 3 남음 | 경계 — 유지 |
+| MOG_puffball 말불버섯 | 열기 +1·전체 피해 4 | 식히기 2 | 열기 −1 순, 피해 남음 | 경계 — 유지 |
+| UNC_thermostat 온도 조절기 | 열기 조건 분기(식히기 3 / 열기 +2) | 식히기 1·뽑기 1 | 열기에 따라 달라 무효 아님 | 경계 — 유지 |
+| COM_salt_line 소금 선 | 징크스 제거·축복 1 | 나쁜 효과 전부 제거·방어 3 | 축복·방어 남음 | 유지 |
+| UNC_blink 블링크 | 고른 코인 뒤집기 | 고른 코인 뒤집기 | 서로 다른 코인 둘을 고를 수 있어 무효 아님 | 유지 |
+- **결정 필요(경계 사례)**: `MOG_slow_burn`·`MOG_compost`·`MOG_puffball`·`UNC_thermostat` — 열기는 상쇄되지만 뽑기·용해·피해가 남아 이번엔 0 으로 안 바꿈. 저주 코인은 검사 대상에서 제외. 전수 검사(186종, jackpot>0 비저주 코인의 H/T 연산 쌍) 결과 위 외 추가 대상 없음.
+- 밸런스: `depth_audit_v2` d 정책 30시드×6종족(180런) 전후 **완전히 동일**(클리어 19.4%·평균 층 24.3·막1/2/3 보스 92.2/62.2/30.6%·터짐 13.3%) — 봇이 이 3종을 거의 안 쓰거나 잭팟이 안 걸려 영향 없음(오차 이내, 수치 조정 없음).
+- 검증: 엔진 시뮬 2000토스×3종(유물 `잭팟 연마기`·`잭팟 왕관`+보너스 10) J 0회·pJ 0, 대조 BAS_jab pJ 17 에서 J 발생, jackpot>0 코인은 옛 식과 전수 동일, `jackpot:0` 목록 = 3종 가드, `v2_content_check` 오류 0, `slop_lint` error 25(기존 값 — 내 문구 해당 없음), `npm test` 4441건 통과(1차 실행 중 다른 에이전트 편집으로 생긴 일시 실패 제외, 재실행 시 내 변경분 fx41 정규식 1건만 → 고침).
+- 미수행/주의: `smoke_fx41` 은 상점 호버 단계(`shop_hover_basic` kw 0 · 툴팁 없음 IndexError)에서 실패 — 잭팟 표시와 무관한 상점 코드 쪽(FX54·FX61 노트의 상점 예외와 같은 계열)으로 보임, 미확인. `smoke_sw1`·`c1`·`t1`·`ui_audit`·`tooltip_audit`·`layer_audit`·`resume_audit` 은 부하(공유 컨테이너)로 돌리지 못함. `잭팟 없음` 툴팁 캡처 눈 확인 못 함(단위 테스트로 문구만 검증).
+- 검증 결과: sw1·t1·ui_audit(409건 위반 0)·tooltip_audit(--fx41)·layer_audit(72상태 0) 통과, c1 통과(1회 부하성 서스펜스 타이밍 실패 → 단독 재실행 0), `npm test` 4446건 중 1건 실패(coinTooltipModel basic 필드 — FX41 코인 데이터 병렬 작업), fx41 스모크 shop_hover_basic kw 실패(같은 원인), resume_audit 2건 불일치(reward_relic_taken_elite·boss 결과 씬 nosave — 피해 재생과 무관, 미확인).
+
+## FX65
+ID | 상태 | 변경 파일 | 검증
+- FX65 코인별 타격 연출·사운드 | 고침 — 원형 16종(+default 회귀) 전부 코드 드로잉, 배정 98항목(코인 90·유물 7·소모품 1) 전부 재생, 사운드 23종(기획 17 + 보이스 달라지는 톤 6), 단계 4(작음·보통·큼·치명)·보스 ×1.25·단일/전체(FX63 묶음: 같은 틱·같은 원형·사운드 1세트·스윕 1개)·무작위 고르기 큐·가시 반격·잭팟 면 덧씌움·`reduceFx`·animSpeed·즉시·음소거. 엔진·이벤트 불변(client 만).
+- 변경 파일: `src/client/battle/v2/hitfx/{resolve,archetypes,timeline,render,anim,index,sfx_hit_defs}.js`(신규), `battle/v2/director.js`(damageFx·hitPlay·hitBeatBegin·doDamage 고르기 큐·sfx 키), `battle/director.js`(확장점 `hitFxEnemy`·`hitStopOf` 만, 기본 동작 불변), `gfx/aliens.js`(`hit()` 선택 인자·`hitFrameX`), `gfx/fxplayer.js`(`setLayer`), `sfx_defs.js`·`shared/constants.js`(SFX_NAMES 57→80), `main.js`(`hit_fx` 선택 로드), `docs/CLIENT_API.md`.
+- 테스트: `test/client/hitfx_{resolve,timeline,bundle,sfx}.test.js`, `test/shared/v2/hit_fx_table.test.js`(전수 가드·검사기 자체 점검), `test/client/sfx.test.js`(80종). 사운드는 `renderSfx` 합성 파형 분석(길이 ≤ 0.35 s·피크 ≤ 0.8·끝 클릭 없음·FFT 대역: shock 2 kHz↑ > 40%, blunt 300 Hz↓ > 50%).
+- 기획서와 다른 판단(정본 우선, 차이만 기록): ① 모든 원형 치수에 `ZOOM` 1.5 배(`timeline.js`) — 기획 치수(예: 둔타 20px, 베기 44px)는 128px 스프라이트 앞에서 캡처로 확인해 보니 중간 프레임에 거의 안 보여 비율은 유지하고 크기만 키웠다; 확산 링은 상자(±40, 보스 ±56) 안으로 제한. ② 확산 링 두께 1→2px, 파티클 모양 한 단계 크게(불똥 오리엔티드 3~4px, 먼지 4~5px). ③ 팝업 띠 규칙은 stamp 클립으로 띠 안쪽만 알파 ≤ 0.5(링이 통째로 흐려지지 않게). ④ 코어 길이: 삼연타·소리 파동 링 등 L1 이 14~18틱까지(코어 시작은 0~1틱). ⑤ 그림자 흰 외곽선 잔상은 몸을 덮어 흰 타원 링으로 대체. ⑥ `stereo` pan 은 `playSfx` 에 pan 이 없어 생략. ⑦ 묶음 스윕은 `S` 요소 1개, 가시 반격 소리는 vol 0.8.
+- 캡처(눈으로 확인, 3회 개선: ZOOM·링·글로우·방사선 → 그림자·헥스·주사위 수정): `out/fx65/hit_<원형>_{small,normal,big,crit}_pc.png`·`hit_<원형>_sheet_pc.png`(프레임 t=1·3·6·12), 묶음 `hitgroup_*`, 보스 `hitboss_*`. 도구 `tools/{smoke_fx65.py,fx65_sheet.py,fx65_shots.sh,fx65_srv.sh,fx65_smokes.sh}`.
+- 스모크 `smoke_fx65.py all`: 원형·톤·단계 396 재생 콘솔 오류 0, update+render 평균 0.084 ms/틱(부하 14 환경 최대 1.05 ms).
+- **청취 확인은 주인님께**: 에이전트 환경엔 오디오 출력이 없어 사운드는 합성 파형 분석으로만 검증했다.
+- 남은 것: 터치 캡처는 PC 와 같은 좌표계(844×390 레터박스)로 `smoke_fx65.py touch` 가능, 이번엔 전수 스모크만 터치로 돌렸다.
+
+## FX62
+- FX62 | 고침 | 원인: `picker.js` renderRow 가 소모품 카드의 이름(md, x=68)과 태그(`소모품 · 교체해서 받기`, sm, 오른쪽 정렬)를 **같은 줄(y 7~8)** 에 그렸다. 192px 카드에서 태그 폭 ≈105px 이라 x≈79 부터 시작해 이름(x 68~)을 덮었다(재현 `out/fx62/before_*.png`, 설명줄은 y22 라 안 가렸고 이름만 가려짐). 유물 행은 FX38 `pickRowLayout` 이 태그를 별도 줄로 빼서 이미 안전.
+- FX62 | 고침 | 레이아웃: 태그를 **카드 오른쪽 위 짧은 칩**(`교체`/`소모품`/`n번 칸 교체`)으로, 이름은 칩 왼쪽 폭 안에서만 줄바꿈(최대 2줄), 설명은 이름·칩 아래에서 시작. 긴 뜻은 카드 밖 안내줄 `칸이 가득해요. 한 칸을 바꿔요.`(소모품 카드 바로 아래 한 줄, 가득 찰 때만). 근거: 카드 높이(36~64·70) 유지, 태그 줄을 따로 두면 2줄 이름+3줄 설명이 64px 에 안 들어감. | `runscreens/item_row.js`(신규: 순수 `itemRowLayout`·`ITEM_TAGS`·`ITEM_FULL_NOTE`), `picker.js`(소모품 행 그리기), `reward_layout.js`(`itemNote` 옵션: 안내줄 12px 예약, 다른 영역과 불교차), `scenes/reward.js`·`pending.js`(문구는 item_row 상수 한 곳).
+- FX62 | 검증 | `test/client/fx62_item_row_layout.test.js`(소모품 15종+긴 이름 × 태그 5종 × 카드 크기 전부: 태그·이름·설명 불교차·카드 안·설명 전부 표시, 안내줄 자리, 문구 하드코딩 정적 가드). 캡처 `out/fx62/after_{combat_full,elite_full,boss3_full,replace,combat_free}_{pc,touch}.png`(`tools/smoke_fx62.py`, 서버 `tools/fx62_srv.sh`, 전 트리 `tools/fx62_mkold.sh`+`fx62_old_srv.sh`). npm test 전체 통과, v2_content_check 오류 0, smoke_sw1 47/47·c1 FAILS 0·t1 27/27·layer_audit 위반 0·tooltip_audit --fx41 위반 0·smoke_fx41 reward/battle 전부 PASS(상점 IndexError 는 FX54 변경분, 기존).
+- FX62 | 메모 | ui_audit reward_relic_{auto,pick}_worst·resume_audit elite/boss 는 엘리트·보스 `autoWin` 직후 런이 null 이 되는 기존 현상으로 HEAD 에서도 동일(변경 무관). 코인 열 카드는 태그가 없고 코인/유물 3택1·이벤트 선택기·보스 3택1·저주 해제 카드는 태그를 쓰지 않거나 FX38 별도 줄이라 같은 겹침 없음(전수 확인).

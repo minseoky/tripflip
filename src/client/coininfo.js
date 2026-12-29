@@ -1,7 +1,7 @@
 // 코인 정보 모델(FX30, 순수): 코인이 나오는 모든 화면이 같은 내용을 보여 주도록 "무엇을 말할지" 를 한 곳에서 만든다.
 // 그리는 쪽(gfx/coins.js drawCoinTip · 주머니 미리보기 카드 · 이벤트 결과 칩)은 이 모델의 필드를 그대로 쓴다.
 import { faceOddsPct } from '../shared/toss.js';
-import { tipParts, faceTipText, JACKPOT_TIP } from './gfx/coinfaces.js';
+import { tipParts, faceTipText, jackpotTipOf } from './gfx/coinfaces.js';
 import { faceSentence } from './gfx/facetone.js';
 import { stratChips, stratTipText, jobTipText } from './strat.js';
 import { curseChipOf } from './gfx/cursechip.js';
@@ -12,6 +12,9 @@ const HEAT_LEAD = /^🔥(\d+)\s*/;
 const RARITY_LABEL = { basic: '기본', common: '일반', uncommon: '고급', rare: '희귀', curse: '저주' };
 const FACE_LABEL = { H: '앞면', T: '뒷면' };
 
+// 열기 배지 토큰("🔥3"·"🔥→3")은 한 토막 — 쪼개면 불꽃과 숫자가 따로 그려진다(FX58).
+const DIFF_SPLIT = /(🔥→?\d+|\d+)/u;
+
 /** 문구 속 수치만 뽑는다("피해 6×2회" → [6,2], "🔥1 방어 4" → [1,4]) — 강화 전/후 비교용. */
 export const numsOf = (text) => (String(text || '').match(/\d+/g) || []).map(Number);
 
@@ -21,14 +24,14 @@ export const numsOf = (text) => (String(text || '').match(/\d+/g) || []).map(Num
  */
 export function diffParts(from, to) {
   if (!from || !to || from === to) return [];
-  const a = String(from).split(/(\d+)/);
-  const b = String(to).split(/(\d+)/);
+  const a = String(from).split(DIFF_SPLIT);
+  const b = String(to).split(DIFF_SPLIT);
   if (a.length !== b.length) return [{ text: String(to), changed: true }];
   return b.map((t, i) => ({ text: t, changed: t !== a[i] })).filter((p) => p.text !== '');
 }
 
 /** 확률 한 줄: "앞 60% · 뒤 40% · 잭팟 5%"(pct = faceOddsPct 결과). */
-export const oddsLine = (pct) => `앞 ${pct.H}% · 뒤 ${pct.T}% · 잭팟 ${pct.E}%`;
+export const oddsLine = (pct) => `앞 ${pct.H}% · 뒤 ${pct.T}% · 잭팟 ${pct.E ? `${pct.E}%` : '없음'}`; // FX67: 0% = 잭팟 없음 코인(jackpotChance 0)
 
 /** 기본 툴팁이 가진 필드(FX41) — 이 밖의 것(태그·상세 풀이·키워드)은 상세에서만. */
 export const BASIC_FIELDS = Object.freeze(['id', 'level', 'name', 'nameText', 'display', 'odds', 'oddsText', 'jackpotText', 'curse', 'faces']);
@@ -78,7 +81,7 @@ export function coinTooltipModel(view, { before = null, face = null, level = 'de
     chips,
     faces,
     odds,
-    jackpotTip: JACKPOT_TIP,
+    jackpotTip: jackpotTipOf(view),
     jackpotText: view.jackpotText || '', // FX44: 잭팟 분기 코인의 잭팟 줄(없으면 '')
     curse,
     upgraded,

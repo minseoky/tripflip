@@ -45,7 +45,7 @@ describe('보상 메시지 == 획득 코인(FX47-1)', () => {
     assert.deepEqual(bad, []);
   });
 
-  test('전투 보상: 건너뛰면 어떤 코인이 걸려 있어도 skipped + 별빛 조각 금액이 기록과 같고 코인은 늘지 않는다', () => {
+  test('전투 보상: 건너뛰면 어떤 코인이 걸려 있어도 skipped + 칩 금액이 기록과 같고 코인은 늘지 않는다', () => {
     const bad = [];
     for (const id of IDS) {
       for (const copies of [0, 2, 3]) {
@@ -57,7 +57,7 @@ describe('보상 메시지 == 획득 코인(FX47-1)', () => {
         if (rw.coinResult?.result !== 'skipped') bad.push(`${id} ×${copies}: ${JSON.stringify(rw.coinResult)}`);
         else if (rw.coinResult.gold !== gain) bad.push(`${id} ×${copies}: 기록 +${rw.coinResult.gold} ≠ 실제 +${gain}`);
         if (count(r.run, id) !== copies) bad.push(`${id} ×${copies}: 건너뛰었는데 보유 ${count(r.run, id)}`);
-        if (skipRewardLine(rw) !== `코인을 건너뛰고 +${gain} 별빛 조각`) bad.push(`${id} ×${copies}: 줄 ${skipRewardLine(rw)}`);
+        if (skipRewardLine(rw) !== `코인을 건너뛰고 +${gain} 칩`) bad.push(`${id} ×${copies}: 줄 ${skipRewardLine(rw)}`);
       }
     }
     assert.deepEqual(bad, []);

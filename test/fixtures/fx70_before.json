@@ -1,0 +1,971 @@
+{
+ "data": {
+  "SP_glim": {
+   "maxHp": 84,
+   "relics": [
+    "REL_lucky_antenna"
+   ],
+   "modifiers": {
+    "maxHp": 0,
+    "drawPerTurn": 0,
+    "firstTurnDraw": 0,
+    "handMax": 0,
+    "tableMax": 0,
+    "headsBonus": 10,
+    "jackpotBonus": 0,
+    "safeHeat": 0,
+    "multBonus": 30,
+    "tailsBonus": 0,
+    "headsPayoutBonus": 0,
+    "payoutBonus": 0,
+    "damageTakenFlat": 0,
+    "shopDiscountPct": 0,
+    "rewardChoices": 0,
+    "restHealBonus": 0,
+    "goldBonusPct": 0,
+    "skipGoldBonus": 0,
+    "itemSlots": 0,
+    "startSpikes": 0,
+    "bustDamagePct": 100,
+    "damageTakenPct": 100,
+    "keepBlockPct": 0,
+    "rarityDelta": {
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0
+    },
+    "ignoreFirstJinx": 0,
+    "emberImmune": false,
+    "noHeat": false,
+    "swapAllFaces": false,
+    "hinderReveal": false,
+    "heatCap": 10,
+    "curseHeat": 0,
+    "curseShopSlot": false,
+    "curseRewardOffer": false,
+    "curseEvents": false,
+    "curseRelicOffer": false
+   },
+   "triggers": [
+    {
+     "on": "combatStart",
+     "effects": [
+      {
+       "op": "apply",
+       "status": "blessed",
+       "n": 1,
+       "target": "player"
+      }
+     ]
+    }
+   ]
+  },
+  "SP_moog": {
+   "maxHp": 52,
+   "relics": [
+    "REL_spore_cap"
+   ],
+   "modifiers": {
+    "maxHp": 0,
+    "drawPerTurn": 0,
+    "firstTurnDraw": 0,
+    "handMax": 0,
+    "tableMax": 0,
+    "headsBonus": 0,
+    "jackpotBonus": 0,
+    "safeHeat": 1,
+    "multBonus": 0,
+    "tailsBonus": 0,
+    "headsPayoutBonus": 0,
+    "payoutBonus": 0,
+    "damageTakenFlat": 0,
+    "shopDiscountPct": 0,
+    "rewardChoices": 0,
+    "restHealBonus": 0,
+    "goldBonusPct": 0,
+    "skipGoldBonus": 0,
+    "itemSlots": 0,
+    "startSpikes": 0,
+    "bustDamagePct": 0,
+    "damageTakenPct": 100,
+    "keepBlockPct": 0,
+    "rarityDelta": {
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0
+    },
+    "ignoreFirstJinx": 0,
+    "emberImmune": false,
+    "noHeat": false,
+    "swapAllFaces": false,
+    "hinderReveal": false,
+    "heatCap": 10,
+    "curseHeat": 0,
+    "curseShopSlot": false,
+    "curseRewardOffer": false,
+    "curseEvents": false,
+    "curseRelicOffer": false
+   },
+   "triggers": [
+    {
+     "on": "beforeCashout",
+     "effects": [
+      {
+       "op": "if",
+       "cond": {
+        "var": "heat",
+        "op": ">=",
+        "value": 5
+       },
+       "then": [
+        {
+         "op": "heal",
+         "n": 1,
+         "target": "player"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "SP_carapace": {
+   "maxHp": 92,
+   "relics": [
+    "REL_chitin_plate"
+   ],
+   "modifiers": {
+    "maxHp": 0,
+    "drawPerTurn": 0,
+    "firstTurnDraw": 0,
+    "handMax": 0,
+    "tableMax": 0,
+    "headsBonus": 0,
+    "jackpotBonus": 0,
+    "safeHeat": 0,
+    "multBonus": 0,
+    "tailsBonus": 0,
+    "headsPayoutBonus": 0,
+    "payoutBonus": 0,
+    "damageTakenFlat": 0,
+    "shopDiscountPct": 0,
+    "rewardChoices": 0,
+    "restHealBonus": 0,
+    "goldBonusPct": 0,
+    "skipGoldBonus": 0,
+    "itemSlots": 0,
+    "startSpikes": 0,
+    "bustDamagePct": 100,
+    "damageTakenPct": 100,
+    "keepBlockPct": 40,
+    "rarityDelta": {
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0
+    },
+    "ignoreFirstJinx": 0,
+    "emberImmune": false,
+    "noHeat": false,
+    "swapAllFaces": false,
+    "hinderReveal": false,
+    "heatCap": 10,
+    "curseHeat": 0,
+    "curseShopSlot": false,
+    "curseRewardOffer": false,
+    "curseEvents": false,
+    "curseRelicOffer": false
+   },
+   "triggers": [
+    {
+     "on": "beforeCashout",
+     "effects": [
+      {
+       "op": "if",
+       "cond": {
+        "var": "tailsOnTable",
+        "op": ">=",
+        "value": 2
+       },
+       "then": [
+        {
+         "op": "block",
+         "n": 2,
+         "target": "player"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "on": "combatStart",
+     "effects": [
+      {
+       "op": "apply",
+       "status": "spikes",
+       "n": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  "SP_zizi": {
+   "maxHp": 72,
+   "relics": [
+    "REL_eel_coil"
+   ],
+   "modifiers": {
+    "maxHp": 0,
+    "drawPerTurn": 1,
+    "firstTurnDraw": 0,
+    "handMax": 0,
+    "tableMax": 0,
+    "headsBonus": 0,
+    "jackpotBonus": 0,
+    "safeHeat": 0,
+    "multBonus": 0,
+    "tailsBonus": 0,
+    "headsPayoutBonus": 0,
+    "payoutBonus": 0,
+    "damageTakenFlat": 0,
+    "shopDiscountPct": 0,
+    "rewardChoices": 0,
+    "restHealBonus": 0,
+    "goldBonusPct": 0,
+    "skipGoldBonus": 0,
+    "itemSlots": 0,
+    "startSpikes": 0,
+    "bustDamagePct": 100,
+    "damageTakenPct": 100,
+    "keepBlockPct": 0,
+    "rarityDelta": {
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0
+    },
+    "ignoreFirstJinx": 0,
+    "emberImmune": false,
+    "noHeat": false,
+    "swapAllFaces": false,
+    "hinderReveal": false,
+    "heatCap": 10,
+    "curseHeat": 0,
+    "curseShopSlot": false,
+    "curseRewardOffer": false,
+    "curseEvents": false,
+    "curseRelicOffer": false
+   },
+   "triggers": [
+    {
+     "on": "streak",
+     "filter": {
+      "min": 2
+     },
+     "effects": [
+      {
+       "op": "damage",
+       "n": 3,
+       "target": "randomEnemy"
+      }
+     ]
+    },
+    {
+     "on": "streak",
+     "filter": {
+      "min": 3
+     },
+     "oncePerTurn": true,
+     "effects": [
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ]
+    }
+   ]
+  },
+  "SP_null": {
+   "maxHp": 70,
+   "relics": [
+    "REL_void_pupil"
+   ],
+   "modifiers": {
+    "maxHp": 0,
+    "drawPerTurn": 0,
+    "firstTurnDraw": 0,
+    "handMax": 0,
+    "tableMax": 0,
+    "headsBonus": -20,
+    "jackpotBonus": 0,
+    "safeHeat": 0,
+    "multBonus": 0,
+    "tailsBonus": 3,
+    "headsPayoutBonus": 0,
+    "payoutBonus": 0,
+    "damageTakenFlat": 0,
+    "shopDiscountPct": 0,
+    "rewardChoices": 0,
+    "restHealBonus": 0,
+    "goldBonusPct": 0,
+    "skipGoldBonus": 0,
+    "itemSlots": 0,
+    "startSpikes": 0,
+    "bustDamagePct": 100,
+    "damageTakenPct": 100,
+    "keepBlockPct": 0,
+    "rarityDelta": {
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0
+    },
+    "ignoreFirstJinx": 0,
+    "emberImmune": false,
+    "noHeat": false,
+    "swapAllFaces": false,
+    "hinderReveal": false,
+    "heatCap": 10,
+    "curseHeat": 0,
+    "curseShopSlot": false,
+    "curseRewardOffer": false,
+    "curseEvents": false,
+    "curseRelicOffer": false
+   },
+   "triggers": [
+    {
+     "on": "beforeCashout",
+     "effects": [
+      {
+       "op": "if",
+       "cond": {
+        "all": [
+         {
+          "var": "tailsOnTable",
+          "op": ">=",
+          "value": 1
+         },
+         {
+          "var": "headsOnTable",
+          "op": "==",
+          "value": 0
+         },
+         {
+          "var": "jackpotsOnTable",
+          "op": "==",
+          "value": 0
+         }
+        ]
+       },
+       "then": [
+        {
+         "op": "heat",
+         "n": 3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "on": "tossed",
+     "filter": {
+      "face": "T"
+     },
+     "perTurn": 1,
+     "effects": [
+      {
+       "op": "cool",
+       "n": 1
+      }
+     ]
+    }
+   ]
+  },
+  "SP_echo": {
+   "maxHp": 66,
+   "relics": [
+    "REL_twin_bell"
+   ],
+   "modifiers": {
+    "maxHp": 0,
+    "drawPerTurn": 0,
+    "firstTurnDraw": 0,
+    "handMax": 0,
+    "tableMax": 0,
+    "headsBonus": 0,
+    "jackpotBonus": 0,
+    "safeHeat": 0,
+    "multBonus": 0,
+    "tailsBonus": 0,
+    "headsPayoutBonus": 0,
+    "payoutBonus": 0,
+    "damageTakenFlat": 0,
+    "shopDiscountPct": 0,
+    "rewardChoices": 0,
+    "restHealBonus": 0,
+    "goldBonusPct": 0,
+    "skipGoldBonus": 0,
+    "itemSlots": 0,
+    "startSpikes": 0,
+    "bustDamagePct": 100,
+    "damageTakenPct": 100,
+    "keepBlockPct": 0,
+    "rarityDelta": {
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0
+    },
+    "ignoreFirstJinx": 0,
+    "emberImmune": false,
+    "noHeat": false,
+    "swapAllFaces": false,
+    "hinderReveal": false,
+    "heatCap": 10,
+    "curseHeat": 0,
+    "curseShopSlot": false,
+    "curseRewardOffer": false,
+    "curseEvents": false,
+    "curseRelicOffer": false
+   },
+   "triggers": [
+    {
+     "on": "tossed",
+     "filter": {
+      "face": "H"
+     },
+     "effects": [
+      {
+       "op": "if",
+       "cond": {
+        "var": "tableCount",
+        "op": "==",
+        "value": 1
+       },
+       "then": [
+        {
+         "op": "clone",
+         "target": "last"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "on": "tossed",
+     "filter": {
+      "face": "H"
+     },
+     "once": true,
+     "effects": [
+      {
+       "op": "clone",
+       "target": "last"
+      }
+     ]
+    },
+    {
+     "on": "cloned",
+     "effects": [
+      {
+       "op": "apply",
+       "status": "blessed",
+       "n": 1
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "logs": {
+  "SP_glim": [
+   {
+    "seed": 1,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 210,
+    "hash": "27f5285fa8eb159dd3e243d701b148b60959e62c",
+    "sortedHash": "3022c842d1d1b28a3da0c00da23e3cb0ea31d0e3"
+   },
+   {
+    "seed": 2,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 224,
+    "hash": "da35b509ea08f98825190ed0a1ef35de61aaa10f",
+    "sortedHash": "9e34fc880a23cfd00e32d6a8ee55fa100a786ca6"
+   },
+   {
+    "seed": 3,
+    "outcome": "victory",
+    "hp": 66,
+    "n": 117,
+    "hash": "3f400d4158fe168d24ed91249395ae17a80e8baf",
+    "sortedHash": "212c35a5c0c9c496eec1815346638d5b82500de5"
+   },
+   {
+    "seed": 4,
+    "outcome": "victory",
+    "hp": 79,
+    "n": 87,
+    "hash": "963d87ad609050ebb797293abeacfcaed492ebc5",
+    "sortedHash": "50ee8eec2a809aeb32efd24b44333af199624d4a"
+   },
+   {
+    "seed": 5,
+    "outcome": "victory",
+    "hp": 84,
+    "n": 50,
+    "hash": "414e61fdcd143d2c830166cbda2ce8bffcebd5b0",
+    "sortedHash": "a0fc9327a8411435ab43534a5d7ac2c4ac150bc5"
+   },
+   {
+    "seed": 6,
+    "outcome": "victory",
+    "hp": 80,
+    "n": 75,
+    "hash": "73bb5ebc76fa48f7411e7c8110bb1a9af8420b68",
+    "sortedHash": "d74da6ed5ce4194c36281e0faeb608b142f8096e"
+   },
+   {
+    "seed": 7,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 208,
+    "hash": "a34a2ef5f1d6c9150ff877281c90053f484300e8",
+    "sortedHash": "c7439f1160b166c4f3218e79738e75be4b1f102b"
+   },
+   {
+    "seed": 8,
+    "outcome": "victory",
+    "hp": 84,
+    "n": 42,
+    "hash": "8dbd5422b2a1eeb56e8a795da5018b0e858c7477",
+    "sortedHash": "cb638cd93d010000b6066d25afbf2653124d4b34"
+   },
+   {
+    "seed": 9,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 255,
+    "hash": "0335f3ee92c01861e89705434eeb20c10f3a853b",
+    "sortedHash": "2eb408f026cedbef49fc582d52131da3e406b88a"
+   },
+   {
+    "seed": 10,
+    "outcome": "victory",
+    "hp": 84,
+    "n": 33,
+    "hash": "1777861e7b4b03c5b3d811c8b7b0994466437324",
+    "sortedHash": "79aafb6009a7d12328a5cf24cb9124f786a163f7"
+   }
+  ],
+  "SP_moog": [
+   {
+    "seed": 1,
+    "outcome": "victory",
+    "hp": 52,
+    "n": 41,
+    "hash": "73f906f2f2fd92292de9b91482c2f7b27e23a2c9",
+    "sortedHash": "c2a6046be85613615d7f8a3a222386c0683729c7"
+   },
+   {
+    "seed": 2,
+    "outcome": "victory",
+    "hp": 52,
+    "n": 26,
+    "hash": "a758a81377e4ea6ecfb710ee712b29de5d4789b2",
+    "sortedHash": "5d02589fd72983f4c37e59a4be9bbeee895a92fb"
+   },
+   {
+    "seed": 3,
+    "outcome": "victory",
+    "hp": 39,
+    "n": 92,
+    "hash": "fd706cac8b551091281520468f4c77a04369fbf0",
+    "sortedHash": "136bdc687a74cd9b1ba61bb44d2feec82ebf3b62"
+   },
+   {
+    "seed": 4,
+    "outcome": "victory",
+    "hp": 52,
+    "n": 79,
+    "hash": "7186da3180865c65f53f45056e12c0cc47e6aa6d",
+    "sortedHash": "e0c0960f572e8cce7c319fa40d7427ff6ad0f6ec"
+   },
+   {
+    "seed": 5,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 170,
+    "hash": "5697518d27393d8ce035225a9260c39b71709812",
+    "sortedHash": "44a7ebd7b4775cd3747751a92c5056b5e8a92354"
+   },
+   {
+    "seed": 6,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 168,
+    "hash": "301b058d1800fa35dbc283e6228f6436665f6bad",
+    "sortedHash": "ba55ca3f09eecb6abf8a6dd0851bf89b60fc738d"
+   },
+   {
+    "seed": 7,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 139,
+    "hash": "3fd8cd74a285151249040638aa303afaa3f59873",
+    "sortedHash": "49b5cbf44836f52c20b8ae01421ca04baf71f441"
+   },
+   {
+    "seed": 8,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 178,
+    "hash": "ea15cf11633e1458700db20b683b3f893471d338",
+    "sortedHash": "525a30d3afb4529906f0b8f76cb6ffc1d6187af1"
+   },
+   {
+    "seed": 9,
+    "outcome": "victory",
+    "hp": 52,
+    "n": 51,
+    "hash": "e50c544cc32d64814041f4d3dfb165ebf4e7ca86",
+    "sortedHash": "86d7e709c7630ab6737facc04c96246f55b6a484"
+   },
+   {
+    "seed": 10,
+    "outcome": "victory",
+    "hp": 52,
+    "n": 34,
+    "hash": "ce839e87341ceac95f1366e58eb9a2a756e29713",
+    "sortedHash": "9de5c79f453d5d5a2cbdbdb3ec49ca8c524728e9"
+   }
+  ],
+  "SP_carapace": [
+   {
+    "seed": 1,
+    "outcome": "victory",
+    "hp": 92,
+    "n": 52,
+    "hash": "8c497d074c052262df3527cece049f42ea7e3b69",
+    "sortedHash": "959e2cef2cfabf13196d608262b09cfd2b5c9fbc"
+   },
+   {
+    "seed": 2,
+    "outcome": "victory",
+    "hp": 77,
+    "n": 160,
+    "hash": "790a9996bcb9a3c3e44001f4ad03e0ec29ae2e2b",
+    "sortedHash": "9c675d625dc4cf37181fc4f31eabcf15e1ad4f16"
+   },
+   {
+    "seed": 3,
+    "outcome": "victory",
+    "hp": 79,
+    "n": 155,
+    "hash": "cea9d8c5c4a63e3e36a85e3c391c01ebea865094",
+    "sortedHash": "7097c6a02ca9b3c3e10f16861d08cc04b5f86310"
+   },
+   {
+    "seed": 4,
+    "outcome": "victory",
+    "hp": 59,
+    "n": 129,
+    "hash": "bda93b359b688cc8c9223314fa5efb889c2a1f60",
+    "sortedHash": "3fccfe62f75bc6540bf1e9338594af212eaa611a"
+   },
+   {
+    "seed": 5,
+    "outcome": "victory",
+    "hp": 81,
+    "n": 108,
+    "hash": "d049d7a1685f56c8e07253da1eb6cb9a1cba16ff",
+    "sortedHash": "ff56d830dc93c1743e4dadbcb5e82d814d69a93e"
+   },
+   {
+    "seed": 6,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 240,
+    "hash": "98cb85e0708b82d3b382d50ffa8d94ceb03b8fc3",
+    "sortedHash": "a85d8dae45a00ad67d269590e02c7979d70cca84"
+   },
+   {
+    "seed": 7,
+    "outcome": "victory",
+    "hp": 11,
+    "n": 205,
+    "hash": "d1dd9e95a69d96d1ea4d9f2d395901b87fc19eee",
+    "sortedHash": "a02fe54476cae11c99578b3c956c2832f2ab280a"
+   },
+   {
+    "seed": 8,
+    "outcome": "victory",
+    "hp": 49,
+    "n": 174,
+    "hash": "a5c1b8ed3d7ea9a32934114b87b8fb48534cde41",
+    "sortedHash": "2da460fe6d2a7086f10cd21b714421726c3acd61"
+   },
+   {
+    "seed": 9,
+    "outcome": "victory",
+    "hp": 33,
+    "n": 169,
+    "hash": "0677cc0abc331019ce4168961f5a93ba876e681b",
+    "sortedHash": "9bf0b1f7e92050f1f13917aa0ffda1b4dcbd1f2a"
+   },
+   {
+    "seed": 10,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 299,
+    "hash": "05f84a5a5ba16dce3b422d2f66b485e25fa2331f",
+    "sortedHash": "0bd0a75fa9d1cc6f25668d681e4ac738647d345d"
+   }
+  ],
+  "SP_zizi": [
+   {
+    "seed": 1,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 224,
+    "hash": "c2ba1897361d7d3419db052d275e73a2f7ad0cfa",
+    "sortedHash": "9fa5dca9a00cfe155ee11da87759d5a49c00f11d"
+   },
+   {
+    "seed": 2,
+    "outcome": "victory",
+    "hp": 67,
+    "n": 95,
+    "hash": "ff215f5d954a10e0070111a6788ff27218618738",
+    "sortedHash": "1e96e3f3f486503cc65c9cafa1def36349a6076a"
+   },
+   {
+    "seed": 3,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 204,
+    "hash": "94c6e23dd8926119ac040ceec268a9bf3d226d91",
+    "sortedHash": "dd62edab927f91800cdb8805dc7cac1c144b5dc1"
+   },
+   {
+    "seed": 4,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 193,
+    "hash": "d76f1ec8fd24fd9b856868d408130ab22a993b6d",
+    "sortedHash": "ae960b30ead9e95a59dd250fba81bc9da4d650a0"
+   },
+   {
+    "seed": 5,
+    "outcome": "victory",
+    "hp": 72,
+    "n": 49,
+    "hash": "7b653c6e176e9b63c2851e18661158909fde1011",
+    "sortedHash": "b5ec1116b577343ffea67d1649236d1113f200e1"
+   },
+   {
+    "seed": 6,
+    "outcome": "victory",
+    "hp": 68,
+    "n": 99,
+    "hash": "8c94b6d0ef7cc19301e0d760f5d2278db2f484ab",
+    "sortedHash": "d5889ee845c7c5766adc71fb07c3516f7f91b563"
+   },
+   {
+    "seed": 7,
+    "outcome": "victory",
+    "hp": 72,
+    "n": 34,
+    "hash": "86f75839600099a39d3b357543c4fb7dd9b6bb5e",
+    "sortedHash": "8f18d58b6f94be612a58e741f444b818f3c1610f"
+   },
+   {
+    "seed": 8,
+    "outcome": "victory",
+    "hp": 66,
+    "n": 111,
+    "hash": "819b66aab8895247db897686dcab7b2b59901d58",
+    "sortedHash": "5f1953353eb4d67a084cae197770224f45d15ed4"
+   },
+   {
+    "seed": 9,
+    "outcome": "victory",
+    "hp": 53,
+    "n": 123,
+    "hash": "ec0b324690cc52fe5d85bb2f3da18c4259181ec5",
+    "sortedHash": "e9fe8cfcdda8423a885df7ec65eb9f99ce64da64"
+   },
+   {
+    "seed": 10,
+    "outcome": "victory",
+    "hp": 72,
+    "n": 53,
+    "hash": "d4109fc893c1194e3a8249656281d1e6b889d349",
+    "sortedHash": "3cecf1a679e1d94d70d108540c02a135d6f40775"
+   }
+  ],
+  "SP_null": [
+   {
+    "seed": 1,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 178,
+    "hash": "e3501d90ecd7918a4cd6f6e7924239f05eb4bd37",
+    "sortedHash": "2e46a1e9dbb2545eca9dddebdd1be812032d3a8d"
+   },
+   {
+    "seed": 2,
+    "outcome": "victory",
+    "hp": 68,
+    "n": 52,
+    "hash": "2a3525c844339f6086e7dec5a63e3e3325b5039d",
+    "sortedHash": "23bd18c50cd1e8987f44bfa99646fc5af807be54"
+   },
+   {
+    "seed": 3,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 132,
+    "hash": "ccb445a620dc3ce0d268439970cd8f218285f6e6",
+    "sortedHash": "4f70f8ce1e127755437a1d16a61203fc320f5dee"
+   },
+   {
+    "seed": 4,
+    "outcome": "victory",
+    "hp": 70,
+    "n": 32,
+    "hash": "bd5d973b19d753f011459d65fd49b8c4e234d9bb",
+    "sortedHash": "dc2eb5793bde337b974f7234e5f8f3adb5c50a6e"
+   },
+   {
+    "seed": 5,
+    "outcome": "victory",
+    "hp": 70,
+    "n": 77,
+    "hash": "1942cff3d37eba20f0429817f63c4aab684f6ff4",
+    "sortedHash": "21dd16595b6f48880bc664348124ef460e27e765"
+   },
+   {
+    "seed": 6,
+    "outcome": "victory",
+    "hp": 66,
+    "n": 56,
+    "hash": "ebe23c08332ea945d8d6efa3474f3bbb77629430",
+    "sortedHash": "2133b3f57bd16f14128cd91f06d071ebbe9bc0cb"
+   },
+   {
+    "seed": 7,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 214,
+    "hash": "79f0928d673a80d1070f069092c462aa3dfe1cc7",
+    "sortedHash": "fc571e084bdc05cdbc085e2ccd8524572df85c67"
+   },
+   {
+    "seed": 8,
+    "outcome": "victory",
+    "hp": 65,
+    "n": 94,
+    "hash": "2340bbe8f5303477bacaa896350f8958827a2fc4",
+    "sortedHash": "07e0a5e864b54a00850b916cb3cd37f7c732d4bb"
+   },
+   {
+    "seed": 9,
+    "outcome": "victory",
+    "hp": 65,
+    "n": 119,
+    "hash": "fb362dd90faddcb0ba52d88dff80520983e1969f",
+    "sortedHash": "6246e51361f83405795d10a9d5e9ade040bb74a9"
+   },
+   {
+    "seed": 10,
+    "outcome": "victory",
+    "hp": 61,
+    "n": 108,
+    "hash": "7e1728e8300ead34405dd1f38d9dda1ad71f9fac",
+    "sortedHash": "4f6a971a6c2fa162985488ab9c83bff0052a19bb"
+   }
+  ],
+  "SP_echo": [
+   {
+    "seed": 1,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 178,
+    "hash": "4a0428a1dd7136ae05e0431a3093a5ea5e940a13",
+    "sortedHash": "c1016dca5450b6d08546d46af621e096e3a7b115"
+   },
+   {
+    "seed": 2,
+    "outcome": "victory",
+    "hp": 66,
+    "n": 58,
+    "hash": "6e9aeb289fc68e0deaae7423801a9dac644cc2f5",
+    "sortedHash": "f9c18c506a655fedcd01fd09d50ee459187452d7"
+   },
+   {
+    "seed": 3,
+    "outcome": "victory",
+    "hp": 47,
+    "n": 148,
+    "hash": "a43de3711b89dcaa5e64c017f4a8bbd44c33bda5",
+    "sortedHash": "5926f01eb863a2407ed319270b86aec1f2fb400f"
+   },
+   {
+    "seed": 4,
+    "outcome": "victory",
+    "hp": 54,
+    "n": 190,
+    "hash": "baca611d0e64e05b7391d40fa7d4bc75d727ba03",
+    "sortedHash": "5cd8008e88db0776e6edd28e01f21d629935d83f"
+   },
+   {
+    "seed": 5,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 197,
+    "hash": "2d0d94a5532e78310371268bd796d720b1f7386b",
+    "sortedHash": "ba07698e3699aab6446fd7a63244979552889fc1"
+   },
+   {
+    "seed": 6,
+    "outcome": "victory",
+    "hp": 58,
+    "n": 83,
+    "hash": "5a9e484c633e91f6b851dbe19ec4f79aa1f88182",
+    "sortedHash": "2e6d5c2b26e0bcc582e8fe27f6b4795d6d788e7d"
+   },
+   {
+    "seed": 7,
+    "outcome": "victory",
+    "hp": 66,
+    "n": 41,
+    "hash": "daa6c813151b48b9927c5fd737fc8ca6e811cf0e",
+    "sortedHash": "1ff1d1cbf74c59f81aaff3866ab61dd50a9a4bd7"
+   },
+   {
+    "seed": 8,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 281,
+    "hash": "1000c3caef2f9d52ccd7fe8de406bb89b231513f",
+    "sortedHash": "1c247cf0da245adfb46286b503c6d5c5f135fe89"
+   },
+   {
+    "seed": 9,
+    "outcome": "defeat",
+    "hp": 0,
+    "n": 238,
+    "hash": "72389577c5a32ed0f9f872f3470541fcdb407bb3",
+    "sortedHash": "d029cad77fc62b08b96a7a1cf0a6087af73afee3"
+   },
+   {
+    "seed": 10,
+    "outcome": "victory",
+    "hp": 66,
+    "n": 57,
+    "hash": "e654e73dcadb9feda42cfde7c6eaceb6388820b8",
+    "sortedHash": "81136db333104cb5bd74f073e9385db97aa9289c"
+   }
+  ]
+ }
+}

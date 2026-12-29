@@ -1,4 +1,4 @@
-// 전투 HUD: 상단 줄(체력·방어·별빛·유물·소모품·메뉴), 트립 게이지·행운, 모조 구슬·콜·정산·더미, 정산 미리보기.
+// 전투 HUD: 상단 줄(체력·방어·칩·유물·소모품·메뉴), 트립 게이지·행운, 모조 구슬·콜·정산·더미, 정산 미리보기.
 import { drawAsset, drawIcon, drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../text.js';
 import { drawBar, fillEllipse, strokeRect } from './draw.js';
@@ -60,7 +60,7 @@ export function drawTopBar(g, v, hot) {
   g.globalAlpha = 1;
   g.fillStyle = PAL[29];
   g.fillRect(0, HUD_H - 1, 640, 1);
-  // 별빛 조각 · 현재 막/층 · 턴(체력은 캐릭터 머리 위 — stage.drawPlayerOverhead)
+  // 칩 · 현재 막/층 · 턴(체력은 캐릭터 머리 위 — stage.drawPlayerOverhead)
   drawIcon(g, 'icon_res_shard', GOLD.x - 2, GOLD.y - 1);
   const gold = v.run.gold + disp.goldDelta;
   drawText(g, `${gold}`, GOLD.x + 13, GOLD.y, { font: 'md', color: C.white });

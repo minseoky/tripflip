@@ -75,8 +75,8 @@ describe('정보 위계: P2 중재자', () => {
 
 describe('점진적 공개 스케줄', () => {
   const ids = kws.map((k) => k.id);
-  test('개념 42개(키워드 38 + UI 4)가 한 번씩, 필드 검증 통과', () => {
-    assert.equal(doc.concepts.length, 42);
+  test('개념 43개(키워드 39 + UI 4)가 한 번씩, 필드 검증 통과', () => {
+    assert.equal(doc.concepts.length, 43);
     assert.deepEqual(validateSchedule(doc, ids), []);
     for (const c of doc.concepts) assert.ok(HINT_BITS.includes(c.id), `HINT_BITS 에 없음: ${c.id}`);
   });

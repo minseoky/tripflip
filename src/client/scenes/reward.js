@@ -14,6 +14,7 @@ import { drawRelicChips, drawRelicAura, relicChipsWidth } from '../gfx/relicrari
 import { splitRelicText, rewardCoinEntry, rewardCoinId, rewardRelicEntries, COIN_BUNDLE_LINE } from '../runscreens/model.js';
 import { autoCardLayout, panelHeightFor } from '../runscreens/relic_fit.js';
 import { COIN_AREA, rewardRight, RIGHT_W } from '../runscreens/reward_layout.js';
+import { ITEM_TAGS, ITEM_FULL_NOTE } from '../runscreens/item_row.js';
 import { flyPose, flyTicks, FLY } from '../runscreens/flytray.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, drawKeywordLayout, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
@@ -24,13 +25,13 @@ const TITLES = { normal: '승리!', elite: '정예 격파!', boss: '보스 격�
 /** FX29b: 건너뛰기 보상 한 줄 — 전투 보상(골드·코인·유물)과 따로 보여 준다. 금액 기록이 없는 옛 저장은 null. */
 export function skipRewardLine(r) {
   const cr = r && r.coinResult;
-  return cr && cr.result === 'skipped' && Number.isFinite(cr.gold) ? `코인을 건너뛰고 +${cr.gold} 별빛 조각` : null;
+  return cr && cr.result === 'skipped' && Number.isFinite(cr.gold) ? `코인을 건너뛰고 +${cr.gold} 칩` : null;
 }
 
 /** 코인 보상을 마친 뒤 문구(엔진 coinResult 정본). 기록이 없는 옛 저장은 중립 문구. */
 export function coinResultText(r) {
   const res = r && r.coinResult && r.coinResult.result;
-  if (res === 'skipped') return '코인을 건너뛰고 별빛 조각을 받았어요';
+  if (res === 'skipped') return '코인을 건너뛰고 칩을 받았어요';
   if (res === 'picked') return '코인을 주머니에 넣었어요';
   return '코인 보상을 마쳤어요';
 }
@@ -62,13 +63,14 @@ export function createRewardScene(ctx) {
   const run = () => ctx.state.run;
   const rw = () => run().reward;
   const pick = (arr, n) => arr[n % arr.length];
+  const itemsFull = () => run().items.every(Boolean);
 
   /** 오른쪽 패널 좌표(코인 영역 x12~428 과 겹치지 않는다 — reward_layout.js). */
   function rl() {
     const r = rw();
     const gone = r.taken.relic && !r.relicSkipped; // FX55: 받은 유물 카드는 화면에서 빠진다
     const relicN = gone ? 0 : r.relics.length + (r.relicAuto ? 0 : (r.release ?? []).length ? 1 : 0);
-    return rewardRight({ relicMode: !relicN ? 'none' : r.relicAuto ? 'auto' : 'pick', relicN, hasItem: !!r.item, hasGold: r.gold > 0, relicH: r.relicAuto && r.relics.length ? panelHeightFor(ctx.content.getRelic(r.relics[0]), RIGHT_W) : 76 });
+    return rewardRight({ relicMode: !relicN ? 'none' : r.relicAuto ? 'auto' : 'pick', relicN, hasItem: !!r.item, itemNote: !!r.item && !r.taken.item && itemsFull(), hasGold: r.gold > 0, relicH: r.relicAuto && r.relics.length ? panelHeightFor(ctx.content.getRelic(r.relics[0]), RIGHT_W) : 76 });
   }
 
   function refresh() {
@@ -85,7 +87,7 @@ export function createRewardScene(ctx) {
         drawCoinTip(g, view, anchor, { prefer: ctx.touch ? 'above' : 'right' });
       }, 'rw_chosen', { coin: true });
       // HW-29: 숨은 규칙(같은 코인 3장이면 보상에서 빠짐)은 플레이버가 아니라 제목 줄 툴팁으로 알린다
-      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.', ...(!r.taken.relic && r.relics.length ? [`카드를 눌러 받아요. 받지 않으면 사라져요.${relicSkipGold() > 0 ? ` 받지 않으면 별빛 조각 +${relicSkipGold()}.` : ''}`] : []), HELP_LINE], 'rw_dup');
+      if (!r.taken.coins && r.coins.length) u.tipRegion({ x: COIN_AREA.x, y: COIN_AREA.y - 36, w: COIN_AREA.w, h: 36 }, ['보상 코인', '주머니에 같은 코인이 3장 있으면 그 코인은 보상에 더 나오지 않아요.', ...(!r.taken.relic && r.relics.length ? [`카드를 눌러 받아요. 받지 않으면 사라져요.${relicSkipGold() > 0 ? ` 받지 않으면 칩 +${relicSkipGold()}.` : ''}`] : []), HELP_LINE], 'rw_dup');
     });
     hud.syncLabels();
     // 코인
@@ -125,7 +127,7 @@ export function createRewardScene(ctx) {
     if (r.item && !r.taken.item) {
       itemPicker.setRect(rl().item);
       itemPicker.open({
-        title: '', entries: [{ kind: 'item', id: r.item, tag: ctx.state.run.items.every(Boolean) ? '소모품 · 교체해서 받기' : '소모품' }], target: () => hud.itemTarget(),
+        title: '', entries: [{ kind: 'item', id: r.item, tag: itemsFull() ? ITEM_TAGS.replace : ITEM_TAGS.plain }], target: () => hud.itemTarget(),
         onPick: () => { const res = runAct(ctx, { type: 'takeItem' }); itemPicker.close(); if (res && !pending.check()) refresh(); },
       });
     } else itemPicker.close();
@@ -333,7 +335,7 @@ export function createRewardScene(ctx) {
         drawPanel(g, 'ui_frame_warm', 440, 38, 192, 44);
         const pulse = goldPop.shown < goldPop.n && !ctx.cycle.reduceFx ? (t % 6 < 3 ? 1 : 0) : 0;
         drawNumber(g, `+${goldPop.shown}`, 452, 48 - pulse, { sheet: 'fx_num_luck', scale: 3 });
-        drawText(g, '별빛 조각', 626, 50, { font: 'md', align: 'right', color: C.yellow_3, shadow: true });
+        drawText(g, '칩', 626, 50, { font: 'md', align: 'right', color: C.yellow_3, shadow: true });
         drawGold(g, run().gold, 626, 66, { font: 'sm', align: 'right', color: C.cream });
       }
       // 코인 영역
@@ -365,6 +367,7 @@ export function createRewardScene(ctx) {
       if (relicPicker.active && rl().relicSkip) drawText(g, '카드를 눌러 받아요', 440, rl().relicSkip.y + 8, { font: 'sm', color: C.mauve_2, shadow: true });
       else if (r.relicSkipped && !r.relicAuto && rl().relic) { const rc = rl().relic; drawText(g, '유물을 받지 않았어요', rc.x + (rc.w >> 1), rc.y + 8, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true }); }
       if (itemPicker.active) itemPicker.render(g);
+      if (itemPicker.active && rl().itemNote) drawText(g, ITEM_FULL_NOTE, rl().itemNote.x, rl().itemNote.y, { font: 'sm', color: C.mauve_2, shadow: true });
       if (r.taken.item && r.item && !itemPicker.active) { const ir = rl().item; if (ir) drawText(g, '소모품을 받았어요', ir.x + (ir.w >> 1), ir.y + 24, { font: 'sm', align: 'center', color: C.cyan_3, shadow: true }); }
       hud.render(g);
       ui.render(g);

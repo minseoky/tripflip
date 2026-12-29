@@ -1,4 +1,4 @@
-"""FX69 스모크: 글림 새 런 첫 전투 열기 0 의 정산 배수 표시가 모두 엔진 값(×1.3 = 기본 ×1.0 + 종족 패시브 0.3)과 같다.
+"""FX69 스모크: 글림 새 런 첫 전투 열기 0 의 정산 배수 표시가 모두 엔진 값(×1.3 = 기본 ×1.0 + 시작 유물 0.3)과 같다.
 수집: 엔진 multBonus·heatView·cashoutPreview, HUD 미리보기 배수(S.previewMult), 열기 띠 큰 숫자(게이지 행), 열기 툴팁 텍스트(출처 한 줄).
 usage: bash tools/fx69_srv.sh start; docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx69.py [BASE] [tut]
 결과 캡처: out/fx69/*.png"""
@@ -50,7 +50,7 @@ def run(page, base):
     tip = page.evaluate("() => (window.__tf.tipLast || {}).text || ''")
     print('TIP', tip.replace('\n', ' | '))
     verdict('열기 툴팁: 표 열기 0 행 ×1.3', '열기 0 0% ×1.3' in tip, tip[:80])
-    verdict('열기 툴팁: 출처 한 줄', '기본 ×1.0 + 보너스 0.3' in tip, tip[-80:])
+    verdict('열기 툴팁: 출처 한 줄', '기본 ×1.0 + 「행운 안테나」 0.3' in tip, tip[-80:])
     s.shot(f'fx69_{"tut" if TUT else "notut"}_gauge_tip')
     # 첫 코인을 판에 올리고(토스 전까지 열기 0 유지가 아니므로 던진 뒤 열기 변화는 표만 확인)
     s.move(5, 5, 0.3)

@@ -17,7 +17,7 @@ export const DEFAULT_CONSTANTS_V2 = F({
   ENEMY_MAX: 3, ITEM_SLOTS: 3, MAX_TRIGGER_DEPTH: 16,
   ENEMY_HP_PCT: 80, BOSS_HP_PCT: 85, ENEMY_DMG_PCT: 100,
   START_GOLD: 99, REST_HEAL_PCT: 30, ACT_HEAL_PCT: 25, REMOVE_BASE: 60, REMOVE_STEP: 20, SKIP_GOLD: 5,
-  RELIC_SKIP_GOLD: 0, // FX37: 보상 유물을 받지 않을 때의 별빛 조각(0 이면 보상 없음 — 주인님 결정 2026-12-28: 소모품처럼 보상 없이)
+  RELIC_SKIP_GOLD: 0, // FX37: 보상 유물을 받지 않을 때의 칩(0 이면 보상 없음 — 주인님 결정 2026-12-28: 소모품처럼 보상 없이)
   GOLD: F({ normal: F([10, 18]), elite: F([25, 35]), boss: F([70, 90]) }),
   ITEM_DROP_PCT: F({ normal: 25, elite: 50 }),
   RARITY_WEIGHTS: F({
@@ -79,12 +79,12 @@ export const TARGETS = F(['self', 'player', 'enemy', 'allEnemies', 'randomEnemy'
 export const OPS = F({
   damage: 'PBT', block: 'PBT', heal: 'PBRT', loseHp: 'IPBRT', maxHp: 'RPT', apply: 'IPBT', cleanse: 'IPBT',
   draw: 'IT', heat: 'ITB', cool: 'IT', flip: 'IT', clone: 'IT', vanishCoin: 'IT', addCoin: 'IRBT',
-  cancelBust: 'X', keepTable: 'X', summon: 'BT', gold: 'RPT', relic: 'R', item: 'RT', coinChoice: 'R',
+  summon: 'BT', gold: 'RPT', relic: 'R', item: 'RT', coinChoice: 'R',
   upgradeFace: 'R', removeCoin: 'R', mergeCoin: 'R', transformCoin: 'R', combat: 'R', setFlag: 'R', swapFaces: 'R',
-  modifier: 'R', rewindTurn: 'M', loseRelic: 'R', nextCombat: 'R', shop: 'R',
+  modifier: 'R', loseRelic: 'R', nextCombat: 'R', shop: 'R',
   if: 'IPBRTXM', repeat: 'IPBRTXM',
 });
-export const REMOVED_OPS = F(['luck', 'trip', 'calls', 'retoss', 'foresee', 'vision', 'mojo', 'doubleStatus', 'discard']);
+export const REMOVED_OPS = F(['luck', 'trip', 'calls', 'retoss', 'foresee', 'vision', 'mojo', 'doubleStatus', 'discard', 'cancelBust', 'keepTable', 'rewindTurn']);
 
 // 트리거 on → 소유 가능(r=유물, e=적, s=종족)
 export const TRIGGER_EVENTS = F({

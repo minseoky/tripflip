@@ -98,7 +98,7 @@ test('tagText: 영문 태그를 한글로', async () => {
 });
 
 test('requireText: 이벤트 조건 문구', () => {
-  assert.match(requireText({ var: 'gold', op: '>=', value: 20 }, content, () => 12), /별빛 조각 20 이상 필요\(지금 12\)/);
+  assert.match(requireText({ var: 'gold', op: '>=', value: 20 }, content, () => 12), /칩 20 이상 필요\(지금 12\)/);
   assert.match(requireText({ var: 'hasRelic:REL_lucky_antenna', op: '==', value: 0 }, content), /이미/);
   assert.match(requireText({ all: [{ var: 'gold', op: '>=', value: 5 }, { var: 'pairs', op: '>=', value: 1 }] }, content), /·/);
 });

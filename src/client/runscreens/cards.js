@@ -140,7 +140,7 @@ export function dimRect(g, x, y, w, h, a = 0.6) {
   g.globalAlpha = 1;
 }
 
-/** 별빛 조각 숫자 표기(아이콘 + 숫자). 반환 오른쪽 끝 x. */
+/** 칩 숫자 표기(아이콘 + 숫자). 반환 오른쪽 끝 x. */
 export function drawGold(g, n, x, y, { color = C.yellow_3, font = 'md', align = 'left' } = {}) {
   const txt = String(n);
   const w = measureText(txt, font) + 14;

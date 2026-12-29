@@ -5,6 +5,7 @@
 import { buildKeywordsJson, buildHelpJson, RETIRED_TERMS } from './keywords.js';
 import { CURSE_CHIPS } from './constants.js';
 import { TERM, SOURCE_TERM } from './terms.js';
+import { splitCondFace } from './facecond.js';
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -47,7 +48,7 @@ const SOURCE_NAME = {
   heat: '열기', streak: '연속', streakAt: '연속', headsOnTable: '앞면 수', tailsOnTable: '뒷면 수', jackpotsOnTable: '잭팟 수', tableCount: SOURCE_TERM.tableCount,
   block: '방어', missingHp: '잃은 체력', strength: '힘', handSize: SOURCE_TERM.handSize, cursesOnTable: SOURCE_TERM.cursesOnTable, curses: '저주 수',
 };
-const VAR_NAME = { ...SOURCE_NAME, hp: '체력', hpPct: '체력%', turn: '턴', enemyCount: '적 수', targetHp: '적 체력', face: '면', gold: '별빛 조각' };
+const VAR_NAME = { ...SOURCE_NAME, hp: '체력', hpPct: '체력%', turn: '턴', enemyCount: '적 수', targetHp: '적 체력', face: '면', gold: '칩' };
 const CMP_NAME = { '>=': '이상', '<=': '이하', '>': '초과', '<': '미만', '==': '같음', '!=': '아님' };
 
 // 플레이어 문구 용어 치환(순서 중요: 긴 말 먼저). 이름·flavor 에는 쓰지 않는다.
@@ -146,6 +147,8 @@ function patternText(p) {
   if (s.length > 1 && /^(.)\1*$/.test(s)) return `${FACE_KO[s[0]] || s[0]} ${s.length}연속`;
   return [...s].map((ch) => FACE_KO1[ch] || ch).join('');
 }
+// FX61: 조건 문구 → 끝말. 섞인 패턴(앞뒤앞)은 '순서면', 나머지는 '이면'(받침 없는 말도 이다+면 으로 이면).
+const condEnding = (t) => (/^[앞뒤잭]{2,}$/.test(t) ? `${t} 순서면` : `${t}이면`);
 function condText(c) {
   if (!c || typeof c !== 'object') return '조건';
   if (c.pattern) return patternText(c.pattern);
@@ -169,7 +172,7 @@ function effectSegs(e, names, side = null) {
     }
     case 'block': return tag(amountParts(`방어 ${n}`, e));
     case 'heal': return one(`${e.target === 'allEnemies' ? '모든 적 ' : e.target === 'enemy' ? '적 ' : ''}회복 ${n}`);
-    case 'gold': return one(`별빛 조각 ${n < 0 ? '−' : '+'}${Math.abs(n)}`);
+    case 'gold': return one(`칩 ${n < 0 ? '−' : '+'}${Math.abs(n)}`);
     case 'loseHp': return one(`체력 −${n}`);
     case 'maxHp': return one(n < 0 ? `최대 체력 −${-n}` : `최대 체력 +${n}`);
     case 'apply': {
@@ -193,16 +196,17 @@ function effectSegs(e, names, side = null) {
       const c = e.cond;
       const first = (e.then || [])[0];
       const cost = c && c.op === '>=' && c.value === 1 && first && first.op === 'vanishCoin' && first.tag === 'curse';
-      // 비용이 든 조건("손의 저주 코인 1장 소멸 ▶ …")은 소멸 효과 자체가 조건 칸에 온다(손에 저주가 있어야 일어난다).
-      const condS = cost ? joinSegs(effectSegs(first, names)) : c && c.op === '>=' && c.value === 1 && c.var === 'cursesInHand' ? `${TERM.hand}에 저주`
-        : c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable' ? `${TERM.table}에 저주` : condText(c);
-      const out = [seg('cond', condS), seg('arrow', ' ▶ ')];
+      // 비용이 든 조건("손의 저주 코인 1장 소멸하면 …")은 소멸 효과 자체가 조건 칸에 온다(손에 저주가 있어야 일어난다).
+      // FX61: 조건은 끝말(이면·하면·있으면·순서면)로 맺고 "조건이면 성공 혹은 실패" 로 읽는다. 끝말 목록은 facecond.js COND_END 와 같아야 한다.
+      const condS = cost ? `${joinSegs(effectSegs(first, names))}하면` : c && c.op === '>=' && c.value === 1 && c.var === 'cursesInHand' ? `${TERM.hand}에 저주 코인이 있으면`
+        : c && c.op === '>=' && c.value === 1 && c.var === 'cursesOnTable' ? `${TERM.table}에 저주 코인이 있으면` : condEnding(condText(c));
+      const out = [seg('cond', `${condS} `)];
       out.push(...listSegs(cost ? e.then.slice(1) : e.then, names, 'good'));
       if (e.else && e.else.length) {
         // 성공 쪽이 전체 공격이면 실패 쪽 단일 피해는 '적 하나'를 밝힌다(전체 or 단일이 글자에서 갈리게)
         const wide = (e.then || []).some((x) => x.op === 'damage' && x.target === 'allEnemies');
         const els = wide ? e.else.map((x) => (x.op === 'damage' && !x.target ? { ...x, _single: true } : x)) : e.else;
-        out.push(seg('or', ' or '), ...listSegs(els, names, 'else'));
+        out.push(seg('or', ' 혹은 '), ...listSegs(els, names, 'else'));
       }
       return out;
     }
@@ -220,16 +224,18 @@ const listText = (list, names) => joinSegs(listSegs(list, names));
 export function curseLine(def, names = {}) {
   return `${CURSE_CHIPS[def.timing]}: ${listText(def.effects, names)}`;
 }
-/** 면 문구 한 줄의 글자 수 한도(조건 문구는 두 줄: 조건 ▶ / 성공 or 실패 — 줄마다 적용). */
+/** 면 문구 한 줄의 글자 수 한도(조건 문구는 두 줄: 조건이면 / 성공 혹은 실패 — 줄마다 적용). */
 export const FACE_LINE_MAX = 24;
-/** 면 문구를 줄로 나눈다: "조건 ▶ 성공 or 실패" → ["🔥3 뒷면 3연속 ▶", "전체 피해 12 or 피해 4"], 그 밖에는 한 줄. */
+/** 면 문구를 줄로 나눈다: "조건이면 성공 혹은 실패" → ["🔥3 뒷면 3연속이면", "전체 피해 12 혹은 피해 4"], 그 밖에는 한 줄. */
 export function faceLines(text) {
   const t = String(text || '');
-  const i = t.indexOf(' ▶ ');
-  return i < 0 ? [t] : [`${t.slice(0, i)} ▶`, t.slice(i + 3)];
+  const sp = splitCondFace(t);
+  if (!sp) return [t];
+  const head = `${sp.heat}${sp.pre ? `${sp.pre} · ` : ''}${sp.cond}`;
+  return [head, t.slice(head.length + 1)];
 }
 /**
- * FX33: 면 문구 세그먼트 [{t,s}] — t = heat(🔥n) · cond(조건) · arrow(▶) · good(성공 효과) · or · else(실패 효과) · base/add/consume(수치 구간, side 가 있으면 어느 쪽) · sep(·) · text.
+ * FX33: 면 문구 세그먼트 [{t,s}] — t = heat(🔥n) · cond(조건이면) · good(참인 결과) · or(혹은) · else(거짓 결과) · base/add/consume(수치 구간, side 가 있으면 어느 쪽) · sep(·) · text.
  * 이어 붙이면 faceTextPlain 과 같다. 24자 한도는 줄(faceLines)마다 — 넘으면 "모든 적 " 을 "전체 " 로 줄인다.
  */
 export function faceText(face, { names = {}, curse = null } = {}) {
@@ -524,7 +530,21 @@ function convTriggers(list, st, run) {
   return out;
 }
 
+// BUST1: v1 유물의 터짐 무효·판 보존·되감기는 v2 에 없다 — 터진 뒤 보상으로 바꾼다(정본: data/v2/relics.json)
+const BUST1_AFTER_BUST = Object.freeze({
+  REL_insurance: { text: '전투마다 첫 터짐 뒤 방어 10을 얻어요.', triggers: [{ on: 'afterBust', once: true, effects: [{ op: 'block', n: 10, target: 'player' }] }] },
+  REL_time_loop: { text: '전투마다 첫 터짐 뒤 뽑기 3.', triggers: [{ on: 'afterBust', once: true, effects: [{ op: 'draw', n: 3 }] }] },
+  REL_curse_bond: {
+    text: '손에 저주가 있을 때 터지면 방어 6을 얻어요.',
+    triggers: [{ on: 'afterBust', effects: [{ op: 'if', cond: { var: 'cursesInHand', op: '>=', value: 1 }, then: [{ op: 'block', n: 6, target: 'player' }] }] }],
+  },
+});
+
 function convRelicLike(r, kind, st) {
+  if (kind === 'relics' && BUST1_AFTER_BUST[r.id]) {
+    const { manual, ...rest } = clone(r);
+    return { ...rest, ...clone(BUST1_AFTER_BUST[r.id]) };
+  }
   const out = clone(r);
   if (r.modifiers) out.modifiers = convModifiers(r.modifiers, st);
   if (r.triggers) out.triggers = convTriggers(r.triggers, st, false);

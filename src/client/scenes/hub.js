@@ -181,7 +181,7 @@ export function createHubScene(ctx) {
         drawPanel(g, 'ui_frame_act_mauve', 20, 44, 168, 58);
         drawText(g, `${sp.name} · ${placeLabel(summary)}`, 30, 52, { font: 'md', color: C.white, shadow: true });
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
-        drawText(g, `별빛 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
+        drawText(g, `칩 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
         if (legacyRun) drawText(g, '예전 규칙으로 진행 중인 런이에요', 30, 82, { font: 'sm', color: C.yellow_3, shadow: true });
         else drawText(g, summary.dose ? `난이도 ${summary.dose}` : '난이도 0', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
       }

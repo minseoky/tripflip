@@ -4,7 +4,7 @@ import { sceneForRunScreen } from '../nav.js';
 import { dlog, runSummary } from '../diag.js';
 
 const REJECT_TEXT = {
-  notEnoughGold: '별빛 조각이 모자라요', soldOut: '이미 팔렸어요', itemSlotsFull: '소모품 칸이 가득 찼어요', removeUsed: '이번 상점에서는 이미 제거했어요',
+  notEnoughGold: '칩이 모자라요', soldOut: '이미 팔렸어요', itemSlotsFull: '소모품 칸이 가득 찼어요', removeUsed: '이번 상점에서는 이미 제거했어요', upgradeUsed: '이번 상점에서는 이미 강화했어요',
   notUpgradable: '강화할 수 없는 면이에요', notMergeable: '합성할 수 없는 코인이에요', notReforgeable: '리포지할 수 없는 코인이에요', alreadyTaken: '이미 받았어요',
   requireFailed: '조건이 맞지 않아요', pendingChoice: '먼저 선택을 끝내야 해요', wrongScreen: '지금은 할 수 없어요', badNode: '갈 수 없는 곳이에요',
 };
@@ -37,23 +37,29 @@ export function runAct(ctx, action, { quiet = false } = {}) {
   }
   ctx.state.commitRun(res.run);
   dlog(ctx, 'act', { type: action.type, ev: [...new Set(res.events.map((e) => e.t))].slice(0, 10), screen: res.run.screen }, /^(rest|buy|event|leaveShop|proceed)/.test(action.type));
-  recordCodex(ctx, res.events);
+  recordCodex(ctx, res.events, action.type === 'eventChoice' && res.run.event ? { id: res.run.event.id, index: action.index } : null);
   return res;
 }
 
 /** 획득 이벤트를 도감에 합집합으로 반영. */
-export function recordCodex(ctx, events) {
+/** pick = 방금 고른 이벤트 선택지 { id, index } — 이벤트 도감(CX1)에는 선택 번호만 남긴다. */
+export function recordCodex(ctx, events, pick = null) {
   const coins = [];
   const relics = [];
   const items = [];
   const enemies = [];
+  const evs = [];
   for (const e of events) {
     if (e.t === 'battleStarted') for (const id of e.encounter || []) { if (!ctx.content || !ctx.content.hasEnemy || ctx.content.hasEnemy(id)) enemies.push(id); } // DY-02: 싸운 적은 전투 시작 때 도감에 기록
     else if (e.t === 'coinAdded') coins.push(e.id);
     else if (e.t === 'relicGained') relics.push(e.id);
     else if (e.t === 'itemGained') items.push(e.id);
+    else if (e.t === 'eventStarted') evs.push(e.id); // CX1: 이벤트 방문 순간 영구 기록(런 안 seenEvents 와 별개)
   }
-  if (coins.length || relics.length || items.length || enemies.length) ctx.state.codex({ coins, relics, items, enemies });
+  const gain = { coins, relics, items, enemies };
+  if (evs.length) gain.events = evs;
+  if (pick && Number.isInteger(pick.index)) { gain.events = [...(gain.events || []), pick.id]; gain.evPick = { [pick.id]: pick.index }; }
+  if (coins.length || relics.length || items.length || enemies.length || gain.events) ctx.state.codex(gain);
 }
 
 /** 런 화면 상태에 맞는 씬으로 이동. */

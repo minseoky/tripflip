@@ -18,6 +18,9 @@ const UNLOCK_LISTS = ['species', 'coins', 'relics', 'avatars', 'titles'];
 const UNLOCK_LIMITS = { species: 16, coins: 256, relics: 256, avatars: 64, titles: 64 };
 const CODEX_KEYS = ['coins', 'relics', 'items', 'enemies', 'species'];
 const CODEX_MAX = 512;
+// CX1: 이벤트 도감 — events = 방문한 이벤트 ID 집합, evPick = { 이벤트ID: 고른 선택지 번호 0~9 }(방문한 ID 만). 선택 키: 없어도 유효(옛 세이브 호환)
+const EV_PICK_MAX = 9;
+const validEvPick = (p, events) => isObj(p) && Object.entries(p).every(([id, n]) => ID_RE.test(id) && Number.isInteger(n) && n >= 0 && n <= EV_PICK_MAX && events.includes(id));
 const ACH_MAX = 128;
 const DAILY_MAX = 400;
 const REC_KEYS = ['runs', 'wins', 'bestScore', 'bestTimeSec', 'bestFloor'];
@@ -128,7 +131,11 @@ export function validateSave(blob) {
 
   if ('codex' in blob) {
     if (!isObj(blob.codex)) add('codex', 'BAD_TYPE');
-    else for (const k of CODEX_KEYS) checkIdList(blob.codex[k], `codex.${k}`, CODEX_MAX);
+    else {
+      for (const k of CODEX_KEYS) checkIdList(blob.codex[k], `codex.${k}`, CODEX_MAX);
+      if ('events' in blob.codex) checkIdList(blob.codex.events, 'codex.events', CODEX_MAX);
+      if ('evPick' in blob.codex && !validEvPick(blob.codex.evPick, Array.isArray(blob.codex.events) ? blob.codex.events : [])) add('codex.evPick', 'BAD_VALUE');
+    }
   }
 
   if ('achievements' in blob) {
@@ -256,6 +263,12 @@ export function mergeSaves(a, b) {
   out.unlocks.daily = a.unlocks.daily || b.unlocks.daily;
 
   for (const k of CODEX_KEYS) out.codex[k] = union(base.codex[k], other.codex[k]);
+  const evs = union(base.codex.events ?? [], other.codex.events ?? []);
+  if (evs.length) { // 이벤트 도감을 한 번도 안 쓴 세이브끼리는 키를 만들지 않는다(옛 모양 유지)
+    out.codex.events = evs;
+    out.codex.evPick = { ...(other.codex.evPick ?? {}), ...(base.codex.evPick ?? {}) }; // 같은 이벤트면 더 새 세이브의 선택
+    for (const id of Object.keys(out.codex.evPick)) if (!evs.includes(id)) delete out.codex.evPick[id];
+  }
 
   out.achievements = { ...clone(other.achievements), ...clone(base.achievements) };
   for (const id of Object.keys(out.achievements)) {
@@ -312,6 +325,7 @@ export function checkMonotonic(prev, next) {
   for (const k of CODEX_KEYS) {
     for (const id of prev.codex[k]) if (!next.codex[k].includes(id)) add('CODEX_REMOVED', `codex.${k}`);
   }
+  for (const id of prev.codex.events ?? []) if (!(next.codex.events ?? []).includes(id)) add('CODEX_REMOVED', 'codex.events');
   for (const id of Object.keys(prev.achievements)) if (!(id in next.achievements)) add('ACH_REMOVED', `achievements.${id}`);
 
   for (const sp of Object.keys(prev.records)) {
@@ -346,6 +360,11 @@ export function touch(save, now) {
 export function addCodex(save, add = {}) {
   const out = clone(save);
   for (const k of CODEX_KEYS) out.codex[k] = union(out.codex[k], add[k] ?? []);
+  if (add.events) out.codex.events = union(out.codex.events ?? [], add.events);
+  if (add.evPick) {
+    out.codex.evPick = { ...(out.codex.evPick ?? {}) };
+    for (const [id, n] of Object.entries(add.evPick)) if (out.codex.events.includes(id)) out.codex.evPick[id] = n;
+  }
   return out;
 }
 

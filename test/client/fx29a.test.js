@@ -129,7 +129,7 @@ describe('터짐 결과 데이터', () => {
   const bustEvents = [
     { t: 'toss', inst: 'k1', face: 'H' },
     { t: 'bustCheck', inst: 'k1', heat: 9, safeHeat: 1, pBust: 70, r: 3, bust: true },
-    { t: 'bust', inst: 'k1', lost: 2, insts: ['k2', 'k1'], selfDamage: 0, kept: false },
+    { t: 'bust', inst: 'k1', lost: 2, insts: ['k2', 'k1'], selfDamage: 0 },
   ];
 
   test('터짐 이벤트가 없으면 null', () => {
@@ -148,13 +148,14 @@ describe('터짐 결과 데이터', () => {
     assert.equal(r.pBust, 70);
   });
 
-  test('무그: bustDamagePct 0 이라 자해 0 이면 종족 특성 줄이 붙는다', () => {
+  test('무그: 시작 유물 포자 갓의 bustDamagePct 0 이라 자해 0 이면 유물 작동 줄이 붙는다(FX70)', () => {
     const r = bustReportFrom({ events: bustEvents, preview: pv, species, content });
-    assert.equal(r.passives[0].kind, 'species');
-    assert.ok(bustPanelLines(r).some((l) => l.text.includes('종족 특성') && l.text.includes('자해 피해 없음')));
+    assert.equal(r.passives[0].kind, 'relic');
+    assert.equal(r.passives[0].id, 'REL_spore_cap');
+    assert.ok(bustPanelLines(r).some((l) => l.text.includes('포자 갓') && l.text.includes('자해 피해 없음')));
   });
 
-  test('특성도 유물도 없으면 "일반 규칙" 한 줄', () => {
+  test('작동한 유물이 없으면 "일반 규칙" 한 줄', () => {
     const glim = content.getSpecies('SP_glim');
     const r = bustReportFrom({ events: bustEvents.map((e) => (e.t === 'bust' ? { ...e, selfDamage: 2 } : e)), preview: pv, species: glim, content });
     assert.equal(r.passives.length, 0);
@@ -171,11 +172,11 @@ describe('터짐 결과 데이터', () => {
     assert.ok(bustPanelLines(r).some((l) => l.text.includes('터짐 보험 증서')));
   });
 
-  test('판을 먼저 정산한 터짐(kept)은 소실 0 으로 표시', () => {
-    const evs = bustEvents.map((e) => (e.t === 'bust' ? { ...e, kept: true } : e));
-    const r = bustReportFrom({ events: evs, preview: { total: { damage: 20, block: 5, heal: 0 } }, species, content });
-    assert.equal(r.lostDamage, 0);
-    assert.ok(bustPanelLines(r).some((l) => l.text.includes('먼저 정산')));
+  test('BUST1: 터짐은 예외 없이 쌓인 피해·방어를 전부 잃은 것으로 표시', () => {
+    const r = bustReportFrom({ events: bustEvents, preview: { total: { damage: 20, block: 5, heal: 0 } }, species, content });
+    assert.equal(r.lostDamage, 20);
+    assert.equal(r.lostBlock, 5);
+    assert.ok(!bustPanelLines(r).some((l) => l.text.includes('먼저 정산')));
   });
 
   test('패널은 3초 이상(180틱) 유지되고 화면 안·핵심 영역 밖에 선다', () => {

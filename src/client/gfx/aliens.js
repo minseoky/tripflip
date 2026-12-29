@@ -3,7 +3,7 @@
 // 순수 부분: analyzeSprite · idleOffsets · hitFrame · attackOffset · blinkSchedule (테스트).
 import { drawAsset, drawIcon, spriteIndices, assetInfo, shiftLut, rimCanvas, needsRim } from './sprites.js';
 import { makeBlocks, stepBlock, mulberry32 } from './dissolve.js';
-import { PAL } from '../text.js';
+import { PAL, NAMES } from '../text.js';
 import { isFloatingId } from './bodies.js';
 import { ease } from '../tween.js';
 
@@ -122,6 +122,32 @@ export function hitFrame(t, dir = 1) {
   return { flash: false, dx: t < 11 ? dir : 0, chroma: 0 };
 }
 
+/**
+ * FX65: 코인별 타격 반응(HIT_FX §3.2 L0). hitFrame 의 확장 — 옵션이 없으면 hitFrame 을 쓴다(기본 동작 불변).
+ * o = { flash 토큰, fl 플래시 틱, flashes [[틱, 토큰]…], push px, pt 밀림 유지 틱, press 눌림 px, pr 눌림 틱, wobble {amp, ticks, axis x|xalt|y},
+ *       chroma, jump/lift(위로 px)/drop(아래 px), flipTicks, tint {color, alpha, from, to}, len }
+ * → { flash(bool), flashColor, dx, dy, chroma, flipH, tint } 또는 null(종료).
+ */
+export function hitFrameX(t, dir = 1, o = {}) {
+  const len = o.len ?? 14;
+  if (t >= len) return null;
+  const fl = o.fl ?? 2;
+  let flashColor = null;
+  if (o.flashes) { for (const [tk, c] of o.flashes) if (t >= tk && t < tk + 1) flashColor = c; } else if (t < fl) flashColor = o.flash || 'white';
+  const out = { flash: !!flashColor, flashColor, dx: 0, dy: 0, chroma: 0, flipH: false, tint: null };
+  if (o.push) { const pt = o.pt ?? 4; const v = t < pt ? 1 : Math.max(0, 1 - (t - pt) / Math.max(1, len - pt)); out.dx += Math.round(o.push * dir * v); }
+  if (o.wobble) { const st = fl; if (t >= st && t < st + o.wobble.ticks) { const k = Math.floor((t - st) / 2) % 2 ? -1 : 1; if (o.wobble.axis === 'y') out.dy += k * o.wobble.amp; else out.dx += k * o.wobble.amp; } }
+  if (o.press && t < (o.pr ?? 2)) out.dy += o.press;
+  if (o.jump && t < 4) out.dy -= t < 2 ? o.jump : Math.ceil(o.jump / 2);
+  if (o.lift && t < 4) out.dy -= o.lift;
+  if (o.drop && t < 4) out.dy += o.drop;
+  if (o.chroma && t >= fl && t < fl + 6) out.chroma = o.chroma;
+  if (o.flipTicks && t < o.flipTicks) out.flipH = true;
+  if (o.tint && t >= o.tint.from && t < o.tint.to) out.tint = { color: o.tint.color, alpha: o.tint.alpha };
+  return out;
+}
+const tokenPal = (name) => { const i = NAMES.indexOf(name); return PAL[i >= 0 ? i : WHITE]; };
+
 /** 공격 돌진(논리 px): 0~5 나가기(easeOut) → 6~9 정지(impact 6) → 10~17 복귀(easeIn). 18틱 후 null. */
 export function attackOffset(t, px = 8) {
   if (t >= 18) return null;
@@ -224,7 +250,7 @@ export class AlienActor {
 
   // ── 동작 ──
   /** 피격: dir = 밀리는 방향(+1 오른쪽). */
-  hit({ dir = 1, onDone } = {}) { if (this.dead || (this.fx && this.fx.kind === 'die')) return; this.fx = { kind: 'hit', t: 0, dir, onDone }; }
+  hit({ dir = 1, onDone, ...extra } = {}) { if (this.dead || (this.fx && this.fx.kind === 'die')) return; this.fx = { kind: 'hit', t: 0, dir, onDone, o: Object.keys(extra).length ? extra : null }; } // extra = FX65 코인별 반응(hitFrameX)
   /** 공격 돌진: dir = 타깃 방향(+1 오른쪽). onImpact 는 6틱에 호출. */
   attack({ dir = 1, onImpact, onDone } = {}) { if (this.dead) return; this.fx = { kind: 'attack', t: 0, dir, onImpact, onDone }; }
   /** 방어/버프 도약. */
@@ -251,7 +277,7 @@ export class AlienActor {
     const f = this.fx;
     if (!f) return;
     f.t++;
-    if (f.kind === 'hit' && hitFrame(f.t, f.dir) === null) this._finish();
+    if (f.kind === 'hit' && (f.o ? hitFrameX(f.t, f.dir, f.o) : hitFrame(f.t, f.dir)) === null) this._finish();
     else if (f.kind === 'attack') {
       if (f.t === 6 && f.onImpact) f.onImpact();
       if (attackOffset(f.t) === null) this._finish();
@@ -272,7 +298,16 @@ export class AlienActor {
     if (f && f.onDone) f.onDone();
   }
 
-  draw(g, { camera = null } = {}) {
+  /** FX65: 피격 반응에 좌우 반전(거울)이 있으면 그리는 동안만 flipH 를 뒤집는다. */
+  draw(g, opts = {}) {
+    const f = this.fx;
+    if (!(f && f.kind === 'hit' && f.o && f.o.flipTicks && f.t < f.o.flipTicks && !this.reduceFx)) { this._draw(g, opts); return; }
+    const saved = this.flipH;
+    this.flipH = !saved;
+    try { this._draw(g, opts); } finally { this.flipH = saved; }
+  }
+
+  _draw(g, { camera = null } = {}) {
     if (this.hidden || (this.dead && !this.fx)) return;
     const s = this.scale;
     const an = this.analysis;
@@ -280,10 +315,15 @@ export class AlienActor {
     const fx = this.fx;
     let dx = 0; let dy = 0;
     let flash = false; let chroma = 0; let ring = false;
+    let ringColor = null; let hitTint = null;
     let clipFrac = 1;
     if (fx && fx.kind === 'hit') {
-      const h = hitFrame(fx.t, fx.dir);
-      if (h) { dx = h.dx; chroma = this.reduceFx ? 0 : h.chroma; flash = h.flash && !this.reduceFx; ring = h.flash && this.reduceFx; }
+      const h = fx.o ? hitFrameX(fx.t, fx.dir, fx.o) : hitFrame(fx.t, fx.dir);
+      if (h) {
+        dx = h.dx; dy = h.dy || 0; chroma = this.reduceFx ? 0 : h.chroma; flash = h.flash && !this.reduceFx; ring = h.flash && this.reduceFx;
+        if (h.flashColor) { if (flash) flash = tokenPal(h.flashColor); if (ring) ringColor = tokenPal(h.flashColor); }
+        if (h.tint && !this.reduceFx) hitTint = h.tint;
+      }
     } else if (fx && fx.kind === 'attack') {
       const o = attackOffset(fx.t);
       if (o !== null) dx = Math.round(o) * fx.dir;
@@ -316,7 +356,7 @@ export class AlienActor {
         drawAsset(g, this.id, x0 + chroma * s, y0, { scale: s, flipH: this.flipH, tint: PAL[13] });
       }
       if (ring) {
-        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawAsset(g, this.id, x0 + ox, y0 + oy, { scale: s, flipH: this.flipH, tint: PAL[24] });
+        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawAsset(g, this.id, x0 + ox, y0 + oy, { scale: s, flipH: this.flipH, tint: ringColor || PAL[24] });
       }
       if (clipFrac < 1) {
         g.save();
@@ -326,6 +366,7 @@ export class AlienActor {
         g.clip();
       }
       this._drawBody(g, x0, y0, off, flash);
+      if (hitTint) drawAsset(g, this.id, x0, y0, { scale: s, flipH: this.flipH, tint: tokenPal(hitTint.color), tintAlpha: hitTint.alpha }); // FX65 잔열·금가루·먹 색조
       if (clipFrac < 1) g.restore();
     }
     g.globalAlpha = prevA;
@@ -344,7 +385,7 @@ export class AlienActor {
     const info = assetInfo(this.id);
     let src = info.img;
     if (info.loaded && this.blinkT > 0 && an.eyes.length) src = blinkCanvas(this.id, info, an.eyes);
-    const tint = flash ? PAL[WHITE] : null;
+    const tint = flash ? (typeof flash === 'string' ? flash : PAL[WHITE]) : null;
     if (!info.loaded || flash) {
       // 로드 전 폴백 또는 흰 플래시: 통째로(플래시 중 슬라이스 변형은 눈에 안 띈다)
       drawAsset(g, this.id, x0, y0 + off.bob * s * (an.floating ? 1 : 0), { scale: s, flipH: this.flipH, tint: tint || undefined });

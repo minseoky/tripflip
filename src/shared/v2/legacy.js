@@ -19,6 +19,28 @@ export const RETIRED_COIN_MAP = Object.freeze({
   COM_hype_horn: 'COM_match_box',
 });
 
+// FX70: 종족 패시브 트리거가 시작 유물로 옮겨 갔다(유물의 기존 트리거 뒤에 이어 붙음). 전투 중 저장에 든 "전투당/턴당 1회" 카운터 키를 새 소유자·번호로 옮겨
+// 이미 쓴 once 가 되살아나지 않게 한다. 키 형식은 battle.js useCounter: `${s|r}:${id}#${트리거 번호}`.
+export const FX70_TRIGGER_KEYS = Object.freeze({
+  's:SP_carapace#0': 'r:REL_chitin_plate#1',
+  's:SP_zizi#0': 'r:REL_eel_coil#1',
+  's:SP_null#0': 'r:REL_void_pupil#1',
+  's:SP_echo#0': 'r:REL_twin_bell#1',
+  's:SP_echo#1': 'r:REL_twin_bell#2',
+});
+function remapTriggerKeys(x) {
+  if (!x || typeof x !== 'object') return;
+  for (const bucket of ['trigOnce', 'trigTurn']) {
+    const o = x[bucket];
+    if (!o || typeof o !== 'object') continue;
+    for (const [from, to] of Object.entries(FX70_TRIGGER_KEYS)) {
+      if (!(from in o)) continue;
+      o[to] = o[from];
+      delete o[from];
+    }
+  }
+}
+
 const COIN_ID_RE = /^[A-Z]{3}_[a-z0-9_]+$/;
 
 function mapStrings(v, f) {
@@ -70,6 +92,7 @@ export function migrateRunSnapshot(content, data, { report = null, modifiersFor 
     if (b.modifiers && typeof b.modifiers === 'object') {
       for (const k of Object.keys(MODIFIER_DEFAULTS)) if (!(k in b.modifiers)) b.modifiers[k] = structuredClone(out.modifiers?.[k] ?? MODIFIER_DEFAULTS[k]);
     }
+    remapTriggerKeys(b.x);
     if (b.stats && typeof b.stats === 'object') {
       for (const k of ['cursesFired', 'cursesHeld']) if (!Number.isFinite(b.stats[k])) b.stats[k] = 0;
     }

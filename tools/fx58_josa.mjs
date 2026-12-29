@@ -5,7 +5,7 @@ import fs from 'node:fs';
 export const FILES = [
   'data/v2/enemies.json', 'data/v2/bosses.json', 'data/v2/relics.json', 'data/v2/achievements.json', 'data/v2/keywords.json',
   'data/v2/species.json', 'data/v2/text_resolved.json', 'data/v2/events.json', 'data/v2/items.json', 'data/v2/coins.json',
-  'src/client/species_passives.js', 'src/client/runscreens/hud.js', 'src/client/battle/v2/bustresult.js', 'src/shared/v2/keywords.js',
+  'src/client/runscreens/hud.js', 'src/client/battle/v2/bustresult.js', 'src/shared/v2/keywords.js',
 ];
 const RX = /(?<!🔥)(\d) ([을를이가은는의일로와과만라]|에서|으로)(?=[ .,)·"'`]|$)/gu;
 const RX_FLAME = /🔥\d 이 코인/u;

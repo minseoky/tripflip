@@ -12,6 +12,9 @@ import { C, PAL } from '../../text.js';
 import { HEAT_POP, stageText } from './hud.js';
 import { bustStage } from './model.js';
 import { CHIP_STYLE } from '../../gfx/cursechip.js';
+import { planDamageBeat } from './beat.js';
+import { createHitFx, browserCanvasFactory } from './hitfx/index.js';
+import { resolveHitFx, hitFxTableOf, levelOf, relicTargetsRandom } from './hitfx/resolve.js';
 
 const TABLE_CENTER = { x: 256, y: 188 };
 // UIQ1: 판 위 글자는 열기 띠(y 94~145) 아래, 판 패널 안(y ≥ 146)에 뜬다 — 위 좌표들은 옛 위치 + 28.
@@ -26,6 +29,127 @@ export class DirectorV2 extends Director {
     this.auxHold = false; // T3 연출 중에는 보조 글자(연속 ×n·원인 말풍선)를 큐에 쌓았다가 판정 공개 뒤에 띄운다
     this.auxQ = [];
     this.jackpotShown = false; // 이번 토스에 「잭팟!」이 떴으면 「안전」은 생략
+    this.beaten = new WeakSet(); // FX63: 전체 피해 묶음 비트가 이미 재생한 이벤트(뒤따라 오면 건너뛴다)
+    this.sfxOnce = null; // FX63: 비트 중에는 같은 종류 효과음을 한 번만
+    this.hitTable = hitFxTableOf(E.ctx); // FX65: 코인별 타격 연출 배정표(data/v2/hit_fx.json) — 없으면 모든 피해가 기존 연출
+    this.hitfx = null; // 재생기(처음 쓸 때 만든다)
+    this.hitHandled = false; // 이번 damageFx 의 적 피격을 코인별 연출이 맡았나
+    this.hitEff = null; // 그 연출의 히트스톱·화면 효과
+    this.hitBeat = null; // FX63 묶음 안에서 미리 재생한 { set, eff }
+    this.pickedRelics = new Set(); // 이번 턴에 고르기 큐를 이미 보인 유물
+  }
+
+  /** FX65: 코인별 타격 연출 재생기(지연 생성). 배정표가 없으면 false. */
+  hitfxGet() {
+    if (this.hitfx !== null) return this.hitfx;
+    const E = this.E;
+    if (!this.hitTable) { this.hitfx = false; return false; }
+    const SECOND = { 1: C.lime_2, 2: C.cyan_2, 3: C.mauve_2, 4: C.yellow_2 }; // 막 secondary(UIQ2) — 3막 마젠타는 ≤ 3% 규칙으로 mauve_2
+    this.hitfx = createHitFx({
+      stage: E.stage,
+      getReduceFx: () => E.reduce(),
+      getSpeed: () => Math.min(2, this.speed()),
+      getTier: () => (this.tierGE(3) ? 3 : 2),
+      onSfx: (name, o) => this.sfx(name, o),
+      makeCanvas: browserCanvasFactory(),
+      getSecondary: () => SECOND[(E.ctx.state && E.ctx.state.run && E.ctx.state.run.act) || 1] || C.mauve_2,
+    });
+    if (E.ctx.fx && E.ctx.fx.setLayer) E.ctx.fx.setLayer('hitfx', this.hitfx);
+    if (E.ctx.debug && typeof window !== 'undefined') window.__hitfx = { play: (spec) => this.hitfx.play(spec), state: () => this.hitfx.state(), fx: this.hitfx };
+    return this.hitfx;
+  }
+
+  /** FX65: 피해 이벤트 → 배정 조회(순수 resolve) — 이 감독의 잡(job)·코인 색인을 문맥으로 쓴다. */
+  hitResolve(ev) {
+    const job = this.job;
+    const events = (job && job.events) || [];
+    return resolveHitFx(ev, { table: this.hitTable, events, index: events.indexOf(ev), coinOf: (i) => (job && job.coinIdx && job.coinIdx.get(i)) || null });
+  }
+
+  /** FX65: 화면 효과(흔들림·비네트·열기 펄스)를 단계 상한(capFx)으로 깎아 적용한다. */
+  applyHitEff(eff) {
+    const E = this.E;
+    const fx = E.ctx.fx;
+    const tier = this.tiered ? Math.max(0, Math.min(3, this.tier || 0)) : 3;
+    const cap = capFx(tier, { shake: eff.shake || undefined }, { reduce: E.reduce() });
+    if (cap.shake) fx.shake(cap.shake[0], cap.shake[1]);
+    if (eff.vignette && !E.reduce() && this.tierGE(3)) fx.vignette(C[eff.vignette], 8);
+    if (eff.pulse === 'gauge' && E.pulse && !E.reduce()) E.pulse.gauge = Math.max(E.pulse.gauge || 0, 10);
+  }
+
+  /** FX65: 단일 피해(또는 가시 반격) 한 건의 코인별 연출 시작. 재생하면 hitHandled/hitEff 를 채운다. */
+  hitPlay(ev) {
+    const hf = this.hitfxGet();
+    if (!hf) return;
+    const res = this.hitResolve(ev);
+    if (!res) return;
+    const reflect = ev.kind === 'spikes';
+    if (reflect && !(this.E.stage.unit && this.E.stage.unit(ev.source))) return;
+    const target = reflect ? { id: ev.source, dir: -1, level: res.level } : { id: ev.target, level: res.level };
+    const eff = hf.play({ ...res, targets: [target], reactions: !reflect });
+    if (!eff) return;
+    this.applyHitEff(eff);
+    if (!reflect) { this.hitHandled = true; this.hitEff = eff; }
+  }
+
+  /** FX65: 묶음 한 타(round)의 코인별 연출을 같은 틱·사운드 1세트로 시작한다(FX63). */
+  hitBeatBegin(round) {
+    this.hitBeat = null;
+    if (this.fast) return;
+    const hf = this.hitfxGet();
+    if (!hf) return;
+    const enemy = round.filter((e) => e.target !== 'player');
+    const res = enemy.length ? this.hitResolve(enemy[0]) : null;
+    if (!res) return;
+    const targets = enemy.map((e) => ({ id: e.target, level: levelOf(e) || 'blocked' })).filter((t) => t.level);
+    const eff = hf.play({ ...res, targets });
+    if (!eff) return;
+    this.applyHitEff(eff);
+    this.hitBeat = { set: new Set(enemy), eff };
+  }
+
+  hitFxEnemy(ev) {
+    if (!this.hitHandled) return false;
+    if (ev.hpLoss <= 0) this.sfx('sfx_block'); // 전부 막힘: 방패 소리는 기존 그대로
+    return true;
+  }
+
+  hitStopOf(ev, heavy) { return this.hitEff ? this.hitEff.hitStop : super.hitStopOf(ev, heavy); }
+
+  /** FX65: 피해 한 건의 연출 — 코인별 연출을 먼저 시작하고 나머지(숫자·체력·플레이어 피격)는 기존 damageFx. */
+  damageFx(ev) {
+    this.hitHandled = false;
+    this.hitEff = null;
+    if (!this.fast) {
+      if (this.hitBeat && this.hitBeat.set.has(ev)) { this.hitHandled = true; this.hitEff = this.hitBeat.eff; } else this.hitPlay(ev);
+    }
+    return super.damageFx(ev);
+  }
+
+  /** FX65: 무작위 적을 때리는 유물 — 맞기 6틱 전에 「고르기 큐」(머리 위 점 깜빡 + 소리)를 보인다(이번 턴 첫 번째만). */
+  *doDamage(ev) {
+    if (!this.fast && this.hitTable && ev.target !== 'player' && ev.kind === 'attack' && !ev.inst) {
+      const res = this.hitResolve(ev);
+      const hf = res && res.source.type === 'relic' && !this.pickedRelics.has(res.source.id) ? this.hitfxGet() : null;
+      let def = null;
+      try { def = hf ? this.E.content.getRelic(res.source.id) : null; } catch { def = null; }
+      if (hf && def && relicTargetsRandom(def)) {
+        this.pickedRelics.add(res.source.id);
+        hf.play({ fx: 'chaos', tone: 'pick', level: 'normal', targets: [{ id: ev.target }], reactions: false });
+        yield this.wt(6);
+      }
+    }
+    yield* super.doDamage(ev);
+  }
+
+  /** FX63: 묶음 비트 중이면 같은 종류(타격음은 경중 무관 한 종류) 효과음은 한 번만 낸다 — 적 수만큼 겹쳐 터지지 않게. */
+  sfx(name, o) {
+    if (this.sfxOnce) {
+      const key = name === 'sfx_hit_light' || name === 'sfx_hit_heavy' ? 'sfx_hit' : name; // 기존 타격음은 경중 무관 한 종류, FX65 원형 음은 이름별
+      if (this.sfxOnce.has(key)) return;
+      this.sfxOnce.add(key);
+    }
+    super.sfx(name, o);
   }
 
   /** 보조 글자 한 건: T3 연출 중이면 큐, 아니면 바로. */
@@ -262,6 +386,7 @@ export class DirectorV2 extends Director {
     const E = this.E;
     const fx = E.ctx.fx;
     const f = !this.fast;
+    if (this.beaten.has(ev)) return; // FX63: 묶음 비트가 이미 재생했다
     if (!KNOWN_EVENTS_V2.has(ev.t)) {
       if (!this.warned.has(ev.t)) { this.warned.add(ev.t); console.warn(`[battle v2] 알 수 없는 이벤트 무시: ${ev.t}`); }
       return;
@@ -269,6 +394,7 @@ export class DirectorV2 extends Director {
     switch (ev.t) {
       case 'turnStart':
         yield* this.endAct();
+        this.pickedRelics.clear();
         this.apply(ev);
         this.dropAux();
         if (E.overlay.clearBig) E.overlay.clearBig(); // UIQ3: 턴이 바뀌면 큰 글씨(「대박!」등)를 즉시 지운다 — 다음 단계로 새어 들지 않게
@@ -285,15 +411,16 @@ export class DirectorV2 extends Director {
           if (f) { E.overlay.banner('적의 턴', C.magenta_3, 'danger'); this.sfx('sfx_turn_end'); if (this.mul >= 0.7) yield this.wt(16); }
         }
         break;
+      case 'damage': {
+        const plan = job && job.events && ev.target !== 'player' ? planDamageBeat(job.events, job.events.indexOf(ev), (id) => this.kindOf(id)) : null;
+        if (plan) yield* this.doDamageBeat(plan, job);
+        else yield* super.doEvent(ev, job);
+        break;
+      }
       case 'heat': yield* this.doHeat(ev, job); break;
       case 'jackpot': this.apply(ev); break;
       case 'bustCheck': yield* this.doBustCheck(ev); break;
       case 'bust': yield* this.doBust(ev); break;
-      case 'bustCancelled':
-        this.apply(ev);
-        E.clearSuspense();
-        if (f) { fx.text('터짐 취소!', TABLE_CENTER.x, 148, { font: 'md', color: C.lime_3, ticks: 48 }); this.sfx('sfx_safe'); yield 12; }
-        break;
       case 'status': yield* this.doStatusV2(ev); break;
       case 'statusBlocked':
         this.apply(ev);
@@ -316,6 +443,36 @@ export class DirectorV2 extends Director {
       default:
         yield* super.doEvent(ev, job);
     }
+  }
+
+  /**
+   * FX63: 전체 피해 묶음 비트 — 같은 효과가 모든 적에게 준 피해를 한 틱에 시작한다(피격·팝업·타격음 1회·체력 막대).
+   * 타(round)가 여럿이면 타마다 한 비트. 쓰러지는 적은 마지막 비트 뒤 한 틱에 같이 쓰러진다(보스 처치는 계획에서 빠진다).
+   */
+  *doDamageBeat(plan, job) {
+    const E = this.E;
+    const evs = job.events;
+    const from = evs.indexOf(plan.rounds[0][0]);
+    for (const e of evs.slice(from, plan.end)) this.beaten.add(e);
+    const multi = plan.rounds.length > 1;
+    for (const round of plan.rounds) {
+      this.sfxOnce = new Set();
+      try { this.hitBeatBegin(round); for (const ev of round) this.damageFx(ev); } finally { this.sfxOnce = null; this.hitBeat = null; }
+      if (!this.fast && E.stage.hpBeat) {
+        const ids = [...new Set(round.filter((e) => e.target !== 'player').map((e) => e.target))];
+        E.stage.hpBeat(ids, E.reduce() ? 0 : this.wt(14), E.disp);
+      }
+      if (!this.fast) yield this.wt(multi ? 4 : 7);
+    }
+    if (!plan.deaths.length) return;
+    // 사망도 같은 틱에 시작: 각 doDeath 를 첫 대기까지 돌려 동시에 출발시킨 뒤 가장 긴 대기를 한 번만 기다린다
+    this.sfxOnce = new Set();
+    const gens = plan.deaths.map((e) => this.doDeath(e));
+    const first = gens.map((g) => g.next());
+    this.sfxOnce = null;
+    const wait = Math.max(0, ...first.map((r) => (!r.done && typeof r.value === 'number' ? r.value : 0)));
+    if (wait > 0) yield wait;
+    for (const g of gens) { for (let r = g.next(); !r.done; r = g.next()) if (typeof r.value === 'number') yield r.value; }
   }
 
   /** 적 행동: 반복되는 평범한 행동은 압축(70%→50%), 보스·엘리트·큰 피해·내 체력 위기는 100% 이상. */

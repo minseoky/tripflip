@@ -367,6 +367,15 @@
    ]
   },
   {
+   "id": "bad_vibe",
+   "stage": "demand",
+   "trigger": "manual",
+   "maxShows": 0,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
    "id": "ui_bust_badge",
    "stage": "core",
    "trigger": "battleStart",

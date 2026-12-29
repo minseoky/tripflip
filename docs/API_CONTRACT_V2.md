@@ -269,15 +269,14 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 | `vanishCoin` | `from: self\|hand\|table`, `select?`, `n?` | IT | v1 그대로 |
 | `addCoin` | `coin, n?, to?, temp?, up?` | IRT | v1 그대로(브리프의 `conjure` 에 해당 — §19 D2) |
 | `summon` | `enemy` | BT | v1 그대로 |
-| `cancelBust` / `keepTable` | — | X | §7.7 |
-| `rewindTurn` | — | M | v1 §8.10 그대로 |
+| ~~`cancelBust` / `keepTable` / `rewindTurn`~~ | — | — | BUST1(2026-12-30)에서 삭제 — REMOVED_OPS |
 | 런 op `gold, relic, item, coinChoice, upgradeFace, removeCoin, mergeCoin, transformCoin, combat, setFlag, swapFaces, modifier, loseRelic, nextCombat, shop` | v1 §12.2 | R(`gold` RPT, `item` RT) | 그대로(`mergeCoin`·`swapFaces` 는 이벤트 전용) |
 | `if` | `cond, then, else?` | 전부 | |
 | `repeat` | `n, effects` | 전부 | |
 
 `flip`·`clone` 의 `last` = 효과를 낸 코인 자신(코인 문맥) 또는 **판의 마지막 코인**(트리거·소모품·manual 문맥), `prev` = 그 바로 앞 코인(없으면 `fizzle{reason:'noTarget'}`).
 
-`REMOVED_OPS = ['luck','trip','calls','retoss','foresee','vision','mojo','doubleStatus','discard']` — 검증 `REMOVED_OP`. 단계 규칙: `T` 는 op 문자열에 I·P·B·T 중 하나라도 있으면 허용, `X` = T + `cancelBust/keepTable`, `M` = I + `rewindTurn`, `ITEM` = I ∪ P.
+`REMOVED_OPS = ['luck','trip','calls','retoss','foresee','vision','mojo','doubleStatus','discard','cancelBust','keepTable','rewindTurn']` — 검증 `REMOVED_OP`. 단계 규칙: `T` 는 op 문자열에 I·P·B·T 중 하나라도 있으면 허용, `X` = T, `M` = I, `ITEM` = I ∪ P.
 
 ### 5.2 기본 대상
 코인·유물·종족·소모품 문맥: `damage/apply` = `enemy`, `block/heal/loseHp/maxHp/cleanse` = `self`. 적 문맥: `damage/apply` = `player`. `PLAYER_ONLY_STATUSES` 의 `apply` 는 target 을 무시하고 플레이어. 대상 해석 표는 v1 §5.4 그대로(`enemy` 는 `ctx.target`, 죽었으면 첫 생존 적).
@@ -290,12 +289,11 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 | `attackDamage(base, o = {}) → int` | `o = { strength=0, mult=null, weak=0, vulnerable=0, takenPct=100, flat=0, toPlayer=false }`. 순서: `d = base + strength` → `mult != null` 이면 `floor(d×mult/100)` → `weak>0` 면 `floor(d×3/4)` → `vulnerable>0` 면 `floor(d×3/2)` → `takenPct≠100` 이면 `floor(d×takenPct/100)` → `toPlayer` 면 `d0=d; d −= flat; if d0 ≥ 1 then d = max(1,d)` → `max(0,d)`. 예: `attackDamage(6,{mult:220})=13`(V11), `attackDamage(6,{mult:140,weak:1,vulnerable:1})=9`(V13) |
 | `blockGain(n, o = {}) → int` | `b = n`; `weak>0`(=소유자 약화) 면 `floor(b×3/4)`; `max(0,b)`. **배수 없음**(V12) |
 
-### 5.4 코인 payout 해석(정산·keepTable)
+### 5.4 코인 payout 해석(정산)
 - `bonus = table[i].bonus + modifiers.payoutBonus + (face H ? headsPayoutBonus : face T ? tailsBonus : 0)`. J 면은 `payoutBonus` 만. 해결 순서상 **첫** `damage|block|heal` 의 `n` 에 더한다(J 는 H.payout 다음 T.payout 이어붙임 기준). 해당 효과가 없으면 소멸.
 - 피해: `attackDamage(n + bonus, { strength: 공격자 힘, mult: 정산 mult, weak, vulnerable: 대상 취약, flat })` → 방어 흡수 → `damageTaken` 트리거 → 가시 반사.
 - 방어: `blockGain(n + bonus, { weak })`. 회복: `n + bonus`. 배수 없음.
 - 트리거·소모품·적 효과: 보너스·배수 없음.
-- keepTable: 위 `n + bonus` 를 `floor(·/2)` 한 뒤 같은 식(배수는 그 시점 열기) — §7.7.
 
 ### 5.5 조건·스케일 변수
 | 종류 | 이름 |
@@ -448,7 +446,7 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 4. 용해 틱.
 5. `turnStart` 트리거(유물 → 종족).
 6. (FX17) 손 보충 직후 손에 공격 코인(적 대상 `damage` 를 가진 면)이 0장이면 뽑을 더미의 첫 공격 코인과 마지막 보충 코인을 교체(결정적, rng 소비 없음, `draw` 이벤트 inst/id 치환, 상수 `ATTACK_HAND_GUARANTEE=false` 로 끔). 손 보충: `HAND_SIZE + drawPerTurn + (turn==1 ? firstTurnDraw : 0)` 장(최소 0). 드로우 더미가 비면 버림 더미를 `rng.combat` 셔플해 이어서(`shuffle{initial:false}`), 둘 다 비면 `drawStop{reason:'empty'}`. 손 상한(`HAND_MAX + handMax`)이면 `drawStop{reason:'handFull'}`(남은 드로우 버림).
-7. `rewind` 저장(`rewindTurn` manual 유물이 있을 때만) → 입력 대기.
+7. 입력 대기.
 
 ### 7.6 토스 절차(한 코인, 원자적 — REDESIGN §4.4)
 1. 손에서 제거 → 판 끝에 `{inst,id,up,merged,temp,face:null,heatAdded:0,bonus:0,order:++counters.order,target}`(`target` = 입력 또는 첫 생존 적 instId).
@@ -464,9 +462,9 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 `safeHeat = modifiers.safeHeat`(기본 0, 무그 1, 차가운 돌 +1).
 
 ### 7.7 터짐 절차(순서 고정 — REDESIGN §4.4-8)
-1. `beforeBust` 트리거(유물 → 종족). `cancelBust` 가 실행되면 `bustCancelled{by}` → **열기·판 유지**, 이하 생략(V20; `once:true` 면 두 번째 터짐은 진행).
-2. `keepTable` 이 실행됐으면 판 코인을 `order` 순으로 절반 지급(§5.4, `payout{half:true}`).
-3. `lost = table.length`, `bust{inst, lost, insts, selfDamage, kept}`(`kept` = keepTable 여부).
+**BUST1(주인님 결정 3-B): 터짐에는 예외가 없다 — 터짐을 취소하거나 판을 보존·절반 정산하거나 되감는 연산은 없다.**
+1. `beforeBust` 트리거(유물 → 종족).
+2. `lost = table.length`, `bust{inst, lost, insts, selfDamage}`.
 4. 판 전부 → 버림 더미(소멸 코인은 소멸 더미, temp 는 제거) `coinMoved{reason:'bust'}`. payout 없음.
 5. 자해 `selfDamage = bustSelfDamage(lost, modifiers.bustDamagePct)`, `> 0` 이면 체력 감소(방어 무시, `damage{kind:'bust'}`)(V7·V8·V9).
 6. `heat = 0`(`heat{cause:'bust'}`, 0 이 아니었을 때), `stats.busts += 1`, `turnStats.busts += 1`.
@@ -519,7 +517,6 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 | `streak` | `inst`, `streakAt` | **변경**(내부): 보상 필드 삭제. 연속 ≥ 2 일 때만 |
 | **`bustCheck`** | `inst`, `heat`, `safeHeat`, `pBust`, `r`, `bust` | **변경**: `trip,safe` → `heat,safeHeat`. `pBust > 0` 일 때만 |
 | `bust` | `inst`, `lost`, `insts`, `selfDamage`, `kept` | `inst`(터진 토스의 코인) 추가 |
-| `bustCancelled` | `by` | 유지 |
 | `flip` | `inst`, `from`, `to` | 유지 |
 | `clone` | `inst`, `from`, `face`, `tableIndex` | 유지 |
 | `fizzle` | `op`, `reason:'noTarget'\|'noOptions'\|'tableFull'\|'selfOnly'` | `miss` 삭제 |
@@ -532,14 +529,14 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 | `status` | `target`, `status`, `delta`, `value` | 8종만 |
 | `statusBlocked` | `target`, `status`, `reason:'immune'\|'jinxShield'` | `vibeShield` → `jinxShield` |
 | `coinMoved` | `inst`, `id`, `from`, `to`, `reason:'cashout'\|'bust'\|'endTurn'\|'vanish'\|'temp'` | `discard` 사유 삭제 |
-| `coinAdded`, `choiceRequest`, `choiceMade`, `choiceSkipped`, `trigger`, `triggerDepth`, `itemUsed`, `itemGained`, `itemLost`, `relicUsed`, `relicSealed`, `rewind`, `phase`, `summon`, `summonFailed`, `death`, `gold`, `ignored`, `rejected`, `victory`, `defeat` | v1 그대로 | |
+| `coinAdded`, `choiceRequest`, `choiceMade`, `choiceSkipped`, `trigger`, `triggerDepth`, `itemUsed`, `itemGained`, `itemLost`, `relicUsed`, `relicSealed`, `phase`, `summon`, `summonFailed`, `death`, `gold`, `ignored`, `rejected`, `victory`, `defeat` | v1 그대로 | |
 | `intent` | `instId`, `move`, `view`, `reason` | `view` = §9.5 IntentView v2 |
 | `enemyMove` | `instId`, `move`, `name` | 유지 |
 | **삭제** | `mojo`, `luck`, `trip`, `calls`, `foresight`, `retoss`, `vision`, `stunned` | |
 
 ### 8.2 묶음 순서(테스트가 단언하는 상대 순서)
 - **토스**: `toss` → `heat{cause:'face'}`(가산 ≠ 0) → `jackpot`(J) → `streak`(≥2) → 즉시 효과 이벤트(J 는 H 면 효과 다음 T 면 효과) → `tossed`·`streak`·`jackpot` 트리거 이벤트 → `bustCheck`(판정 시) → 터짐 묶음.
-- **터짐**: `beforeBust` 트리거 → (`bustCancelled` 로 끝) 또는 [keepTable 이면 `payout{half:true}`…] → `bust` → `coinMoved{reason:'bust'}`×lost → `damage{kind:'bust'}`(> 0) → `heat{cause:'bust'}`(열기 > 0 이었을 때) → `afterBust` 트리거 → 적 `playerBust`.
+- **터짐**: `beforeBust` 트리거 → `bust` → `coinMoved{reason:'bust'}`×lost → `damage{kind:'bust'}`(> 0) → `heat{cause:'bust'}`(열기 > 0 이었을 때) → `afterBust` 트리거 → 적 `playerBust`.
 - **정산**(판 비지 않음): `cashoutStart` → `beforeCashout` 트리거 → (`payout` → 그 코인 효과 이벤트)×판 → `afterCashout` 트리거 → `coinMoved{reason:'cashout'}`× → `cashoutEnd` → 턴 종료 묶음.
 - **턴 종료 → 적 턴 → 턴 시작**: `turnEnd{side:'player'}` → `coinMoved{reason:'endTurn'}`× → `status`(감소) → [`intent{reason:'react'}`] → (적마다 `turnStart{side:'enemy'}` → `enemyMove` → 효과 → `intent{reason:'next'}`) → `turnEnd{side:'enemy'}` → `turnStart{side:'player'}` → `heat{cause:'carry'}` → `blockReset` → 용해 → 트리거 → `draw`×n.
 
@@ -614,7 +611,7 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 
 **`parts`(FX24-5)**: 행동의 **모든 구성요소**를 순서(attack → defend → summon → curse → debuff → buff → heal)대로 낸 목록 `[{kind, status|null, n, times?, total?}]`(같은 종류·상태는 합산). DIFF1: `{kind:'heat', status:null, n, gain}` 추가(순서는 curse 와 같은 자리 — debuff 앞) — `n` 은 적힌 수치, `gain` 은 적이 움직일 때 실제로 오를 열기(`min(n, 상한−열기)`, `noHeat`·`heatCap` 반영, 앞선 적의 달아오름 누적). 클라이언트 의도 칩은 `parts` 로 요소마다 아이콘+숫자를 그린다(복합 행동 = 피해+상태 등). `hidden`·`unknown` 은 `[]`.
 `enemyMaxHp(content, id, scale)` · `encounterMaxHp(content, id, scale)`(party 보스는 구성원 합계) · `runEnemyMaxHp(content, dose, id)`: 전투 생성(`makeEnemy`)과 지도·도감 표시가 같이 쓰는 적 최대 체력(`ENEMY_HP_PCT`·`BOSS_HP_PCT`·도즈 `hpPct`/`bossHpPct`/`houseHp` 반영).
-`run.reward.coinResult`(FX24-1): `{result:'picked', index, id}` | `{result:'skipped', gold}` — 코인 보상 결과의 정본(저장·이어하기에 남음). 이벤트 `rewardPicked{index,id}` · `rewardSkipped{gold}`. `gold` 는 건너뛰어 받은 별빛 조각(FX29b: 전투 보상 `reward.gold` 와 따로 표시; 옛 저장엔 없음).
+`run.reward.coinResult`(FX24-1): `{result:'picked', index, id}` | `{result:'skipped', gold}` — 코인 보상 결과의 정본(저장·이어하기에 남음). 이벤트 `rewardPicked{index,id}` · `rewardSkipped{gold}`. `gold` 는 건너뛰어 받은 칩(FX29b: 전투 보상 `reward.gold` 와 따로 표시; 옛 저장엔 없음).
 
 `buyItem{index, replaceSlot?}`(FX29b): 소모품 칸이 가득일 때만 `replaceSlot`(0-based, 비어 있지 않은 칸)을 받아 그 칸을 새 소모품으로 바꾼다 — 값은 그대로 치르고 사라진 소모품은 환불 없음. 이벤트 `itemDiscarded{slot,id}`·`itemGained{slot,id}`·`purchased`. `replaceSlot` 없이 가득이면 기존대로 `itemSlotsFull`, 빈 칸이 있으면 `replaceSlot` 은 무시한다.
 
@@ -820,7 +817,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 | status | 힘, 약화, 취약, 용해, 가시, 축복, 징크스, 불씨 |
 | coin | 뒤집기, 복제, 연속, 일회용, 식히기 |
 | intent | 공격, 방어, 강화, 방해, 소환 |
-| run | 별빛 조각, 유물, 소모품, 정예, 보스 |
+| run | 칩, 유물, 소모품, 정예, 보스 |
 (`방어` 는 core 와 intent 에 각각 있다 — id 는 다르다. §19 D14)
 
 `RETIRED_TERMS`(v2 플레이어 문자열 금지어): `트립, 배드 트립, 안전선, 모조, 푸시, 콜, 행운, 예지, 비전, 가장자리, 에지, 공명, 리토스, 착지, 테이블, 민첩, 허약, 재생, 기절, 표적, 글리치, 혼미, 틸트, 냉정, 과열`. 적용 범위: 생성 면 텍스트(즉시), 유물·소모품·종족 문구·키워드 설명(3단계 데이터 이전 후). **이름(`name`)·`flavor`·이벤트 서사·적 대사는 제외**(P5: 이름 보존 — 예 `행운 페니`, `콜 카드`).
@@ -885,7 +882,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 | D14 | 키워드 36 의 `방어` 중복 | §5.2 핵심·의도 둘 다 | 항목 36개(id 다름), 고유 용어 35개 |
 | D15 | 거부 사유 이름 | v1 `battleOver`, `notInHand` | 브리프 이름 채택: `wrongPhase`, `noCoin`. v1 `noPush/notPush/noCalls/badCall` 삭제, `toss.call` 은 `badArg` |
 | D16 | 정산 후 열기 | §4.4 턴 종료 "열기는 유지" | 정산이 열기를 내리지 않는다. 다음 턴 시작에 잔열(`carryHeat`) |
-| D17 | keepTable 배수 | "현행대로 절반 지급" | 기본 수치(`n + bonus`)를 절반(floor)한 뒤 그 시점 열기 배수를 피해에 적용 |
+| D17(BUST1 로 폐지) | keepTable 배수 | "현행대로 절반 지급" | 기본 수치(`n + bonus`)를 절반(floor)한 뒤 그 시점 열기 배수를 피해에 적용 |
 | D18 | `noHeat` 범위 | §4.4-3 "면 가산 0" | 면 가산·`heat` op·잔열 불씨 모두 0 → 열기가 항상 0, 판정 없음(V19) |
 | D19 | 불씨 감소와 V14 | 턴 종료 −1 / V14 "불씨 2 면 5" | 순서 그대로(턴 종료에 −1). V14 의 불씨 2 는 **다음 턴 시작 시점의 겹 수**(예: 적 턴에 걸린 불씨 2) |
 | D20 | 빈 판 정산 | V21 "정산 없음, 턴 종료" | `cashoutStart`·`beforeCashout`·통계 없음, 곧바로 턴 종료 묶음 |
@@ -902,7 +899,7 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 
 ## 변경 이력
 - 2026-12-28 sonnet(RULE1): **턴 사이 열기 유지 = 3 감소**(v8 이후 변경). `carryHeat` = `clamp(max(0, heat − HEAT_DECAY_FLAT) + ember, 0, HEAT_MAX)`, 상수 `HEAT_CARRY_MODE`('flat' 기본 | 'pct' = v8 절반)·`HEAT_DECAY_FLAT`(3) 추가, `HEAT_CARRY_PCT` 는 'pct' 전용으로 유지. 규칙은 턴 시작에 적용돼 세이브 필드 불변. `heatView.carryNext` 값만 새 공식(필드 불변).
-- 2026-12-28 sonnet(D3·엔진): **CURSE_V2 전투 엔진(기존 필드·이벤트 불변, 추가만)**. ① 코인 필드 `curse {timing: firstToss|cashoutEnd|onBust|endTurnHeld, mode: toss|fixed, effects?, heldText?}`(저주 필수·비저주 금지, 고정형은 면 효과 비움, 저주의 효과에 `choose` 금지 — 로더 `CURSE_FIELD`·`CURSE_TAG`·`CURSE_FIXED_FACE`·`CURSE_CHOOSE`), 태그 `curse`(저주 필수), `coinView().curse`. ② 이벤트 `curseFired{inst,id,timing,mode,face?,auto}`·`curseCapped{turn,remaining}`, `toss{auto:true,timing}`, `coinMoved reason curseFixed|curseEnd`, `rejected reason curseAuto`(옛 `curseCoin` 대체; `canToss`·`legalActions` 는 `endTurnHeld` 저주만 직접 던지기 허용). ③ 트리거 `curseFired`(소유 `rs`, `filter.timing`), 스케일 `cursesOnTable`·`curses`, 조건 변수 `cursesInHand`·`cursesOnTable`·`curses`(전투)·`curseRelics`(런), 수정자 `curseHeat`(sum)·`curseShopSlot`·`curseRewardOffer`·`curseEvents`·`curseRelicOffer`(or), op 필드 `vanishCoin.tag`·`removeCoin.tag`·`transformCoin.tag`·`relic.rarity`·`loseRelic.rarity`, `addCoin` 의 적 행동(B) 허용 + `coin:'randomCurse'`, 적 의도 `addCoin CUR_*`/`randomCurse` = `hinder`·라벨 "저주 n". ④ 상수 `CURSE_AUTO_CAP 3`·`CURSE_REMOVE_PRICE 35`·`CURSE_RELIC_REMOVE_PRICE 90`·`CURSE_POUCH_SOFTCAP 8`·`CURSE_DEALER_GOLD 45`·`CURSE_REWARD_UPGRADES 1`, `CURSE_CHIPS`·`CURSE_TIMINGS`·`CURSE_MODES`·`RELIC_RARITIES` 열거. ⑤ 상태 `turnStats.curseAuto`·`turnStats.curseCapped`, `stats.cursesFired`·`stats.cursesHeld`(구세이브는 `?? 0`). ⑥ `battleVar(state, ctx, name, content?)` — 네 번째 인자가 있어야 저주 수 변수가 계산된다(없으면 0). ⑦ `faceText(face, {names, curse})` — 고정형 저주면 "<칩>: 효과", 새 문구(별빛 조각 ±n·적 회복·저주 소멸·손 코인 n장 소멸·모든 적 힘 +n·저주 수 스케일·`저주 소멸: A / B`), `curseLine(def)`. 규칙 본문은 `docs/RULES_V2.md` 저주 절.
+- 2026-12-28 sonnet(D3·엔진): **CURSE_V2 전투 엔진(기존 필드·이벤트 불변, 추가만)**. ① 코인 필드 `curse {timing: firstToss|cashoutEnd|onBust|endTurnHeld, mode: toss|fixed, effects?, heldText?}`(저주 필수·비저주 금지, 고정형은 면 효과 비움, 저주의 효과에 `choose` 금지 — 로더 `CURSE_FIELD`·`CURSE_TAG`·`CURSE_FIXED_FACE`·`CURSE_CHOOSE`), 태그 `curse`(저주 필수), `coinView().curse`. ② 이벤트 `curseFired{inst,id,timing,mode,face?,auto}`·`curseCapped{turn,remaining}`, `toss{auto:true,timing}`, `coinMoved reason curseFixed|curseEnd`, `rejected reason curseAuto`(옛 `curseCoin` 대체; `canToss`·`legalActions` 는 `endTurnHeld` 저주만 직접 던지기 허용). ③ 트리거 `curseFired`(소유 `rs`, `filter.timing`), 스케일 `cursesOnTable`·`curses`, 조건 변수 `cursesInHand`·`cursesOnTable`·`curses`(전투)·`curseRelics`(런), 수정자 `curseHeat`(sum)·`curseShopSlot`·`curseRewardOffer`·`curseEvents`·`curseRelicOffer`(or), op 필드 `vanishCoin.tag`·`removeCoin.tag`·`transformCoin.tag`·`relic.rarity`·`loseRelic.rarity`, `addCoin` 의 적 행동(B) 허용 + `coin:'randomCurse'`, 적 의도 `addCoin CUR_*`/`randomCurse` = `hinder`·라벨 "저주 n". ④ 상수 `CURSE_AUTO_CAP 3`·`CURSE_REMOVE_PRICE 35`·`CURSE_RELIC_REMOVE_PRICE 90`·`CURSE_POUCH_SOFTCAP 8`·`CURSE_DEALER_GOLD 45`·`CURSE_REWARD_UPGRADES 1`, `CURSE_CHIPS`·`CURSE_TIMINGS`·`CURSE_MODES`·`RELIC_RARITIES` 열거. ⑤ 상태 `turnStats.curseAuto`·`turnStats.curseCapped`, `stats.cursesFired`·`stats.cursesHeld`(구세이브는 `?? 0`). ⑥ `battleVar(state, ctx, name, content?)` — 네 번째 인자가 있어야 저주 수 변수가 계산된다(없으면 0). ⑦ `faceText(face, {names, curse})` — 고정형 저주면 "<칩>: 효과", 새 문구(칩 ±n·적 회복·저주 소멸·손 코인 n장 소멸·모든 적 힘 +n·저주 수 스케일·`저주 소멸: A / B`), `curseLine(def)`. 규칙 본문은 `docs/RULES_V2.md` 저주 절.
 - 2026-12-28 sonnet(D3·런/데이터): **CURSE_V2 런 쪽 추가(기존 필드·이벤트 불변, 추가만)**. ① 유물 `rarity`(`common|uncommon|rare|curse`) 전수·`content.relicRarity(id)`·`listRelics({kind, rarity})`; 상수 `RELIC_RARITY_WEIGHTS`(common 58/32/10, boss 30/70·희귀≥1)·`SHOP.relicPriceByRarity`(120/160/220, 상점 유물 가격은 등급 기준). ② 런 행동 `takeDealer`(shop; 상점 `shop.dealer {id, bonusGold, taken}` 이 있을 때 — 수정자 `curseShopSlot`·주머니 저주 < 8, 일반 코인 진열 1칸 감소; 이벤트 `purchased{kind:'dealer', price:0, bonusGold}`)·`releaseRelic {relicId}`(reward; `reward.release[]` = 보유 저주 유물, 받지 않는 대신 1개 해제 → `relicLost`). ③ `reward.coins[i]` 가 객체 `{curse, upgrades}`(검은 봉투)일 수 있다 — `takeCoin` 이 저주를 주머니에 넣고 `upgradeFace` pending 을 연다; `reward.relics[i]` 가 객체 `{relic, coinChoice:'rare'}`(전당표, 정예·보스)일 수 있다 — `takeRelic` 이 저주 유물을 주고 `coinChoice` pending(3택). 정예에 묶음이 붙으면 `relicAuto:false` 이고 자동 유물은 `relics[0]`. ④ `buyRemove` 가 저주 코인(35 고정, `removals`·일반 제거 가격 불변)·저주 유물(`{relicId}`, 90 고정)도 받는다(한 상점 1회 공유); 상점 필드 `removeCurseCost`·`removeCurseRelicCost`. ⑤ 이벤트: `addCoin coin:'randomCurse'`(18종 시점→종 균등, `rng.events`), `removeCoin/transformCoin tag:'curse'`, `relic rarity`, `loseRelic rarity:'curse'`, 런 변수 `curseRelics`(`runVar(run, name, content)` 3번째 인자); 노드 진입 시 `resolveEventNode`(저주 이벤트 등장 조건·가중, 조건 불충족이면 같은 막의 다른 이벤트로 교체 → `run.event.id` 가 맵의 `node.event` 와 달라질 수 있음). ⑥ 테스트·도구용 `debugReward(content, run, kind)`·`resolveEventNode`(index.js 재수출). 데이터: `tools/d3_apply_coins.mjs`·`tools/d3_apply_relics_events.mjs`(멱등). 공유 `src/shared/events.js`·`pouch.js` 는 v1 동작을 바꾸지 않는 선택 인자(`content` 3번째 인자·`rarity`·`tag`)만 추가.
 - 2026-12-28 sonnet(FX22): **저주 자동 토스 시점 변경**. `flushCurses` 는 판(`table`)이 비어 있으면 저주를 던지지 않는다(턴 시작엔 손에 남고, 그 턴 첫 수동 토스의 `conclude` 에서 이어 던진다). 예외: 손에 저주뿐이면 빈 판에서도 던진다. 판이 빈 채 `cashout` 하면 손의 저주는 던져지지 않고 정상 규칙으로 버려진다. 저주 코인을 직접 `toss` 하면 `rejected: curseCoin`(`canToss`·`legalActions`·`tossOdds` 도 같은 기준). `toss` 이벤트 형태(`auto:true`)·열기·터짐 판정은 불변.
 - 2026-12-28 sonnet(FX18): `cashoutPreview.coins[i]` 에 필드 **추가만**(`calc`·`over`·`wouldDamage`, §9.2) — 기존 필드·값 불변. 엔진 내부에 드라이런 전용 `env.trace`(payout 피해의 산식 재료 기록; 실제 정산에서는 꺼져 있다).

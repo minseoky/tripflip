@@ -288,7 +288,7 @@ describe('D4 · 데이터 스키마(strat·job·jobClass·직업군)', () => {
       const c = C.getCoin(n.id);
       assert.equal(c.job, true);
       for (const f of ['H', 'T']) {
-        assert.ok(c.faces[f].text.length <= 24, `${n.id}.${f}`);
+        assert.ok(V.faceLines(c.faces[f].text).every((l) => [...l].length <= 24), `${n.id}.${f}`); // FX33: 24자는 줄마다(조건이면 / 참 혹은 거짓)
         assert.equal(c.faces[f].text, V.faceTextPlain(c.faces[f], { names: NAMES, curse: c.curse ?? null }));
       }
     }

@@ -186,7 +186,7 @@ function tipForRaw(v, h) {
     case 'hp': return { lines: [{ text: `체력 ${disp.player.hp}/${disp.player.maxHp}`, color: C.orange_3, font: 'md' }, { text: '0 이 되면 런이 끝나요.', color: C.white }] };
     case 'block': return { lines: [{ text: `방어 ${disp.player.block}`, color: C.cyan_3, font: 'md' }, { text: '받는 공격을 먼저 막아요. 다음 턴 시작에 사라져요.', color: C.white }] };
     case 'floor': return { lines: [{ text: `${v.run.act >= 4 ? '최종막' : `${v.run.act}막`} · ${Math.max(1, v.disp.turn)}턴`, color: C.mauve_2, font: 'md' }] };
-    case 'gold': return { lines: [{ text: '별빛 조각', color: C.yellow_3, font: 'md' }, { text: '상점에서 쓰는 돈이에요.', color: C.white }] };
+    case 'gold': return { lines: [{ text: '하우스 칩', color: C.yellow_3, font: 'md' }, { text: '상점·보상에 쓰는 재화예요.', color: C.white }] };
     case 'speed': return { lines: [{ text: `연출 속도 ${v.speed || 1}×`, color: C.white }, { text: '누르면 1× → 1.5× → 2× 로 바뀌어요 (V)', color: C.mauve_2 }] };
     case 'menu': return { lines: [{ text: '메뉴 (Esc)', color: C.white }] };
     default: return null;

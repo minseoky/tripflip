@@ -49,7 +49,7 @@ describe('FX37 · 자동 유물(정예)', () => {
     assert.equal(rejected(res.run, { type: 'takeRelic', index: 0 }), 'alreadyTaken');
     assert.ok(!has(res.run, 'skipRelic'));
   });
-  test('skipRelic: 유물 미획득·별빛 조각 +RELIC_SKIP_GOLD·relicSkipped 이벤트, 이후 takeRelic 거부', () => {
+  test('skipRelic: 유물 미획득·칩 +RELIC_SKIP_GOLD·relicSkipped 이벤트, 이후 takeRelic 거부', () => {
     const rw = V.debugReward(C, newRun(8), 'elite').run;
     const id = rw.reward.relics[0];
     const res = step(rw, { type: 'skipRelic' });
@@ -62,7 +62,7 @@ describe('FX37 · 자동 유물(정예)', () => {
     assert.equal(rejected(res.run, { type: 'takeRelic', index: 0 }), 'alreadyTaken');
     assert.equal(rejected(res.run, { type: 'skipRelic' }), 'alreadyTaken');
   });
-  test('RELIC_SKIP_GOLD 0 이면 별빛 조각 없이 닫힌다', () => {
+  test('RELIC_SKIP_GOLD 0 이면 칩 없이 닫힌다', () => {
     const raw = loadRawV2();
     raw.constants = { ...raw.constants, RELIC_SKIP_GOLD: 0 };
     const c0 = V.createContent(raw);

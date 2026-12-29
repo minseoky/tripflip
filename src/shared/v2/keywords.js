@@ -1,4 +1,4 @@
-// Rules v2 키워드 38개(REDESIGN §5.2)와 폐기어(API_CONTRACT_V2 §16). 설명문은 3단계 data/v2/keywords.json 몫 — 여기는 용어 목록만.
+// Rules v2 키워드 39개(REDESIGN §5.2)와 폐기어(API_CONTRACT_V2 §16). 설명문은 3단계 data/v2/keywords.json 몫 — 여기는 용어 목록만.
 const F = Object.freeze;
 const k = (id, term, group) => F({ id, term, group });
 
@@ -16,7 +16,7 @@ export const KEYWORDS_V2 = F([
   k('intent_attack', '공격', 'intent'), k('intent_defend', '방어', 'intent'), k('intent_buff', '강화 예고', 'intent'),
   k('intent_hinder', '방해', 'intent'), k('intent_summon', '소환', 'intent'), k('warmup', '달아오름', 'intent'),
   // 런 5
-  k('shard', '별빛 조각', 'run'), k('relic', '유물', 'run'), k('item', '소모품', 'run'), k('elite', '정예', 'run'), k('boss', '보스', 'run'),
+  k('shard', '하우스 칩', 'run'), k('relic', '유물', 'run'), k('item', '소모품', 'run'), k('elite', '정예', 'run'), k('boss', '보스', 'run'), k('bad_vibe', '배드 바이브', 'run'),
 ]);
 
 // v2 플레이어 문자열 금지어(이름·flavor·이벤트 서사·적 대사는 제외 — P5)
@@ -27,7 +27,7 @@ export const RETIRED_TERMS = F([
 
 // data/v2/keywords.json · help.json 의 내용(D1 원본 빌더의 출력). E1 이 복원 — D1 이 원본으로 교체해도 된다.
 const KEYWORDS_JSON = {
-  "_doc": "키워드 사전 v2(38항목, REDESIGN_V2 §5.2). group = core(13)|status(8)|coin(6)|intent(6)|run(5). short ≤ 24자, long = 1~3문장(변수 n 금지; 상태·지속 키워드는 효과(겹당) · 지속/감소 · 상한 3요소, FX31). 폐기어는 aliases 에만 둔다. 방어는 core·intent 에 각각 있다(id 다름).",
+  "_doc": "키워드 사전 v2(39항목, REDESIGN_V2 §5.2). group = core(13)|status(8)|coin(6)|intent(6)|run(6). short ≤ 24자, long = 1~3문장(변수 n 금지; 상태·지속 키워드는 효과(겹당) · 지속/감소 · 상한 3요소, FX31). 폐기어는 aliases 에만 둔다. 방어는 core·intent 에 각각 있다(id 다름).",
   "keywords": [
     {
       "id": "coin",
@@ -66,7 +66,7 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_face_e",
       "short": "양면 효과가 둘 다 나와요",
-      "long": "아주 가끔 코인이 옆으로 서요(기본 2%). 양면 효과가 둘 다 나오고, 열기는 오르지 않아요. 코인에 잭팟 줄이 있으면 그 줄이 전부예요."
+      "long": "아주 가끔 코인이 옆으로 서요(기본 2%). 양면 효과가 둘 다 나오고, 열기는 오르지 않아요. 코인에 잭팟 줄이 있으면 그 줄이 전부예요. 잭팟 없음이라고 적힌 코인은 유물이 있어도 잭팟이 나지 않아요."
     },
     {
       "id": "toss",
@@ -129,7 +129,7 @@ const KEYWORDS_JSON = {
       "group": "core",
       "icon": "icon_face_shock",
       "short": "판이 전부 사라지고 체력을 잃음",
-      "long": "열기가 있을 때 던지면 터질 수 있어요. 터지면 판 위의 코인이 모두 사라지고 체력을 잃고 열기는 0이 돼요."
+      "long": "열기가 있을 때 던지면 터질 수 있어요. 터지면 판 위의 코인이 모두 사라지고 쌓인 효과도 없어져요. 체력을 잃고 열기는 0이 돼요. 예외는 없어요."
     },
     {
       "id": "cashout",
@@ -361,7 +361,7 @@ const KEYWORDS_JSON = {
       "group": "intent",
       "icon": "icon_intent_attack",
       "short": "이 턴에 때림",
-      "long": "적이 이번 턴에 때릴 양이에요. 5×2 는 5 씩 두 번.",
+      "long": "적이 이번 턴에 때릴 양이에요. 5×2는 5씩 두 번.",
       "scan": false
     },
     {
@@ -388,9 +388,7 @@ const KEYWORDS_JSON = {
     {
       "id": "intent_hinder",
       "name": "방해",
-      "aliases": [
-        "배드 바이브"
-      ],
+      "aliases": [],
       "category": "intent",
       "group": "intent",
       "icon": "icon_intent_debuff",
@@ -420,13 +418,13 @@ const KEYWORDS_JSON = {
     },
     {
       "id": "shard",
-      "name": "별빛 조각",
+      "name": "하우스 칩",
       "aliases": [],
       "category": "term",
       "group": "run",
       "icon": "icon_res_shard",
-      "short": "상점에서 쓰는 돈",
-      "long": "전투와 이벤트에서 모아 상점에서 써요."
+      "short": "상점·보상에 쓰는 재화",
+      "long": "전투와 이벤트에서 모아 상점에서 써요. 화면에는 줄여서 칩이라고 나와요. 코인과는 달라요."
     },
     {
       "id": "relic",
@@ -465,6 +463,15 @@ const KEYWORDS_JSON = {
       "short": "막의 마지막 적",
       "long": "각 막의 끝에서 기다려요. 이기면 다음 막으로 가요.",
       "scan": false
+    },
+    {
+      "id": "bad_vibe",
+      "name": "배드 바이브",
+      "aliases": [],
+      "category": "term",
+      "group": "run",
+      "short": "하우스가 고용한 직원",
+      "long": "이 게임의 적을 부르는 이름이에요. 쓰러뜨리면 보상이 나와요."
     }
   ]
 };

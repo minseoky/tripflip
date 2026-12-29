@@ -21,7 +21,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 | `SCORE` | kill 10 · elite 50 · boss 200 · floor 5 · hp×2 · gold÷2 · **jackpot 25 · heat 10** · 시간 보너스 |
 
 ## 2. 전투 절차
-**시작**: 적 생성(+적 `combatStart`) → 플레이어 초기화(방어 0, 열기 0, 상태 = `playerStatus`, `jinxShield = ignoreFirstJinx`, `startSpikes`) → 주머니 셔플(`rng.combat`) → 유물 `combatStart` → 종족 `combatStart` → 첫 의도 → 턴 1.
+**시작**: 적 생성(+적 `combatStart`) → 플레이어 초기화(방어 0, 열기 0, 상태 = `playerStatus`, `jinxShield = ignoreFirstJinx`, `startSpikes`) → 주머니 셔플(`rng.combat`) → 유물 `combatStart`(시작 유물 포함 — FX70: 종족 패시브는 시작 유물로 통합돼 종족 트리거는 없다) → 첫 의도 → 턴 1.
 
 **턴 시작**(순서 고정): ① `turn+1` ② 열기 = `clamp(floor(열기×50/100) + 불씨, 0..10)`(턴 1 은 불씨만, `noHeat` 면 0) ③ 방어 = `floor(방어 × keepBlockPct/100)` ④ 용해 틱 ⑤ `turnStart` 트리거 ⑥ 손 보충 `HAND_SIZE + drawPerTurn (+ firstTurnDraw)`(손 상한 10) → **공격 코인 보장(FX17)**: 보충 뒤 손에 공격 코인(어느 면의 instant/payout 에 적 대상 `damage` 가 있는 코인)이 0장이면, 뽑을 더미에서 **가장 먼저 뽑힐 공격 코인 1장**을 손의 마지막 보충 코인과 맞바꾼다(바뀐 코인은 더미 같은 자리로). 난수 소비 없음·더미에 공격 코인이 없으면 그대로·`draw` 이벤트의 inst/id 를 바꿔 새 이벤트는 없다. 끄기: 상수 `ATTACK_HAND_GUARANTEE: false`.
 
@@ -31,7 +31,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 |---|---|---|---|
 | `firstToss` 첫 토스 뒤 | 판에 코인이 있을 때 행동이 끝난 직후(`flushCurses`, FX22). 판이 비면 기다린다 — 단 손에 저주가 아닌 코인이 없으면 빈 판에도 던진다 | 일반 토스 1~8 단계(`toss{auto,timing}`, 열기·`tossed`·터짐 판정 포함). 판이 가득이면 손에 남는다 | 효과 → 버린 더미(`coinMoved reason curseFixed`) |
 | `cashoutEnd` 정산 끝 | `cashoutEnd` 뒤·턴 종료 앞. **빈 판 정산에는 없음** | 빈 판에 토스 1~6 단계(**터짐 판정 없음**) → 모든 정산 끝 저주 뒤 `clearTable('curseEnd')`. 열기는 다음 턴 잔열로 넘어간다 | 효과 → 버린 더미 |
-| `onBust` 터질 때 | 실제 터짐(보험 `cancelBust` 취소는 제외, `keepTable` 은 포함)이 끝나 판·열기가 비워진 직후, 플레이어 생존 시 | 빈 판에 일반 토스 1~8 단계 — 열기가 되살아나고 **판정이 다시 있어 연쇄 터짐 가능**(상한 3·손의 저주 수로 유한) | 효과 → 버린 더미 |
+| `onBust` 터질 때 | 실제 터짐(BUST1: 취소되는 터짐은 없다)이 끝나 판·열기가 비워진 직후, 플레이어 생존 시 | 빈 판에 일반 토스 1~8 단계 — 열기가 되살아나고 **판정이 다시 있어 연쇄 터짐 가능**(상한 3·손의 저주 수로 유한) | 효과 → 버린 더미 |
 | `endTurnHeld` 손에 남으면 | `turnEnd` 트리거 뒤·손 버림 앞(빈 판 정산에도 발동) | 직접 던지면 일반 토스. 던지지 않고 남기면 `curse.effects`(남기면 효과) 실행 → 버린 더미 | 해당 없음 |
 
 모든 발동은 `curseFired {inst,id,timing,mode,face?,auto}` 이벤트와 같은 이름의 트리거(`filter.timing` 가능)를 낸다 — 토스형은 `tossed` 트리거 직후, 고정형은 효과 직후. 통계 `stats.cursesFired`·`stats.cursesHeld`, 턴 카운터 `turnStats.curseAuto`. 저주 효과로 플레이어가 죽거나 마지막 적이 죽으면 남은 저주는 멈춘다. 저주 코인의 면·효과에는 선택(`choose`)이 없다(로더 `CURSE_CHOOSE`) — 저주 처리 중 `pending` 이 생기는 경로가 없다. 저주 면의 열기는 `max(0, 면 열기 + modifiers.curseHeat)`. 전투 안에서 들어온 저주(`addCoin temp:true`, 적·지원 코인)는 전투 안에서만 존재한다. 적이 거는 저주: `addCoin coin:'randomCurse'`(시점 4종 균등 → 그 시점 저주 중 하나, `rng.combat`), 의도 문구 "저주 n". 새 변수: 스케일 `cursesOnTable`·`curses`, 조건 `cursesInHand`·`cursesOnTable`·`curses`(전투)·`curseRelics`(런), `vanishCoin.tag:'curse'`. 18종 면·시점·EV 는 `docs/CURSE_V2.md §2` 표.
@@ -39,17 +39,17 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 **행동**: `toss{inst,target?}`(손에 있고 판이 가득이 아니면 항상 가능 — 비용·횟수 없음) · `cashout`(항상, 빈 판이면 정산 없이 턴 종료) · `useItem` · `useRelic` · `choose`.
 
 **토스(한 코인, 원자적)**
-1. 손 → 판 끝. 2. 면 결정: `pJ = clamp(jackpot + jackpotBonus + (합성 3), 0..50)`, `pH = clamp(heads + (합성 5) + 10×축복 − 10×징크스 + headsBonus, 5..95)`; `r1 < pJ` → J(난수 1개), 아니면 `r2 < pH` → H, 아니면 T(난수 2개; pJ 0 이어도 r1 소비).
+1. 손 → 판 끝. 2. 면 결정: `pJ = clamp(jackpot + jackpotBonus + (합성 3), 0..50)`(**FX67: 코인 `jackpot = 0` 이면 보너스·합성과 무관하게 항상 0 — "잭팟 없음" 코인**: `RAR_fate_dial`·`ZIZ_rhythm`·`UNC_mirror`, 잭팟 때 양면 효과가 서로 상쇄돼 잭팟이 무의미한 코인), `pH = clamp(heads + (합성 5) + 10×축복 − 10×징크스 + headsBonus, 5..95)`; `r1 < pJ` → J(난수 1개), 아니면 `r2 < pH` → H, 아니면 T(난수 2개; pJ 0 이어도 r1 소비).
 3. 열기 가산: J·`noHeat` 면 0, 아니면 면의 `heat`(0..3), 상한 10 으로 자름(`heatAdded` = 실제 오른 양). **방어 면도 열기를 올린다(FX48 명시)**: 실제 게임은 `data/v2/tuning.json` 의 `faceHeatRule.blockMin`(=4)을 적용해, 방어 합이 4 이상인 면에 열기 +1(코인·강화 면 모두, 최대 3)을 붙인다 — 예 `BAS_shell` 앞(방어 6)·강화 앞(9)·강화 뒤(5) 🔥1, 뒤(방어 3) 🔥0. 코인 면의 🔥·토스 전 미리보기(`tossOdds`)·실제 `toss.heatAdded` 는 같은 값이며 `test/shared/v2/fx48_face_heat.test.js` 가 전 코인×앞뒤×강화×종족으로 지킨다. (같은 파일의 `BUST_PCT`·`MULT_PCT` 덮어쓰기가 위 상수 표보다 우선한다 — 실제 값 `heatView().table`.)
 4. 연속 기록(J 와일드). 전역 보상 없음. 5. 착지 면 `instant`(J 는 H.instant 다음 T.instant). 6. 트리거 `tossed` → `streak`(≥2) → `jackpot` → 적 `playerJackpot`.
 7. **터짐 판정**: J 가 아니고 5·6 단계 뒤 최종 열기 > 0 이면 `p = BUST_PCT[clamp(열기 − safeHeat, 0..10)]`; `p > 0` 이면 `r = rng.bust` 1개, `r < p` 터짐(p = 0 이면 난수·이벤트 없음). 열기가 오르지 않은 토스(식히기·방어)도 열기가 남아 있으면 판정한다.
-8. **터짐 절차**: `beforeBust`(보험 `cancelBust` → 열기·판 유지, 끝 / `keepTable` → 절반 지급) → `bust` 이벤트 → 판 전부 버림(temp 제거·일회용 소멸) → 자해 `floor(min(판 수,10) × bustDamagePct/100)`(방어 무시, 최소값 없음) → 열기 0·`busts+1` → `afterBust` → 적 `playerBust` → 토스 계속.
+8. **터짐 절차**(**BUST1, 2026-12-29 주인님 결정 3-B: 터짐에는 예외가 없다. 터지면 판이 전부 사라지고 이번 턴에 쌓인 모든 효과(아직 정산하지 않은 판 위의 피해·방어·회복)를 잃는다. 기본 규칙에 일부 보존·손실 완화 예외를 두지 않는다. 완화 장치는 확률·자해를 줄이는 것뿐이다 — 안전 열기(`safeHeat`)·열기 상한(`heatCap`)·종족 패시브·소모품이 그 범위. 유물이 터짐을 무효로 하거나 판을 보존하거나 되감는 연산(`cancelBust`·`keepTable`·`rewindTurn`)은 삭제됐다. 유물은 터진 *뒤*의 보상(방어·뽑기)만 줄 수 있다**): `beforeBust` 트리거 → `bust` 이벤트 → 판 전부 버림(temp 제거·일회용 소멸) → 자해 `floor(min(판 수,10) × bustDamagePct/100)`(방어 무시, 최소값 없음) → 열기 0·`busts+1` → `afterBust` → 적 `playerBust` → 토스 계속.
 
 **코인별 피해(FX18)**: 정산에서 코인 하나의 피해 = **(면 피해 + 힘) × 배수**(열기 칸의 ×배수 + 종족·유물 `multBonus`) 에 약화 ×0.75·적 취약 ×1.5 를 차례로 적용하고 소수점은 내린다. 판은 **왼쪽(놓은 순서)부터** 한 장씩 정산하며, 앞 코인들로 적이 쓰러지면 **남은 코인은 초과**(정산되지 않음 — 화면에는 회색 `초과`와 "원래 N"). 방어·회복에는 배수가 없다. 화면: 판 코인 아래 숫자 = "지금 정산하면 이 코인이 내는 피해", 코인 호버 = 산식 툴팁, 합계 줄 호버 = "각 코인의 면 피해 합 × 열기 배수". 구현 `cashoutPreview().coins[].{calc,over,wouldDamage}`. **적별 초과(FX48)**: `cashoutPreview().enemies[] = {instId, hpBefore, dealt, blocked, overkill, killed}`(실제 정산의 damage 이벤트를 순서대로 적 체력에서 깎아 센다 — 규칙 변경 없음, 초과는 다른 적에게 이월·분산되지 않는다)와 코인별 `dealt·overkill·kills`. 화면: 적 체력 막대 옆 `−7 처치`, 초과가 코인 몫의 절반 이상이거나(적이 둘 이상 남았는데 한 마리만 처치) 판 코인 아래 `초과 N` 칩(아래 줄에 코인이 있으면 생략), 적·코인 호버 툴팁에 상세(체력 전→후·초과). 속성 테스트 `fx48_overkill_preview.test.js`(무작위 다수 적 전투 1,000개: 미리보기 == 실제).
 
 **정산**: `cashoutStart` → `beforeCashout` → `mult = MULT_PCT[열기] + multBonus`, `stats.maxHeat` 갱신 → 판을 `order` 순으로 payout(첫 `damage|block|heal` 의 `n` 에 보너스: `payoutBonus` + 앞면 `headsPayoutBonus` / 뒷면 `tailsBonus`) → `afterCashout`·적 `playerCashout` → 판 정리 → `cashoutEnd` → **정산 끝 저주 발동(손의 `cashoutEnd` 저주, 손 순서·상한 3, 토스형은 터짐 판정 없이 던져진 뒤 판 정리)** → 턴 종료(`turnEnd` 트리거 → 남은 `endTurnHeld` 저주 발동 → 손 버림 → 상태 −1).
 - 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(방어 흡수 → `damageTaken` → 가시 반사). 방어: `floor((n+보너스) × mult/100)` → 약화면 ×3/4 — **FX51(2026-12-29 주인님 결정): 플레이어 코인 payout 의 방어도 피해와 같은 `mult`(열기 배수+`multBonus`)·같은 버림을 받는다**(`blockGain(n, {mult, weak})` 하나가 실제 정산·`cashoutPreview`·예측이 쓰는 산식, 열기 0 은 ×1.0 이라 기존과 같다). 배수가 없는 방어: 적 행동의 방어(예고 포함), 소모품·유물이 주는 방어, `keepBlockPct` 보존. 약화 순서는 피해와 같다(배수 → 약화). 방어 4 이상 면의 열기 +1(`faceHeatRule.blockMin`)은 그대로다. 코인 면 글자("방어 6")는 기준값, 정산 산식은 툴팁·정산 줄에 `면 방어 6 × 배수 1.4 = 방어 8`. 회복: `n+보너스`(배수 없음).
-- keepTable(터짐 시): 기본 수치 `floor(/2)` 한 뒤 그 시점 배수.
+- (BUST1: 터짐 시 절반 정산 `keepTable` 은 삭제 — payout 의 `half` 도 없다.)
 
 **턴 종료**: `turnEnd` 트리거 → 손 전부 버림 → 상태 −1(`weak, vulnerable, blessed, jinx, ember`) → reactive 적 의도 재평가 → **열기는 그대로**. **적 턴**: 방어 0 → 용해 → `turnStart` 트리거 → 행동(DIFF1: 행동에 `heat` 연산이 있으면 **달아오름** — 플레이어 열기가 그만큼 오른다, 상한 10·`heatCap`·`noHeat` 적용, 의도에 불꽃+`+N` 으로 미리 보인다) → 적 상태 −1(`weak, vulnerable`) → 다음 의도.
 
@@ -97,10 +97,10 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 **정산 미리보기 합계**: `cashoutPreview` 가 실제 정산(`actCashout`)과 같은 구간 — `beforeCashout` 트리거 → 코인 정산 → `afterCashout`/`playerCashout` → 판 비우기 → 정산 끝 저주 — 의 피해·방어·회복을 합계에 넣는다(코인 밖 트리거 몫은 `total` 에만). "미리보기 19 ↔ 실제 20" 의 원인은 정산 뒤 유물·저주 트리거 피해가 합계에 빠진 것(코인별 내림은 `settleFormulaLines` 가 이미 설명). 속성 테스트: 무작위 1,000 상태에서 합계 == 실제.
 
 ## FX37 · 보상 유물 받지 않기 (2026-12-28)
-- 보상 액션 `skipRelic`(reward 화면): 보상의 유물 부분(자동·보스 선택형·저주 유물 해제형)을 받지 않고 닫는다. `taken.relic = true`·`reward.relicSkipped = true`·이벤트 `relicSkipped {from:'reward', auto, ids, gold}`·별빛 조각 `RELIC_SKIP_GOLD`(기본 **0** = 보상 없음(FX40, 소모품처럼); 양수로 올리면 그만큼 지급. `skipGoldBonus` 는 코인 건너뛰기에만 붙는다). 이미 받은 뒤·유물이 없는 보상은 `alreadyTaken`.
+- 보상 액션 `skipRelic`(reward 화면): 보상의 유물 부분(자동·보스 선택형·저주 유물 해제형)을 받지 않고 닫는다. `taken.relic = true`·`reward.relicSkipped = true`·이벤트 `relicSkipped {from:'reward', auto, ids, gold}`·칩 `RELIC_SKIP_GOLD`(기본 **0** = 보상 없음(FX40, 소모품처럼); 양수로 올리면 그만큼 지급. `skipGoldBonus` 는 코인 건너뛰기에만 붙는다). 이미 받은 뒤·유물이 없는 보상은 `alreadyTaken`.
 - 자동 유물(정예·이벤트 common)도 보상 화면에서는 **보류**다 — `reward.relics = [id]`·`relicAuto: true`·`taken.relic: false`, `run.relics` 에는 아직 없다. `takeRelic {index: 0}` 로 받으면 그때 획득(`relicGained`·픽업 효과), `skipRelic` 이면 영영 받지 않는다. 유물 후보 롤은 보상 생성 때 끝나므로 받든 말든 RNG 흐름이 같다(픽업 효과가 RNG 를 쓰는 유물만 그 효과만큼 다르다).
-- 해제형(`reward.release`)은 「해제 없이 닫기」로 `skipRelic` 이 된다(저주 유물 그대로). `proceed` 로 그냥 넘어가면 보류 유물은 사라진다(별빛 조각 없음) — 봇·시험은 `takeRelic` 을 먼저 해야 유물을 얻는다.
+- 해제형(`reward.release`)은 「해제 없이 닫기」로 `skipRelic` 이 된다(저주 유물 그대로). `proceed` 로 그냥 넘어가면 보류 유물은 사라진다(칩 없음) — 봇·시험은 `takeRelic` 을 먼저 해야 유물을 얻는다.
 
 ## FX40 · 보상 수령 방식 통일 (2026-12-28)
-- 코인·소모품·유물 보상은 모두 **카드를 클릭/탭해 받는다**(마우스 클릭=수령, 터치 첫 탭=강조·한 번 더 탭=수령; 같은 호버 강조·효과음). 받지 않으면 사라진다. 유물만 작은 `받지 않기` 보조 버튼이 있고(확인 창, 별빛 조각 없음), 코인은 `건너뛰기 +n` 이 따로 있다. 별도의 `받기` 큰 버튼은 없다.
+- 코인·소모품·유물 보상은 모두 **카드를 클릭/탭해 받는다**(마우스 클릭=수령, 터치 첫 탭=강조·한 번 더 탭=수령; 같은 호버 강조·효과음). 받지 않으면 사라진다. 유물만 작은 `받지 않기` 보조 버튼이 있고(확인 창, 칩 없음), 코인은 `건너뛰기 +n` 이 따로 있다. 별도의 `받기` 큰 버튼은 없다.
 - 도움말(보상 제목 ⓘ): "카드를 눌러 받아요. 받지 않으면 사라져요."

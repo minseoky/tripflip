@@ -11,10 +11,11 @@ export function headsChance(coin, ctx = {}, K = DEFAULT_CONSTANTS_V2) {
   return clamp(coin.heads + (coin.merged ? K.MERGED_HEADS : 0) + K.BLESS_PCT * blessed - K.BLESS_PCT * jinx + headsBonus, K.P_MIN, K.P_MAX);
 }
 
-// 잭팟 확률(정수 %): clamp(jackpot + jackpotBonus + 합성 3, 0, 50)
+// 잭팟 확률(정수 %): clamp(jackpot + jackpotBonus + 합성 3, 0, 50). FX67: 코인 jackpot 이 0 이면 보너스·합성과 상관없이 항상 0(잭팟 없음 코인).
 export function jackpotChance(coin = {}, ctx = {}, K = DEFAULT_CONSTANTS_V2) {
   const { jackpot = K.JACKPOT_BASE, merged = false } = coin;
   const { jackpotBonus = 0 } = ctx;
+  if (jackpot === 0) return 0;
   return clamp(jackpot + jackpotBonus + (merged ? K.MERGED_JACKPOT : 0), 0, K.JACKPOT_MAX);
 }
 

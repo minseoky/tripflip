@@ -5,8 +5,9 @@ import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites
 import { drawText, measureText, wrapText, C, col, FONTS, pxKey } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
-import { isV2View, typeRingColor, tipParts, faceTipText, JACKPOT_TIP } from './coinfaces.js';
+import { isV2View, typeRingColor, tipParts, faceTipText, jackpotTipOf } from './coinfaces.js';
 import { breakFaceText, faceSentence } from './facetone.js';
+import { isCondFace } from '../../shared/v2/facecond.js';
 import { tagText } from '../tags.js';
 import { curseChipOf, drawCurseChip, synergyLine } from './cursechip.js';
 import { stratChips, stratTipText, jobTipText, MARK_TIP } from '../strat.js';
@@ -271,7 +272,7 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   for (const f of ['H', 'T']) {
     const fv = view.faces[f];
     const text = faceTipText(view, f);
-    const kl = keywordLines(breakFaceText(text), INNER - 16, B, kwSpans); // FX33: 조건 ▶ 는 두 줄
+    const kl = keywordLines(breakFaceText(text), INNER - 16, B, kwSpans); // FX33·FX61: 조건이면 는 두 줄
     const bd = text.includes('🔥') ? badgePad(B) : 0; // 열기 배지(15px)가 윗줄·아랫줄을 먹지 않게 2px 여유
     rows.push({ y: y + bd, kind: 'face', face: f, up: !!fv.up, lines: kl.lines, kl, text, from: fv.from && fv.from !== view.id ? fv.from : null });
     y += LH * kl.lines.length + 5 + bd * 2;
@@ -280,8 +281,9 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   }
   if (!none && !(compact === 'mid' && !jackpotRowText(view))) { // mid 는 잭팟 분기가 없는 코인의 안내 문구(dim)를 뺀다
     const jt = jackpotRowText(view); // FX44: 잭팟 분기 코인은 안내 문구 대신 잭팟 때 일어나는 총 결과(★ 금색)
-    const lines = jt ? wrapDots(jt, INNER - 16, B) : wrapText(JACKPOT_TIP, INNER - 16, B);
-    rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: jt || JACKPOT_TIP, ...(jt ? { jackpot: true } : { dim: true }) });
+    const tipText = jackpotTipOf(view); // FX67: jackpot 0 코인은 "잭팟 없음" 안내
+    const lines = jt ? wrapDots(jt, INNER - 16, B) : wrapText(tipText, INNER - 16, B);
+    rows.push({ y, kind: 'face', face: 'E', up: false, lines, text: jt || tipText,...(jt ? { jackpot: true } : { dim: true }) });
     y += LH * lines.length + 5;
     // FX33: 조건·소멸·복제가 있는 면은 풀어쓴 문장(이면 …, 아니면 …·이번 전투 동안·정산하면 사라져요)
     const sents = compact && !lite ? [] : ['H', 'T'].map((f) => [f, faceSentence(view.faces[f].text || '', view.faces[f])]).filter(([, s]) => s);
@@ -339,7 +341,7 @@ function basicModel(view, { bust = null, face = null, extra = null, diff = null,
       const ckl = coinOnlySpans(text).length ? keywordLines(breakFaceText(text), INNER - 16, B, coinOnlySpans) : null; // FX32: 기본 툴팁에서도 코인 이름은 「」·보라 밑줄(키워드 밑줄은 상세에서만)
       const lines = ckl ? ckl.lines : wrapText(breakFaceText(text), INNER - 16, B);
       const bd = text.includes('🔥') ? badgePad(B) : 0;
-      rows.push({ y: y + bd, kind: 'face', face: f, up: !!view.faces[f].up, lines, ...(ckl ? { kl: ckl } : / ▶ |\+(?!\d)/.test(text) ? { kl: { lines, segs: lines.map((l) => [[l, false]]), n: 0 } } : {}), text, from: null }); // kl = FX33 구간 색 레이아웃(조건 문구만)
+      rows.push({ y: y + bd, kind: 'face', face: f, up: !!view.faces[f].up, lines, ...(ckl ? { kl: ckl } : isCondFace(text) || /\+(?!\d)/.test(text) ? { kl: { lines, segs: lines.map((l) => [[l, false]]), n: 0 } } : {}), text, from: null }); // kl = FX33 구간 색 레이아웃(조건 문구만)
       y += LH * lines.length + 5 + bd * 2;
       const d = diff && diff[f];
       if (d && d.parts && d.parts.length) { rows.push({ y: y - 2, kind: 'diff', from: d.from, parts: d.parts, pre: d.pre || '강화 전', post: d.post || '강화 후' }); y += 2 * LH + 2; }
@@ -368,11 +370,14 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
     pp = placePanel({ w: m.w, h: m.h }, anchor, { prefer, avoid: opts.avoid, spots: opts.spots }); // 조작 버튼(금지 영역)을 피해 배치 — 상세도 핵심 영역을 가능한 한 피한다(FX29a)
   }
   if (opts.at) pp = { x: opts.at.x, y: Math.max(1, Math.min(opts.at.y, (opts.atBottom || 360 - 1) - m.h)), side: 'fixed', clear: true }; // 도감 상세 카드처럼 제자리에 박힌 쓰임 — 배치기가 옮기지 않고 화면 안으로만 올린다
+  if (opts.bare) pp = { x: opts.bare.x, y: opts.bare.y, side: 'bare', clear: true }; // FX66: 도감 설명 상자 안(스크롤) — 위치를 그대로 쓰고 옮기지·틀을 그리지 않는다(호출부가 클립)
   const x = pp.x;
   const y = pp.y;
   if (globalThis.__tf) globalThis.__tf.coinTipLast = { at: Date.now(), level, name: view.name, id: view.id, rect: { x, y, w: m.w, h: m.h }, rows: m.rows.map((r) => ({ kind: r.kind, face: r.face, jackpot: !!r.jackpot, pct: r.pct, chip: r.chip ? r.chip.label || r.chip.tip || true : undefined, text: r.text || r.flags || (r.lines ? r.lines.join(' ') : '') })) }; // 디버그 훅(?debug=1): smoke_fx45 가 전 화면 규칙 일관성을 읽는다
-  drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
-  noteTipRect('coin', { x, y, w: m.w, h: m.h });
+  if (!opts.bare) {
+    drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
+    noteTipRect('coin', { x, y, w: m.w, h: m.h });
+  } else if (opts.bare.rect) noteTipRect('coin', opts.bare.rect); // 보이는 상자 사각형만 알린다(스크롤로 클립된 부분은 화면 밖일 수 있다)
   const F = m.f;
   const B = F.body;
   for (const r of m.rows) {
@@ -388,7 +393,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       let cx = x + 8;
       [['앞', 'H'], ['뒤', 'T'], ['잭팟', 'E']].forEach(([lab, f], i) => {
         if (i) { drawText(g, ' · ', cx, ry, { font: B, color: C.mauve_2 }); cx += measureText(' · ', B); }
-        const t = `${lab} ${r.pct[f]}%`;
+        const t = f === 'E' && !r.pct.E ? `${lab} 없음` : `${lab} ${r.pct[f]}%`; // FX67: 잭팟 0% = 잭팟 없음(oddsLine 과 같은 규칙)
         drawText(g, t, cx, ry, { font: B, color: col(FACE_COLOR[f]), shadow: true });
         cx += measureText(t, B);
       });

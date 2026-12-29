@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { OPS, REMOVED_OPS, STATUS_KEYS, TRIGGER_EVENTS, MODIFIER_KEYS, TAGS, STRAT_TAGS } from '../src/shared/v2/constants.js';
 import { RETIRED_TERMS, KEYWORDS_V2 } from '../src/shared/v2/keywords.js';
 import { structureDup } from './lib/coin_sig.mjs';
+import { splitCondFace } from '../src/shared/v2/facecond.js';
+import { faceLines } from '../src/shared/v2/migrate.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
@@ -75,10 +77,12 @@ function checkFaceText(where, f) {
   if (f.heat > 0 ? !t.startsWith(`🔥${f.heat} `) : t.includes('🔥')) err(where, `열기 ${f.heat} 와 텍스트 불일치: ${t}`);
   if (/(^|[\s(+×÷])[nNxX]($|[\s)·])/.test(t)) err(where, `변수 기호: ${t}`);
   for (const w of FACE_FORBIDDEN) if (new RegExp(`(^|[^가-힣])${w}($|[^가-힣]|[은는이가을를의도만과와로으])`).test(t)) err(where, `금지어 ${w}: ${t}`);
-  if (/ \/ /.test(t)) err(where, `슬래시로 효과를 가르지 않는다(FX33: 조건 ▶ 성공 or 실패): ${t}`);
-  if (/ or /.test(t) && !/ ▶ /.test(t)) err(where, `or 는 "조건 ▶ 성공 or 실패" 안에서만: ${t}`);
-  // FX33: 조건 문구는 두 줄("조건 ▶" / "성공 or 실패") — 한도 24자는 줄마다
-  const lines = t.includes(' ▶ ') ? [`${t.slice(0, t.indexOf(' ▶ '))} ▶`, t.slice(t.indexOf(' ▶ ') + 3)] : [t];
+  if (/ \/ /.test(t)) err(where, `슬래시로 효과를 가르지 않는다(FX33: 조건이면 참 혹은 거짓): ${t}`);
+  // FX61: ▶·or 표기는 없어졌다. 혹은 은 "조건이면 참 혹은 거짓" 안에서만 쓴다.
+  if (/ ▶ | or /.test(t)) err(where, `옛 표기 ▶·or (FX61: 조건이면 참 혹은 거짓): ${t}`);
+  if (/ 혹은 /.test(t) && !splitCondFace(t)) err(where, `혹은 은 "조건이면 참 혹은 거짓" 안에서만: ${t}`);
+  // FX33: 조건 문구는 두 줄("조건이면" / "참 혹은 거짓") — 한도 24자는 줄마다
+  const lines = faceLines(t);
   const longest = Math.max(...lines.map((l) => [...l].length));
   if (longest > 24) { info.longText.push(`${where}: 줄 ${longest}자 ${t}`); if (!args.has('--memory')) err(where, `24자 초과(줄 ${longest}): ${t}`); }
 }
@@ -223,8 +227,8 @@ export async function main() {
 
   // 키워드·도움말
   const kw = (raw.keywords && raw.keywords.keywords) || [];
-  if (kw.length !== 38) err('keywords', `항목 ${kw.length} ≠ 38`);
-  if (KEYWORDS_V2.length !== 38) err('KEYWORDS_V2', `항목 ${KEYWORDS_V2.length} ≠ 38`);
+  if (kw.length !== 39) err('keywords', `항목 ${kw.length} ≠ 39`);
+  if (KEYWORDS_V2.length !== 39) err('KEYWORDS_V2', `항목 ${KEYWORDS_V2.length} ≠ 39`);
   for (const k of kw) {
     if ([...k.short].length > 24) err(`keywords.${k.id}`, `short ${[...k.short].length}자`);
     for (const f of ['name', 'short', 'long']) if (retiredIn(k[f]).length) err(`keywords.${k.id}.${f}`, `폐기어 ${retiredIn(k[f])}: ${k[f]}`);

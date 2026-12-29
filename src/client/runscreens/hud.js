@@ -1,4 +1,4 @@
-// 런 화면 공통 상단 HUD(체력·별빛 조각·막/층·유물 줄·소모품 3칸·주머니/설정 버튼). 값은 부드럽게 따라가며(HP 바·골드 카운트), 툴팁·유물 보기 연결.
+// 런 화면 공통 상단 HUD(체력·칩·막/층·유물 줄·소모품 3칸·주머니/설정 버튼). 값은 부드럽게 따라가며(HP 바·골드 카운트), 툴팁·유물 보기 연결.
 import { drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, C } from '../text.js';
 import { drawSlotIcon } from './cards.js';
@@ -66,8 +66,8 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     syncLabels();
     if (!r) return;
     const goldW = 14 + measureText(String(r.gold), 'sm');
-    ui.tipRegion({ x: 4, y: 2, w: 78, h: 14 }, [`체력 ${r.hp}/${r.maxHp}`, '0 이 되면 런이 끝나요. 휴식·이벤트로 회복해요.'], 'hud_hp');
-    ui.tipRegion({ x: 4, y: 17, w: goldW + 6, h: 13 }, ['별빛 조각', `상점에서 써요. 보상 코인을 건너뛰면 +${5 + ((r.modifiers && r.modifiers.skipGoldBonus) || 0)}.`], 'hud_gold');
+    ui.tipRegion({ x: 4, y: 2, w: 78, h: 14 }, [`체력 ${r.hp}/${r.maxHp}`, '0이 되면 런이 끝나요. 휴식·이벤트로 회복해요.'], 'hud_hp');
+    ui.tipRegion({ x: 4, y: 17, w: goldW + 6, h: 13 }, ['하우스 칩', `상점·보상에 쓰는 재화예요. 보상 코인을 건너뛰면 +${5 + ((r.modifiers && r.modifiers.skipGoldBonus) || 0)}.`], 'hud_gold');
     ui.tipRegion({ x: 4 + goldW + 6, y: 17, w: 76 - goldW - 4, h: 13 }, [`${r.act >= 4 ? '최종막' : `${r.act}막`} ${Math.max(1, runFloor(r))}/${r.map.rows}층`, '맨 위 층의 보스를 쓰러뜨리면 다음 막으로 가요.'], 'hud_floor');
     const row = rowNow();
     row.cells.forEach((rr, i) => {
@@ -114,7 +114,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
       g.restore();
     }
     drawText(g, `${Math.round(hpShown)}/${r.maxHp}`, 6 + (bw >> 1), 4, { font: 'sm', align: 'center', color: C.white, outline: C.void });
-    // 별빛 조각 · 막/층
+    // 칩 · 막/층
     const gtxt = String(Math.round(goldShown));
     drawIcon(g, 'icon_res_shard', 5, 16);
     drawText(g, gtxt, 19, 18, { font: 'sm', color: C.yellow_3, shadow: true });

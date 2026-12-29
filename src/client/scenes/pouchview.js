@@ -10,6 +10,7 @@ import { drawPanel } from '../gfx/sprites.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { avoidRects } from '../tooltip.js';
 import { diffParts } from '../coininfo.js';
+import { toneRuns } from '../gfx/facetone.js';
 import { drawNumber } from '../gfx/sprites.js';
 import { drawText, measureText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
@@ -293,7 +294,7 @@ export function createPouchViewScene(ctx) {
         let dx = 394;
         drawText(g, '강화 ▸', dx, ly + 10, { font: 'sm', color: C.lime_3 });
         dx += measureText('강화 ▸ ', 'sm');
-        for (const pt of r.parts) { drawText(g, pt.text, dx, ly + 10, { font: 'sm', color: pt.changed ? C.lime_3 : C.white, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
+        for (const pt of toneRuns(r.parts, C.lime_3, C.white)) { drawText(g, pt.text, dx, ly + 10, { font: 'sm', color: pt.color, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
         ly += 21;
       }
       return;

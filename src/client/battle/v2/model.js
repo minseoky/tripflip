@@ -5,9 +5,9 @@ import { intentView, heatView } from '../../../shared/v2/index.js';
 import { statusExplainer } from '../../keywords/status_explain.js';
 
 export const KNOWN_EVENTS_V2 = new Set([
-  'battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'heat', 'jackpot', 'streak', 'bustCheck', 'bust', 'bustCancelled', 'flip', 'clone',
+  'battleStart', 'turnStart', 'turnEnd', 'shuffle', 'draw', 'drawStop', 'toss', 'heat', 'jackpot', 'streak', 'bustCheck', 'bust', 'flip', 'clone',
   'fizzle', 'consume', 'cashoutStart', 'payout', 'cashoutEnd', 'damage', 'block', 'blockReset', 'heal', 'maxHp', 'status', 'statusBlocked', 'coinMoved', 'coinAdded',
-  'choiceRequest', 'choiceMade', 'choiceSkipped', 'trigger', 'triggerDepth', 'itemUsed', 'itemGained', 'itemLost', 'relicUsed', 'relicSealed', 'rewind',
+  'choiceRequest', 'choiceMade', 'choiceSkipped', 'trigger', 'triggerDepth', 'itemUsed', 'itemGained', 'itemLost', 'relicUsed', 'relicSealed',
   'intent', 'enemyMove', 'phase', 'phaseSkip', 'summon', 'summonFailed', 'death', 'gold', 'ignored', 'rejected', 'victory', 'defeat', 'curseFired', 'curseCapped',
 ]);
 
@@ -116,6 +116,20 @@ export function intentChipParts(view) {
   return out;
 }
 
+/**
+ * 의도 칩 접기(DIFF1): 칩 폭(widthOf(요소))이 maxW 를 넘고 요소가 3개 이상이면 "핵심 2개 + 외 N" 으로 줄인다.
+ * 핵심 우선순위: 달아오름(열기 칩은 접히지 않는다) > 피해 > 나머지(원래 순서). 남은 요소는 접힌 칸 `{ fold: N, line }` 하나로 — 툴팁에는 전부 나온다.
+ */
+export function foldIntentChip(chip, widthOf, maxW = 90) {
+  const total = (list) => list.reduce((n, c) => n + widthOf(c), 0) + (list.length - 1) * 8;
+  if (chip.length < 3 || total(chip) <= maxW) return chip;
+  const rank = (c) => (c.icon === 'icon_intent_heat' ? 0 : /attack/.test(c.icon) ? 1 : 2);
+  const keep = new Set([...chip].sort((a, b) => rank(a) - rank(b) || chip.indexOf(a) - chip.indexOf(b)).slice(0, 2));
+  const kept = chip.filter((c) => keep.has(c));
+  const rest = chip.filter((c) => !keep.has(c));
+  return [...kept, { icon: null, fold: rest.length, num: `외 ${rest.length}`, word: '', line: rest.map((c) => c.line).join(' / ') }];
+}
+
 /** 적 행동(DSL)을 한 줄로(툴팁): 피해·방어·상태. */
 export function describeEffectsV2(effects) {
   const parts = [];
@@ -160,7 +174,23 @@ export const multText = (mult) => `×${(mult / 100).toFixed(1)}`;
 // ───────── FX18: 코인별 피해 산식 ─────────
 /** 배수 정확한 값 "2.2"·"2.35"(툴팁 산식용; 게이지의 ×2.2 표기와 같은 숫자). */
 export const multExact = (mult) => `${+(mult / 100).toFixed(2)}`;
-const FACE_WORD = { H: '앞', T: '뒤', J: '세움' };
+/** FX69: 배수 출처 한 줄 "기본 ×1.0 + 보너스 0.3"(보너스 0 이면 ''). base = 상수 MULT_PCT[열기], mult = 엔진이 준 표시 값(= base + multBonus). */
+export function multSourceLine(mult, base, who = '') {
+  const bonus = mult - base;
+  if (!bonus) return '';
+  return `기본 ${multText(base)} ${bonus > 0 ? '+' : '−'} ${who ? `「${who}」` : '보너스'} ${multExact(Math.abs(bonus))}`;
+}
+/** FX70: 정산 배수 보정(multBonus)을 주는 유물 이름들 — 글림의 시작 유물 행운 안테나 등. 없으면 ''(보너스로 표기). */
+export function multBonusSource(content, relicIds = []) {
+  const names = [];
+  for (const id of relicIds) {
+    let r = null;
+    try { r = content.getRelic(id); } catch { /* 모르는 유물 */ }
+    if (r && r.modifiers && r.modifiers.multBonus) names.push(r.name);
+  }
+  return names.join('·');
+}
+const FACE_WORD ={ H: '앞', T: '뒤', J: '세움' };
 
 /** FX51: 방어 산식 "면 방어 6 × 배수 1.4 = 8"(피해와 같은 형식). blockCalc 없으면 결과만. */
 export function blockFormulaLine(pv) {
@@ -320,8 +350,8 @@ export function landEntry(ev, coin) {
 export function applyEvent(d, ev, aux = {}) {
   const coin = aux.coin || (() => null);
   switch (ev.t) {
-    case 'battleStart': case 'drawStop': case 'bustCheck': case 'bustCancelled': case 'fizzle': case 'consume': case 'trigger': case 'triggerDepth':
-    case 'statusBlocked': case 'relicUsed': case 'rewind': case 'enemyMove': case 'summonFailed': case 'ignored': case 'rejected': case 'cashoutStart':
+    case 'battleStart': case 'drawStop': case 'bustCheck': case 'fizzle': case 'consume': case 'trigger': case 'triggerDepth':
+    case 'statusBlocked': case 'relicUsed': case 'enemyMove': case 'summonFailed': case 'ignored': case 'rejected': case 'cashoutStart':
     case 'cashoutEnd': case 'turnEnd': case 'bust': case 'jackpot':
       break;
     case 'payout': { const c = d.table.find((x) => x.inst === ev.inst); if (c) c.paid = true; break; }

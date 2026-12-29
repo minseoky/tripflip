@@ -136,7 +136,7 @@ state.setSave(save)            // 전체 교체 + saveSync(2초 디바운스·40
 state.patchSettings({bgm: .5}) // 설정 일부(알 수 없는 키 → throw). 볼륨·효과 줄이기·화면 배율 즉시 반영
 state.commitRun(run)           // state.run = run 후 세이브에 저장(**run.pending 이 null 일 때만**; 저장하면 true). run=null 이면 런 삭제
 state.endRun()                 // 결과 화면을 떠날 때: run 과 세이브의 run 을 비움
-state.codex({coins, relics, items, enemies, species})   // 도감 합집합 추가
+state.codex({coins, relics, items, enemies, species, events, evPick})   // 도감 합집합 추가(events=방문 이벤트 ID, evPick={ID:선택번호})
 state.savedRun() / state.loadSave()
 ```
 - **런 상태는 `dispatchRun` 의 반환 `run` 을 `state.commitRun(run)` 으로 넘기는 것이 전부다.** 전투 중 행동마다 호출해도 되지만 `pending != null` 이면 저장을 건너뛴다.
@@ -243,6 +243,7 @@ state.savedRun() / state.loadSave()
 - `scenes/common.dimScreen(g, a=0.72)`: push 오버레이가 뒤 화면을 눌러 두는 공용 함수(패널은 alpha 1).
 - 전투: `battle/session` env 의 `hitStop(n≤3)` → `S.freeze` 틱 동안 `scenes/battle.update` 가 연출 시계를 멈춘다(`reduceFx` 면 무시). 데미지 팝업 위계는 `director.doDamage`(5 미만 시트 1배 / 5+ 큰 글자 / 15+ 2배 확대), `fxplayer.popup` 의 `scale` 로 전달.
 - 보스 위성은 `layout.enemyLayout().sats` 크기(64px)대로 ×1 로 그린다(`stage.js`).
+- FX63 전체 피해 묶음 비트: `battle/v2/beat.js planDamageBeat(events, i, kindOf)`(순수) 가 같은 source·inst·kind 의 적 대상 `damage`(+가시 반격·죽은 적 `death`)를 한 묶음으로 계획(보스 처치·적 1마리는 null) → `DirectorV2.doDamageBeat` 가 같은 틱에 `damageFx`(v1 `doDamage` 에서 분리, 대기 없음)·효음 1회·`stage.hpBeat(ids, dur, disp)`(`hpbar_model.hpBeatStep`, dur 0=즉시) 실행. 엔진 이벤트는 불변.
 - **FX2(구조·정보 정확성)**: `shared/toss.faceOddsPct(pH,pE)` = 화면 확률 표기의 유일한 함수(합 100). `client/josa.js` = `josa(word,'을/를'|'이/가'|'은/는'|'과/와'|'으로/로')`·`josaQ(name,pair)`(「이름」 뒤 조사). `battle/turnlog.js`(순수) = 정산 요약(`summarizeEvents`·`settleLines`)·배드 트립 한 줄(`bustLine`)·패배 원인(`createTurnLog`·`defeatCause`·`defeatTip`·`turnLine`); 세션 `S.turnLog`·`S.note`(정산 직후 1.5초 요약, `scenes/battle.drawSettleNote`), 패배 시 `ctx.state.defeatLog = {cause,tip,turns}` 를 결과 씬(`result.js`, 「패인 보기」 = `result_cause.drawCausePanel`)이 읽고 비운다. 포기: `dispatchRun({type:'abandon'})` 가 `run.x.abandoned=true` → `summarizeRun().abandoned` → 결과 "포기"·기록 제외(`applyRunEnd`·`newRecords`). 합성 미리보기 `runscreens/model.mergeSummary(content, card)`. 용어 사전 기록: `ctx.explain.noteTip(tip)`(툴팁 키워드)·해설을 끈 상태의 `offerEvents` 도 개념을 기록. `runscreens/flow.recordCodex` 가 `battleStarted` 의 적을 도감에 기록. 용어집 정적 검사 `test/client/glossary.test.js`(금지어는 VOICE §7).
 - **FX9(배드 트립 확률 감사)**: 세션 `S.bustView(inst?)` → `{pct(최대), min, exact, uncertain, detail, inst}` — 코인을 골랐으면 그 코인의 `tossOdds` 드라이런(콜 선택 포함, `S.handInfo` 캐시 키 = `inst|콜`), 아니면 던질 수 있는 손 코인 전체 범위(캐시 `__outlook|콜`). `S.bustPct(inst)` 는 `S.bustView(inst).pct`. 전투 V 에 `V.bust` 추가, HUD 는 면·코인마다 값이 다르면 「배드 트립 / 최대 n%」. 순수 문구 모듈 `battle/bust_text.js`: `bustFormula(trip,safe,K)`("트립 6 − 안전선 4 = 2단계 × 20% = 40%")·`bustTipLines(bust,K)`(게이지 툴팁)·`bustHitLine(pBust)`(배드 트립 배너 아래 "20% 확률에 걸렸어요")·`liveBustStats(run)`·`bustRunLine(stats)`("이번 런 배드 트립 n회 / 기대 m회", 게이지 툴팁·통계 화면). `cause.js`: `trip` 이벤트 `cause:'chill'` → "냉정 덕분에 트립 +n".
 
@@ -398,12 +399,12 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 `src/client/coinname.js`(순수): `coinDisplayName(view)` → `{base, suffix:''|'+'|'++', merged, faces, state}`, `coinNameText(view)` → `◆ 이름++`, `fitCoinName(view, maxW, measure, markW)`(접미·마크 보존, 이름만 …). `gfx/coinname.js`: `drawCoinName(g, view, x, y, {font, align, color, maxWidth, dim})`, `coinNameWidth`, `drawCoinBadge`(drawCoin 이 프레임 0/6 에서 모서리 표식, `opts.enhBadge=false` 로 끔). `summarizeEvents(events, content, pouch?)`. 툴팁 모델에 `nameText`·`display`.
 
 ## FX33 — 면 문구 구간·풀어쓰기 (`src/client/gfx/facetone.js`)
-순수 모듈(DOM 없음). 코인 면 문구 `조건 ▶ 성공 or 실패`·`+가산항`·`(소진)` 의 구간을 다룬다.
+순수 모듈(DOM 없음). 코인 면 문구 `조건이면 참 혹은 거짓`(FX61)·`+가산항`·`(소진)` 의 구간을 다룬다. 조건 경계는 `shared/v2/facecond.js splitCondFace`(끝말 이면·하면·있으면·순서면·일 때) 한 곳.
 - `TONE`(구간→trip32 인덱스)·`toneColor(t)`·`contrast(a,b)`: 구간 색. FX31(상태 문구 색)도 이 팔레트 표를 확장해 쓴다.
 - `toneMap(full)` → 글자별 구간 배열(`heat|text|cond|arrow|good|or|else|add|consume`), `parseFaceText(text)` → `[{t,s}]`(엔진 `faceText` 세그먼트와 같은 어휘).
-- `breakFaceText(text)`: 조건 문구를 `조건` / `▶ 성공 or 실패`(길면 `or 실패` 를 셋째 줄로)로 나눈다. 렌더러가 줄바꿈 전에 적용(툴팁 면 줄·보상 카드·`runscreens/cards.js drawFaceLines`).
+- `breakFaceText(text)`: 조건 문구를 `조건이면` / `참 혹은 거짓`(길면 `혹은 거짓` 을 셋째 줄로)로 나눈다. 렌더러가 줄바꿈 전에 적용(툴팁 면 줄·보상 카드·`runscreens/cards.js drawFaceLines`).
 - `splitFace(text)` → `{heat, pre, cond, good, els}`, `faceSentence(text, face?)` → 풀어쓰기 문장(조건·소멸·복제·추가 코인; `face` 에 정의가 있으면 `addCoin` 의 `to`·`temp` 를 읽는다).
-- `keywords/draw.js drawKeywordLayout(g, kl, x, y, { tone: true })`: 줄 안의 구간마다 색(키워드 강조가 우선). `drawKeywordText` 는 문구에 ` ▶ ` 가 있으면 자동.
+- `keywords/draw.js drawKeywordLayout(g, kl, x, y, { tone: true })`: 줄 안의 구간마다 색(키워드 강조가 우선). `drawKeywordText` 는 `isCondFace(text)` 면 자동(조건·참 하늘 cyan_3 · `혹은` 회색 mauve_2 · 거짓 살구 orange_4).
 - `coininfo.js coinTooltipModel` 상세 `faces[f].sentence` 추가(기본 `level:'basic'` 에는 없음). `gfx/coinfaces.js mainClause` 는 `▶`·`or` 기준 성공 쪽 절.
 엔진 쪽(`src/shared/v2/migrate.js`): `faceText(face,{names,curse})` → 세그먼트 배열, `faceTextPlain` → 문자열(데이터 `text` 정본), `faceLines(text)` → `["조건 ▶","성공 or 실패"]`, `FACE_LINE_MAX`(줄당 24자). 재생성 `node tools/fx33_apply.mjs`.
 
@@ -437,7 +438,7 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - 코인 툴팁 모델(`coinTipModel`·`coinTipModelBasic`)은 결과에 `f`(폰트 묶음)를 담고 그리기가 그 값을 쓴다. 화면(360)을 넘는 상세는 compact 로 줄인다. 키워드 패널(`panelModel`)은 높이 합이 화면의 70% 를 넘으면 뒤 항목부터 접는다.
 
 ## 26. 줄바꿈 금칙·QA 훅 (FX45)
-- `text.js wrapText`: 괄호 묶음 `(소진)`·`「코인 이름」`(공백 없는 12자 이하)은 한 덩어리, 여는 괄호는 다음 글자에 붙고, 8자 이하 한글 낱말은 줄 중간에서 끊지 않으며, `setNoBreakWords(names)`(키워드 사전 이름·별칭 — `keywords/index.js rebuild` 가 자동 등록, 여러 낱말 이름 `별빛 조각` 포함)로 등록한 낱말도 그대로 둔다. 8자를 넘는 낱말·폭보다 긴 덩어리만 글자 단위로 쪼갠다. 가드: `test/client/fx45_wrap_nobreak.test.js`(전 코인 면 문구 × 폭 50~150 × sm/md).
+- `text.js wrapText`: 괄호 묶음 `(소진)`·`「코인 이름」`(공백 없는 12자 이하)은 한 덩어리, 여는 괄호는 다음 글자에 붙고, 8자 이하 한글 낱말은 줄 중간에서 끊지 않으며, `setNoBreakWords(names)`(키워드 사전 이름·별칭 — `keywords/index.js rebuild` 가 자동 등록, 여러 낱말 이름 `칩` 포함)로 등록한 낱말도 그대로 둔다. 8자를 넘는 낱말·폭보다 긴 덩어리만 글자 단위로 쪼갠다. 가드: `test/client/fx45_wrap_nobreak.test.js`(전 코인 면 문구 × 폭 50~150 × sm/md).
 - `runscreens/reward_layout.js coinDescLayout`: 카드 아래 면 요약 줄도 `keywordLines`(코인 이름만 「」·보라 밑줄)로 줄바꿈하고 줄마다 `segs` 를 돌려준다(`picker.js` 가 그대로 그림).
 - `gfx/coins.js`: `coinTipModel(view, { maxH })`(상세가 maxH 를 넘으면 `sent`(전략·태그 줄 생략, 풀어쓴 문장 유지) → `mid` → 면 설명만), `drawCoinTip(..., { at, atBottom })`(제자리 카드의 바닥 한계 — 도감은 상세 영역 바닥). 디버그 훅 `__tf.coinTipLast`(`{ at, level, name, id, rect, rows[] }`) = 마지막으로 그린 코인 툴팁(`tools/smoke_fx45.py` 가 전 화면 규칙을 읽는다).
 - `battle/tips.js drawLinesTip`: 줄에 `optional: true` 를 달면(열기 게이지의 판정 숫자·런 통계·최근 변화) 자리가 안 나올 때 뒤에서부터 덜어 낸다.
@@ -451,3 +452,17 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - **가림 규칙**: 또렷 글자 위에 불투명/딤 판을 덮을 때는 `clearTextLayer()`(전부) 또는 `cutTextLayer(x,y,w,h)`(겹치는 것만)를 판을 그리기 **전에** 호출. 이미 적용: 씬 스택 오버레이(scenemanager)·`dimScreen`·`ui.modal`·해설 카드 패널. 새 풀스크린 팝업·카드를 만들면 직접 호출.
 - 설정·QA: `setFontMode(m)`(main.js onSettings 가 호출), `?fontmode=clean|pixel`(QA 덮어쓰기), 테스트는 `markCleanReady(true)`, 대기열 확인 `peekTextLayer()`. 캡처 `tools/uiq5_run.sh`·`uiq5_sbs.py`, 서버 `tools/uiq5_srv.sh`(8343).
 - 알려진 한계: 이벤트·결과·도감 본문 등 UIQ4 소유 화면은 아직 `font:'md'` 고정이면 픽셀 → `uiFont('md')` 로 바꾸면 따라온다. 전환 크로스페이드용 `renderer.snapshot()` 에는 또렷 글자가 없다.
+
+## FX65 — 코인별 타격 연출·사운드 (`src/client/battle/v2/hitfx/`)
+
+정본 기획서 `docs/HIT_FX.md`, 배정표 `data/v2/hit_fx.json`(부팅 때 `ctx.raw2.hit_fx` 로 로드, 없으면 모든 피해가 기존 연출). 검사 `node tools/hit_fx_check.mjs`, 테스트 `test/client/hitfx_*.test.js`·`test/shared/v2/hit_fx_table.test.js`.
+
+- `resolve.js` (순수): `resolveHitFx(ev, { table, events, index, coinOf })` → `{ fx, tone, pitch, level, source, face, jackpot, hit:{i,n} }` | `null`(= 기존 연출). `levelOf(ev)` 4단계(small/normal/big/crit, 전부 막힘 `blocked`), `lastSource`(유물 `trigger`·소모품 `itemUsed` 역추적), `faceOfInst`(payout 의 face), `hitIndexOf`(다단 히트), `relicTargetsRandom`(고르기 큐), `hitFxTableOf`(로더 가드).
+- `archetypes.js` (순수): `ARCH[fx](o)` → `{ els, reaction, sfx, shake?, sweep?, vignette?, pulse? }`. 요소 `{ L(0·1 코어·2 확산·3 파편·'S' 스윕), a, b, type, … }` — 렌더 가능한 type: `line ring disc rect shape poly parts bolt flick ghost dart outline die spike orbit flame`. 모든 치수는 `o.k`(단계 × 보스 × `ZOOM`) 배율.
+- `timeline.js` (순수): `buildHitTimeline({ fx, tone, level, targets:[{id,cx,cy,hy,fy,boss?,level?,dir?}], speed, reduceFx, pitch, jackpot, tier, hit })` → `{ length, warp, groups, sweep, sfx, shake, hitStop, vignette, pulse }`. 시간은 기본 속도 틱이고 재생 때 `t × warp` 로 표본한다(animSpeed 1.5·2, 다단 히트 60%). `speed ≥ 3`(즉시)이면 null. 파티클 상한은 단계(3·6·12·18, T3 치명 24)와 묶음 합계(6·12·24)로 깎는다. `reduceFx`: 코어(L1)만 중간 프레임 6틱 정지 + 반응은 플래시 색만.
+- `render.js`: `drawHitFrame(g, tl, t, env)` — `fillRect`·정수 좌표만(같은 모양은 작은 캔버스로 캐시해 한 번에 찍는다), 숫자 팝업 띠(몸 중심 ±28 × y −44..−6)는 6틱 뒤 L2·L3 알파 ≤ 0.5(클립으로 띠 안쪽만 물린다).
+- `index.js`: `createHitFx({ stage, getReduceFx, getSpeed, getTier, onSfx, makeCanvas, getSecondary })` → `{ play(spec), update(), render(g), clear(), count(), state() }`. 동시 인스턴스 ≤ 4, 타격 보이스 6틱 창에 ≤ 3, 같은 원형 2초 안 반복은 ±1 st 교대(`createSfxGate`). `fxplayer.setLayer('hitfx', hf)` 로 파티클 위·숫자 팝업 아래에 그려진다.
+- `DirectorV2`: `damageFx` 를 덮어 `hitPlay`(단일)·`hitBeatBegin`(FX63 묶음 한 타 — 같은 틱·사운드 1세트)·가시 반격(`kind:'spikes'` → 적 몸에서 `spike.reflect`)·무작위 대상 유물의 고르기 큐(`doDamage`)를 붙인다. v1 `Director` 에는 확장점 `hitFxEnemy()`·`hitStopOf()` 만 추가(기본값 = 기존 동작). 디버그: `?debug=1` 이면 `window.__hitfx.play(spec)`.
+- `AlienActor.hit({ dir, flash, fl, flashes, push, pt, press, pr, wobble, chroma, jump, lift, drop, flipTicks, tint, len })` — 선택 인자 추가만(없으면 기존 `hitFrame`). 순수 `hitFrameX(t, dir, o)`.
+- 사운드 23종(`sfx_hit_*`, 정의 `hitfx/sfx_hit_defs.js` → `sfx_defs.js` 가 spread, `SFX_NAMES` 등록). 단계별 피치(+3·0·−2·−4 st)·볼륨(0.7·0.85·1·1)과 큼·치명의 `sfx_hit_heavy` 밑깔기.
+- 캡처·스모크: `tools/fx65_srv.sh`(포트 8360), `tools/smoke_fx65.py`(shots·all·group·boss) + 호스트 `tools/fx65_sheet.py`, 일괄 `tools/fx65_shots.sh`.

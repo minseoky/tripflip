@@ -128,7 +128,7 @@
     {
       "id": "ACH_streak_5",
       "name": "다섯 연속",
-      "text": "연속 5 를 만든다.",
+      "text": "연속 5를 만든다.",
       "icon": "badge_ach_streak_5",
       "cond": {
         "stat": "maxStreak",
@@ -140,7 +140,7 @@
     {
       "id": "ACH_streak_8",
       "name": "여덟 연속",
-      "text": "연속 8 을 만든다.",
+      "text": "연속 8을 만든다.",
       "icon": "badge_ach_streak_8",
       "cond": {
         "stat": "maxStreak",
@@ -156,7 +156,7 @@
     {
       "id": "ACH_trip_12",
       "name": "끝까지",
-      "text": "열기 10 으로 정산한다.",
+      "text": "열기 10으로 정산한다.",
       "icon": "badge_ach_trip_12",
       "cond": {
         "stat": "maxTrip",
@@ -310,7 +310,7 @@
     {
       "id": "ACH_dose_5",
       "name": "중독",
-      "text": "도즈 5 로 승리한다.",
+      "text": "도즈 5로 승리한다.",
       "icon": "badge_ach_dose_5",
       "cond": {
         "custom": "win_dose_5"
@@ -319,7 +319,7 @@
     {
       "id": "ACH_dose_10",
       "name": "과다 복용",
-      "text": "도즈 10 으로 승리한다.",
+      "text": "도즈 10으로 승리한다.",
       "icon": "badge_ach_dose_10",
       "cond": {
         "custom": "win_dose_10"

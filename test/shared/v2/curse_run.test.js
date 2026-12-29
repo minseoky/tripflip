@@ -64,7 +64,7 @@ describe('D3 · 상점 딜러 진열(뒷골목 명함)', () => {
     assert.equal(withCard.dealer.bonusGold, K.CURSE_DEALER_GOLD);
     assert.equal(withCard.coins.length, base.coins.length - 1);
   });
-  test('takeDealer: 저주가 주머니에, 별빛 조각 +45, purchased kind dealer, 두 번은 거부', () => {
+  test('takeDealer: 저주가 주머니에, 칩 +45, purchased kind dealer, 두 번은 거부', () => {
     const { run } = enter(newRun(11, { relics: ['REL_dealer_card'], gold: 100 }), 'shop');
     const before = curseCount(run);
     const res = step(run, { type: 'takeDealer' });

@@ -44,7 +44,7 @@ function makeEnv(content, s) {
   return {
     content, K: content.constants, s, events: [], over: s.outcome !== null,
     rngs: { toss: createRng(s.rng.toss), bust: createRng(s.rng.bust), combat: createRng(s.rng.combat) },
-    trigQ: [], active: [], curDepth: 0, coinDepth: 0, chainDepth: 0, bustFlags: null, uncertain: false,
+    trigQ: [], active: [], curDepth: 0, coinDepth: 0, chainDepth: 0, uncertain: false,
   };
 }
 
@@ -346,7 +346,7 @@ function runAct(env, act) {
   }
 }
 
-// 정산·keepTable 의 payout 에서만: 첫 damage|block|heal 의 n 에 보너스를 더한다(한 번만).
+// 정산의 payout 에서만: 첫 damage|block|heal 의 n 에 보너스를 더한다(한 번만).
 function takeBonus(ctx) {
   if (!ctx.coin || ctx.coin.stage !== 'P') return 0;
   const b = ctx.coin.bonusLeft ?? 0;
@@ -429,7 +429,7 @@ function execOp(env, ef, ctx, act) {
     case 'damage': opDamage(env, ef, ctx); break;
     case 'block': {
       const amt = amountOf(env, withBonus(ef, ctx), ctx);
-      const n = ctx.coin?.half ? Math.floor(amt.n / 2) : amt.n;
+      const n = amt.n;
       for (const t of resolveTargets(env, ef.target ?? 'self', ctx)) {
         const e = ent(s, t);
         if (!e || e.alive === false) continue;
@@ -443,7 +443,7 @@ function execOp(env, ef, ctx, act) {
     }
     case 'heal': {
       const amt = amountOf(env, withBonus(ef, ctx), ctx);
-      const h = Math.max(0, ctx.coin?.half ? Math.floor(amt.n / 2) : amt.n);
+      const h = Math.max(0, amt.n);
       for (const t of resolveTargets(env, ef.target ?? 'self', ctx)) healRaw(env, t, h, ctx.coin?.inst);
       break;
     }
@@ -499,9 +499,6 @@ function execOp(env, ef, ctx, act) {
       break;
     }
     case 'item': opItem(env, ef); break;
-    case 'cancelBust': if (env.bustFlags) { env.bustFlags.cancel = true; env.bustFlags.by ??= ctx.source.id; } break;
-    case 'keepTable': if (env.bustFlags) env.bustFlags.keep = true; break;
-    case 'rewindTurn': opRewind(env); break;
     case 'if': {
       const branch = evalCond(ef.cond, getVar, facesOf(env)) ? ef.then : (ef.else ?? []);
       if (branch.length > 0) act.frames.push({ e: branch, i: 0 });
@@ -531,7 +528,6 @@ function opDamage(env, ef, ctx) {
   const { s, content } = env;
   const amt = amountOf(env, withBonus(ef, ctx), ctx);
   let base = amt.n;
-  if (ctx.coin?.half) base = Math.floor(base / 2);
   const subj = ent(s, ctx.subject);
   if (ctx.subject !== 'player') base = scaleEnemyDamage(env, content.getEnemy(subj.id), base);
   const spec = ef.target ?? defaultTarget(ctx, 'damage');
@@ -745,7 +741,7 @@ function faceLists(env, c) {
 function coinCtx(env, c, stage, extra = {}) {
   return playerCtx({ kind: 'coin', id: c.id, inst: c.inst }, {
     target: c.target, allowChoice: extra.allowChoice ?? false,
-    coin: { inst: c.inst, face: c.face, stage, bonusLeft: extra.bonusLeft ?? 0, half: extra.half ?? false, mult: extra.mult ?? null },
+    coin: { inst: c.inst, face: c.face, stage, bonusLeft: extra.bonusLeft ?? 0, mult: extra.mult ?? null },
   });
 }
 
@@ -857,16 +853,6 @@ function opItem(env, ef) {
   if (slot < 0) { emit(env, { t: 'itemLost', slot: null, id }); return; }
   s.items[slot] = id;
   emit(env, { t: 'itemGained', slot, id });
-}
-
-function opRewind(env) {
-  const { s } = env;
-  if (!s.rewind) { emit(env, { t: 'fizzle', op: 'rewindTurn', reason: 'noTarget' }); return; }
-  const keep = { rng: s.rng, relicUses: s.relicUses, rewind: s.rewind, stats: s.stats, counters: s.counters, x: s.x };
-  const snap = structuredClone(s.rewind);
-  for (const k of Object.keys(s)) delete s[k];
-  Object.assign(s, snap, keep);
-  emit(env, { t: 'rewind', turn: s.turn });
 }
 
 // ── 소환 ────────────────────────────────────────────────
@@ -1414,24 +1400,14 @@ function clearTable(env, reason) {
 function bustProcedure(env, inst) {
   const { s } = env;
   const m = s.modifiers;
-  env.bustFlags = { cancel: false, keep: false, by: null };
+  // BUST1: 터짐에는 예외가 없다 — 무효·판 보존·되감기 없이 판 전부 소실(유물은 터진 뒤 보상만).
   fire(env, 'beforeBust', {});
   drain(env);
-  const flags = env.bustFlags;
-  env.bustFlags = null;
   if (env.over) return;
-  if (flags.cancel) {
-    emit(env, { t: 'bustCancelled', by: flags.by ?? '' });
-    return;
-  }
-  if (flags.keep) {
-    settleTable(env, true);
-    if (env.over) return;
-  }
   const insts = s.table.map((c) => c.inst);
   const lost = insts.length;
   const selfDamage = bustSelfDamage(lost, m.bustDamagePct, env.K);
-  emit(env, { t: 'bust', inst, lost, insts, selfDamage, kept: flags.keep });
+  emit(env, { t: 'bust', inst, lost, insts, selfDamage });
   clearTable(env, 'bust');
   if (selfDamage > 0) {
     hurt(env, 'player', selfDamage, 'bust', { src: 'player', ignoreBlock: true });
@@ -1460,17 +1436,17 @@ function payoutBonus(s, c) {
   return c.bonus + m.payoutBonus + (c.face === 'H' ? m.headsPayoutBonus : c.face === 'T' ? m.tailsBonus : 0);
 }
 
-function settleTable(env, half) {
+function settleTable(env) {
   const { s, K } = env;
   const mult = multPct(s.player.heat, s.modifiers.multBonus, K);
   for (const inst of s.table.map((c) => c.inst)) {
     if (env.over) return;
     const c = tableCoin(s, inst);
     if (!c) continue;
-    emit(env, { t: 'payout', inst: c.inst, id: c.id, face: c.face, mult, half });
+    emit(env, { t: 'payout', inst: c.inst, id: c.id, face: c.face, mult });
     const lists = faceLists(env, c);
     if (lists.payout.length > 0) {
-      const ctx = coinCtx(env, c, 'P', { bonusLeft: payoutBonus(s, c), half, mult });
+      const ctx = coinCtx(env, c, 'P', { bonusLeft: payoutBonus(s, c), mult });
       ctx.target = targetFor(env, c);
       runEffects(env, lists.payout, ctx);
     }
@@ -1490,7 +1466,7 @@ function actCashout(env) {
     if (env.over) return;
     s.stats.cashouts += 1;
     s.stats.maxHeat = Math.max(s.stats.maxHeat, p.heat);
-    settleTable(env, false);
+    settleTable(env);
     if (env.over) return;
     fire(env, 'afterCashout', {});
     fire(env, 'playerCashout', {});
@@ -1649,8 +1625,6 @@ function startPlayerTurn(env) {
   if (env.over) return;
   flushCurses(env);
   if (env.over) return;
-  s.rewind = null;
-  if (s.relics.some((id) => (env.content.getRelic(id).manual?.effects ?? []).some((e) => e.op === 'rewindTurn'))) s.rewind = structuredClone(s);
 }
 
 // ═════════════════════════ 행동 ═════════════════════════
@@ -1839,7 +1813,7 @@ export function createBattle(content, setup) {
       allHeads5: 0, allTails5: 0, cursesFired: 0, cursesHeld: 0, killed: [],
       coinUses: {}, damageDealt: 0, blockGained: 0, maxMult: 0,
     },
-    goldDelta: 0, pouchAdds: [], rewind: null, result: null, x: {},
+    goldDelta: 0, pouchAdds: [], result: null, x: {},
   };
   const env = makeEnv(content, s);
   s.enemies = enemyIds.map((id, i) => makeEnemy(env, id, `e${i}`, i, 0));
@@ -2017,7 +1991,7 @@ export function cashoutPreview(content, state) {
     drain(env);
     const heat = s.player.heat;
     const mult = multPct(heat, s.modifiers.multBonus, K);
-    if (!env.over) settleTable(env, false);
+    if (!env.over) settleTable(env);
     const settleEnd = env.events.length;
     // FX28: 실제 정산(actCashout)과 같은 뒷부분 — 정산 뒤 트리거(유물·저주)가 주는 피해·방어도 합계에 든다
     if (!env.over) {

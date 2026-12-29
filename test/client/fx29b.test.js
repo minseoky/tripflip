@@ -5,7 +5,8 @@ import * as V from '../../src/shared/v2/index.js';
 import { contentV2 } from '../helpers/c1_v2.js';
 import { routeToBoss, previewRoute, nodeLines, restHealState } from '../../src/client/runscreens/model.js';
 import { skipRewardLine } from '../../src/client/scenes/reward.js';
-import { speciesPassives, BUST_COMMON } from '../../src/client/species_passives.js';
+import { relicExtra, RELIC_TEXT_W } from '../../src/client/scenes/speciesselect.js';
+import { speciesStarter } from '../../src/client/meta/model.js';
 
 const C = contentV2();
 const newRun = (seed = 7, species = 'SP_glim') => V.createRun(C, { seed, speciesId: species, dose: 0 }).run;
@@ -126,7 +127,7 @@ describe('보상: 건너뛰기 보상 분리 표시(FX29b-4)', () => {
     assert.equal(r.events.find((e) => e.t === 'rewardSkipped').gold, bonus);
     assert.equal(r.run.gold, before + bonus);
     assert.equal(r.run.reward.gold, battleGold, '전투 보상 합계에 섞이지 않는다');
-    assert.equal(skipRewardLine(r.run.reward), `코인을 건너뛰고 +${bonus} 별빛 조각`);
+    assert.equal(skipRewardLine(r.run.reward), `코인을 건너뛰고 +${bonus} 칩`);
   });
   test('코인을 골랐거나 옛 저장(금액 기록 없음)이면 건너뛰기 줄이 없다', () => {
     assert.equal(skipRewardLine({ coinResult: { result: 'picked', id: 'X' } }), null);
@@ -135,28 +136,27 @@ describe('보상: 건너뛰기 보상 분리 표시(FX29b-4)', () => {
   });
 });
 
-describe('종족 선택: 패시브 수치(FX29b-6)', () => {
-  const sp = (id) => C.listSpecies().find((s) => s.id === id);
-  test('모든 종족의 modifiers·triggers 가 문구로 옮겨진다(옮기지 못한 키가 없다)', () => {
+// FX70: 종족 패시브 칩(species_passives.js)은 없어졌다 — 종족의 모든 효과가 시작 유물 문구에 있고 종족 선택 화면이 그 문구를 그대로 보여 준다.
+describe('종족 선택: 시작 유물 문구(FX29b-6 → FX70)', () => {
+  test('종족 데이터엔 패시브가 없고 시작 유물이 효과 문구를 가진다', () => {
     for (const s of C.listSpecies()) {
-      const pv = speciesPassives(s, C.constants);
-      assert.ok(pv.facts.length > 0, `${s.id}: 문구로 옮겨진 패시브가 없다`);
-      assert.equal(pv.hp, s.maxHp);
-      assert.ok(!/undefined|NaN/.test(pv.short + pv.facts.map((f) => f.text).join()), s.id);
+      assert.equal(s.modifiers, undefined, s.id);
+      const r = C.getRelic(s.relic);
+      assert.ok(r.text.length > 8 && !/undefined|NaN/.test(r.text), s.id);
     }
   });
-  test('수치가 데이터에서 나온다: 글림 앞면 확률, 무그 터짐 피해 0·안전 열기, 카라파스 방어 유지, 눌 앞면 −20%p', () => {
-    const glim = sp('SP_glim');
-    assert.ok(speciesPassives(glim, C.constants).short.includes(`+${glim.modifiers.headsBonus}%p`));
-    const moog = speciesPassives(sp('SP_moog'), C.constants);
-    assert.ok(moog.short.includes('터져도 피해 0') && moog.short.includes(`열기 ${sp('SP_moog').modifiers.safeHeat}칸`));
-    assert.ok(speciesPassives(sp('SP_carapace'), C.constants).short.includes(`방어 ${sp('SP_carapace').modifiers.keepBlockPct}% 다음 턴 유지`));
-    const nul = speciesPassives(sp('SP_null'), C.constants);
-    assert.ok(nul.short.includes('앞면 확률 −20%p') && nul.short.includes('뒷면 토스 시 열기 −1'));
-    assert.ok(speciesPassives(sp('SP_echo'), C.constants).facts.some((f) => f.text.includes('전투당 1회')));
+  test('도감 종족 탭 모델이 시작 유물 문구와 한 줄 요약을 같이 준다', () => {
+    for (const s of C.listSpecies()) {
+      const st = speciesStarter(C, s);
+      assert.equal(st.text, C.getRelic(s.relic).text, s.id);
+      assert.equal(st.desc, s.desc, s.id);
+      assert.equal(st.id, s.relic);
+    }
   });
-  test('터짐 뒤 턴 유지는 종족 특성이 아니라 공통 규칙이라고 못 박는다', () => {
-    assert.match(BUST_COMMON, /모든 종족 공통/);
-    assert.equal(speciesPassives(sp('SP_moog'), C.constants).common, BUST_COMMON);
+  test('문구가 두 줄을 넘지 않는다(RELIC_TEXT_W 폭) — 아래 블록은 한 줄만 내려간다', () => {
+    for (const s of C.listSpecies()) {
+      const extra = relicExtra(C.getRelic(s.relic));
+      assert.ok(extra === 0 || extra === 10, `${s.id}: ${extra}px(${RELIC_TEXT_W})`);
+    }
   });
 });

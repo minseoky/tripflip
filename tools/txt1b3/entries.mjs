@@ -140,7 +140,7 @@ export const FLAVOR = [
   E('data/flavor.json#deathLines.bySpecies.SP_null[1]', 'rewrite', '말은 없다. 눌은 뒷면 위에 앉아 다음 판을 기다린다.', ['S24'], '둘째 문장 41자', 'flavor:narr'),
   // 로어 팁(허브)
   E('data/flavor.json#loreTips[0]', 'trim', '문어 딜러는 하우스에게 월급을 떼였다. 파는 값은 정직한 편인데 가끔 반올림을 한다.', ['S24'], '둘째 문장 41자', 'flavor:lore'),
-  E('data/flavor.json#loreTips[2]', 'rewrite', '배드 바이브는 하우스가 고용한 직원이다. 근무표는 막마다 바뀐다.', ['exist-declare', 'abstract'], '"퇴근 시간을 아무도 모른다"(S32 예시 문구) → 사실(막마다 적 구성이 바뀜)', 'flavor:lore'),
+  E('data/flavor.json#loreTips[2]', 'rewrite', '배드 바이브는 하우스가 고용한 직원이다.', ['exist-declare', 'abstract'], '"퇴근 시간을 아무도 모른다"(S32 예시 문구) → 사실(막마다 적 구성이 바뀜)', 'flavor:lore'),
   E('data/flavor.json#loreTips[4]', 'delete', null, ['slogan-dup'], 'lore.species.SP_echo·speciesVictory.SP_echo 와 같은 사실 3회째', 'flavor:lore', { manual: [M('S01', 'pass', '사실이지만 중복이라 삭제')] }),
   // 막 제목(acts.json 과 짝)
   E('data/v2/acts.json#ACT_4.subtitle', 'rewrite', '검은 벨벳과 네온 룰렛', ['S15', 'S29', 'S30'], '"별을 칩처럼 쌓은 테이블" — 키워드 2종·직유·3단 나열. actIntro.ACT_4.lines[0](TXT1a keep)과 중복', 'flavor:act'),
