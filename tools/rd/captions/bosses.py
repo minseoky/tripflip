@@ -62,6 +62,6 @@ dict(id="the_house", set="H", noun="a tall casino owner alien with a roulette wh
  pose="It stands tall, hands folded on the cane.", bpose="The top hat touches the upper edge.",
  note="최종 보스 하우스: 룰렛 머리(외눈), 금 실크해트, 지팡이, 망토(3단계, 확률 조작)", prop="gold top hat and a thin cane",
  sats=[("a tilted roulette table wheel", "The wheel is a wide oval roulette wheel seen from above and tilted toward the viewer, its rim gold and its pockets alternating hot magenta and dark magenta, a small off-white ball resting in one pocket, and one of those eyes filling the centre hub.", "위성 1 룰렛 휠"),
-       ("a twisting tower of starlight chips", "The tower is a tall column of nine casino chips alternating hot magenta and gold with pale pink edge highlights, each chip turned a little further than the one below so the stack twists, small solar yellow stars sparkling around its top, and one of those eyes peering out of the top chip.", "위성 2 별빛 칩 탑")]),
+       ("a twisting tower of starlight chips", "The tower is a tall column of nine casino chips alternating hot magenta and gold with pale pink edge highlights, each chip turned a little further than the one below so the stack twists, small solar yellow stars sparkling around its top, and one of those eyes peering out of the top chip.", "위성 2 칩 탑")]),
 ]
 # fmt: on

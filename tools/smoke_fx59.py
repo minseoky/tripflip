@@ -9,6 +9,7 @@ from fx30_lib import session
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:8355')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('http')]
 MODE = ARGS[0] if ARGS else 'pc'
+GOLD = next((int(a) for a in ARGS if a.isdigit()), 999)
 FAILS = []
 
 
@@ -23,7 +24,7 @@ def run_state(s):
 
 
 def counters(s):
-    return s.page.evaluate("() => window.__tf.shopStats ? window.__tf.shopStats() : null")
+    return s.page.evaluate("() => window.__tf.ctx.shopStats ? window.__tf.ctx.shopStats() : null")
 
 
 def seq(s, tag, n=3):
@@ -33,7 +34,7 @@ def seq(s, tag, n=3):
 
 def go(s):
     s.js("await __ua.node('shop', {}); await __ua.sleep(900);")
-    s.page.evaluate("() => { window.__tf.ctx.state.run.gold = 999; }")
+    s.page.evaluate("(g) => { window.__tf.ctx.state.run.gold = g; }", GOLD)
     time.sleep(0.5)
     s.shot(f'flicker_before_{MODE}')
     c0 = counters(s)
@@ -50,7 +51,8 @@ def go(s):
     c1 = counters(s)
     if c0 and c1:
         check('coin_draw_instances_unchanged', c1['coinBuilds'] == c0['coinBuilds'], f'{c0} -> {c1}')
-        check('coin_anim_starts_unchanged', c1['coinAnims'] == c0['coinAnims'], f'{c0} -> {c1}')
+        if GOLD >= 500:  # 돈이 충분하면 다른 칸의 흐림 전환도 시작되지 않는다
+            check('dim_starts_unchanged', c1['dimStarts'] == c0['dimStarts'], f'{c0} -> {c1}')
     # 면 강화 1회
     s.page.evaluate("() => { const r = window.__tf.ctx.state.run; r.gold = 999; }")
     info = s.page.evaluate("() => { const r = window.__tf.ctx.state.run; return r.shop.upgradeUsed; }")

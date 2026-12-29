@@ -516,7 +516,7 @@ const bosses = [
         { id: 'p3', onEnter: [BUFF('strength', 3), ST('tilt', 2)], ai: seq(['rake2', 'rules']) },
       ] } },
     triggers: [{ on: 'playerEdge', effects: [{ op: 'damage', n: 5, nonAttack: true, target: 'player' }] }],
-    portrait: 'portrait_the_house', satellites: sat('BOSS_the_house', '룰렛 휠', '별빛 칩 탑'),
+    portrait: 'portrait_the_house', satellites: sat('BOSS_the_house', '룰렛 휠', '칩 탑'),
     quote: '어서 와. 네 운, 처음부터 내 거였어.',
     lines: { intro: '어서 와. 네 운, 처음부터 내 거였어.', phase2: '새 판. 규칙은 내가 정해.', phase3: '올인. 하우스는 지지 않아— 그게 규칙이니까.', edge: '가장자리? 하우스는 그걸 싫어해.', death: '…규칙이… 바뀌었군. 가져가. 네 확률.' },
     flavor: '공허 카지노의 주인. 3단계. 배드 트립을 보면 벌하고, 행운 20 이상이면 하우스 룰. 가장자리를 보면 5 피해로 화풀이.' }),

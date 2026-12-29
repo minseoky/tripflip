@@ -106,9 +106,9 @@ const MOD_RULES = [
   [/상점 (\d+)% 할인/, 'shopDiscountPct', (v) => v],
   [/방어의 (\d+)%가 남는다/, 'keepBlockPct', (v) => v],
   [/뒷면 효과 첫 수치 \+(\d+)/, 'tailsBonus', (v) => v],
-  [/별빛 조각 보상 \+(\d+)%/, 'goldBonusPct', (v) => v],
+  [/칩 보상 \+(\d+)%/, 'goldBonusPct', (v) => v],
   [/휴식 회복 \+(\d+)/, 'restHealBonus', (v) => v],
-  [/건너뛰면 별빛 조각을 (\d+) 더 받아요/, 'skipGoldBonus', (v) => v],
+  [/건너뛰면 칩을 (\d+) 더 받아요/, 'skipGoldBonus', (v) => v],
   [/터지면 받는 피해가 (\d)배예요/, 'bustDamagePct', (v) => v * 100],
 ];
 for (const r of raw.relics.relics) {

@@ -1,4 +1,4 @@
-"""FX40 스모크: 보상 유물 카드 클릭=수령 — 엘리트 자동 유물, 보스 선택형, 받지 않고 계속(확인 없음·별빛 조각 변화 0), PC·터치.
+"""FX40 스모크: 보상 유물 카드 클릭=수령 — 엘리트 자동 유물, 보스 선택형, 받지 않고 계속(확인 없음·칩 변화 0), PC·터치.
 usage: bash tools/fx40_srv.sh start; docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx40.py [BASE] [pc|touch]"""
 import sys
 import time
@@ -64,7 +64,7 @@ def go(s):
     st = state(s)
     check('elite_card_click_takes', st['relics'] == n0 + 1 and st['rw']['taken']['relic'], str(st))
     s.shot(f'elite_taken_{MODE}')
-    # 2) 정예: 받지 않고 「계속」 = 묻지 않고 그냥 넘어감, 유물·별빛 조각 변화 0
+    # 2) 정예: 받지 않고 「계속」 = 묻지 않고 그냥 넘어감, 유물·칩 변화 0
     reward(s, 'elite', 7)
     st = state(s)
     n0, g0 = st['relics'], st['gold']

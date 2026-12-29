@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8298'
 OUT = '/w/out/fx27'
 page_js = open('/w/tools/ui_audit_page.js').read()
-LONG = '아주 긴 선택지 문구가 두 줄로 넘어가는 경우를 확인한다 — 코인 한 면을 강화하고 열기를 올린 뒤 별빛 조각을 받는다 (취약 2턴)'
+LONG = '아주 긴 선택지 문구가 두 줄로 넘어가는 경우를 확인한다 — 코인 한 면을 강화하고 열기를 올린 뒤 칩을 받는다 (취약 2턴)'
 
 # 5개로 늘린 가짜 선택지: /data/v2/events.json 응답을 가로채 EV_overdue_notice 에 선택지를 덧붙인다(파일은 건드리지 않는다)
 def patched_events(route):
