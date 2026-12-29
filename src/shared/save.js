@@ -28,6 +28,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_SETTINGS = Object.freeze({
   bgm: 0.6, sfx: 0.8, fastAnim: false, animSpeed: 1, reduceFx: false, fullscreen: false, scale: 'auto', colorAssist: false, showProb: true,
 });
+// 선택지가 정해진 설정의 허용값 — 설정 화면(scenes/settings.js)과 validateSave 가 같은 상수를 쓴다(FX49: 연출 속도 '즉시'=3 이 검증에 없어 저장 때마다 풀리던 버그).
+export const ANIM_SPEEDS = Object.freeze([1, 1.5, 2, 3]);
+export const SETTING_SCALES = Object.freeze(['auto', 2, 3, 4]);
+export const SETTING_TIP_SIZES = Object.freeze(['normal', 'large']);
 const SETTING_BOOLS = ['fastAnim', 'reduceFx', 'fullscreen', 'colorAssist', 'showProb'];
 // 선택 키: 없어도 유효(옛 세이브 호환).
 //  tutorialDone  = 튜토리얼 전투를 끝냈거나 건너뜀(없으면 false → 허브가 첫 접속 안내 모달을 띄운다)
@@ -197,13 +201,13 @@ export function validateSave(blob) {
       for (const k of OPTIONAL_SETTING_BOOLS) if (k in s && typeof s[k] !== 'boolean') add(`settings.${k}`, 'BAD_VALUE');
       if ('tutorialSeen' in s && !validSeen(s.tutorialSeen)) add('settings.tutorialSeen', 'BAD_VALUE');
       if ('rulesVersion' in s && s.rulesVersion !== 1 && s.rulesVersion !== 2) add('settings.rulesVersion', 'BAD_VALUE');
-      if ('tipSize' in s && s.tipSize !== 'normal' && s.tipSize !== 'large') add('settings.tipSize', 'BAD_VALUE');
+      if ('tipSize' in s && !SETTING_TIP_SIZES.includes(s.tipSize)) add('settings.tipSize', 'BAD_VALUE');
       for (const k of ['bgm', 'sfx']) {
         if (k in s && !(typeof s[k] === 'number' && s[k] >= 0 && s[k] <= 1)) add(`settings.${k}`, 'BAD_VALUE');
       }
       for (const k of SETTING_BOOLS) if (k in s && typeof s[k] !== 'boolean') add(`settings.${k}`, 'BAD_VALUE');
-      if ('animSpeed' in s && ![1, 1.5, 2].includes(s.animSpeed)) add('settings.animSpeed', 'BAD_VALUE');
-      if ('scale' in s && !['auto', 2, 3, 4].includes(s.scale)) add('settings.scale', 'BAD_VALUE');
+      if ('animSpeed' in s && !ANIM_SPEEDS.includes(s.animSpeed)) add('settings.animSpeed', 'BAD_VALUE');
+      if ('scale' in s && !SETTING_SCALES.includes(s.scale)) add('settings.scale', 'BAD_VALUE');
     }
   }
 

@@ -426,7 +426,11 @@ function execOp(env, ef, ctx, act) {
       for (const t of resolveTargets(env, ef.target ?? 'self', ctx)) {
         const e = ent(s, t);
         if (!e || e.alive === false) continue;
-        gainBlockRaw(env, t, blockGain(n, { weak: stat(e, 'weak') }), ctx.coin?.inst);
+        // FX51: 플레이어 정산(payout)의 방어만 열기 배수를 받는다 — 즉시 효과·적 행동·소모품은 배수 없음
+        const mult = ctx.coin && ctx.coin.stage === 'P' && ctx.subject === 'player' && t === 'player' && !(typeof process !== 'undefined' && process.env.FX51_OFF) ? ctx.coin.mult : null;
+        const g = blockGain(n, { weak: stat(e, 'weak'), mult });
+        if (env.trace && mult != null && ctx.coin.inst) env.trace.push({ kind: 'block', inst: ctx.coin.inst, base: n, mult, weak: stat(e, 'weak'), amount: g });
+        gainBlockRaw(env, t, g, ctx.coin?.inst);
       }
       break;
     }
@@ -1971,7 +1975,7 @@ export function cashoutPreview(content, state) {
   const K = content.constants;
   const empty = () => ({
     heat: state.player.heat, mult: multPct(state.player.heat, state.modifiers.multBonus, K), coins: [],
-    total: { damage: 0, block: 0, heal: 0 }, lethal: false, phaseShift: [],
+    total: { damage: 0, block: 0, heal: 0 }, lethal: false, phaseShift: [], enemies: [],
   });
   if (state.table.length === 0 || state.phase === 'over') return empty();
   const run = (st, trace) => {
@@ -2002,7 +2006,8 @@ export function cashoutPreview(content, state) {
   const sumOf = (seg2, pred, key) => seg2.filter(pred).reduce((a, e) => a + e[key], 0);
   const coins = state.table.map((c) => {
     const inst = c.inst;
-    const tr = trace.filter((x) => x.inst === inst);
+    const tr = trace.filter((x) => x.inst === inst && x.kind !== 'block');
+    const bt = trace.filter((x) => x.inst === inst && x.kind === 'block');
     return {
       inst, face: c.face,
       damage: sumOf(seg, (e) => e.t === 'damage' && e.source === 'player' && e.inst === inst, 'amount'),
@@ -2010,6 +2015,8 @@ export function cashoutPreview(content, state) {
       heal: sumOf(seg, (e) => e.t === 'heal' && e.inst === inst, 'amount'),
       // FX18: 산식 재료(면 피해·힘·배수·약화·취약)·방어 흡수. 피해를 못 낸 코인은 null.
       calc: tr.length ? { base: tr.reduce((a, x) => a + x.base, 0), hits: tr.length, strength: tr[0].strength, mult: tr[0].mult, weak: tr[0].weak, vulnerable: tr[0].vulnerable, blocked: tr.reduce((a, x) => a + x.blocked, 0) } : null,
+      // FX51: 방어 정산 산식 재료(면 방어 합·배수·약화·최종). 방어를 안 내는 코인은 null.
+      blockCalc: bt.length ? { base: bt.reduce((a, x) => a + x.base, 0), mult: bt[0].mult, weak: bt[0].weak, amount: bt.reduce((a, x) => a + x.amount, 0) } : null,
       over: false, wouldDamage: 0,
     };
   });
@@ -2021,6 +2028,25 @@ export function cashoutPreview(content, state) {
     if (e.t === 'damage' && e.source === 'player' && e.target !== 'player') total.damage += e.amount;
     else if (e.t === 'block' && e.target === 'player' && e.delta > 0) total.block += e.delta;
     else if (e.t === 'heal' && e.target === 'player' && e.amount > 0) total.heal += e.amount;
+  }
+  // FX48: 적별 받을 피해·초과분. 실제 정산이 낸 damage 이벤트를 순서대로 읽어, 적의 정산 전 체력에서 깎는다(방어 흡수 뒤 체력 피해 − 남은 체력 = 초과)
+  const enemies = state.enemies.filter((e) => e.alive).map((e) => ({ instId: e.instId, hpBefore: e.hp, dealt: 0, blocked: 0, overkill: 0, killed: false }));
+  const eById = new Map(enemies.map((e) => [e.instId, e]));
+  for (const c of coins) { c.overkill = 0; c.kills = 0; c.dealt = 0; }
+  const coinOf = new Map(coins.map((c) => [c.inst, c]));
+  for (const e of seg) {
+    if (e.t !== 'damage' || e.source !== 'player' || e.target === 'player') continue;
+    const en = eById.get(e.target);
+    if (!en) continue;
+    const left = en.hpBefore - en.dealt;
+    const take = Math.min(e.hpLoss, Math.max(0, left));
+    const over = e.hpLoss - take;
+    en.dealt += take;
+    en.blocked += e.blocked;
+    en.overkill += over;
+    const c = e.inst ? coinOf.get(e.inst) : null;
+    if (c) { c.overkill += over; c.dealt += take; }
+    if (left > 0 && en.dealt >= en.hpBefore) { en.killed = true; if (c) c.kills += 1; }
   }
   checkOutcome(env);
   const lethal = s.outcome === 'victory';
@@ -2037,14 +2063,14 @@ export function cashoutPreview(content, state) {
       if (w > 0) {
         c.over = true;
         c.wouldDamage = w;
-        const tr = tr2.filter((x) => x.inst === c.inst);
+        const tr = tr2.filter((x) => x.inst === c.inst && x.kind !== 'block');
         c.calc = { base: tr.reduce((a, x) => a + x.base, 0), hits: tr.length, strength: tr[0].strength, mult: tr[0].mult, weak: tr[0].weak, vulnerable: tr[0].vulnerable, blocked: 0 };
       }
     }
   }
   // FX28: 이번 정산으로 새로 단계가 전환될 적(전환 턴에는 행동을 건너뛴다)
   const phaseShift = s.enemies.filter((e) => e.alive && e.phaseSkip && !state.enemies.find((o) => o.instId === e.instId)?.phaseSkip).map((e) => e.instId);
-  return { heat, mult, coins, total, lethal, phaseShift };
+  return { heat, mult, coins, total, lethal, phaseShift, enemies };
 }
 
 // 면 하나를 강제한 토스 드라이런(사본, 이벤트 버림). 면 rng 만 강제하고 판정 rng 는 항상 "안전".

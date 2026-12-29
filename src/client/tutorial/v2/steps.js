@@ -24,6 +24,15 @@ export function playerHpRect2(S) {
   return { x: a.cx - (a.w >> 1) - 4, y: a.by - 7, w: a.w + 8 + 44, h: 22 };
 }
 
+/** 안내 문구에 끼우는 열기·배수: 화면(hud.js)과 같은 값 — 표시 열기(heatShown)와 같은 열기 칸의 배수(hv.table). FX48 */
+export function hudHeatMult(S) {
+  if (S.refreshHeat) S.refreshHeat();
+  const shown = S.heatShown ?? S.real.player.heat;
+  const heat = Math.max(0, Math.min(10, Math.round(shown)));
+  const row = S.hv && S.hv.table ? S.hv.table[heat] : null;
+  return { heat, mult: row ? row.mult : 100, bust: row ? row.bust : 0 };
+}
+
 /** 단계 목록 생성. S = v2 전투 세션. */
 export function buildStepsV2(S) {
   const eng = () => S.real;
@@ -77,12 +86,12 @@ export function buildStepsV2(S) {
   return [
     throwStep('throw1', 'throw', COPY_V2.throw1, 'BAS_jab', 'a', { when: () => S.canAct() && !S.dir.busy }),
     throwStep('stack', 'stack', COPY_V2.stack, 'BAS_jab', 'b'),
-    info('heat', 'heat', { title: COPY_V2.heat.title, body: () => COPY_V2.heat.body(S.hv ? S.hv.bustNow : 0) }, () => [gaugeRect2(), handRectAll()].filter(Boolean), { when: settled, prefer: 'top' }),
+    info('heat', 'heat', { title: COPY_V2.heat.title, body: () => COPY_V2.heat.body(hudHeatMult(S).bust) }, () => [gaugeRect2(), handRectAll()].filter(Boolean), { when: settled, prefer: 'top' }),
     throwStep('burst', 'heat', COPY_V2.burst, 'GLM_fortune_dart', 'burst', { extraTargets: () => [gaugeRect2()], doneWhen: () => eng().stats.busts > 0, minTicks: 30 }),
     info('bustDone', 'heat', COPY_V2.bustDone, () => [tableRect(), gaugeRect2()], { when: settled, prefer: 'right' }),
     throwStep('throw3', 'settle', COPY_V2.throw3, 'BAS_jab', 'safe'),
     throwStep('throw4', 'settle', COPY_V2.throw4, 'BAS_shell', 'safe'),
-    info('mult', 'settle', { title: COPY_V2.mult.title, body: () => COPY_V2.mult.body(eng().player.heat, S.hv ? S.hv.mult : 100) }, () => [gaugeRect2(), settleLineRect()], { when: settled, prefer: 'top', avoid: () => [tableRect()] }),
+    info('mult', 'settle', { title: COPY_V2.mult.title, body: () => { const h = hudHeatMult(S); return COPY_V2.mult.body(h.heat, h.mult); } }, () => [gaugeRect2(), settleLineRect()], { when: settled, prefer: 'top', avoid: () => [tableRect()] }),
     {
       id: 'cashout', ch: 'settle', chLabel: true, kind: 'action', prefer: 'top', avoid: () => [tableRect()], title: COPY_V2.cashout.title, body: COPY_V2.cashout.body, noBack: true, when: () => S.canAct() && !S.dir.busy,
       onEnter() { S.sel = null; },

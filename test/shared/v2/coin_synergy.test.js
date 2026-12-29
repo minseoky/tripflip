@@ -118,8 +118,8 @@ describe('코인 풀 v2 — 글림·무그·카라파스', () => {
   test('18. 불씨 갓: 피해 2+열기×2 — 포자 폭탄(🔥3) 뒤에 던지면 열기 4 → 10', () => {
     assert.equal(bases(play([['MOG_spore_bomb', 'H'], ['MOG_ember_cap', 'H']]).pv)[1], 10);
   });
-  test('19. 등껍질 투척: 피해 1+방어 — 껍질 방패 앞면(방어 6) 뒤 → 7', () => {
-    assert.equal(bases(play([['BAS_shell', 'H'], ['CAR_shell_toss', 'H']]).pv)[1], 7);
+  test('19. 등껍질 투척: 피해 1+방어 — 껍질 방패 앞면(방어 6, 열기 2 의 ×1.2 → 7) 뒤 → 1+7 = 8 (FX51)', () => {
+    assert.equal(bases(play([['BAS_shell', 'H'], ['CAR_shell_toss', 'H']]).pv)[1], 8);
   });
 });
 

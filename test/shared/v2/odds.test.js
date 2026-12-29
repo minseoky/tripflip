@@ -304,10 +304,10 @@ describe('Rules v2 · odds(tossOdds·부록 B)', () => {
       assert.equal(eventsOf(V.dispatch(C, t, { type: 'cashout' }).events, 'damage').find((e) => e.source === 'player').amount, 13);
     });
 
-    test('V12: 정산 · 방어 6, 열기 7 → 6(배수 없음)', () => {
+    test('V12: 정산 · 방어 6, 열기 7 → floor(6×220/100) = 13(FX51: 방어도 배수)', () => {
       const s = startV2(V, C, { pouch: pouchOf('BAS_shell') }, (x) => { x.player.heat = 7; });
       const t = tossAs(V, C, s, handInst(s), 'H').state;
-      assert.equal(V.cashoutPreview(C, t).coins[0].block, 6);
+      assert.equal(V.cashoutPreview(C, t).coins[0].block, 13);
     });
 
     test('V13: 정산 · 피해 6, 열기 3, 약화, 적 취약 → floor(6×1.4)=8 → 6 → 9', () => {

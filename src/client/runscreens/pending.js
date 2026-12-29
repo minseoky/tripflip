@@ -4,7 +4,7 @@ import { createPicker } from './picker.js';
 import { runAct } from './flow.js';
 
 const TITLES = {
-  coinChoice: ['코인을 하나 골라요', ''], // 부제(건너뛰면 별빛 조각 +n)는 check() 가 채운다
+  coinChoice: ['코인을 하나 골라요', ''], // 건너뛰기는 지급 없음(P2-BG-1 FX49)
   relicChoice: ['유물을 하나 골라요', ''],
   itemReplace: ['어떤 소모품과 바꿀까요?', '칸이 가득 찼어요. 고른 소모품은 사라져요 · 건너뛰면 새 것을 버려요'],
   loseRelic: ['잃을 유물을 골라요', '이 선택은 되돌릴 수 없어요'],
@@ -73,8 +73,7 @@ export function createPendingFlow(ctx, owner) {
     const p = run.pending;
     current = p;
     const [title, t0] = TITLES[p.kind] || ['하나를 골라요', ''];
-    const K = (ctx.content && ctx.content.constants) || {};
-    const sub = p.kind === 'coinChoice' && p.skippable !== false ? `건너뛰면 별빛 조각 +${(K.SKIP_GOLD ?? 5) + ((run.modifiers && run.modifiers.skipGoldBonus) || 0)}` : t0;
+    const sub = t0; // 이벤트 코인 선택의 건너뛰기는 재화 지급이 없다(events.js resolvePending) — 부제에 금액을 쓰지 않는다
     const target = { x: 466, y: 16 };
     if (p.kind === 'coinChoice') {
       colsPicker.open({

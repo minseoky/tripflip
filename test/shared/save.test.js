@@ -212,9 +212,9 @@ test('계약 §16 validateSave: run — null 또는 {v:숫자, seed:문자열, s
   assert.equal(invalid((s) => { s.run = 'run'; }).ok, false);
 });
 
-test('계약 §16·§20 #34 validateSave: settings 범위(animSpeed ∈ {1,1.5,2}, scale ∈ {auto,2,3,4}, 음량 0~1)', () => {
+test('계약 §16·§20 #34 validateSave: settings 범위(animSpeed ∈ {1,1.5,2,3}, scale ∈ {auto,2,3,4}, 음량 0~1)', () => {
   assert.equal(invalid((s) => { s.settings.animSpeed = 1.5; }).ok, true);
-  assert.equal(invalid((s) => { s.settings.animSpeed = 3; }).ok, false);
+  assert.equal(invalid((s) => { s.settings.animSpeed = 7; }).ok, false);
   assert.equal(invalid((s) => { s.settings.scale = 3; }).ok, true);
   assert.equal(invalid((s) => { s.settings.scale = 5; }).ok, false);
   assert.equal(invalid((s) => { s.settings.bgm = 1.2; }).ok, false);

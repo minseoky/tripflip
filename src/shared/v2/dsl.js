@@ -70,9 +70,10 @@ export function attackDamage(base, o = {}) {
   return Math.max(0, d);
 }
 
-// 방어에는 배수가 없다. 소유자 약화면 ×3/4.
+// 방어: 정산 배수(mult, 분모 100; FX51 — 피해와 같은 버림) → 소유자 약화 ×3/4. 즉시 효과·적 행동은 mult 없이(null) 부른다.
 export function blockGain(n, o = {}) {
   let b = n;
+  if (o.mult != null) b = Math.floor((b * o.mult) / 100);
   if ((o.weak ?? 0) > 0) b = Math.floor((b * 3) / 4);
   return Math.max(0, b);
 }

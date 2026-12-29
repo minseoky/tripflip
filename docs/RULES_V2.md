@@ -9,8 +9,8 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 |---|---|
 | `HAND_SIZE` / `HAND_MAX` / `TABLE_MAX` | 5 / 10 / 10 |
 | `HEAT_MAX` / `HEAT_CARRY_MODE` / `HEAT_DECAY_FLAT` / `HEAT_CARRY_PCT` | 10 / 'flat' / 3 / 50 (v8 이후 변경: 턴 사이 열기는 절반이 아니라 3 감소. 'pct' 모드가 v8 규칙, `HEAT_CARRY_PCT` 는 그 모드용) |
-| `BUST_PCT[열기 0..10]` | 0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90 |
-| `MULT_PCT[열기 0..10]` | 100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300 |
+| `BUST_PCT[열기 0..10]` | 0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90 (`constants.js` 기본값 — **실제 게임은 `tuning.json` 이 덮어쓴 0, 2, 5, 10, 16, 26, 38, 52, 66, 82, 95**) |
+| `MULT_PCT[열기 0..10]` | 100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300 (기본값 — **실제 게임은 `tuning.json` 의 100, 110, 120, 140, 175, 210, 245, 270, 290, 310, 330**, 최대 ×3.3) |
 | `BUST_HP_CAP` | 10 |
 | `JACKPOT_BASE` / `JACKPOT_MAX` | 2 / 50 |
 | `P_MIN` / `P_MAX` / `BLESS_PCT` | 5 / 95 / 10 |
@@ -40,15 +40,15 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 
 **토스(한 코인, 원자적)**
 1. 손 → 판 끝. 2. 면 결정: `pJ = clamp(jackpot + jackpotBonus + (합성 3), 0..50)`, `pH = clamp(heads + (합성 5) + 10×축복 − 10×징크스 + headsBonus, 5..95)`; `r1 < pJ` → J(난수 1개), 아니면 `r2 < pH` → H, 아니면 T(난수 2개; pJ 0 이어도 r1 소비).
-3. 열기 가산: J·`noHeat` 면 0, 아니면 면의 `heat`(0..3), 상한 10 으로 자름(`heatAdded` = 실제 오른 양).
+3. 열기 가산: J·`noHeat` 면 0, 아니면 면의 `heat`(0..3), 상한 10 으로 자름(`heatAdded` = 실제 오른 양). **방어 면도 열기를 올린다(FX48 명시)**: 실제 게임은 `data/v2/tuning.json` 의 `faceHeatRule.blockMin`(=4)을 적용해, 방어 합이 4 이상인 면에 열기 +1(코인·강화 면 모두, 최대 3)을 붙인다 — 예 `BAS_shell` 앞(방어 6)·강화 앞(9)·강화 뒤(5) 🔥1, 뒤(방어 3) 🔥0. 코인 면의 🔥·토스 전 미리보기(`tossOdds`)·실제 `toss.heatAdded` 는 같은 값이며 `test/shared/v2/fx48_face_heat.test.js` 가 전 코인×앞뒤×강화×종족으로 지킨다. (같은 파일의 `BUST_PCT`·`MULT_PCT` 덮어쓰기가 위 상수 표보다 우선한다 — 실제 값 `heatView().table`.)
 4. 연속 기록(J 와일드). 전역 보상 없음. 5. 착지 면 `instant`(J 는 H.instant 다음 T.instant). 6. 트리거 `tossed` → `streak`(≥2) → `jackpot` → 적 `playerJackpot`.
 7. **터짐 판정**: J 가 아니고 5·6 단계 뒤 최종 열기 > 0 이면 `p = BUST_PCT[clamp(열기 − safeHeat, 0..10)]`; `p > 0` 이면 `r = rng.bust` 1개, `r < p` 터짐(p = 0 이면 난수·이벤트 없음). 열기가 오르지 않은 토스(식히기·방어)도 열기가 남아 있으면 판정한다.
 8. **터짐 절차**: `beforeBust`(보험 `cancelBust` → 열기·판 유지, 끝 / `keepTable` → 절반 지급) → `bust` 이벤트 → 판 전부 버림(temp 제거·일회용 소멸) → 자해 `floor(min(판 수,10) × bustDamagePct/100)`(방어 무시, 최소값 없음) → 열기 0·`busts+1` → `afterBust` → 적 `playerBust` → 토스 계속.
 
-**코인별 피해(FX18)**: 정산에서 코인 하나의 피해 = **(면 피해 + 힘) × 배수**(열기 칸의 ×배수 + 종족·유물 `multBonus`) 에 약화 ×0.75·적 취약 ×1.5 를 차례로 적용하고 소수점은 내린다. 판은 **왼쪽(놓은 순서)부터** 한 장씩 정산하며, 앞 코인들로 적이 쓰러지면 **남은 코인은 초과**(정산되지 않음 — 화면에는 회색 `초과`와 "원래 N"). 방어·회복에는 배수가 없다. 화면: 판 코인 아래 숫자 = "지금 정산하면 이 코인이 내는 피해", 코인 호버 = 산식 툴팁, 합계 줄 호버 = "각 코인의 면 피해 합 × 열기 배수". 구현 `cashoutPreview().coins[].{calc,over,wouldDamage}`.
+**코인별 피해(FX18)**: 정산에서 코인 하나의 피해 = **(면 피해 + 힘) × 배수**(열기 칸의 ×배수 + 종족·유물 `multBonus`) 에 약화 ×0.75·적 취약 ×1.5 를 차례로 적용하고 소수점은 내린다. 판은 **왼쪽(놓은 순서)부터** 한 장씩 정산하며, 앞 코인들로 적이 쓰러지면 **남은 코인은 초과**(정산되지 않음 — 화면에는 회색 `초과`와 "원래 N"). 방어·회복에는 배수가 없다. 화면: 판 코인 아래 숫자 = "지금 정산하면 이 코인이 내는 피해", 코인 호버 = 산식 툴팁, 합계 줄 호버 = "각 코인의 면 피해 합 × 열기 배수". 구현 `cashoutPreview().coins[].{calc,over,wouldDamage}`. **적별 초과(FX48)**: `cashoutPreview().enemies[] = {instId, hpBefore, dealt, blocked, overkill, killed}`(실제 정산의 damage 이벤트를 순서대로 적 체력에서 깎아 센다 — 규칙 변경 없음, 초과는 다른 적에게 이월·분산되지 않는다)와 코인별 `dealt·overkill·kills`. 화면: 적 체력 막대 옆 `−7 처치`, 초과가 코인 몫의 절반 이상이거나(적이 둘 이상 남았는데 한 마리만 처치) 판 코인 아래 `초과 N` 칩(아래 줄에 코인이 있으면 생략), 적·코인 호버 툴팁에 상세(체력 전→후·초과). 속성 테스트 `fx48_overkill_preview.test.js`(무작위 다수 적 전투 1,000개: 미리보기 == 실제).
 
 **정산**: `cashoutStart` → `beforeCashout` → `mult = MULT_PCT[열기] + multBonus`, `stats.maxHeat` 갱신 → 판을 `order` 순으로 payout(첫 `damage|block|heal` 의 `n` 에 보너스: `payoutBonus` + 앞면 `headsPayoutBonus` / 뒷면 `tailsBonus`) → `afterCashout`·적 `playerCashout` → 판 정리 → `cashoutEnd` → **정산 끝 저주 발동(손의 `cashoutEnd` 저주, 손 순서·상한 3, 토스형은 터짐 판정 없이 던져진 뒤 판 정리)** → 턴 종료(`turnEnd` 트리거 → 남은 `endTurnHeld` 저주 발동 → 손 버림 → 상태 −1).
-- 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(**배수는 코인 payout 의 피해에만**, 방어 흡수 → `damageTaken` → 가시 반사). 방어: `n+보너스`, 약화면 ×3/4(배수 없음). 회복: `n+보너스`.
+- 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(방어 흡수 → `damageTaken` → 가시 반사). 방어: `floor((n+보너스) × mult/100)` → 약화면 ×3/4 — **FX51(2026-12-29 주인님 결정): 플레이어 코인 payout 의 방어도 피해와 같은 `mult`(열기 배수+`multBonus`)·같은 버림을 받는다**(`blockGain(n, {mult, weak})` 하나가 실제 정산·`cashoutPreview`·예측이 쓰는 산식, 열기 0 은 ×1.0 이라 기존과 같다). 배수가 없는 방어: 적 행동의 방어(예고 포함), 소모품·유물이 주는 방어, `keepBlockPct` 보존. 약화 순서는 피해와 같다(배수 → 약화). 방어 4 이상 면의 열기 +1(`faceHeatRule.blockMin`)은 그대로다. 코인 면 글자("방어 6")는 기준값, 정산 산식은 툴팁·정산 줄에 `면 방어 6 × 배수 1.4 = 방어 8`. 회복: `n+보너스`(배수 없음).
 - keepTable(터짐 시): 기본 수치 `floor(/2)` 한 뒤 그 시점 배수.
 
 **턴 종료**: `turnEnd` 트리거 → 손 전부 버림 → 상태 −1(`weak, vulnerable, blessed, jinx, ember`) → reactive 적 의도 재평가 → **열기는 그대로**. **적 턴**: 방어 0 → 용해 → `turnStart` 트리거 → 행동 → 적 상태 −1(`weak, vulnerable`) → 다음 의도.

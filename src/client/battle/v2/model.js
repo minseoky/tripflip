@@ -160,6 +160,16 @@ export const multText = (mult) => `×${(mult / 100).toFixed(1)}`;
 export const multExact = (mult) => `${+(mult / 100).toFixed(2)}`;
 const FACE_WORD = { H: '앞', T: '뒤', J: '세움' };
 
+/** FX51: 방어 산식 "면 방어 6 × 배수 1.4 = 8"(피해와 같은 형식). blockCalc 없으면 결과만. */
+export function blockFormulaLine(pv) {
+  const k = pv.blockCalc;
+  const tail = pv.heal ? ` · 회복 ${pv.heal}` : '';
+  if (!k) return `방어 ${pv.block}${tail}`;
+  let f = `면 방어 ${k.base} × 배수 ${multExact(k.mult)}`;
+  if (k.weak > 0) f += ' × 약화 0.75';
+  return `${f} = 방어 ${pv.block}${tail}`;
+}
+
 /**
  * 판 코인 호버 산식 줄들(cashoutPreview 코인 하나 → 문장). 피해가 없는 코인(방어·회복)은 결과만.
  * pv = { damage, block, heal, calc, over, wouldDamage }. 방어 흡수량은 calc.blocked.
@@ -179,13 +189,14 @@ export function coinFormulaLines(pv, { name = '', face = 'H' } = {}) {
     lines.push(head, `${f} = ${val}${hits > 1 ? ` (${hits}번 합)` : ''}`);
     if (pv.over) lines.push(`초과: 앞서 놓인 코인들이 이미 적을 쓰러뜨렸어요. 이 코인의 피해(${pv.wouldDamage})는 쓰이지 않아요.`);
     else if (c.blocked > 0) lines.push(`방어 ${c.blocked} 흡수 → 체력 피해 ${Math.max(0, pv.damage - c.blocked)}`);
-    if (pv.block) lines.push(`방어 ${pv.block}${pv.heal ? ` · 회복 ${pv.heal}` : ''} (배수 없음)`);
+    if (pv.block) lines.push(blockFormulaLine(pv));
   } else {
     const bits = [];
     if (pv.damage) bits.push(`피해 ${pv.damage}`);
     if (pv.block) bits.push(`방어 ${pv.block}`);
     if (pv.heal) bits.push(`회복 ${pv.heal}`);
-    lines.push(head, bits.length ? `지금 정산하면 ${bits.join(' · ')}` : '정산 때 피해·방어·회복은 없어요');
+    if (pv.blockCalc && pv.block && !pv.damage) lines.push(head, blockFormulaLine(pv));
+    else lines.push(head, bits.length ? `지금 정산하면 ${bits.join(' · ')}` : '정산 때 피해·방어·회복은 없어요');
   }
   return lines;
 }
@@ -200,6 +211,13 @@ export function settleFormulaLines(coins, total, mult) {
     const extra = Math.max(0, total.damage - coinDmg); // 코인 밖 트리거(유물·저주)가 더한 피해 — 합계에는 든다(FX28)
     const exact = Math.floor((sum * mult) / 100) === coinDmg;
     lines.push(`각 코인의 면 피해 합 ${sum} × 배수 ${multExact(mult)} = ${coinDmg}${exact ? '' : ' (코인마다 소수점을 내려서 더해요)'}${extra > 0 ? ` + 효과 ${extra} = ${total.damage}` : ''}`);
+  }
+  const bused = coins.filter((x) => x.blockCalc && x.block > 0);
+  if (bused.length && total.block > 0) {
+    const bsum = bused.reduce((a, x) => a + x.blockCalc.base, 0);
+    const bsumOut = bused.reduce((a, x) => a + x.block, 0);
+    const weakNote = bused.some((x) => x.blockCalc.weak > 0) ? ' (약화 ×0.75 포함)' : Math.floor((bsum * mult) / 100) === bsumOut ? '' : ' (코인마다 소수점을 내려서 더해요)';
+    lines.push(`각 코인의 면 방어 합 ${bsum} × 배수 ${multExact(mult)} = ${bsumOut}${weakNote}`);
   }
   const over = coins.filter((x) => x.over);
   if (over.length) lines.push(`초과 ${over.reduce((a, x) => a + x.wouldDamage, 0)} — 적이 쓰러져서 남은 코인 ${over.length}장은 쓰이지 않아요.`);

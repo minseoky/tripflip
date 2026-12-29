@@ -154,10 +154,10 @@ describe('FX16-1 방어 코인도 터질 수 있다', () => {
     assert.equal(heatLeftNote(od(0, 0)), null);
     assert.equal(heatLeftNote(null), null);
   });
-  test('튜토리얼 4/5 문구: 열기는 안 올리지만 남았으면 터질 수 있다', () => {
+  test('튜토리얼 4/5 문구(FX48): 방어가 큰 면도 열기가 오른다 — 코인 밑 🔥 숫자를 보게 한다', () => {
     const b = COPY_V2.throw4.body;
-    assert.match(b, /열기를 안 올려요/);
-    assert.match(b, /터질 수 있어요/);
+    assert.match(b, /방어가 큰 면도 열기가 올라요/);
+    assert.match(b, /🔥 숫자/);
   });
   test('튜토리얼 끝 안내', () => {
     assert.match(COPY_V2.finish.body, /연습 전투는 여기서 끝나요/);

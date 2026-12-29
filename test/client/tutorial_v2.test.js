@@ -49,7 +49,7 @@ describe('v2 튜토리얼 시나리오(실제 data/v2)', () => {
     assert.equal(r.log.tableAfterBust, 0);
     assert.equal(r.log.damage, 7, '잽 앞 6 × 열기 2 의 ×1.2 = 7');
     assert.equal(r.state.turn, 2);
-    assert.equal(r.state.player.hp, 38, '적 공격 8 중 방어 6 이 막아 2 만 맞는다');
+    assert.equal(r.state.player.hp, 39, '적 공격 8 중 방어 6×1.2=7 이 막아 1 만 맞는다(FX51)');
     assert.equal(r.state.enemies[0].hp, r.state.enemies[0].maxHp - 7);
     const cash = r.log.events.find((e) => e.t === 'cashoutStart');
     assert.equal(cash.mult, 120);

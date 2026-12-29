@@ -5,12 +5,17 @@ import { drawPanel } from '../gfx/sprites.js';
 import { drawText, C, PAL } from '../text.js';
 import { logout, resetProgress } from './account.js';
 import { hintsOn } from '../tutorial/progress.js';
+import { ANIM_SPEEDS, SETTING_SCALES, SETTING_TIP_SIZES } from '../../shared/save.js';
 
 export { resetProgress };
 
-const SCALES = [['auto', '자동'], [2, '2×'], [3, '3×'], [4, '4×']];
-const TIP_SIZES = [['normal', '보통'], ['large', '크게']];
-const SPEEDS = [[1, '1×'], [1.5, '1.5×'], [2, '2×'], [3, '즉시']];
+const SCALE_LABELS = { auto: '자동', 2: '2×', 3: '3×', 4: '4×' };
+const TIP_SIZE_LABELS = { normal: '보통', large: '크게' };
+const SPEED_LABELS = { 1: '1×', 1.5: '1.5×', 2: '2×', 3: '즉시' };
+// 선택지 값은 shared/save.js 허용값이 정본 — 라벨만 여기서 붙인다
+export const SCALES = SETTING_SCALES.map((v) => [v, SCALE_LABELS[v]]);
+export const TIP_SIZES = SETTING_TIP_SIZES.map((v) => [v, TIP_SIZE_LABELS[v]]);
+export const SPEEDS = ANIM_SPEEDS.map((v) => [v, SPEED_LABELS[v]]);
 const P = { x: 70, y: 8, w: 500, h: 344 };
 
 export function createSettingsScene(ctx) {

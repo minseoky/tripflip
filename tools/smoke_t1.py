@@ -160,7 +160,7 @@ def main():
                     check(f'[{vp}] 정산 직전 열기 2~3(배수 ×1.2~1.3)', st['heat'] in (2, 3), str(st))
                 if d['id'] == 'intent':
                     st = d['state']
-                    check(f'[{vp}] 정산·적 턴 뒤: 방어 6 이 막아 체력 38, 2턴째', st['hp'] == 38 and st['turn'] == 2, str(st))
+                    check(f'[{vp}] 정산·적 턴 뒤: 방어 6×열기 배수(FX51: 7~8)가 막아 체력 39~40, 2턴째', st['hp'] in (39, 40) and st['turn'] == 2, str(st))
             if d['kind'] == 'info':
                 q.press_next(d)
                 time.sleep(0.2)

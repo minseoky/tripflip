@@ -28,8 +28,10 @@ describe('Rules v2 · cashout(정산·미리보기)', () => {
       assert.equal(V.attackDamage(3, { flat: 5, toPlayer: true }), 1);
       assert.equal(V.attackDamage(0, { flat: 5, toPlayer: true }), 0);
     });
-    test('V12: blockGain 은 배수 없음, 약화 ×3/4', () => {
+    test('V12: blockGain 은 mult 없으면 그대로, mult 는 버림(FX51), 약화 ×3/4(배수 뒤)', () => {
       assert.equal(V.blockGain(6), 6);
+      assert.equal(V.blockGain(6, { mult: 220 }), 13);
+      assert.equal(V.blockGain(6, { mult: 140, weak: 1 }), 6);
       assert.equal(V.blockGain(6, { weak: 1 }), 4);
     });
   });
@@ -44,12 +46,12 @@ describe('Rules v2 · cashout(정산·미리보기)', () => {
       assert.deepEqual(playerHits(res.events).map((e) => e.amount), [13]);
     });
 
-    test('V12: 방어 6, 열기 7 → 방어 6(배수 없음)', () => {
+    test('V12: 방어 6, 열기 7 → 방어 13(FX51: 정산 방어도 열기 배수)', () => {
       const s = startV2(V, C, { pouch: makePouchV2(Array(5).fill('BAS_shell')) }, (x) => { x.player.heat = 7; });
       const t = tossAs(V, C, s, handInst(s), 'H').state;
       const res = V.dispatch(C, t, { type: 'cashout' });
       const b = eventsOf(res.events, 'block').find((e) => e.target === 'player' && e.delta > 0);
-      assert.equal(b.delta, 6);
+      assert.equal(b.delta, 13);
     });
 
     test('V13: 피해 6, 열기 3, 약화, 적 취약 → 9', () => {
@@ -181,7 +183,7 @@ describe('Rules v2 · cashout(정산·미리보기)', () => {
       assert.equal(p.lethal, false);
     });
 
-    test('REDESIGN §4.5 예시 턴: 열기 7 · 판 [잽 H, 잽 T, 껍질 H, 포자 H] → 피해 13+6+19=38, 방어 6, ×2.2', () => {
+    test('REDESIGN §4.5 예시 턴: 열기 7 · 판 [잽 H, 잽 T, 껍질 H, 포자 H] → 피해 13+6+19=38, 방어 floor(6×2.2)=13, ×2.2', () => {
       const s = startV2(V, C, { pouch: makePouchV2(['BAS_jab', 'BAS_jab', 'BAS_shell', 'COM_bomb', 'COM_calm']) }, (x) => {
         x.player.heat = 7;
         const mk = (inst, id, f, order) => ({ inst, id, up: { H: 0, T: 0 }, merged: false, temp: false, face: f, heatAdded: 0, bonus: 0, order, target: 'e0' });
@@ -194,7 +196,7 @@ describe('Rules v2 · cashout(정산·미리보기)', () => {
       assert.equal(p.mult, 220);
       assert.equal(p.heat, 7);
       assert.deepEqual(p.coins.map((c) => c.damage), [0, 13, 6, 19]);
-      assert.deepEqual(p.total, { damage: 38, block: 6, heal: 0 });
+      assert.deepEqual(p.total, { damage: 38, block: 13, heal: 0 });
       assert.equal(p.lethal, false);
     });
 

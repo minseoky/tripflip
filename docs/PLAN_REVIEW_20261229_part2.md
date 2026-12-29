@@ -3,8 +3,22 @@
 - 담당: PLAN2(Fable). 대상: 웹 v18(`sha-209fc8c` + 작업 트리의 FX46/FX47 미커밋 변경). 읽기 전용 — 코드·데이터는 바꾸지 않았다(스크래치 `out/plan2/*.mjs` 만).
 - 판정: ✅ 구현·일치 / 🟡 부분 / ❌ 미구현 / ⚠️ 충돌(기획안과 현재 규칙이 다름). 근거는 **직접 연 파일:줄·데이터 ID·테스트·드라이런**만. 추측은 "확인 필요" 로 적었다.
 - 원칙(주인님): 기획과 일치하는 것은 재구현하지 않는다(§17). 수치·명칭·세부 효과는 확정하지 않고 §15 결정표로 넘긴다.
-- PLAN1 산출물(`docs/PLAN_REVIEW_20261229.md`)은 작성 시점에 아직 없어 브리프의 열 형식을 그대로 썼다. 이 문서의 ID 접두는 `P2-`.
-- 작업 트리 주의: `data/flavor.json`·`src/client/story.js`·`scenes/runmap.js`·`src/shared/{run,v2/run}.js` 는 FX46 미커밋 편집본이고, `test/shared/v2/fx47_*.test.js`·`data/v2/events.json` 일부는 FX47 진행 중이다. 그 상태를 "현재" 로 읽었고 표에 `[FX46 미커밋]`·`[FX47 진행]` 으로 표시했다.
+- PLAN1 산출물(`docs/PLAN_REVIEW_20261229.md`)과 같은 열(ID|요구|판정|근거|갭|후보 작업|확정 필요)·같은 규모 기호(S 반나절 이하·M 1~2일·L 3일 이상, 이 문서는 XS 도 씀). 이 문서의 ID 접두는 `P2-`. PLAN1 과 겹치는 주제(캐릭터·몬스터 체력 회복·음성)는 다루지 않았다.
+- 작업 트리 주의: 검토 도중 FX46(막 전환 보스 분기)·FX47(샘플 플레이 버그 회귀 테스트)이 병행됐고 검토 끝 무렵 `0955964 release: FX47` 로 커밋됐다. 표의 `[FX46]` 표시는 그 커밋에 들어간 변경이며, 줄 번호는 커밋 직전 작업 트리 기준이다(FX46 변경 파일 외에는 동일).
+
+## 0. 집계
+
+| 판정 | 건수 |
+|---|---|
+| ✅ 구현·일치(재구현 금지) | 30 (순수 27 + 복합 3: P2-SV-3·P2-UI-11·P2-TX-1) |
+| 🟡 부분 | 24 |
+| ❌ 미구현 | 21 (장신구 8·스토리/도전 5·기록·도감 4·기타 4) |
+| ⚠️ 충돌 | 11 |
+| 🟢 버그 5건 — 이미 해결 | 5 (§13, 역방향 표시 불일치 1건 새로 발견) |
+| 제안(판정 없음) | 1 (P2-TX-5 린트 규칙) |
+| 합계 | 92 |
+
+⚠️ 11건: P2-EV-1(이벤트 지속 효과가 숨은 수정자) · P2-RW-3(대가형 유물이 일반·보스 풀) · P2-CUR-1('칩' 은 금지어·UI 배지·콘텐츠 이름과 충돌) · P2-ST-1(외계 종족 ≠ 인간 변신) · P2-ST-3(엔딩 명언형·첫 클리어=귀환) · P2-ST-6(4막 vs 3막) · P2-ST-7(충돌 문구 목록) · P2-ST-9(진행 사다리 노출) · P2-TK-4(콜 뱃지 = v2 폐기어 '콜' 부활) · P2-CX-5(도감 총량·실루엣이 숨은 콘텐츠 노출) · P2-GX-2(바탕·본문·1/3/4막 배경이 보라 계열).
 
 ---
 
@@ -91,7 +105,7 @@
 | P2-ST-3 | 진엔딩 = 수용의 시작, 설교 금지 | ⚠️ | 엔딩 마지막 줄 "운은 확률이 아니라 태도였다."(`flavor.json:175`, lg 폰트 `cutscene.js:101`) 는 명언형(VOICE §2 금지 패턴·S01 류) — 같은 문장이 글림 대사(`species.json:53`)·GDD 톤 가이드(`GDD.md:43`)에도. "네 것이다. 처음부터."(`:174`), 후일담 "집에 돌아왔다"(`:183`) 는 **첫 클리어 = 귀환 완결**로 읽힘 | 엔딩은 매 승리 재생(`result.js:203`, `CUT_END` 는 기록만 하고 읽지 않음 `:207`), 클리어 횟수 분기 없음 | **ST2_ending_branches**(M): 1·2·3번째 클리어 엔딩 분기(`CUT_END` 자리 + `stats.wins`/새 카운터) | 3개 엔딩 내용(주인님) |
 | P2-ST-4 | 로우폴리 3D 도입 → 2D 전환 | ❌ | WebGL/three 사용 0(`index.html:13` 2D canvas). 후순위(브리프) | — | 로드맵 맨 뒤 | — |
 | P2-ST-5 | 반복 런마다 긴 도입 강제 금지 | ✅ | 인트로는 계정당 1회(`src/client/scenes/runstart.js:7-11` `seenCut(CUT_INTRO)`), 건너뛰기 버튼·Esc(`cutscene.js:116`), 4장면 8줄. 보스 대사 컷은 보스별 1회(`battle/session.js:97-101`) | 막 소개 오버레이는 **매 런·매 막**(`runmap.js:305-335`, seen 게이트 없음) — 탭 1회로 넘어가므로 "긴 도입" 은 아님 | (선택) 막 소개에 `seenCut` 게이트 — FX46 과 조율 | — |
-| P2-ST-6 | 막 수: 기획안 "3막, 3막 보스 = 하우스" vs 현재 4막 | ⚠️ | `data/v2/acts.json:4-117` 4막(ACT_4 공허 카지노 3층: 휴식·정예·보스), 하드코딩 `src/shared/v2/run.js:223-224`(`r.act === 4` 승리)·`:924`, v1 `src/shared/run.js:196-197,823`, 라벨 `runmap.js:257,314` '최종막'·`codex.js:197` '하우스', 도즈 10 "하우스 체력 400"(`acts.json:306-311`), 업적 `ACH_act3`(bosses≥3, `achievements.json:56-65`), 새 테스트 `test/client/act_text.test.js:30` `mapBosses(4)===['BOSS_the_house']` [FX46 미커밋] | 3막 통합 시 BAL7/8/10 의 막별 적 체력 곡선(`tuning.json`)·3막 보스 2종(주교 404·성가대) 거취·점수 상수가 함께 흔들림 | **ST3_three_acts**(L, 선행 결정 필수): 데이터(ACT_4 제거, ACT_3 bosses 교체)+하드코딩 4곳+업적+테스트+밸런스 재검증 | 3막 통합 여부·3막 기존 보스 거취(주인님) |
+| P2-ST-6 | 막 수: 기획안 "3막, 3막 보스 = 하우스" vs 현재 4막 | ⚠️ | `data/v2/acts.json:4-117` 4막(ACT_4 공허 카지노 3층: 휴식·정예·보스), 하드코딩 `src/shared/v2/run.js:223-224`(`r.act === 4` 승리)·`:924`, v1 `src/shared/run.js:196-197,823`, 라벨 `runmap.js:257,314` '최종막'·`codex.js:197` '하우스', 도즈 10 "하우스 체력 400"(`acts.json:306-311`), 업적 `ACH_act3`(bosses≥3, `achievements.json:56-65`), 새 테스트 `test/client/act_text.test.js:30` `mapBosses(4)===['BOSS_the_house']` [FX46] | 3막 통합 시 BAL7/8/10 의 막별 적 체력 곡선(`tuning.json`)·3막 보스 2종(주교 404·성가대) 거취·점수 상수가 함께 흔들림 | **ST3_three_acts**(L, 선행 결정 필수): 데이터(ACT_4 제거, ACT_3 bosses 교체)+하드코딩 4곳+업적+테스트+밸런스 재검증 | 3막 통합 여부·3막 기존 보스 거취(주인님) |
 | P2-ST-7 | 현재 서사가 기획안 스토리와 충돌하는 문구 | ⚠️ | §4.1 표 | — | ST1·ST2 | — |
 | P2-ST-8 | 저장 구조에 스토리 단계(영구)·런 분리 가능 | 🟡 | 사용자당 단일 JSON 블롭(`src/server/store.js:1,167-170`), 최상위 키 고정·미지 키 거부(`src/shared/save.js:16,86`), `run` 은 별도 키(`:67,327-333`)로 **런/영구 분리는 이미 됨**. 스토리 단계 필드는 없음. 후보 자리: `settings.tutorialSeen`(불리언 64키, `:42-44` — 카운터 불가), `stats.wins`·`records[sp][dose].wins`(`src/shared/unlocks.js:65-68,79`), 새 최상위 `story` 키(TOP_KEYS·validate·defaults·migrate·merge·checkMonotonic 수정, `SAVE_VERSION` 1→2 `src/shared/constants.js:188`). 서버는 같은 `save.js` 로 검증(`src/server/server.js:312-316`) | 도전 모드 승리가 `stats.wins` 에 섞임 → 진엔딩 게이트는 **별도 카운터** 필요 | **SAVE1_story_meta**(S~M): `story:{stage, clears:{major, challenge}}` 키 + migrate + merge(max) + 서버 동일 모듈 | 단계 정의(주인님) |
 | P2-ST-9 | 스토리/도전 분리·진엔딩이 도전 해금·주요 클리어 3회·첫 클리어가 최종처럼 보임·진행률/단계/남은 횟수 비표시·도전 UI 진엔딩 전 비노출 | ⚠️ | 첫 승리 전 도즈 숨김은 됨(`speciesselect.js:37-38`). 그러나 노출되는 것: 허브 '열린 난이도 N'(`hub.js:170`), 잠긴 종족 "해금: 업적 「하우스 파산」 — 하우스를 격파한다."(`speciesselect.js:19-26`, `meta/model.js:56,79`), 업적 탭 전체 조건("도즈 10 으로 승리한다" `achievements.json:313,322`, "1/2/3막 보스를 격파한다" `:34,46,58`)(`codex.js:114-141`), 첫 클리어 결과의 "종족 해금: 에코"·"업적 달성 · 하우스 파산" 카드(`unlockcards.js:36-40`), 후일담 제목 "한 알 더/중독/과다 복용"(`flavor.json:180-197`), 결과 `난이도 ${dose}`(`result.js:321`) | 기획 "첫 클리어가 최종처럼" 과 정면 충돌(다음이 있음을 여러 곳에서 암시) | **ST4_hide_ladder**(S): 진엔딩 전 업적·해금 조건 문구 마스킹, 도즈/도전 UI 게이트 | 무엇을 숨기고 무엇을 남길지 |
@@ -258,10 +272,42 @@ shop.greet 4·browse 7·buy 4·poor 4·remove 5·upgrade 4·merge 3·reforge 4·
 ---
 
 ## 12. AI 슬롭 텍스트
-(대기: Ch12 조사 결과 반영 예정)
+
+| ID | 요구 | 판정 | 근거 | 갭 | 후보 작업 | 확정 필요 |
+|---|---|---|---|---|---|---|
+| P2-TX-1 | 주인님 지적 6건이 현재 데이터에 남아 있는가 | ✅(v2) / 🟡(v1 잔존) | §12.1. v2 플레이어 데이터에서 6건 전부 제거됨. 2건(d "던지는 건 코인이지만" `data/events.json:9`, f "검수했다는 말이 가장 무섭다" `data/events.json:420`)은 **v1 전용 파일**에만 남음 — 새 런은 전부 v2(`src/client/scenes/hub.js:92`, `main.js:356`), 린트는 v1 파일을 `v1-frozen` 으로 제외(`tools/lib/corpus.mjs:4,16,40`) | v1 이어하기 세이브에서만 노출 가능 | (선택) v1 데이터 동결 해제 시 함께 정리 — 브리프 불필요 | — |
+| P2-TX-2 | 튜토리얼식 "방금 발생한 건 X야. 이건 ~야" 반복 | 🟡 | v2 전투 카드 4장은 접두 없음(`src/client/explain/concepts_v2.js:1-11`, `explain/index.js:22-24`). v1 카드 **44장**(전투 26 `concepts.js:20-50` + 상태 18 `:54-72`)은 런타임에 템플릿 생성(`concepts.js:110`), 런 화면 5장은 삭제(`:90`). 테스트 `test/client/explain.test.js:43-55,61-62` 가 템플릿을 **계약으로 강제**. 린트 S10 1건 baseline 허용 | v2 화면엔 안 보이나 v1 경로·도움말 사전(`scenes/help.js:95`)로 노출 가능, 테스트 계약이 템플릿을 보호 | **TX1_v1_explain_retire**(S): v1 카드 템플릿 제거 또는 v1 동결 명시 + `explain.test.js` 계약 교체 | v1 동결 범위 |
+| P2-TX-3 | 긍정 평가 문구 보존 | ✅ | "한 번에 하나씩. 환불 없음. 익사도 소원으로 칩니다."(`data/v2/events.json:8`, text[0] 로 승격) · 문어 "팔이 여덟이라 여덟 명까지는 동시에 응대해"(`data/flavor.json:6`, `lore.json:35`) · 뽑기 기계(`events.json:668-672`, 농담 해설만 삭제·2문장) · "여기서는 코인을 던지지 않아도 된다. 손이 가끔 혼자 움직인다."(`flavor.json:70`) | `REL_debt_octopus` flavor "팔이 여덟이라 계산이 빠르다" 는 삭제됨(`text_diet.json:4102-4110`) — VOICE §1 "팔 여덟 이야기는 한 대사에 한 번" 과 일관. 뽑기 기계 **몬스터**는 없음(이벤트 전용, enemies/bosses 0건) | — | — |
+| P2-TX-4 | 린트 현황 | ✅ | `node tools/slop_lint.mjs --baseline data/slop_baseline.json`: 3,420 문구 · **error 0** · warn 84 · info 6 · baseline 허용 25(S25 v1 라벨 21·S10 1·S12 1·S24 1·S27 1) · stale 0. warn 분포: S15 26·S18 25·S24 9·S13 5·S28 5·S04 4·S09 3 … | S13 warn 5 = `fx.js` "대박!"·`result.js` "신기록!" 등 컨텍스트 없는 `--strings` 보고(실제 게이트는 §10 P2-UI-3) | — | — |
+| P2-TX-5 | 추가 린트 규칙 후보 | 제안 | §12.2 S42~S44 — 현재 히트는 S42 4건뿐, S43·S44 는 0건(회귀 게이트용) | — | **TX2_lint_s42_44**(S): 규칙집 §8 절차로 추가, 픽스처 `test/fixtures/slop_cases.json` | 규칙 채택(주인님) |
+
+### 12.1 지적 문구 6건 잔존 표
+| # | 구절 | 플레이어 데이터(v2·src/client) | 남은 곳 |
+|---|---|---|---|
+| a | 코인 세 장이 공중에 | 없음(`data/flavor.json:78` `reward.coin: []`) | `data/text_diet.json:1602` before 기록·`docs/SLOP_RULES.md:20` |
+| b | 고르지 않으면 별빛 조각 5 / 환율은 네가 정한다 | 없음(같은 배열) | `text_diet.json:1611`·`SLOP_RULES.md:26` |
+| c | 셋 중 하나. 앞면도 보고 | 없음 | `text_diet.json:1573`·`SLOP_RULES.md:32` |
+| d | 던지는 건 코인이지만 | **v1 전용** `data/events.json:9`(v2 `data/v2/events.json:7-9` 에 없음) | `text_diet.json:2596` |
+| e | 촛불이 상처를 핥는다 | 없음(`flavor.json:73` `rest.heal: []`) | `text_diet.json:1366` |
+| f | 검수했다는 말이 가장 무섭다 | **v1 전용** `data/events.json:420` | `text_diet.json:3056`·`docs/TEXT_DIET.md:511` |
+
+### 12.2 신규 규칙 후보(제안)
+| ID | 이름 | 기존 규칙이 못 잡는 것 | 정규식 스케치 | 현재 히트 |
+|---|---|---|---|---|
+| S42 | 무조건 긍정 서술 | S13(배너 6단어)·S27(칭찬 어휘) 밖의 **평가 서술문** — "다행히·무사히·손해 없다·나쁘지 않아·보통 정답·이득이야" | `(다행히\|무사히\|이득이(야\|에요)\|손해(는\|가)? 없\|나쁘지 않(아\|다\|네)\|잘 (풀렸\|됐)\|운이 좋(았\|네)\|보통 정답)` flavor/event/system error, 따옴표 대사 warn | `data/v2/coins.json:4679` "다행히 눌은…", `flavor.json:83`(v1 tip), curse_spec 3 |
+| S43 | 화면 수치 재진술 | S26 은 "화면이 무엇인지" 정의문만. HUD 가 보여주는 **값**(체력 N·열기 N·별빛 조각 N)이나 직전 칩 사건을 문장으로 반복 | `(체력\|별빛 조각\|열기\|주머니\|방어)(이\|가\|은\|는)? ?(지금\|현재\|이제)? ?\d+ ?(남\|있\|이야\|이에요\|장)` — 키워드 팁·튜토리얼 1회 지시문 제외 | 0(회귀 게이트) |
+| S44 | 추상 명사 결합 | S04 는 조사 결합만. "X의 Y" 두 추상 명사 소유 결합(가능성의 무게·기억의 이자)·추상 주어+구체 동사(가능성이 가라앉는다) | `(가능성\|운명\|의미\|기억\|시간\|태도\|희망\|진실\|자유\|영혼\|존재\|본질)의 (무게\|결\|온도\|질감\|빛\|그림자\|냄새\|맛\|이자\|빚)` + `(가능성\|운명\|기억\|희망\|존재)(이\|가) (가라앉\|떠오르\|흐르\|스며\|녹\|타오르)` | 0(회귀 게이트) |
 
 ## 13. 샘플 플레이 버그 5건 현재 상태
-(대기: Ch13 조사 결과 반영 예정)
+FX47 결과(`docs/playtest/FIXES.md:602-609`, 커밋 `0955964`): 5건 모두 FX24 에서 이미 고쳐져 있어 **소스 변경 없이 회귀 테스트 5파일**(`test/shared/v2/fx47_{reward_msg_all,event_odds,map_hp_all,intent_all_effects,exchange_label}.test.js`)만 추가, `npm test` 4,125 통과. 아래는 이 문서가 독립적으로 코드에서 확인한 판정이며 FX47 과 결론이 같다. 한 가지(P2-BG-1 역방향)는 FX47 범위 밖에서 새로 발견했다.
+
+| ID | 사례 | 판정 | 증거 |
+|---|---|---|---|
+| P2-BG-1 | ① 더블 딥 획득인데 "보상을 건너뛰고 재화" | 🟢 재현 불가(이미 해결) + **역방향 불일치 1건 발견** | 엔진 `src/shared/v2/run.js:506-514` takeCoin → `coinResult.result='picked'`, `:522-529` skipCoins 만 `'skipped'`; 화면 `scenes/reward.js:24-35,89,263-275` 가 `coinResult.result`/`chosen` 만 읽음; 이벤트 결과 칩은 `coinAdded` 이벤트에서(`runscreens/model.js:327`). 금액으로 문구를 추론하는 코드 없음. **역방향**: 이벤트·상점 코인 선택 pending 의 부제 "건너뛰면 별빛 조각 +5"(`runscreens/pending.js:77`)가 항상 뜨지만 엔진은 그 건너뛰기에 재화를 주지 않음(`src/shared/events.js:522` `if (c.skip) break;`, `run.js:724-732`) → **표시 ≠ 실제**(FX47 범위에 포함 권고) |
+| P2-BG-2 | ② "전설 15%" vs "희귀 15%" | 🟢 v2 해결 / v1 잔존 | v2 `data/v2/events.json:672,676` 본문·라벨 모두 "희귀 코인 15%", `chance.p 0.15` → `coinChoice rarity:'rare'`(`src/shared/events.js:329-347`) → 표시 = 실제. 퍼센트는 **라벨 문자열에 하드코딩**(데이터)이고 `eventView`(`events.js:59-72`)가 `round(p*100)` 을 따로 냄(`scenes/event.js:145`, `showProb` 켠 때만) — 라벨·엔진 값이 어긋날 수 있는 구조는 남음. "전설" 은 v1 `data/events.json:419,423` 뿐. 부수: `data/v2/text_resolved.json:113` 라벨 "(15%: 희귀 코인 / 아니면 코인 1)" 이 현행과 다름(migrate 전용, 런타임 미사용). FX47 테스트 `fx47_event_odds.test.js` 가 라벨 N% ↔ 몬테카를로 대조 |
+| P2-BG-3 | ③ 맵 보스 110 vs 전투 93 | 🟢 이미 해결(FX24-4) | 맵 `scenes/runmap.js:271-272` → `enemyhp.js:5-9` → `runEnemyMaxHp`(`v2/run.js:60-62`) → `enemyMaxHp`(`battle.js:864-873`) = 전투 생성 `makeEnemy`(`:881-886`) 와 **같은 함수**. 실측(`out/plan2/boss_hp2.mjs`, tuning 포함) 슬라임 크루피에 맵 68 = 전투 68. 110×85/100=93.5→93 은 `constants.js:18` 기본 BOSS_HP_PCT 85 + `bosses.json:8` 원 체력 110 — 보고 사례는 FX24-4 이전 빌드. 주의: 테스트 헬퍼 `test/helpers/c1_v2.js:7` 는 tuning 미적용(93), 실제 클라는 `tuning.json:5` 64%·막 배율 `:34-38` |
+| P2-BG-4 | ④ 예고 "방해 1" 만, 실제 피해 7 동반 | 🟢 이미 해결(FX24-5·FX28) | `battle.js:1025-1066`: `label` 은 주 아이콘 한 줄(`intentLabel :972-996`)이지만 `parts`(`intentParts :1072-1097`)는 피해·방어·소환·저주·디버프·버프·회복 전부; 클라 `battle/v2/model.js:98-116 intentChipParts` → `stage.js:153-170` 이 parts 전부 그림. 복합 행동 8건(`out/plan2/multi_effect_moves.mjs`: 포자 퍼프·등불 해파리·모래 전갈·스테인드 유령·404 복사·달나방 빛 유혹·모래시계 딜러 패 돌리기·하우스 틸트 유도) 모두 parts 2개. "방해 1" 단독은 chip 이 빈 hidden/unknown 폴백(`model.js:64-65`)뿐. FX28 테스트(`intent_accuracy.test.js:16`)는 피해 수치만 → FX47 `fx47_intent_all_effects.test.js` 가 효과 종류 전체로 확장(겹침 아님, 보완) |
+| P2-BG-5 | ⑤ "1:1 교환" 명칭 혼동 | 🟢 v2 해결(TXT1b1) / v1 잔존 | "1:1" 은 v1 `data/events.json:20`(EV_coin_well resultText)뿐. v2 같은 선택지 "코인 한 장을 던져 넣는다 (코인 제거 1, 별빛 조각 +40)"(`data/v2/events.json:13,30`) 로 무엇↔무엇이 드러남. 그 밖 "교환" 은 거울 부스 "앞면↔뒷면 교환, 영구"(`:242`)·깨진 거울(`:1306`) — 면 교환이고 재화 비율 아님. FX47 `fx47_exchange_label.test.js` 가 `\d:\d|등가교환` 금지 게이트 |
 
 ---
 
@@ -328,7 +374,7 @@ shop.greet 4·browse 7·buy 4·poor 4·remove 5·upgrade 4·merge 3·reforge 4·
 
 | 원문 단계 | 상태 | 첫 브리프 후보 | 규모 | 종속 | 검증 |
 |---|---|---|---|---|---|
-| 1 버그·표시 불일치·확률 표시 | **진행 중**(FX47 작업 트리) + 이 문서 발견 2건 | **FIX_animSpeed3**(설정 즉시 저장), **UI1_safe_threshold** | XS | 없음 | `npm test` + `test/client/state.test.js` 회귀, `out/plan2/anim3.mjs` 재실행 |
+| 1 버그·표시 불일치·확률 표시 | 5건 모두 v2 에서 **이미 해결**(§13, FX47 은 회귀 테스트 추가 중) + 이 문서 발견 3건 | **FIX_animSpeed3**(설정 즉시 저장), **UI1_safe_threshold**, 이벤트 코인 건너뛰기 "+5" 표시≠실제(P2-BG-1, FX47 에 편입 권고) | XS | 없음 | `npm test` + `test/client/state.test.js` 회귀, `out/plan2/anim3.mjs` 재실행 |
 | 2 코어 검증(확률=표시, 예고=실제) | 끝남(FX28·FX47 속성 테스트 `test/shared/v2/intent_accuracy.test.js`, `fx47_*`) | — | — | — | 기존 테스트 |
 | 3 UI/텍스트 | 대부분 끝남(TXT1~3·TERM1·FX25~45) | **UI2_body_font**(비픽셀 폰트 옵션) | M | 폰트 결정(#22) | 캡처 스모크(`tools/pt`) |
 | 4 다양성 | 끝남(ENC1·BAL10) + RW2_item_dedupe | S | 콘텐츠 결정 | `v2_content_check`·슬롭 린트 |

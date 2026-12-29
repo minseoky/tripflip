@@ -713,8 +713,8 @@ describe('§17 서버(메인 인스턴스)', () => {
       assertError(await put({ save: blob(Date.now() - 5000, { run: { v: 1, seed: 42, speciesId: 'SP_glim' } }) }), 400, 'BAD_SAVE');
     });
 
-    test('§17.3 ③ / §16 settings.animSpeed ∉ {1,1.5,2} → 400 BAD_SAVE', async () => {
-      assertError(await put({ save: blob(Date.now() - 5000, { settings: { ...DEFAULT_SETTINGS, animSpeed: 3 } }) }), 400, 'BAD_SAVE');
+    test('§17.3 ③ / §16 settings.animSpeed ∉ {1,1.5,2,3} → 400 BAD_SAVE', async () => {
+      assertError(await put({ save: blob(Date.now() - 5000, { settings: { ...DEFAULT_SETTINGS, animSpeed: 7 } }) }), 400, 'BAD_SAVE');
     });
 
     test('§17.3 ② migrateSave throw(미래 버전 2 > SAVE_VERSION 1) → 400 BAD_SAVE', async () => {

@@ -22,7 +22,7 @@ export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, r
   const lines = [
     { text: `열기 🔥${heat} · 이 열기에서 터지는 확률 ${row.bust}%`, color: stageText(st), font: 'md' },
     { text: '면에 적힌 만큼 열기가 먼저 오르고, 그 열기로 터짐을 판정해요. 이번 토스 터짐은 코인을 고르면 손 위 막대에 나와요.', color: C.white },
-    { text: `배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해에만 곱해져요.`, color: stageText(st) },
+    { text: `배수 ${multText(row.mult)} — 정산할 때 코인의 면 피해와 방어에 곱해져요.`, color: stageText(st) },
     ...(nextRow ? [{ text: `한 칸 더 오르면 터질 확률 ${row.bust}% → ${nextRow.bust}%`, color: stageText(bustStage(nextRow.bust)) }] : []), // FX26
     { text: `턴이 바뀌면 열기가 3 줄어요. 지금 정산하면 다음 턴 열기 ${Math.min(10, carryNext + ember)}.`, color: C.mauve_2 },
   ];
@@ -121,7 +121,7 @@ function tipForV2Raw(v, h, opts = {}) {
     case 'settleLine': {
       const pvs = v.previewMap ? [...v.previewMap.values()] : [];
       const f = settleFormulaLines(pvs, v.preview || { damage: 0, block: 0, heal: 0 }, v.previewMult || 100).map((text) => ({ text, color: C.yellow_4 }));
-      return { panel: false, lines: [{ text: '지금 정산하면', color: C.yellow_3, font: 'md' }, { text: '판 위의 코인이 왼쪽부터 차례로 효과를 내요. 피해에만 배수가 곱해져요.', color: C.white }, ...f] };
+      return { panel: false, lines: [{ text: '지금 정산하면', color: C.yellow_3, font: 'md' }, { text: '판 위의 코인이 왼쪽부터 차례로 효과를 내요. 피해와 방어에 배수가 곱해져요.', color: C.white }, ...f] };
     }
     case 'throw': return { lines: [{ text: '던지기', color: C.orange_4, font: 'md' }, { text: v.selInst ? '고른 코인을 던져요. 코인을 위로 끌어 올려도 돼요 (Enter).' : '손에서 코인을 먼저 골라요 (1~9).', color: C.white }] };
     case 'cashout': return { panel: false, lines: [{ text: '정산', color: C.yellow_4, font: 'md' }, { text: '판 위의 코인 효과를 한꺼번에 내고 턴을 끝내요 (Space).', color: C.white }, { text: '판이 비어 있어도 누를 수 있어요.', color: C.mauve_2 }] };
