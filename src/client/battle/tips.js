@@ -39,9 +39,16 @@ export function measureLines(lines) {
 
 /** 줄 목록 툴팁 + 키워드 패널. opts: { kwIds(추가 키워드 id), exclude(패널에서 뺄 id), panel:false, avoid }. 반환 툴팁 사각형. */
 export function drawLinesTip(g, lines, anchor, prefer = 'right', opts = {}) {
-  const m = measureLines(lines);
+  // FX45: 글자가 커져 패널이 버튼 줄까지 닿으면(자리가 안 나옴) optional 로 표시된 보조 줄을 뒤에서부터 덜어 낸다.
+  let m = measureLines(lines);
+  let p = placePanel({ w: m.w, h: m.h }, anchor, { prefer });
+  while (!p.clear && lines.some((l) => l.optional)) {
+    const k = lines.map((l) => !!l.optional).lastIndexOf(true);
+    lines = lines.filter((_, i) => i !== k);
+    m = measureLines(lines);
+    p = placePanel({ w: m.w, h: m.h }, anchor, { prefer });
+  }
   if (globalThis.__tf) globalThis.__tf.tipLast = { text: lines.map((l) => l.text).join('\n'), at: Date.now() }; // 디버그 훅(?debug=1): 스모크용
-  const p = placePanel({ w: m.w, h: m.h }, anchor, { prefer });
   drawPanel(g, 'ui_frame_tooltip', p.x, p.y, m.w, m.h);
   noteTipRect('lines', { x: p.x, y: p.y, w: m.w, h: m.h });
   for (const r of m.rows) {
@@ -167,8 +174,8 @@ function tipForRaw(v, h) {
         ...bustTipLines(v.bust, content.constants).map((text, i) => ({ text, color: i === 0 ? (v.bustPct > 0 ? C.orange_3 : C.lime_3) : C.violet_4 })), // [FX9] 산식·면별 값
         ...(v.lastRoll ? [{ text: rollDetailLine(v.lastRoll), color: C.mauve_2 }] : []), // S1: 판정 숫자는 호버 한 줄에만
         { text: '배드 트립이 터지면 테이블 코인을 전부 잃어요.', color: C.mauve_2 },
-        ...(v.run && v.run.stats ? [{ text: bustRunLine(liveBustStats(v.run)), color: C.mauve_2 }] : []), // [FX9] 운인지 확인용
-        ...recentChangeLines(v.res, 'trip', RC),
+        ...(v.run && v.run.stats ? [{ text: bustRunLine(liveBustStats(v.run)), color: C.mauve_2, optional: true }] : []), // [FX9] 운인지 확인용
+        ...recentChangeLines(v.res, 'trip', RC).map((l) => ({ ...l, optional: true })),
       ] };
     }
     case 'luck': return { lines: [{ text: '행운', color: C.yellow_3, font: 'md' }, { text: luckLine(v), color: C.white }, { text: '콜이 맞으면 +5, 틀리면 −5. 턴이 시작되면 처음 값으로 돌아가요.', color: C.mauve_2 }, ...recentChangeLines(v.res, 'luck', RC)] };

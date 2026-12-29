@@ -92,19 +92,63 @@ export function measureText(text, font = 'md') {
 
 const NO_START = new Set(['.', ',', '!', '?', ')', ']', ':', ';', '…', '」', '』', '%']);
 const isCjk = (ch) => isWide(ch);
+const isLetterCh = (ch) => /[가-힣A-Za-z0-9]/.test(ch);
+
+// FX45: 줄바꿈이 쪼개면 안 되는 묶음 — 괄호 표기 (소진)·「코인 이름」 과 등록된 키워드 낱말(취약·소진 …)
+const OPEN_CLOSE = { '(': ')', '「': '」', '『': '』', '[': ']' };
+const GROUP_MAX = 12;
+const HANGUL = /^[가-힣]$/;
+const WORD_MAX = 8;
+let noBreakRe = null;
+let noBreakWords = [];
+export const getNoBreakWords = () => noBreakWords;
+/** 키워드 이름 목록을 등록한다(main.js 가 사전을 읽은 뒤 호출). 등록한 낱말은 한 줄 안에서 끊기지 않는다. */
+export function setNoBreakWords(words) {
+  noBreakWords = words || [];
+  const list = [...new Set((words || []).filter((w) => typeof w === 'string' && w.length >= 2))].sort((a, b) => b.length - a.length);
+  noBreakRe = list.length ? new RegExp(`(?:${list.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'y') : null;
+}
 
 function toUnits(para) {
   const units = [];
   let word = '';
-  const flush = () => { if (word) { units.push(word); word = ''; } };
-  for (const ch of chars(para)) {
+  let prefix = ''; // 짝 없는 여는 괄호는 다음 글자에 붙는다(줄 끝에 홀로 남지 않게)
+  const cs = chars(para);
+  const flush = () => { if (word) { units.push(prefix + word); prefix = ''; word = ''; } };
+  for (let i = 0; i < cs.length; i++) {
+    const ch = cs[i];
+    const close = OPEN_CLOSE[ch];
+    if (close) {
+      let j = -1;
+      for (let k = i + 1; k < cs.length && k <= i + GROUP_MAX + 1; k++) {
+        if (cs[k] === ' ') break;
+        if (cs[k] === close) { j = k; break; }
+      }
+      if (j > 0) {
+        const grp = cs.slice(i, j + 1).join('');
+        word += grp; // "×5(소진)" 처럼 붙어 있는 기호·숫자 낱말은 괄호까지 한 덩어리
+        i = j;
+        continue;
+      }
+      if (!word) { prefix += ch; continue; }
+    }
+    if (noBreakRe && isCjk(ch) && (i === 0 || !isLetterCh(cs[i - 1]))) {
+      noBreakRe.lastIndex = 0;
+      const m = noBreakRe.exec(cs.slice(i, i + 12).join(''));
+      if (m) { word += m[0]; i += chars(m[0]).length - 1; continue; } // 뒤에 붙는 ×2 같은 기호까지 같은 덩어리
+    }
+    if (HANGUL.test(ch) && (i === 0 || !HANGUL.test(cs[i - 1]))) {
+      let e = i;
+      while (e < cs.length && HANGUL.test(cs[e])) e++;
+      if (e - i <= WORD_MAX) { word += cs.slice(i, e).join(''); i = e - 1; continue; } // 짧은 한글 낱말은 줄 중간에서 끊지 않는다
+    }
     if (ch === ' ') {
       flush();
       units.push(' ');
     } else if (isCjk(ch)) {
       flush();
       if (NO_START.has(ch) && units.length && units[units.length - 1] !== ' ') units[units.length - 1] += ch;
-      else units.push(ch);
+      else { units.push(prefix + ch); prefix = ''; }
     } else if (NO_START.has(ch) && !word && units.length && units[units.length - 1] !== ' ') {
       units[units.length - 1] += ch; // 한글 뒤 마침표
     } else {
@@ -112,6 +156,7 @@ function toUnits(para) {
     }
   }
   flush();
+  if (prefix) units.push(prefix);
   return units;
 }
 

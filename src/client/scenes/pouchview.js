@@ -11,7 +11,7 @@ import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { avoidRects } from '../tooltip.js';
 import { diffParts } from '../coininfo.js';
 import { drawNumber } from '../gfx/sprites.js';
-import { drawText, wrapText, measureText, C, PAL } from '../text.js';
+import { drawText, measureText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { tagLabel } from '../tags.js';
 import { coinSubline } from '../gfx/coinfaces.js';
@@ -218,7 +218,7 @@ export function createPouchViewScene(ctx) {
   }
 
   function infoPanel(g) {
-    drawPanel(g, 'ui_frame_dark', 24, 302, 340, 46);
+    drawPanel(g, 'ui_frame_dark', 24, 300, 340, 48); // FX45: 면 2줄이 테두리에 닿지 않게 줄을 3px 올림
     const inst = mouse.inst || selB || selA || focusInst; // 호버가 없으면 고른 코인 요약을 고정 칸에 계속 보여 준다(툴팁에 의존하지 않는다)
     const e = inst ? entryOf(inst) : null;
     if (!e) {
@@ -227,21 +227,20 @@ export function createPouchViewScene(ctx) {
       return;
     }
     const v = e.view;
-    drawCoinName(g, v, 34, 307, { font: 'md', color: rarityColor(v.rarity) });
+    drawCoinName(g, v, 34, 304, { font: 'md', color: rarityColor(v.rarity) });
     const chip = curseChipOf(v);
     const r0 = run();
     const bs = r0 && r0.screen === 'battle' && r0.battle ? r0.battle : null;
     const syn = synergyLine(v, bs ? curseCounts(ctx.content, bs) : { curses: curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: r0 ? r0.pouch.cards : [] }).curses });
     let chx = 34 + coinNameWidth(v, 'md') + 6;
-    if (chip) { drawCurseChip(g, chip, chx, 308, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
-    drawStratRow(g, v, chx, 307, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
-    drawText(g, syn ? syn.text : coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 309, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
+    if (chip) { drawCurseChip(g, chip, chx, 305, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
+    drawStratRow(g, v, chx, 304, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
+    drawText(g, syn ? syn.text : coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 306, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
     let sx = 34;
     for (const f of ['H', 'T']) {
       const fv = v.faces[f];
-      const lines = wrapText(fv ? fv.text : '', 140, 'sm');
-      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''}`, sx, 323, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
-      drawKeywordText(g, lines.slice(0, 2).join(' '), sx + 16, 323, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: 150 });
+      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''}`, sx, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
+      drawKeywordText(g, fv ? fv.text : '', sx + 16, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: 150, maxLines: 2 }); // FX45: 아래 줄 상자(46px)에 2줄까지, 넘치면 …(전체는 툴팁·자세히)
       sx += 166;
     }
     // 키워드 패널은 버튼을 덮지 않는 자리에만 그린다: 확정 버튼(A/B)이 있으면 생략, '자세히'(C)만 있으면 그 오른쪽

@@ -45,7 +45,7 @@ def main():
             page = ctxb.new_page()
             errs = []
             page.on('pageerror', lambda e: errs.append(str(e)))
-            page.goto(f'{BASE}/?debug=1')
+            page.goto(f'{BASE}/?debug=1' + (f"&tipsize={os.environ['TIPSIZE']}" if os.environ.get('TIPSIZE') else ''))
             page.wait_for_function('() => window.__tfReady === true', timeout=30000)
             time.sleep(0.8)
             page.evaluate("() => window.__tf.state.patchSettings({ bgm: 0, sfx: 0, tutorialDone: true, tutorialHints: false })")

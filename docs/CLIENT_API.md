@@ -434,3 +434,9 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 - 레벨: `normal`(보통, 기본) = 제목 lg · 본문 md · 보조 sm · 숫자 lg / `large`(크게) = 보조 md + 줄간격 +1 + 폭 약간 더 / `legacy`(QA before 캡처용, 설정에는 없음).
 - 설정 `tipSize: 'normal'|'large'`(save.js 선택 키, 없으면 normal). 설정 화면 「툴팁 글자」 탭. `main.js onSettings` 가 `setTipSize` 로 반영. QA: `?tipsize=normal|large|legacy`.
 - 코인 툴팁 모델(`coinTipModel`·`coinTipModelBasic`)은 결과에 `f`(폰트 묶음)를 담고 그리기가 그 값을 쓴다. 화면(360)을 넘는 상세는 compact 로 줄인다. 키워드 패널(`panelModel`)은 높이 합이 화면의 70% 를 넘으면 뒤 항목부터 접는다.
+
+## 26. 줄바꿈 금칙·QA 훅 (FX45)
+- `text.js wrapText`: 괄호 묶음 `(소진)`·`「코인 이름」`(공백 없는 12자 이하)은 한 덩어리, 여는 괄호는 다음 글자에 붙고, 8자 이하 한글 낱말은 줄 중간에서 끊지 않으며, `setNoBreakWords(names)`(키워드 사전 이름·별칭 — `keywords/index.js rebuild` 가 자동 등록, 여러 낱말 이름 `별빛 조각` 포함)로 등록한 낱말도 그대로 둔다. 8자를 넘는 낱말·폭보다 긴 덩어리만 글자 단위로 쪼갠다. 가드: `test/client/fx45_wrap_nobreak.test.js`(전 코인 면 문구 × 폭 50~150 × sm/md).
+- `runscreens/reward_layout.js coinDescLayout`: 카드 아래 면 요약 줄도 `keywordLines`(코인 이름만 「」·보라 밑줄)로 줄바꿈하고 줄마다 `segs` 를 돌려준다(`picker.js` 가 그대로 그림).
+- `gfx/coins.js`: `coinTipModel(view, { maxH })`(상세가 maxH 를 넘으면 `sent`(전략·태그 줄 생략, 풀어쓴 문장 유지) → `mid` → 면 설명만), `drawCoinTip(..., { at, atBottom })`(제자리 카드의 바닥 한계 — 도감은 상세 영역 바닥). 디버그 훅 `__tf.coinTipLast`(`{ at, level, name, id, rect, rows[] }`) = 마지막으로 그린 코인 툴팁(`tools/smoke_fx45.py` 가 전 화면 규칙을 읽는다).
+- `battle/tips.js drawLinesTip`: 줄에 `optional: true` 를 달면(열기 게이지의 판정 숫자·런 통계·최근 변화) 자리가 안 나올 때 뒤에서부터 덜어 낸다.

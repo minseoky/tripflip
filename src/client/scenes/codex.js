@@ -172,7 +172,7 @@ export function createCodexScene(ctx) {
     if (tab === 'coins') {
       const view = (ctx.viewContent || ctx.content).coinView({ id: e.id });
       const spin = spinOpts(t, ctx.cycle.reduceFx, 6);
-      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - tipW()) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false, level: 'detail', at: { x: DET.x + DET.w - tipW() - 6, y: DET.y + 76 } }); // 오른쪽 정렬 — 키 큰 카드가 위로 올라와도 왼쪽 코인 그림은 가리지 않는다
+      const tip = drawCoinTip(g, view, { x: DET.x + ((DET.w - tipW()) >> 1) - 6, y: DET.y + 76, w: 0, h: 0 }, { panel: false, level: 'detail', at: { x: DET.x + DET.w - tipW() - 6, y: DET.y + 76 }, atBottom: DET.y + DET.h + 2, maxH: DET.y + DET.h + 2 - 62 }); // FX45: 카드 바닥을 상세 영역 안(도감 틀 안쪽)에 맞춘다 // 오른쪽 정렬 — 키 큰 카드가 위로 올라와도 왼쪽 코인 그림은 가리지 않는다
       const tall = tip.y < DET.y + 76; // 카드가 화면 아래에 걸려 위로 올라왔다: 코인 그림은 한 배로, 키워드 패널은 남은 높이만큼만
       drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: tall ? 1 : 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
       drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: Math.min(66, tip.y - (DET.y + 6) - 2) } });

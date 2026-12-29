@@ -3,6 +3,12 @@
 // 회귀 테스트: test/client/reward_layout.test.js — 설명 상자와 오른쪽 패널이 절대 교차하지 않는다.
 import { wrapText, measureText } from '../text.js';
 import { breakFaceText } from '../gfx/facetone.js';
+import { keywordLines } from '../keywords/layout.js';
+import { kwIndex, kwEpoch } from '../keywords/index.js';
+
+// FX45: 카드 아래 요약 줄도 코인 이름은 「」·보라 밑줄(키워드는 툴팁 상세에서만)
+const coinOnlySpans = (t) => { const c = kwIndex().coinRefs; return c ? c.spans(t) : []; };
+coinOnlySpans.epoch = kwEpoch;
 
 export const CARD_W = 48;
 export const CARD_H = 64;
@@ -40,7 +46,9 @@ export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'], ext
   for (const f of faces) {
     const fv = view.faces && view.faces[f];
     if (!fv) continue;
-    rows.push({ face: f, all: wrapText(breakFaceText(fv.text || '효과 없음'), wrapW, 'sm'), up: !!fv.up });
+    const text = breakFaceText(fv.text || '효과 없음');
+    const kl = coinOnlySpans(text).length ? keywordLines(text, wrapW, 'sm', coinOnlySpans) : null;
+    rows.push({ face: f, all: kl ? kl.lines : wrapText(text, wrapW, 'sm'), allSegs: kl ? kl.segs : null, up: !!fv.up });
   }
   const avail = Math.max(0, bottom - top);
   const used = () => rows.reduce((s, r) => s + Math.max(12, (r.n ?? r.all.length) * LINE_H) + FACE_GAP, 0);
@@ -55,7 +63,8 @@ export function coinDescLayout(view, col, { bottom, faces = ['H', 'T', 'E'], ext
   let truncated = false;
   for (const r of rows) {
     r.lines = r.all.slice(0, r.n);
-    if (r.n < r.all.length) { r.lines[r.n - 1] = ellipsize(r.lines[r.n - 1], wrapW); truncated = true; }
+    r.segs = r.allSegs ? r.allSegs.slice(0, r.n) : r.lines.map((l) => [[l, false]]);
+    if (r.n < r.all.length) { r.lines[r.n - 1] = ellipsize(r.lines[r.n - 1], wrapW); r.segs[r.n - 1] = [[r.lines[r.n - 1], false]]; truncated = true; }
     r.y = y;
     y += Math.max(12, r.n * LINE_H) + FACE_GAP;
     r.x = textX;

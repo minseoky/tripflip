@@ -22,7 +22,7 @@ def inside(t):
 
 
 def near_det(t):
-    return t['x'] >= DET['x'] - 6 and t['x'] + t['w'] <= DET['x'] + DET['w'] + 6 and t['y'] >= DET['y'] - 6 and t['y'] + t['h'] <= DET['y'] + DET['h'] + 6
+    return t['x'] >= DET['x'] - 6 and t['x'] + t['w'] <= DET['x'] + DET['w'] + 6 and t['y'] >= 62 and t['y'] + t['h'] <= DET['y'] + DET['h'] + 6
 
 
 def run(p, tag, w, h, touch):

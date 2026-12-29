@@ -28,8 +28,8 @@ export function gaugeTipLines({ heat, row, carryNext, safeHeat = 0, ember = 0, r
   ];
   if (safeHeat > 0) lines.push({ text: `열기 ${safeHeat}까지는 터지지 않아요.`, color: C.lime_3 });
   lines.push({ text: '터지면 판의 코인이 모두 사라지고 열기는 0이 돼요.', color: C.mauve_2 });
-  if (roll) lines.push({ text: rollDetailLine(roll).replace('배드 트립', '터짐'), color: C.mauve_2 });
-  if (runLine) lines.push({ text: runLine.replace(/배드 트립/g, '터짐'), color: C.mauve_2 });
+  if (roll) lines.push({ text: rollDetailLine(roll).replace('배드 트립', '터짐'), color: C.mauve_2, optional: true });
+  if (runLine) lines.push({ text: runLine.replace(/배드 트립/g, '터짐'), color: C.mauve_2, optional: true });
   return lines;
 }
 

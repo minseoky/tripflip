@@ -3,6 +3,7 @@
 // FX32: 코인 이름 참조(setCoinRefs)가 켜지면 같은 인덱스가 코인 이름 구간('coin:<ID>')도 돌려준다 — 키워드와 같은 경로(밑줄·패널)를 탄다.
 import { createKeywordIndex } from '../../shared/keywords.js';
 import { createCoinRefs } from '../../shared/coinrefs.js';
+import { setNoBreakWords } from '../text.js';
 
 let raw = [];
 let coinRefs = null; // createCoinRefs 결과
@@ -10,7 +11,12 @@ let provider = null; // { view(id) → content.coinView 결과 }
 let index = createKeywordIndex([]);
 let epoch = 0;
 
-const rebuild = () => { epoch += 1; index = createKeywordIndex(raw, coinRefs); return index; };
+const rebuild = () => {
+  epoch += 1;
+  index = createKeywordIndex(raw, coinRefs);
+  setNoBreakWords(index.list.filter((k) => k.scan !== false || k.category === 'status').flatMap((k) => [k.name, ...(k.aliases || [])])); // FX45: 키워드 낱말은 줄바꿈이 쪼개지 않는다
+  return index;
+};
 
 export function setKeywords(r) { raw = r; return rebuild(); }
 /** 코인 이름 참조 켜기/끄기. coins = [{id,name,rarity}]|null, view = (coinId) => content.coinView(...) 결과. */

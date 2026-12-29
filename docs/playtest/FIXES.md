@@ -583,3 +583,18 @@ else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 
 - 코인 상세 덩어리: 글자가 커져 hard 를 안 덮는 자리가 줄어, 사다리를 전부 → `mid`(확률·잭팟·면 설명) → 면 설명만 으로 늘렸다. 보통 PC 9건 중 mid 5·면 설명만 4(예전 3건만 compact) — 상세에서 전략·태그·풀어쓴 문장이 더 자주 빠지는 대가. 핵심 정보 hard 는 2px 여유.
 - 검증: `npm test` 4101 통과(`test/client/tip_fit.test.js` 10건: 전 코인 상세·기본 툴팁·키워드 패널·줄 툴팁이 보통/크게에서 화면 안, 크기 체계·설정 저장). FX34 겹침 감사(`tools/fx36_one.sh`, 보통·크게 × PC·터치) FAILS [] 4/4, `--screens`(보상·상점·주머니·도감·종족·이벤트·휴식 …) 4/4 0, tooltip_audit 34건 위반 0, layer_audit 72상태 0, ui_audit 406건 0, smoke_sw1 47/47, smoke_c1 FAILS 0, smoke_t1 27/27. 캡처 `out/fx36/shots/<legacy|normal|large>_<pc|touch>_*.png`(before=legacy).
 - 보류: 도감·주머니 상세 카드의 키워드 패널(폭 136)은 글자만 커지고 폭 그대로라 줄이 늘어난다(높이 규칙으로 접힘). 해설 카드(`explain/card.js`)·HUD 라벨은 범위 밖.
+
+## FX45
+| ID | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| FX45-1 상점 「혜성」 툴팁 ↔ 「코인 제거」 겹침(tooltip_audit 14건) | 이미 해결(FX36 최종 폭 184 로 해소) | — | `tools/fx45_shop_audit.py`(전 코인 × 상점 5칸 × 1280·844, 보통·크게) 위반 0, 전체 `tooltip_audit` 해상도별 분할 실행 |
+| FX45-1b 열기 게이지 툴팁 ↔ 메뉴·금지 영역 1~2px(battle_heat) | 고침 | `battle/v2/tips.js`·`battle/tips.js`(`optional` 줄을 뒤에서부터 덜어 냄) | `tooltip_audit --only battle_heat` 1280·844 위반 0 |
+| FX45-2 보상 카드 아래 요약 줄 단어 중간 끊김(`(소/진)`) + 코인 이름 「」 없음 | 고침 | `text.js`(`wrapText` 금칙: 괄호 묶음·여는 괄호·8자 이하 한글 낱말·키워드 이름), `keywords/index.js`(등록), `runscreens/reward_layout.js`·`picker.js`(코인 이름 「」·밑줄) | `test/client/fx45_wrap_nobreak.test.js`(전 코인 면 문구 × 폭 × 글자 크기), 캡처 `out/fx45/reward_{b,d,e}_pc_idle.png` |
+| FX45-3 주머니 아래 요약 상자 3줄 넘침 | 고침 | `scenes/pouchview.js`(면 2줄 + …, 상자 3px 올림) | `out/fx45/pw3_1280x720_h0.png`; 유물 보기는 글자 확대에서도 잘림 없음(`rv_1280x720_idle.png`) |
+| FX45-4 FX43 도감 카드 위치(300건) | 고침 | `gfx/coins.js`(`maxH`·`atBottom`·`sent` 단계), `scenes/codex.js`, `tools/codex_tip_audit.py`(상단 한계 = 검색창 아래 62) | `smoke_fx43.py` 위반 0(코인 186 × PC 1280·1366·터치 844) |
+| FX45-5 job_spec ↔ coins.json | 테스트 추가(불일치 0) | `test/shared/v2/job_spec_sync.test.js`; 일회용 `tools/fx33_append.mjs` 삭제(문서 덧붙임 완료·멱등) | 주의: `out/f6/gen_job_spec.mjs` 를 다시 돌리면 job_spec 의 면 문구가 FX33 이전 표기로 되돌아간다 — 재실행 금지, 문구 재생성은 `tools/fx33_apply.mjs`(멱등) |
+| FX45-6 터치 롱프레스 | 이미 있음 | `tools/fx41_lib.py S.longpress`(CDP `Input.dispatchTouchEvent` touchStart→700ms→touchEnd) — `smoke_fx41`·`smoke_fx42`·`smoke_fx45` 가 사용 | 터치 모드 실행 로그 `out/fx45/` |
+| FX45-7 전 화면 일관성 | 도구 추가 | `tools/smoke_fx45.py`(전투 손패·판·보상·상점·주머니·강화·이벤트 칩·코인 이름 참조·도감 × PC 1280·1366·터치 844 + 전 코인 모델 전수), `gfx/coins.js` 디버그 훅 `__tf.coinTipLast` | 캡처 `out/fx45/s45_*.png` |
+- 합성(merge) 화면은 S1 이후 UI 가 숨겨져 있어 화면 점검에서 뺐다(모델 전수 검사는 합성 모양 포함).
+- 보류: 주머니에서 상세 툴팁을 띄우면 아래 오른쪽 키워드 패널이 같은 코인 이름 카드를 한 번 더 보여 준다(중복, 가독성 문제는 없음).
+- 슬롭 린트는 `--baseline data/slop_baseline.json`(허용 25건, release 게이트와 같은 인자)로 error 0.

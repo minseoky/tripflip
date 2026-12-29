@@ -224,7 +224,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const L = coinDescLayout(v, c, { bottom: rect.y + rect.h, extraTop: hasChips ? 12 : 0 });
     for (const r of L.rows) {
       drawIcon(g, `icon_face_${r.face.toLowerCase()}`, r.x, r.y - 1 + dy);
-      drawKeywordLayout(g, { lines: r.lines, segs: r.lines.map((l) => [[l, false]]), n: 0 }, r.textX, r.y + dy, { font: 'sm', color: r.up ? C.lime_3 : C.white, shadow: true, tone: true }); // FX33: 조건 문구 구간 색
+      drawKeywordLayout(g, { lines: r.lines, segs: r.segs, n: r.segs.some((sg) => sg.some((x) => x[1])) ? 1 : 0 }, r.textX, r.y + dy, { font: 'sm', color: r.up ? C.lime_3 : C.white, shadow: true, tone: true }); // FX33: 조건 문구 구간 색
     }
     g.globalAlpha = 1;
   }
