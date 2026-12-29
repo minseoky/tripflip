@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 import c1_lib as L
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'pc'
+NCOINS = int(sys.argv[2]) if len(sys.argv) > 2 else 2
 OUT = '/w/out/fx48'
 os.makedirs(OUT, exist_ok=True)
 FAILS = []
@@ -69,7 +70,7 @@ with sync_playwright() as pw:
     c.wait_idle()
     time.sleep(0.5)
     shot('0_start')
-    for _ in range(2):
+    for _ in range(NCOINS):
         rc = c.rects()
         hand = rc['hand'][0]
         c.drag_up(hand['cx'], hand['cy'])
@@ -77,14 +78,14 @@ with sync_playwright() as pw:
         time.sleep(0.5)
     st = c.state()
     print({k: st[k] for k in ('table', 'turn', 'heat')}, flush=True)
-    shot('1_two_coins')
+    shot(f'1_coins{NCOINS}')
     pv = page.evaluate("() => { const S = window.__tf.c1; return JSON.stringify(S.state().enemies.map(e => e.pv || null)); }")
     print('enemy pv', pv, flush=True)
     rc = c.rects()
     for h in rc.get('hot', []):
         if h.get('kind') == 'enemy':
             c.move(h['x'] + h['w'] // 2, h['y'] + h['h'] // 2)
-            shot('2_enemy_tip')
+            shot(f'2_enemy_tip{NCOINS}')
             break
     print('errors', c.errors[:5], flush=True)
     b.close()
