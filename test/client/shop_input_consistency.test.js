@@ -46,9 +46,9 @@ describe('상점 칸 입력(FX54)', () => {
     tap(ui, 'touch');
     assert.equal(ui.pinnedTip().level, 'basic');
   });
-  test('shop.js 는 더블탭 판정을 쓰지 않고 코인 툴팁은 noTapPin', () => {
+  test('shop.js 는 더블탭 판정을 쓰지 않고 코인 툴팁 자체가 없다(FX57)', () => {
     const src = fs.readFileSync(new URL('../../src/client/scenes/shop.js', import.meta.url), 'utf8');
     assert.ok(!/createDoubleTap|dtap\.|ui_double_tap/.test(src));
-    assert.match(src, /noTapPin: true/);
+    assert.ok(!/tipRegion\(slotRect/.test(src));
   });
 });

@@ -31,6 +31,12 @@
         },
         {
           "label": "별빛 조각 20을 던지고 소원을 빈다 (50%: 유물 / 50%: 피해 8)",
+          "refs": [
+            {
+              "text": "유물",
+              "cat": "relic_common"
+            }
+          ],
           "require": {
             "var": "gold",
             "op": ">=",
@@ -108,6 +114,12 @@
         },
         {
           "label": "코인 한 장을 건다 (코인 제거 1, 50%: 희귀 코인 1택)",
+          "refs": [
+            {
+              "text": "희귀 코인 1택",
+              "cat": "coin_rare"
+            }
+          ],
           "require": {
             "var": "pouchSize",
             "op": ">=",
@@ -195,6 +207,12 @@
       "choices": [
         {
           "label": "별빛 조각 25개를 빌려준다 (일반 유물)",
+          "refs": [
+            {
+              "text": "일반 유물",
+              "cat": "relic_common"
+            }
+          ],
           "require": {
             "var": "gold",
             "op": ">=",
@@ -276,6 +294,12 @@
       "choices": [
         {
           "label": "50을 넣는다 (무작위 소모품 2개)",
+          "refs": [
+            {
+              "text": "무작위 소모품",
+              "cat": "item_random"
+            }
+          ],
           "require": {
             "var": "gold",
             "op": ">=",
@@ -297,6 +321,12 @@
         },
         {
           "label": "발로 찬다 (50%: 무작위 소모품 1 / 50%: 불씨 2 로 자판기와 전투)",
+          "refs": [
+            {
+              "text": "무작위 소모품",
+              "cat": "item_random"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -465,6 +495,12 @@
         },
         {
           "label": "날개를 받는다 (유물 나방 날개: 전투 시작마다 축복 2, 최대 체력 −5)",
+          "refs": [
+            {
+              "text": "나방 날개",
+              "relic": "REL_moth_wings"
+            }
+          ],
           "require": {
             "var": "hasRelic:REL_moth_wings",
             "op": "==",
@@ -496,6 +532,12 @@
       "choices": [
         {
           "label": "기억 속으로 손을 넣는다 (최대 체력 −6, 희귀 코인 2택1)",
+          "refs": [
+            {
+              "text": "희귀 코인 2택1",
+              "cat": "coin_rare"
+            }
+          ],
           "effects": [
             {
               "op": "maxHp",
@@ -511,6 +553,12 @@
         },
         {
           "label": "더 깊이 들어간다 (최대 체력 −10, 유물 럭키 세븐)",
+          "refs": [
+            {
+              "text": "럭키 세븐",
+              "relic": "REL_lucky_sevens"
+            }
+          ],
           "require": {
             "var": "hasRelic:REL_lucky_sevens",
             "op": "==",
@@ -553,6 +601,12 @@
       "choices": [
         {
           "label": "같은 코인 2장을 준다 (코인 제거 2, 보스 유물)",
+          "refs": [
+            {
+              "text": "보스 유물",
+              "cat": "relic_boss"
+            }
+          ],
           "require": {
             "var": "pairs",
             "op": ">=",
@@ -675,6 +729,17 @@
       "choices": [
         {
           "label": "60을 넣고 돌린다 (15%: 희귀 코인 1택 / 85%: 코인 1택)",
+          "refs": [
+            {
+              "text": "희귀 코인 1택",
+              "cat": "coin_rare"
+            },
+            {
+              "text": "코인 1택",
+              "cat": "coin_any",
+              "nth": 1
+            }
+          ],
           "require": {
             "var": "gold",
             "op": ">=",
@@ -709,6 +774,12 @@
         },
         {
           "label": "기계를 흔든다 (30%: 소모품 / 70%: 피해 5)",
+          "refs": [
+            {
+              "text": "소모품",
+              "cat": "item_random"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.3,
@@ -750,6 +821,12 @@
       "choices": [
         {
           "label": "사탕을 챙긴다 (식힘 캔디 2, 각 식히기 3)",
+          "refs": [
+            {
+              "text": "식힘 캔디",
+              "item": "ITM_trip_candy"
+            }
+          ],
           "effects": [
             {
               "op": "item",
@@ -764,6 +841,12 @@
         },
         {
           "label": "시계를 뜯어낸다 (접힌 시계 코인 1)",
+          "refs": [
+            {
+              "text": "접힌 시계 코인",
+              "coin": "UNC_time_warp"
+            }
+          ],
           "effects": [
             {
               "op": "addCoin",
@@ -800,6 +883,12 @@
       "choices": [
         {
           "label": "깊이 들이마신다 (피해 10, 양면 강화된 발광 벌레 코인)",
+          "refs": [
+            {
+              "text": "발광 벌레 코인",
+              "coin": "COM_glow_worm"
+            }
+          ],
           "effects": [
             {
               "op": "loseHp",
@@ -821,6 +910,12 @@
         },
         {
           "label": "숨 참고 달린다 (50%: 발광 벌레 코인 / 50%: 피해 6)",
+          "refs": [
+            {
+              "text": "발광 벌레 코인",
+              "coin": "COM_glow_worm"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -1060,6 +1155,16 @@
         },
         {
           "label": "세트를 받는다 (희귀 코인 1택 + 저주 코인 1)",
+          "refs": [
+            {
+              "text": "희귀 코인 1택",
+              "cat": "coin_rare"
+            },
+            {
+              "text": "저주 코인 1",
+              "cat": "coin_curse"
+            }
+          ],
           "effects": [
             {
               "op": "coinChoice",
@@ -1131,6 +1236,12 @@
         },
         {
           "label": "맨발로 건넌다 (피해 12, 고급 코인 3택1)",
+          "refs": [
+            {
+              "text": "고급 코인 3택1",
+              "cat": "coin_uncommon"
+            }
+          ],
           "effects": [
             {
               "op": "loseHp",
@@ -1170,6 +1281,12 @@
       "choices": [
         {
           "label": "결투를 받아들인다 (거울 기사 전투, 이기면 보스 유물 1)",
+          "refs": [
+            {
+              "text": "보스 유물",
+              "cat": "relic_boss"
+            }
+          ],
           "effects": [
             {
               "op": "combat",
@@ -1185,6 +1302,12 @@
         },
         {
           "label": "노래 대결을 제안한다 (40%: 일반 유물 / 60%: 피해 10)",
+          "refs": [
+            {
+              "text": "일반 유물",
+              "cat": "relic_common"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.4,
@@ -1242,6 +1365,12 @@
         },
         {
           "label": "욕심을 고백한다 (+60, 저주 코인 1)",
+          "refs": [
+            {
+              "text": "저주 코인 1",
+              "cat": "coin_curse"
+            }
+          ],
           "effects": [
             {
               "op": "gold",
@@ -1264,6 +1393,16 @@
         },
         {
           "label": "커튼을 걷어 본다 (50%: 유물 / 50%: 저주 코인 1)",
+          "refs": [
+            {
+              "text": "유물",
+              "cat": "relic_common"
+            },
+            {
+              "text": "저주 코인 1",
+              "cat": "coin_curse"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -1304,6 +1443,12 @@
       "choices": [
         {
           "label": "큰 조각을 가져간다 (유물 깨진 거울 1: 모든 코인 앞뒤 교환)",
+          "refs": [
+            {
+              "text": "깨진 거울",
+              "relic": "REL_cracked_mirror"
+            }
+          ],
           "require": {
             "var": "hasRelic:REL_cracked_mirror",
             "op": "==",
@@ -1355,6 +1500,12 @@
       "choices": [
         {
           "label": "코인 한 장을 올린다 (희귀 코인으로 변환, 최대 체력 −8)",
+          "refs": [
+            {
+              "text": "희귀 코인",
+              "cat": "xform_rare"
+            }
+          ],
           "effects": [
             {
               "op": "transformCoin",
@@ -1370,6 +1521,12 @@
         },
         {
           "label": "제단을 때린다 (50%: +50 / 50%: 저주 코인 1, 피해 5)",
+          "refs": [
+            {
+              "text": "저주 코인 1",
+              "cat": "coin_curse"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -1438,6 +1595,12 @@
         },
         {
           "label": "유리 눈알을 슬쩍한다 (50%: 유물 딜러의 눈 / 50%: 핏 보스 전투)",
+          "refs": [
+            {
+              "text": "딜러의 눈",
+              "relic": "REL_dealers_eye"
+            }
+          ],
           "require": {
             "var": "hasRelic:REL_dealers_eye",
             "op": "==",
@@ -1494,6 +1657,12 @@
       "choices": [
         {
           "label": "저주 코인 1장을 받는다 (+60)",
+          "refs": [
+            {
+              "text": "저주 코인 1장",
+              "coin": "CUR_lead_slug"
+            }
+          ],
           "effects": [
             {
               "op": "gold",
@@ -1516,6 +1685,20 @@
         },
         {
           "label": "저주 코인 2장을 받는다 (고급 유물 1)",
+          "refs": [
+            {
+              "text": "고급 유물",
+              "cat": "relic_uncommon"
+            },
+            {
+              "text": "저주 코인 2장",
+              "coin": "CUR_bad_vibe"
+            },
+            {
+              "text": "저주 코인 2장",
+              "coin": "CUR_late_fee"
+            }
+          ],
           "effects": [
             {
               "op": "relic",
@@ -1623,6 +1806,12 @@
         },
         {
           "label": "연체를 더 받는다 (저주 유물 1, +120)",
+          "refs": [
+            {
+              "text": "저주 유물 1",
+              "cat": "relic_curse"
+            }
+          ],
           "effects": [
             {
               "op": "gold",
@@ -1675,6 +1864,12 @@
         },
         {
           "label": "변환한다 (저주 코인 1장 → 고급 코인, −40)",
+          "refs": [
+            {
+              "text": "고급 코인",
+              "cat": "xform_uncommon"
+            }
+          ],
           "effects": [
             {
               "op": "gold",
@@ -1705,6 +1900,16 @@
         },
         {
           "label": "공양한다 (저주 코인 1장 받고 희귀 코인 1택)",
+          "refs": [
+            {
+              "text": "저주 코인 1장",
+              "coin": "CUR_gnaw_interest"
+            },
+            {
+              "text": "희귀 코인 1택",
+              "cat": "coin_rare"
+            }
+          ],
           "effects": [
             {
               "op": "coinChoice",
@@ -1744,6 +1949,20 @@
       "choices": [
         {
           "label": "열어 본다 (50%: 희귀 코인 1택 + 저주 코인 1 / 50%: 저주 유물 1 + +90)",
+          "refs": [
+            {
+              "text": "희귀 코인 1택",
+              "cat": "coin_rare"
+            },
+            {
+              "text": "저주 코인 1",
+              "coin": "CUR_mimic_mold"
+            },
+            {
+              "text": "저주 유물 1",
+              "cat": "relic_curse"
+            }
+          ],
           "effects": [],
           "chance": {
             "p": 0.5,
@@ -1780,6 +1999,16 @@
         },
         {
           "label": "흔들어 본다 (저주 코인 1, 무작위 소모품 2)",
+          "refs": [
+            {
+              "text": "저주 코인 1",
+              "coin": "CUR_rust_lock"
+            },
+            {
+              "text": "무작위 소모품",
+              "cat": "item_random"
+            }
+          ],
           "effects": [
             {
               "op": "item"
@@ -1824,6 +2053,12 @@
       "choices": [
         {
           "label": "흥정한다 (저주 코인 1, 상점 50% 할인 — 하나만)",
+          "refs": [
+            {
+              "text": "저주 코인 1",
+              "coin": "CUR_tab_ledger"
+            }
+          ],
           "effects": [
             {
               "op": "addCoin",
@@ -1849,6 +2084,24 @@
         },
         {
           "label": "통째로 산다 (저주 코인 2, 희귀 코인 1택 + 일반 유물)",
+          "refs": [
+            {
+              "text": "저주 코인 2",
+              "coin": "CUR_mold_spread"
+            },
+            {
+              "text": "저주 코인 2",
+              "coin": "CUR_ominous_clap"
+            },
+            {
+              "text": "희귀 코인 1택",
+              "cat": "coin_rare"
+            },
+            {
+              "text": "일반 유물",
+              "cat": "relic_common"
+            }
+          ],
           "effects": [
             {
               "op": "addCoin",
@@ -1921,6 +2174,16 @@
         },
         {
           "label": "서명한다 (저주 유물 1, 보스 유물 1)",
+          "refs": [
+            {
+              "text": "저주 유물 1",
+              "cat": "relic_curse"
+            },
+            {
+              "text": "보스 유물 1",
+              "cat": "relic_boss"
+            }
+          ],
           "effects": [
             {
               "op": "relic",
@@ -1936,6 +2199,20 @@
         },
         {
           "label": "더 빌린다 (저주 코인 2, 희귀 코인 2택1)",
+          "refs": [
+            {
+              "text": "저주 코인 2",
+              "coin": "CUR_double_bill"
+            },
+            {
+              "text": "저주 코인 2",
+              "coin": "CUR_staring_eye"
+            },
+            {
+              "text": "희귀 코인 2택1",
+              "cat": "coin_rare"
+            }
+          ],
           "effects": [
             {
               "op": "addCoin",
@@ -1985,6 +2262,12 @@
       "choices": [
         {
           "label": "큰 문신 (정산 배수 +0.2, 저주 유물 1)",
+          "refs": [
+            {
+              "text": "저주 유물 1",
+              "cat": "relic_curse"
+            }
+          ],
           "effects": [
             {
               "op": "modifier",
@@ -2001,6 +2284,12 @@
         },
         {
           "label": "작은 문신 (최대 체력 +6, 저주 코인 1)",
+          "refs": [
+            {
+              "text": "저주 코인 1",
+              "coin": "CUR_salt_wound"
+            }
+          ],
           "effects": [
             {
               "op": "maxHp",

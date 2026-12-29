@@ -183,7 +183,8 @@ function applyData() {
     let total = 0;
     for (const r of rules) {
       let n = 0;
-      walkStrings(j, (s) => { if (!s.includes(r.before)) return undefined; n += s.split(r.before).length - 1; return s.split(r.before).join(r.after); });
+      // 멱등: after 가 before 를 포함하면(앞말 덧붙이기) 이미 적용된 문자열은 건너뛴다(밑 빠진 컵 "뽑을 ×7" 사고 방지)
+      walkStrings(j, (s) => { if (!s.includes(r.before) || (r.after.includes(r.before) && s.includes(r.after))) return undefined; n += s.split(r.before).length - 1; return s.split(r.before).join(r.after); });
       if (n) { total += n; if (VERBOSE) log(`  ${file}: 「${r.before}」 ×${n}`); }
     }
     log(`${file} 데이터 치환 ${total}건`);

@@ -12030,7 +12030,7 @@
       "name": "밑 빠진 컵",
       "kind": "common",
       "art": "relic_bottomless_cup",
-      "text": "뽑을 뽑을 뽑을 뽑을 뽑을 뽑을 뽑을 더미를 다시 섞을 때마다 뽑기 1.",
+      "text": "뽑을 더미를 다시 섞을 때마다 뽑기 1.",
       "triggers": [
         {
           "on": "shuffle",

@@ -16,7 +16,7 @@ const fresh = () => createSave({ nick: 't', now: 1000 });
 
 test('buildCodex: 모든 탭이 콘텐츠 수와 같고, 새 세이브에서 시작 종족의 시작 코인·유물만 발견 상태', () => {
   const save = fresh();
-  const counts = { coins: content.listCoins().length, relics: content.listRelics().length, items: content.listItems().length, enemies: content.listEnemies().length, species: content.listSpecies().length, achievements: content.listAchievements().length };
+  const counts = { coins: content.listCoins().length, relics: content.listRelics().length, items: content.listItems().length, enemies: content.listEnemies().length, species: content.listSpecies().length, events: 0, achievements: content.listAchievements().length };
   for (const t of CODEX_TABS) assert.equal(buildCodex(content, save, t.id).length, counts[t.id], t.id);
   const coins = buildCodex(content, save, 'coins');
   const jab = coins.find((c) => c.id === 'BAS_jab');
