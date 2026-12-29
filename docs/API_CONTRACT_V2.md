@@ -493,7 +493,7 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 | `vanish` | `vanishCoin{select:'choose'}` | 손/판 코인 |
 - 0개 → `fizzle{reason:'noOptions'}`. 코인 instant·소모품·manual 에서만 pending, 트리거·적은 `rng.combat` pick.
 - 해소 후 남은 효과 → 토스 절차 6~9 이어서. `choiceRequest{kind, options}` / `choiceMade{kind, inst}` / `choiceSkipped{kind}`.
-- 스냅샷은 `pending == null` 인 상태만(v1 §8.5 그대로).
+- 스냅샷: 전투 `pending`(과 `queue`)은 `BattleState` 안에 그대로 저장·복원된다(SV1 — 선택창이 열린 채 저장되며 새로고침해도 같은 후보).
 
 ### 7.10 `BattleResult`
 v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouchAdds, killed, stats, rng, oneTurnBoss, fullHpBoss }`(`stats` = v2 `state.stats` 사본).
@@ -655,6 +655,12 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 | `shop.services` | `{ upgrade }` 만 |
 | `stats` | §12.3 |
 | 행동 | v1 표에서 `restMerge`, `buyMerge`, `buyReforge` 삭제 → 거부 `unknownAction`. 나머지 그대로 |
+
+### 12.2a 선택 대기(pending) 저장 — SV1(P2-SV-3)
+선택 대기 중 상태도 세이브에 실린다. "엿보고 되돌리기"(코인 뒤집기 선택·이벤트 결제 뒤 새로고침으로 선택 전으로 돌아가 다른 코인을 고르거나 재화를 되찾기) 차단이 목적.
+- 저장 시점: 상태를 실질적으로 바꾼 행동이 확정된 직후(`flow.runAct`·전투 `S.act` → `state.commitRun`). `commitRun` 은 `run.pending`·`run.battle.pending` 이 있어도 저장한다(옛 "pending 이면 건너뜀" 폐기). 난수 상태(`run.rng`)·소비된 아이템·재화·확정된 토스 결과가 같은 스냅샷에 들어 있다.
+- `restoreRun`: `run.pending` 은 전투 밖에서만 허용(전투 중 `run.pending` 은 전과 같이 `BAD_STATE`). 모양 검사 — `kind ∈ {coinChoice, relicChoice, itemReplace, upgradeFace, removeCoin, merge, transform, swapFaces, loseRelic}`, `rest` 배열, 후보 배열(`coins`/`relics`/`options`). 위반은 `BAD_STATE`. `pending == null` 인 옛 세이브는 그대로 통과(`rulesVersion`·`RUN_VERSION` 불변).
+- 클라이언트: `resumeRun` → 씬 진입 때 `createPendingFlow.check()`(보상·이벤트·상점) 와 전투 `makeDisp` 가 `pending` 을 읽어 같은 선택창을 다시 연다. 서버 블롭은 run 내부를 검사하지 않고(256KB 한도, pending ≤ 수 KB) 스키마 변경 없음.
 
 ### 12.3 `run.stats` / `RUN_STATS` v2
 `floors, kills, elites, bosses, actsCleared, tosses, heads, tails, jackpots, busts, bustChecks, bustOdds, maxStreak, maxHeat, allHeads5, allTails5, merges, oneTurnBoss, fullHpBoss, timeMs`.
