@@ -1,59 +1,48 @@
-"""CUR1 캡처: 저주 코인이 든 주머니로 턴 시작 장면(v2·v1)을 out/cur1/*.png 로 남긴다.
-usage: BASE=http://localhost:8273 python3 tools/cur1_shots.py [pc|touch]"""
+"""CUR1 캡처: 상점·보상·이벤트(재화 증감)·HUD 툴팁에서 재화 이름 "칩"/"하우스 칩" 이 잘림·겹침 없이 읽히는지.
+usage: docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/cur1_shots.py [BASE] [pc|touch]
+결과: out/cur1/cur1_<mode>_*.png"""
 import sys
 import time
 sys.path.insert(0, '/w/tools')
 from playwright.sync_api import sync_playwright
-import c1_lib as L
+import fx41_lib
+from fx41_lib import S
 
-MODE = sys.argv[1] if len(sys.argv) > 1 else 'pc'
-VP = {'width': 1280, 'height': 720} if MODE == 'pc' else {'width': 844, 'height': 390}
-OUT = '/w/out/cur1'
-
-V1_START = """
-async ({pouch, seed}) => {
-  const tf = window.__tf; const ctx = tf.ctx;
-  const rules = await import('/src/client/rules.js');
-  let r0 = rules.createRun(ctx.content, { seed, speciesId: 'SP_glim', dose: 0 }, ctx);
-  let run = r0.run || r0;
-  run.pouch = { ...run.pouch, cards: pouch.map((id, i) => ({ inst: 'k' + (i + 1), id, up: { H: 0, T: 0 }, merged: false })), nextInst: pouch.length + 1 };
-  const n = run.map.nodes.find((x) => x.type === 'combat');
-  run.map.start.push(n.id);
-  const r = rules.dispatchRun(ctx.content, run, { type: 'selectNode', node: n.id });
-  ctx.state.commitRun(r.run);
-  tf.scenes.go('battle', { events: r.battleEvents });
-  return { ok: r.run.screen, v: r.run.rulesVersion };
-}
-"""
+BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:8333')
+ARGS = [a for a in sys.argv[1:] if not a.startswith('http')]
+MODE = ARGS[0] if ARGS else 'pc'
 
 
-def run(rules2):
-    with sync_playwright() as pw:
-        b = pw.chromium.launch()
-        kw = {'viewport': VP, 'bypass_csp': True}
-        if MODE == 'touch':
-            kw.update({'has_touch': True, 'is_mobile': True, 'device_scale_factor': 2})
-        ctx = b.new_context(**kw)
-        page = ctx.new_page()
-        c = L.C1(page)
-        c.boot(rules=rules2)
-        tag = f'{MODE}_{"v2" if rules2 else "v1"}'
-        pouch = ['CUR_bad_vibe', 'CUR_lead_slug', 'BAS_jab', 'BAS_jab', 'BAS_jab', 'BAS_shell', 'BAS_shell', 'BAS_jab']
-        if rules2:
-            page.evaluate("() => { if (window.__tf.c1) delete window.__tf.c1; }")
-            r = page.evaluate(L.START_JS, {'species': 'SP_glim', 'seed': 7, 'act': 1, 'kind': 'combat', 'pouch': pouch, 'hp': None, 'relics': None, 'enemies': None, 'touch': False})
-        else:
-            r = page.evaluate(V1_START, {'pouch': pouch, 'seed': 7})
-        print(tag, r)
-        hook = 'c1' if rules2 else 'k2'
-        page.evaluate("(h) => new Promise((res) => { const f = () => { if (window.__tf[h]) { window.__tf[h].freeze(); res(); } else requestAnimationFrame(f); }; f(); })", hook)
-        for i, n in enumerate([40, 15, 12, 12, 12, 12, 12, 12, 12, 12, 40, 80]):
-            page.evaluate(f"(n) => window.__tf.{hook}.step(n)", n)
-            page.screenshot(path=f'{OUT}/{tag}_{i}.png')
-        page.evaluate(f"() => window.__tf.{hook}.thaw()")
-        print(tag, 'errors', c.errors[:5])
-        b.close()
+def run(s):
+    # 상점: 돈 충분 / 부족(0) — 가격 배지·"칩이 모자라요" 안내
+    s.js("await __ua.node('shop', {gold: 400}); await __ua.sleep(900);")
+    s.shot(f'cur1_{MODE}_shop_rich')
+    s.js("await __ua.node('shop', {gold: 3}); await __ua.sleep(900);")
+    s.shot(f'cur1_{MODE}_shop_poor')
+    # HUD 재화 툴팁(런 HUD 왼쪽 위)
+    s.move(20, 23, 0.9)
+    s.shot(f'cur1_{MODE}_hud_tip')
+    # 보상 화면(코인 건너뛰기 +칩)
+    s.js("await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(1400);")
+    s.shot(f'cur1_{MODE}_reward')
+    # 이벤트: 칩이 오가는 선택지(소원 우물·길 잃은 외계인)
+    s.js("await __ua.event('EV_coin_well', null, {gold: 60}); await __ua.sleep(600);")
+    s.shot(f'cur1_{MODE}_event_well')
+    s.js("await __ua.event('EV_coin_well', 0, {gold: 60}); await __ua.sleep(900);")
+    s.shot(f'cur1_{MODE}_event_well_result')
+    # 도움말 용어 사전
+    s.js("__ua.tf().scenes.go('help'); await __ua.sleep(700);")
+    s.shot(f'cur1_{MODE}_help')
 
 
-run(True)
-run(False)
+with sync_playwright() as p:
+    br = p.chromium.launch()
+    touch = MODE == 'touch'
+    vw, vh = (844, 390) if touch else (1280, 720)
+    ctx = br.new_context(viewport={'width': vw, 'height': vh}, has_touch=touch, is_mobile=touch, bypass_csp=True)
+    page = ctx.new_page()
+    s = S(page, touch, BASE, '/w/out/cur1', f'cur1_{MODE}')
+    s.boot()
+    run(s)
+    print('errors', s.errs[:5])
+    br.close()
