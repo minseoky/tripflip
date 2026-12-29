@@ -43,7 +43,7 @@ const RECOVERY_HELP = '복구 코드는 가입할 때 한 번만 보여 줘요. 
 
 /** 계정 씬(push): 닉네임·저장 위치·요약 + 로그아웃 · 복구 코드 안내 · 진행 초기화(2단계) · 계정 삭제(로그인 화면 이동). */
 export function createAccountScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.55, seed: 81, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.55, seed: 81, motes: 10 });
   let ui = null;
   let t = 0;
   let sum = null;
@@ -92,7 +92,7 @@ export function createAccountScene(ctx) {
     render(g) {
       if (ctx.scenes.depth() <= 1) backdrop.render(g); else dimScreen(g); // 아래 화면(허브 팁 등)이 비치지 않게 눌러 둔다(HW-17)
       const user = ctx.state.user;
-      drawPanel(g, 'ui_frame_popup', 150, 24, 340, 306);
+      drawPanel(g, 'ui_frame_act_mauve', 150, 24, 340, 306);
       drawText(g, '계정', 320, 36, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
       drawPanel(g, 'ui_frame_dark', 170, 62, 300, 78);
       drawAsset(g, 'ui_badge_round', 182, 74, { frame: 0 });

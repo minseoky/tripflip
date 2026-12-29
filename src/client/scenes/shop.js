@@ -287,7 +287,7 @@ export function createShopScene(ctx) {
     const rel = ctx.content.getRelic(c.id);
     const poor = !c.sold && c.price > gold();
     const hot = (st.hover || sel === slotKey('relic', i)) && !c.sold;
-    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
+    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_act_mauve', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
     drawSlotIcon(g, 'relic', rel.art, rect.x + 4, rect.y + 4, { hover: hot, alpha: c.sold || poor ? 0.45 : 1, def: rel, aura: !c.sold, auraClip: { x: -13, y: -13, w: 144, h: 34 } });
     const words = rel.name.split(' ');
     const lines2 = words.length > 1 && wrapText(rel.name, 52, 'sm').length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : wrapText(rel.name, 52, 'sm'); // 단어 중간 줄바꿈 금지(HW-22)
@@ -302,7 +302,7 @@ export function createShopScene(ctx) {
     const poor = !c.sold && c.price > gold(); // 칸이 가득이어도 비활성이 아니다: 상세를 볼 수 있고 구매하면 교체를 고른다(FX29b)
     const full = !c.sold && !run().items.includes(null);
     const hot = (st.hover || sel === slotKey('item', i)) && !c.sold;
-    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
+    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_act_mauve', rect.x, rect.y, rect.w, rect.h, { alpha: 0.95 });
     drawSlotIcon(g, 'item', it.art, rect.x + 3, rect.y + 3, { hover: hot, alpha: c.sold || poor ? 0.45 : 1 });
     drawText(g, it.name, rect.x + 35, rect.y + 5, { font: 'sm', color: c.sold || poor ? C.mauve_1 : C.cyan_3, shadow: true });
     if (c.sold) drawText(g, '품절', rect.x + 35, rect.y + 19, { font: 'sm', color: C.orange_3, shadow: true });
@@ -364,11 +364,11 @@ export function createShopScene(ctx) {
       drawInflowChip(g, 176 + measureText(d.def.name, 'md') + 12 + chw, 269, d.def);
       drawKeywordLayout(g, L.body.kl, 176, 268 + L.body.y, { font: 'sm', color: C.white, shadow: true });
       if (L.cost) drawKeywordLayout(g, L.cost.kl, 176, 268 + L.cost.y, { font: 'sm', color: C.orange_3, shadow: true });
-      if (L.flavor) drawText(g, d.def.flavor, 176, 268 + L.flavor.y, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });
+      if (L.flavor) drawText(g, d.def.flavor, 176, 268 + L.flavor.y, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 });
     } else if (d.kind === 'item') {
       drawText(g, d.def.name, 176, 268, { font: 'md', color: C.cyan_3, shadow: true });
       drawKeywordText(g, d.def.text, 176, 285, { font: 'sm', color: C.white, shadow: true, maxWidth: 340 });
-      if (d.def.flavor) drawText(g, d.def.flavor, 176, 311, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 340 });
+      if (d.def.flavor) drawText(g, d.def.flavor, 176, 311, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 });
       drawText(g, '전투 중에 한 번 쓸 수 있어요', 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
     } else {
       drawText(g, d.svc.label, 176, 268, { font: 'md', color: C.yellow_3, shadow: true });
@@ -410,6 +410,7 @@ export function createShopScene(ctx) {
       b.disabled = false;
       const hasCurse = SERVICES[i].id === 'remove' && run().pouch.cards.some((c) => ctx.content.getCoin(c.id).rarity === 'curse');
       b.label = `${SERVICES[i].label} ${info.price}${hasCurse ? `/${shop().removeCurseCost}` : ''}`;
+      b.priceText = `${info.price}${hasCurse ? `/${shop().removeCurseCost}` : ''}`;
       b.warn = !!info.why;
     });
     if (relicBtn) relicBtn.warn = shop().removeUsed || gold() < shop().removeCurseRelicCost;
@@ -485,7 +486,7 @@ export function createShopScene(ctx) {
       hud.update();
       ui.update();
       pending.update();
-      if (buyBtn) { const bs = buyState(); buyBtn.label = bs.label; buyBtn.disabled = !bs.ok; }
+      if (buyBtn) { const bs = buyState(); buyBtn.label = bs.label; buyBtn.disabled = !bs.ok; buyBtn.priceText = (/(\d+)$/.exec(bs.label) || [])[1] || ''; }
       const hw = ui.hovered();
       hoverKey = hw && (hw.skey || hw.key2) ? (hw.skey || hw.key2) : null;
       const hk = hoverKind(hoverKey);
@@ -509,7 +510,7 @@ export function createShopScene(ctx) {
       drawText(g, '유물', 544, 38, { font: 'sm', color: C.yellow_3, shadow: true });
       drawPanel(g, 'ui_frame_cool', 164, 152, 468, 54, { alpha: 0.9 });
       drawText(g, '소모품', 174, 155, { font: 'sm', color: C.cyan_3, shadow: true });
-      drawPanel(g, 'ui_frame_neon', 164, 208, 468, 50, { alpha: 0.9 });
+      drawPanel(g, 'ui_frame_act_mauve', 164, 208, 468, 50, { alpha: 0.9 });
       drawText(g, '서비스', 174, 210, { font: 'sm', color: C.lime_3, shadow: true });
       drawDetail(g);
       hud.render(g);

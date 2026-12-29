@@ -2,12 +2,12 @@
 @font-face { font-family: "Galmuri9"; src: url("/assets/fonts/Galmuri9.woff2") format("woff2"); font-display: block; }
 @font-face { font-family: "neodgm"; src: url("/assets/fonts/neodgm.woff2") format("woff2"); font-display: block; }
 
-:root { --k: 1; --ink: #05030f; --deep: #1d1446; --slate: #2a1f6b; --gray: #5a5478; --fog: #9a93b8; --paper: #f2eefa; --cyan: #34f0ff; --gold: #ffe03a; --red: #ff8a3a; --neon: #a673ff; --magenta: #ff4fd8; --lime: #a4f52a; }
+:root { --letterbox: #120a2a; --k: 1; --ink: #05030f; --deep: #1d1446; --slate: #2a1f6b; --gray: #5a5478; --fog: #9a93b8; --paper: #f2eefa; --cyan: #34f0ff; --gold: #ffe03a; --red: #ff8a3a; --neon: #a673ff; --magenta: #ff4fd8; --lime: #a4f52a; }
 
-html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--letterbox, var(--ink)); overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 body { font-family: "Galmuri11", monospace; color: var(--paper); }
 
-#game { position: fixed; left: 0; top: 0; width: 640px; height: 360px; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; background: var(--ink); outline: none; }
+#game { position: fixed; left: 0; top: 0; width: 640px; height: 360px; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; background: var(--ink); outline: none; box-shadow: 0 0 0 1px #5a5478; } /* UIQ1: 캔버스 밖 띠(터치 1×)는 막 바탕색 + 가장자리 mauve_1 1px — 검은 띠 대신 프레임처럼 */
 
 /* 첫 화면(CSS 만으로 표시) */
 #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--ink); z-index: 20; transition: opacity .25s; text-align: center; }

@@ -28,7 +28,7 @@ export function untilReset(nowMs) {
 }
 
 export function createDailyScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.42, seed: 71, motes: 20 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.42, seed: 71, motes: 20 });
   let ui = null;
   let t = 0;
   let setup = null;
@@ -77,7 +77,7 @@ export function createDailyScene(ctx) {
       drawText(g, '모두에게 같은 시드 · 개인 기록만 남아요', 84, 28, { font: 'sm', color: C.mauve_2, shadow: true });
       drawAccountTag(g, ctx);
       // 왼쪽: 오늘의 종족
-      drawPanel(g, 'ui_frame_neon', 12, 44, 232, 250);
+      drawPanel(g, 'ui_frame_act_mauve', 12, 44, 232, 250);
       drawText(g, '오늘의 종족', 128, 52, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
       g.fillStyle = PAL[2]; g.fillRect(40, 220, 176, 6);
       actor.draw(g);
@@ -85,13 +85,13 @@ export function createDailyScene(ctx) {
       drawText(g, species.subtitle, 128, 252, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 216 });
       drawText(g, `체력 ${species.maxHp}`, 128, 268, { font: 'sm', align: 'center', color: C.orange_3, shadow: true });
       // 오른쪽: 날짜·시드·도즈
-      drawPanel(g, 'ui_frame_panel', 252, 44, 376, 120);
+      drawPanel(g, 'ui_frame_act_mauve', 252, 44, 376, 120);
       drawTextScaled(g, date, 440, 56, 2, { font: 'lg', align: 'center', color: PAL[rainbowAt(ctx, 0, 30)], shadow: true });
       drawText(g, `시드 #${setup.seed}`, 440, 96, { font: 'md', align: 'center', color: C.cyan_3, shadow: true });
       const dose = setup.dose ? ctx.content.getDose(setup.dose) : null;
       drawText(g, `도즈 ${setup.dose}${dose ? ` — ${dose.name}` : ''}`, 440, 114, { font: 'md', align: 'center', color: setup.dose ? C.orange_3 : C.white, shadow: true });
       drawKeywordText(g, dose ? dose.text : '기본 난이도', 0, 130, { font: 'sm', align: 'center', cx: 440, color: C.mauve_2, shadow: true, maxWidth: 350 });
-      drawText(g, `다음 도전까지 ${untilReset(ctx.now())} (UTC 기준)`, 440, 148, { font: 'sm', align: 'center', color: C.violet_3, shadow: true });
+      drawText(g, `다음 도전까지 ${untilReset(ctx.now())} (UTC 기준)`, 440, 148, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 기록
       drawPanel(g, 'ui_frame_dark', 252, 172, 376, 122);
       drawText(g, '내 기록', 264, 179, { font: 'md', color: C.yellow_3, shadow: true });

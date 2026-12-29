@@ -2,6 +2,7 @@
 // 순수 로직(mergeRects·placePanel·arrowFor·canGoBack·chapterDots·fingerAt)은 DOM 없이 테스트된다. createSpotlight 가 그리기·입력을 맡는다.
 // 단계 종류: info(다음 버튼) · action(구멍 안 대상만 입력 허용, 지정 행동이 끝나면 진행) · watch(연출을 보여 주며 자동 진행).
 import { drawPanel } from '../gfx/sprites.js';
+import { drawButtonChrome } from '../gfx/chrome.js';
 import { drawText, wrapText, PAL, C } from '../text.js';
 import { drawKeywordLines, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 
@@ -312,8 +313,8 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
   }
 
   function drawButton(g, r, label, hv, primary) {
-    drawPanel(g, 'ui_button', r.x, r.y, r.w, r.h, { frame: hv ? 1 : 0 });
-    drawText(g, label, r.x + (r.w >> 1), r.y + 6, { font: 'sm', align: 'center', color: primary ? C.yellow_4 : C.white, shadow: true });
+    drawButtonChrome(g, r.x, r.y, r.w, r.h, { state: hv ? 'hover' : 'normal', variant: primary ? 'primary' : 'normal' });
+    drawText(g, label, r.x + (r.w >> 1), r.y + 6, { font: 'sm', align: 'center', color: primary ? C.yellow_4 : hv ? C.yellow_3 : C.white });
   }
 
   function render(g) {
@@ -342,7 +343,7 @@ export function createSpotlight(ctx, { steps, onFinish = () => {}, index = 0, of
     const ar = arrowFor(rect, holes);
     if (ar) drawArrow(g, ar, reduce);
     // 패널
-    drawPanel(g, 'ui_frame_popup', panel.x, panel.y, size.w, size.h);
+    drawPanel(g, 'ui_frame_act_mauve', panel.x, panel.y, size.w, size.h);
     drawText(g, typeof s.title === 'function' ? s.title() : s.title, panel.x + PAD + 2, panel.y + PAD, { font: 'lg', color: C.yellow_3, shadow: true });
     const cd = chapterDots(steps, i);
     const dw = cd.dots.length * 7;

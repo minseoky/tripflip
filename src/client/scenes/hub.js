@@ -13,6 +13,7 @@ import { placeLabel } from '../meta/model.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
 import { hasV2, pickRulesVersion, rulesVersionOf } from '../rules.js';
+import { metaPalette } from '../gfx/actpalette.js';
 
 /** 허브 팁의 재료(순수): v2 규칙이면 v2 규칙 팁 + (v1 용어가 없는) 세계관 조각, 아니면 v1 flavor 그대로. */
 export function hubTipSource(flavor, v2tips, useV2) {
@@ -52,7 +53,7 @@ function ellipseFill(g, cx, cy, rx, ry, color) {
 }
 
 export function createHubScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.28, seed: 11 });
+  const backdrop = createBackdrop(ctx, { bg: metaPalette('hub').bg, dim: 0.22, seed: 11 }); // UIQ4: 중립 슬레이트 + 라임·시안 버섯 라운지(보라 95% → 허브 목표 ≤ 35%)
   let ui = null;
   let t = 0;
   let actor = null;
@@ -101,27 +102,23 @@ export function createHubScene(ctx) {
         y = 108;
         ui.button({ x: L, y: 108, w: 168, h: 28, label: '이어하기', variant: 'primary', hotkey: 'Enter', onClick: () => { resumeRun(ctx); } });
         y = 146;
-      } else y = 58;
-      const newRun = ui.button({ x: L, y, w: 168, h: 36, label: '새 런', font: 'lg', variant: summary ? 'normal' : 'primary', hotkey: summary ? undefined : 'Enter', onClick: () => ctx.scenes.go('speciesSelect') });
-      y += 46;
+      } else y = 56;
+      const newRun = ui.button({ x: L, y, w: 168, h: 44, label: '새 런', font: 'lg', variant: summary ? 'normal' : 'primary', hotkey: summary ? undefined : 'Enter', onClick: () => ctx.scenes.go('speciesSelect') });
+      y += 52;
       const dailyOpen = save().unlocks.daily;
-      panelY = y + 28 + 14;
+      panelY = y + 28 + 12;
       const d = ui.button({ x: L, y, w: 168, h: 28, label: '일일 도전', disabled: !dailyOpen, onClick: () => ctx.scenes.go('daily') });
       if (!dailyOpen) ui.tipRegion({ x: d.x, y: d.y, w: d.w, h: d.h }, '런을 한 번 끝내면 열려요(승패 무관).', 'daily');
 
-      const R = 452;
-      let ry = 58;
-      ui.button({ x: R, y: ry, w: 168, h: 30, label: '도감', onClick: () => ctx.scenes.push('codex') });
-      ry += 40;
-      ui.button({ x: R, y: ry, w: 168, h: 30, label: '통계', onClick: () => ctx.scenes.push('stats') });
-      ry += 40;
-      ui.button({ x: R, y: ry, w: 168, h: 30, label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'hub' }) });
-      ry += 40;
-      const helpBtn = ui.button({ x: R, y: ry, w: 168, h: 30, label: '도움말', onClick: () => ctx.scenes.push('help') });
-      ry += 40;
-      const tutBtn = ui.button({ x: R, y: ry, w: 168, h: 30, label: '튜토리얼', onClick: startTutorial });
-      ry += 40;
-      ui.button({ x: R, y: ry, w: 168, h: 30, label: ctx.state.user ? '계정' : '계정 · 로그인', onClick: () => ctx.scenes.push('account') });
+      // 오른쪽: 2열 × 3행 작은 버튼 격자(새 런·일일 도전만 크게 — 왼쪽 열)
+      const GX = [412, 520];
+      const cell = (i) => ({ x: GX[i % 2], y: 58 + Math.floor(i / 2) * 38, w: 104, h: 30 });
+      ui.button({ ...cell(0), label: '도감', onClick: () => ctx.scenes.push('codex') });
+      ui.button({ ...cell(1), label: '통계', onClick: () => ctx.scenes.push('stats') });
+      ui.button({ ...cell(2), label: '설정', onClick: () => ctx.scenes.push('settings', { returnTo: 'hub' }) });
+      const helpBtn = ui.button({ ...cell(3), label: '도움말', onClick: () => ctx.scenes.push('help') });
+      const tutBtn = ui.button({ ...cell(4), label: '튜토리얼', onClick: startTutorial });
+      ui.button({ ...cell(5), label: ctx.state.user ? '계정' : '계정 · 로그인', onClick: () => ctx.scenes.push('account') });
       ctx.audio.playBgm('bgm_hub');
       const p = params || {};
       const box = (w) => ({ x: w.x - 3, y: w.y - 3, w: w.w + 6, h: w.h + 6 });
@@ -140,7 +137,7 @@ export function createHubScene(ctx) {
     },
     render(g) {
       backdrop.render(g);
-      drawAsset(g, 'logo_small', 12, 8);
+      drawAsset(g, 'logo_small', 240, 10, { scale: 2 }); // 로고 ×2 중앙 상단
       drawAccountTag(g, ctx);
       // 무대
       const k = ctx.cycle.reduceFx ? 0 : Math.floor((ctx.cycle.clock.rainbow || 0) / 40);
@@ -161,15 +158,19 @@ export function createHubScene(ctx) {
       // 회전하는 코인(데코): 12프레임 회전 + 둥실
       const f = Math.floor(t / 5) % 12;
       const hh = Math.round(Math.sin(t / 30) * 4);
-      drawCoin(g, coinView, { rarityMark: false, x: 392, y: 138 + hh, frame: f, scale: 1, clock: ctx.cycle.clock });
+      drawCoin(g, coinView, { rarityMark: false, x: 306, y: 132 + hh, frame: f, scale: 1, clock: ctx.cycle.clock });
       // 기록 패널(왼쪽 아래)
       const ph = Math.min(112, 326 - panelY);
       if (ph > 50) {
-        drawPanel(g, 'ui_frame_dark', 20, panelY, 168, ph);
+        drawPanel(g, 'ui_frame_act_mauve', 20, panelY, 168, ph);
         drawText(g, '내 기록', 32, panelY + 9, { font: 'md', color: C.yellow_3, shadow: true });
         const rate = totals.runs ? Math.round((totals.wins * 100) / totals.runs) : 0;
-        const rows = [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ['열린 난이도', `${save().unlocks.doseMax}`]];
-        rows.slice(0, Math.floor((ph - 26) / 14)).forEach(([k, v], i) => {
+        const rows = totals.runs === 0 ? null : [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ['열린 난이도', `${save().unlocks.doseMax}`]];
+        if (!rows) {
+          // 빈 상태: 코인 1개 + 한 줄(첫 런 유도)
+          drawCoin(g, coinView, { rarityMark: false, x: 88, y: panelY + 34, frame: Math.floor(t / 5) % 12, scale: 1, clock: ctx.cycle.clock });
+          drawText(g, '첫 런을 시작해요', 104, panelY + 72, { font: 'sm', align: 'center', color: C.mauve_2 });
+        } else rows.slice(0, Math.floor((ph - 26) / 14)).forEach(([k, v], i) => {
           drawText(g, k, 32, panelY + 28 + i * 14, { font: 'sm', color: C.mauve_2, shadow: true });
           drawText(g, v, 176, panelY + 28 + i * 14, { font: 'sm', color: C.white, align: 'right', shadow: true });
         });
@@ -177,7 +178,7 @@ export function createHubScene(ctx) {
       // 이어하기 카드
       if (summary) {
         const sp = ctx.content.getSpecies(summary.speciesId);
-        drawPanel(g, 'ui_frame_neon', 20, 44, 168, 58);
+        drawPanel(g, 'ui_frame_act_mauve', 20, 44, 168, 58);
         drawText(g, `${sp.name} · ${placeLabel(summary)}`, 30, 52, { font: 'md', color: C.white, shadow: true });
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
         drawText(g, `별빛 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
@@ -186,11 +187,11 @@ export function createHubScene(ctx) {
       }
       ui.render(g);
       // 하단 요약 + 팁
-      g.globalAlpha = 0.7;
-      g.fillStyle = PAL[0];
-      g.fillRect(0, 334, 640, 26);
-      g.globalAlpha = 1;
-      if (tip) drawKeywordText(g, tip, 0, 343, { font: 'md', color: C.mauve_2, shadow: true, maxWidth: 604, align: 'center', cx: 320, maxLines: 1 }); // 한 줄 팁이 작고 흐려 읽기 어려웠다(JA-19)
+      if (tip) {
+        g.fillStyle = PAL[29]; g.fillRect(13, 336, 614, 22); // 상자 안 1줄(테두리 1px mauve_1 + midnight 바탕)
+        g.fillStyle = PAL[1]; g.fillRect(14, 337, 612, 20);
+      }
+      if (tip) drawKeywordText(g, tip, 0, 342, { font: 'md', color: C.mauve_2, shadow: true, maxWidth: 604, align: 'center', cx: 320, maxLines: 1 }); // 한 줄 팁이 작고 흐려 읽기 어려웠다(JA-19)
       if (tour && tour.active) tour.render(g);
     },
     onInput(ev) { if (tour && tour.active && tour.onInput(ev)) return; ui.onInput(ev); },

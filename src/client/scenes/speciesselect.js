@@ -39,7 +39,7 @@ export const doseVisible = (unlocks) => !!unlocks && unlocks.doseMax > 0;
 const MORE = { x: 556, y: 124, w: 68, h: 16 };
 
 export function createSpeciesSelectScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.5, seed: 21, motes: 16 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.5, seed: 21, motes: 16 });
   let ui = null;
   let list = [];
   let sel = 0;
@@ -69,7 +69,7 @@ export function createSpeciesSelectScene(ctx) {
     sel = i;
     detail = false;
     const s = list[i];
-    big = new AlienActor({ id: s.sprite, x: 92, y: 334, scale: 2, seed: 7 + i });
+    big = new AlienActor({ id: s.sprite, x: 92, y: 350, scale: 3, seed: 7 + i });
     const pouch = createStartingPouch(cont(), s.id);
     coinViews = pouch.cards.map((c) => cont().coinView(c));
     rebuildTips();
@@ -139,7 +139,7 @@ export function createSpeciesSelectScene(ctx) {
       drawText(g, '·', 192, y, { font: 'sm', color: C.lime_3, shadow: true });
       y += drawKeywordText(g, f.text, 202, y, { font: 'sm', color: C.white, shadow: true, maxWidth: 416, lineHeight: 11 }) + 3;
     }
-    drawText(g, pv.common, 192, y + 4, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 424 });
+    drawText(g, pv.common, 192, y + 4, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 424 });
   }
 
   return {
@@ -180,7 +180,7 @@ export function createSpeciesSelectScene(ctx) {
         const r = cardRect(i);
         const on = i === sel;
         const lock = !unlocked(s);
-        drawPanel(g, on ? 'ui_frame_neon' : 'ui_frame_panel', r.x, r.y, r.w, r.h);
+        drawPanel(g, on ? 'ui_frame_neon' : 'ui_frame_act_mauve', r.x, r.y, r.w, r.h);
         if (ui.focused() === cardW[i] && !on) { g.fillStyle = PAL[27]; g.fillRect(r.x, r.y - 2, r.w, 1); }
         if (lock) {
           drawAsset(g, s.sprite, r.x + 18, r.y + 2, { tint: PAL[3], alpha: 0.9 });
@@ -196,7 +196,7 @@ export function createSpeciesSelectScene(ctx) {
       drawText(g, s.name, 92, 128, { font: 'lg', align: 'center', color: lock ? C.mauve_1 : C.white, shadow: true });
       drawText(g, s.subtitle, 92, 148, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 170 });
       if (lock) {
-        drawAsset(g, s.sprite, 92, 334, { anchor: 'bottom', scale: 2, tint: PAL[2] });
+        drawAsset(g, s.sprite, 92, 350, { anchor: 'bottom', scale: 3, tint: PAL[2] });
       } else big.draw(g);
       // 오른쪽: 설명
       drawPanel(g, 'ui_frame_dark', 180, 122, 448, 44);
@@ -219,7 +219,7 @@ export function createSpeciesSelectScene(ctx) {
         } else drawKeywordText(g, s.desc, 192, 130, { font: 'md', color: C.white, shadow: true, maxWidth: 424 });
       }
       const relic = cont().getRelic(s.relic);
-      drawKeywordText(g, '시작 유물', 184, 172, { font: 'sm', color: C.violet_3, shadow: true });
+      drawKeywordText(g, '시작 유물', 184, 172, { font: 'sm', color: C.mauve_2, shadow: true });
       drawAsset(g, 'ui_slot_relic', 184, 184, { frame: 0 });
       drawIcon(g, relic.art, 185, 185);
       drawText(g, relic.name, 218, 186, { font: 'md', color: C.yellow_3, shadow: true });
@@ -236,7 +236,7 @@ export function createSpeciesSelectScene(ctx) {
       }
       // 주머니
       const sh = SH();
-      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228 + sh, { maxWidth: 440, font: 'sm', color: C.violet_3, shadow: true });
+      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228 + sh, { maxWidth: 440, font: 'sm', color: C.mauve_2, shadow: true });
       coinViews.forEach((v, k) => {
         const hovering = hoverCoin === k;
         const bob = hovering ? -2 : 0;
@@ -244,7 +244,7 @@ export function createSpeciesSelectScene(ctx) {
       });
       // 도즈
       if (doseVisible(save().unlocks)) {
-        drawKeywordText(g, '난이도(도즈)', 184, 282 + sh, { font: 'sm', color: C.violet_3, shadow: true });
+        drawKeywordText(g, '난이도(도즈)', 184, 282 + sh, { font: 'sm', color: C.mauve_2, shadow: true });
         drawText(g, String(dose), 231, 301 + sh, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
         const d = dose ? cont().getDose(dose) : null;
         const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';

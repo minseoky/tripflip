@@ -722,7 +722,38 @@ else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 
 - UIQ3-phase/kill | 고침 | 보스 단계 전환 5종→3종(문구+글리치+팔레트), 문구 뒤에 대사; 보스 처치 = 플래시 1회/전투·글리치 제거·사망 연출 뒤 대사 | `after_boss_phase_t30`, `after_boss_kill_t90`
 - UIQ3-result | 고침 | `scenes/result.js` 연출 부분만: 승리 버스트 1개, 「눌러서 건너뛰기」를 우상단으로(「자세히」 겹침 해소) | `after_result_defeat_main`
 - 캡처: `out/uiq3/before_*`(=UIQ0 동일 시나리오 원본) · `after_*`(`tools/uiq3_shots.py`), 반복 1 = `iter1_*`. 템포: `out/uiq3/tempo_table.md`(연출 합계 −14%, 입력 불가 평균 동일)
-- 검증: `uiq3_tiers`·fx25·fx26·meta 단위 통과, `npm test` 4191 통과/2 실패(UIQ5 글꼴 키·문구 정책 S24/S26 — 타 패키지), `v2_content_check` 오류 0, `smoke_fx25 tier,kill,boss,elite` FAILS 0, `smoke_c1` 0, `smoke_fx41` 0, `layer_audit` 위반 0. `smoke_t1` 26/27(정산 뒤 체력 38 — 규칙/데이터 쪽, 연출 무관 추정). `tooltip/ui/resume/sw1` 은 `tools/uiq3_checks.sh` 로 진행 중 — `out/uiq3/logs/summary.txt`
+- 검증: `uiq3_tiers`·fx25·fx26·meta 단위 통과, `npm test` 4191 통과/2 실패(UIQ5 글꼴 키·문구 정책 S24/S26 — 타 패키지), `v2_content_check` 오류 0, `smoke_fx25 tier,kill,boss,elite` FAILS 0, `smoke_c1` 0, `smoke_fx41` 0, `layer_audit` 위반 0. `smoke_t1` 26/27(정산 뒤 체력 38 — 규칙/데이터 쪽, 연출 무관 추정). `tooltip_audit` 34건 위반 0, `ui_audit` 406건 위반 0, `smoke_sw1` 68/68. `resume_audit` 45건 중 2건(`event_EV_forge_of_faces_c1` 기존 '자세히' 위젯 차이 — UIQ6 기록과 동일, `battle_choose_pending` 감사 스크립트의 v2 콘텐츠 오류)은 연출과 무관. 로그 `out/uiq3/logs/summary.txt`
 
 ## FX53
 FX53 | 고침 | src/shared/{run,v2/run}.js(summarizeRun.actFloor), src/client/meta/model.js(placeLabel), scenes/{result,hub,safe}.js, nav.js, meta/fake.js | test/shared/v2/fx53_act_floor.test.js, smoke_fx53.py(out/fx53), npm test·sw1·c1 통과. 결과 소제목 "2막 2층 (누적 12층)", 허브·안전 "2막 2층", 옛 summary "N막"만, 막 전환 직후 "N막 시작"
+
+## UIQ2
+- UIQ2-data | 고침 | `data/v2/act_palette.json`(신규, 막별 틴트·정예·보스·프레임·배경 id) + `gfx/actpalette.js` getter + 생성 복사본 `actpalette_data.js`(`node tools/uiq2_gen_palette.mjs`; 테스트가 동기화 검사) | `test/client/uiq2_actpalette.test.js` 9건
+- UIQ2-bg | 고침 | 2~4막·최종막 far 를 인디고 2단 바탕(DEEP2)+막 색 Bayer 워시로 재생성(2막 노을 orange_1, 3막 cyan 역광+금·시안·라임 유리, 최종 금빛 룰렛 L*≤40), 지도 4종(막 색 성운)·라운지 재채색, 보스 far 변형 4(`bg_actN_boss`, `bossvar.py` 인덱스 치환), 허브용 `bg_hub`(bg_title 팔레트 색상 회전, 루프 시트 포함) | `test_bg.py`(보스 정숙 영역 포함)·`test_flash_safety.py` 통과, `out/uiq2/palette_before_after.md`, `boss_sheet.png`
+- UIQ2-frame | 고침 | `assets/ui/ui_frame_act_{gold,lime,plum,nightcy,cyan,ember,magenta,mauve}`(`tools/sprites/ui_act_frames.py`, 기존 프레임은 불변) | `out/uiq2/frames_sheet.png`, `test_ui.py` 통과
+- UIQ2-ambience | 고침 | `battle/v2/ambience.js`: 틴트·정예·보스 단계 색·패턴 색을 팔레트에서, 보스 비네트 0.8→0.55, 무대 윗·바닥 테두리선을 막/정예/보스 프레임 색(보스는 단계 색)으로. `scenes/battle_v2.js` drawBg 2곳(보스 far 변형 선택·바닥선 색)만 최소 수정, `main.js` BG_META 에 새 배경 id | `fx25_ambience` 12 통과, `smoke_fx25 bg,elite,boss,contrast,reduce` FAILS 0
+- 인계(UIQ1·UIQ4): 화면 단위 보라 비율은 크롬·스프라이트 때문에 안 내려간다(`palette_before_after.md` A표). 허브·종족·설정·도감 등 `createBackdrop` 는 `metaPalette('hub').bg`(=`bg_hub`) 로, 패널은 `frameFor(act, kind)`/`ui_frame_act_mauve` 로 바꿔야 목표에 닿는다. 지도는 `mapBgFor`.
+- 검증: `npm test` 4204/4210 통과(실패 1 = `nav` 씬 계약, 타 에이전트의 nav.js 수정), `asset_audit` 0, `v2_content_check` 오류 0, `smoke_c1`·`fx41`·`sw1` 47/47 통과, `smoke_t1` 26/27(UIQ3 와 같은 기존 1건), `layer_audit` 0, `ui_audit --only battle_v2` 0
+
+## UIQ4
+- UIQ4-pouch | 고침(UI 원인) | `scenes/pouchview.js`: 전투가 넘기는 `piles`(draw·discard·vanish·hand·table)에 `all` 키가 없어 「주머니 N」 탭 격자가 0/0장(「비어 있어요」)이었고, 소멸 더미는 키 불일치(`vanish`≠`exhaust`)로 탭이 숨었다. `all` = 런 주머니 전체, `exhaust` → `vanish` 로 읽게 함. 데이터·엔진은 정상(탭 숫자 10 = 주머니 10장) | `out/uiq4/before_pouch_battle`(옛 캡처 = uiq0) ↔ `loop*_pouch_battle`(10/10장·소멸 탭)
+- UIQ4-chrome | 고침 | 신규 `gfx/chrome.js`(버튼 3상태·탭·스위치를 코드로 그린 중립 크롬: midnight/indigo 바탕 + mauve 선, 호버 = 바탕 램프 +1·글자 yellow_3, 눌림 = 1px 아래·바탕 −1, 주 버튼 yellow_2 선, 위험 orange_1 선). `gfx/widgets.js`(button·tabs·toggle→스위치 24×12·modal 프레임), `scenes/event.js` 선택지·`runscreens/picker.js` 건너뛰기·`tutorial/spotlight.js`·`gfx/relictray.js` 의 보라 `ui_button` 제거 | ui_audit·캡처
+- UIQ4-frames | 고침 | 선택 상태가 아닌 곳의 `ui_frame_popup/panel/neon` → `ui_frame_act_mauve`(UIQ2 중립 프레임; neon 은 선택·호버 전용) — 계정·도감·휴식·설정·코인 상세·주머니·유물·도움말·일일·결과·종족·상점·통계·컷신·이벤트·튜토리얼. 일회성 편집 도구 `tools/uiq4_frames.py`. 보라 hint 글자(violet_3/4) → mauve_2
+- UIQ4-hub | 고침 | `scenes/hub.js`: 배경 `bg_hub`(UIQ2, 슬레이트+라임·시안 버섯), 로고 ×2 중앙 상단, 오른쪽 6버튼 = 2열×3행 격자(새 런·일일 도전은 왼쪽 큼), 코인 데코를 캐릭터 머리 위로, 「내 기록」 빈 상태(코인 1개 + 「첫 런을 시작해 보세요」), 팁 줄은 상자 안 1줄. **허브 보라+마젠타(바탕 제외) 95.5% → 25.2%**(목표 ≤ 35%) | `tools/uiq0_palette.mjs`, `out/uiq4/before_hub_idle ↔ loop3_hub_idle`
+- UIQ4-species/meta-bg | 고침 | 종족 선택·설정·도감·통계·도움말·일일·계정·결과 배경 `bg_hub`, 선택 종족 전신 ×2 → ×3(192px). 종족 선택 보라 77.8% → 27.0%
+- UIQ4-map | 고침 | `scenes/runmap.js`: 패널 프레임 = 막 프레임(`frameFor`), 지도 배경 `mapBgFor`, 가지 않은 길 점선 violet_2 → mauve_2, 「길 표시」 범례는 1막 앞 두 층에만 펼치고 이후 아이콘 1줄(가리키면 이름 툴팁), 막 도입 뒤판 0.92 → 0.98(패널 비침 제거)
+- UIQ4-reward/shop/rest/event | 고침 | `runscreens/picker.js` 안내 줄 lg 노랑 → md 흰색(「정예 격파!」만 제목급), 건너뛰기·계속 중립 버튼; 상점 서비스·구매 버튼 가격만 yellow_2(`priceText`); 휴식 강화 카드 프레임 neon → cool·설명 md; 이벤트 선택지 중립
+- UIQ4-result | 고침 | `scenes/result.js`: 버튼·「눌러서 건너뛰기」 영역을 `RESULT_BUTTONS`/`RESULT_SKIP_HINT` 상수로 올려 교차 금지 테스트(`test/client/uiq4_result_layout.test.js`), 패배·포기 총점은 mauve_2 ×2(패인이 주인공), 패배 연출 배경 bg_hub. (겹침 자체는 UIQ3 가 이미 해소 — 재발 방지만)
+- UIQ4-codex | 고침 | 격자 셀: 희귀도 링·오라는 호버/선택에서만, 평소엔 우상단 4px 보석(`meta/draw.js drawEntryIcon`, `scenes/codex.js`)
+- UIQ4-cutscene | 고침 | `scenes/cutscene.js` 인트로: 본문 lg·상자 높이를 줄 수에 맞춤, 장면 시작 페이드 12틱
+- 보류(결정·범위): 종족 선택 시작 코인 접기·보상 카드 입장 애니메이션·상점 코인 날아가기·이벤트 오른쪽 결과 미리보기·지도 폭 x160~560(placeMap 좌표 테스트 계약)·주머니 빈 상태 일러스트(이번 버그 수정으로 상시 노출 안 됨)
+- 타 패키지 실패 메모: `test/client/c1_ui.test.js` 「레이아웃 충돌(640×360)」 1건은 UIQ1(전투 HUD) 작업 중 상태 — UIQ4 파일 아님
+
+## SV2
+- SV2-ERR | 고침(도구) | `tools/resume_audit.py`: `battle_choose_pending` 이 `/src/shared/rules.js` 래퍼(v2 콘텐츠 없음)를 불러 ERR → `/src/client/rules.js` 어댑터로 교체, 손 전체를 강화 거울 코인으로 바꿔 선택 대기를 실제로 연다. `pend_open_EV_pawn_shop` 은 c0(유물 필요·막힘)→c1. 선택 대기가 안 열리면 DIFF 로 잡는 확인·`popts`(pending 전체 JSON) 비교 추가. `reward_pending` 은 autoWin 훅 대기 추가
+- SV2-DIFF | 이미 의도 | 이벤트 `자세히`(합성 선택창): PICK_DONE 이 누른 셀의 선택(화면 상태)이 새로고침에 사라져 위젯만 다르다. 런(pending·후보)은 동일 → 선택 대기가 남은 상태에서만 비교 제외
+- SV2-path | 고침(도구) | 출력 `out/fx10`→`out/sv2`, `tools/sv2_audit.sh`·`tools/sv2_py.sh`(`--user uid:gid`)
+- SV2-login | 고침(제품) | `src/client/savesync.js onLogin`: 새 기기(빈 localStorage)·진행 없는 게스트가 로그인하면 기본 세이브(updatedAt=지금)가 병합 기준이 돼 **서버 런이 지워지고 서버까지 null 로 덮어쓰였다**(브라우저 ⑤에서 발견). 로컬이 없으면 서버본 채택, 진행 없는 기본 세이브면 서버 런 이어받기(로컬에서 런을 끝낸 기록 stats.runs>0 이면 되살리지 않음). 테스트 `test/client/savesync_sv2.test.js` 3건(수정 전 2건 실패)
+- SV2-smoke | 검증 | `tools/smoke_sv2.py`(--mode pc|touch): 전투 choose·보상(코인·소비 아이템)·엘리트 보상·상점·이벤트 5종 선택창을 **새로고침 10회 반복**해도 후보·rng·아이템·선택 결과 동일, 서버 저장→쿠키만 가진 새 컨텍스트 이어하기 동일. PC·터치(844×390) 모두 통과. resume_audit: 전 상태 same(ERR 0·DIFF 0)
+- 못 한 것: 터치 이벤트 선택창에서 하단 설명 텍스트가 카드와 겹쳐 보임(UIQ 담당 화면, 이번 범위 밖)
+- 검증(UIQ4): `npm test` 4212 중 4 실패 — 전부 타 패키지(UIQ1 전투 HUD `c1_ui` 레이아웃 충돌·`tips.js` S24·`slop_lint` corpus 줄 번호 `battle/hud.js`); UIQ4 가 낸 S12(`hub.js`) 는 「첫 런을 시작해요」로 고쳐 `text_policy` 10/10. `uiq4_result_layout` 2·`gfx_widgets` 통과. `ui_audit --quick` v2 406 상태 위반 0(마지막 audit.json 쓰기만 `out/fx10` 권한 오류), `tooltip_audit --quick` hub·codex·species·map 등 메타 화면 위반 0(battle 행은 `out/fx12` 권한으로 PNG 저장 실패 — UIQ1 영역). 캡처 `out/uiq4/before_*`·`loop1~3_*`·`after_*`(pc 1280×720 + touch 844×390), 도구 `tools/uiq4_srv.sh`(8346)·`tools/uiq4_shots.py`(UIQ4_PFX)

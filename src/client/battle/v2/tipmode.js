@@ -76,5 +76,5 @@ export function lumpAvoidSets({ hot = [], handRects = [], tableRects = [], table
 export function coinTipSpots(anchor, w = tipW()) { // FX36: 기본 폭은 글자 크기 설정을 따른다
   const cx = anchor.x + anchor.w / 2;
   const topX = Math.max(150, Math.min(392 - w, Math.round(cx - w / 2)));
-  return [{ x: topX, y: 34 }, { x: 52, y: 274 }, { x: 540 - w, y: 274 }];
+  return [{ x: topX, y: 34 }, { x: 4, y: 255 }, { x: 52, y: 274 }, { x: 540 - w, y: 274 }]; // UIQ1: 열기 띠(y 94~145)가 하늘을 덮어 위쪽 자리는 높이 60 이하만 통한다 → 손 왼쪽(막대는 x≥192 에서 시작)
 }

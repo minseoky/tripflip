@@ -1,10 +1,9 @@
 // 터짐 결과 패널(FX29a): 터진 직후 "왜 판이 비었는지"를 한곳에 — 사라진 코인 수·소실 피해/방어(정산했다면 받았을 예상)·자해·작동한 종족 특성/유물·열기 변화.
 // 모델은 엔진 이벤트(bust·bustCheck·trigger)와 토스 직전의 cashoutPreview 만으로 계산한다(순수 → 단위 테스트). 그리기는 맨 아래.
-import { drawPanel } from '../../gfx/sprites.js';
 import { drawText, wrapText, C } from '../../text.js';
 
 export const PANEL_HOLD = 240; // 틱(≈4초). 3초 이상 유지 + 클릭/키로 닫힘
-export const PANEL_RECT = Object.freeze({ x: 150, y: 126, w: 232 });
+export const PANEL_RECT = Object.freeze({ x: 150, y: 146, w: 232 }); // UIQ1: 열기 띠(y 94~145) 아래, 판 위에
 const BUST_TRIGGERS = ['beforeBust', 'afterBust', 'playerBust'];
 
 /**
@@ -37,7 +36,7 @@ export function bustReportFrom({ events, preview, species, content }) {
 
 /** 패널 줄 목록 [{text, color, font?}]. 순수. */
 export function bustPanelLines(r) {
-  const lines = [{ text: '터짐!', color: C.magenta_3, font: 'md' }];
+  const lines = [{ text: '터짐!', color: C.magenta_3, font: 'lg' }];
   lines.push({ text: `판의 코인 ${r.lost}장이 사라졌어요`, color: C.white });
   const loss = [];
   if (r.kept) loss.push('판은 먼저 정산했어요');
@@ -46,7 +45,7 @@ export function bustPanelLines(r) {
     loss.push(`방어 ${r.lostBlock}`);
   }
   loss.push(`자해 ${r.selfDamage}`);
-  lines.push({ text: loss.join(' · '), color: C.orange_3 });
+  lines.push({ text: loss.join(' · '), color: C.orange_3, font: 'md' });
   if (!r.kept) lines.push({ text: '(정산했다면 받았을 예상, 방금 코인 제외)', color: C.mauve_2 });
   if (r.passives.length) {
     for (const p of r.passives) {
@@ -59,6 +58,7 @@ export function bustPanelLines(r) {
 }
 
 const W = PANEL_RECT.w;
+const LH = Object.freeze({ sm: 11, md: 13, lg: 18 });
 /** 레이아웃: 줄바꿈한 행들과 패널 높이. */
 export function bustPanelLayout(r) {
   const rows = [];
@@ -67,7 +67,7 @@ export function bustPanelLayout(r) {
     const font = l.font || 'sm';
     const wrapped = wrapText(l.text, W - 16, font);
     rows.push({ ...l, font, wrapped, y: h });
-    h += wrapped.length * (font === 'md' ? 13 : 11) + 1;
+    h += wrapped.length * LH[font] + 1;
   }
   h += 2;
   return { w: W, h, rows };
@@ -81,9 +81,17 @@ export function drawBustPanel(g, r, age, { reduceFx = false } = {}) {
   const fade = age > PANEL_HOLD - 20 && !reduceFx ? Math.max(0, (PANEL_HOLD - age) / 20) : 1;
   const prev = g.globalAlpha;
   g.globalAlpha = prev * fade;
-  drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
-  for (const row of m.rows) drawText(g, row.wrapped.join('\n'), x + 8, y + row.y, { font: row.font, color: row.color, lineHeight: row.font === 'md' ? 13 : 11 });
-  drawText(g, '눌러서 닫기', x + m.w - 8, y + 8, { font: 'sm', color: C.mauve_2, align: 'right' });
+  // UIQ1: 툴팁과 다른 "결과" 무게 — 불투명 뒤판 + 왼쪽 magenta_1 두꺼운 바. 제목·핵심 수치만 크게.
+  g.globalAlpha = prev * fade * 0.95;
+  g.fillStyle = C.void;
+  g.fillRect(x, y, m.w, m.h);
+  g.globalAlpha = prev * fade;
+  g.fillStyle = C.magenta_1;
+  g.fillRect(x, y, 4, m.h);
+  g.fillStyle = C.mauve_1;
+  g.fillRect(x + 4, y, m.w - 4, 1); g.fillRect(x + 4, y + m.h - 1, m.w - 4, 1); g.fillRect(x + m.w - 1, y, 1, m.h);
+  for (const row of m.rows) drawText(g, row.wrapped.join('\n'), x + 10, y + row.y, { font: row.font, color: row.color, lineHeight: LH[row.font] });
+  drawText(g, '눌러서 닫기', x + m.w - 8, y + 6, { font: 'sm', color: C.mauve_2, align: 'right' });
   g.globalAlpha = prev;
   return { x, y, w: m.w, h: m.h };
 }

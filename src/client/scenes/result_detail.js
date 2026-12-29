@@ -14,7 +14,7 @@ export function pouchCells(detail) {
 
 /** detail = resultDetail(...), views = { [coinId]: coinView } */
 export function drawDetailPanel(g, detail, views) {
-  drawPanel(g, 'ui_frame_panel', 220, 62, 408, 172);
+  drawPanel(g, 'ui_frame_act_mauve', 220, 62, 408, 172);
   g.fillStyle = PAL[1];
   g.fillRect(224, 66, 400, 164);
   drawText(g, '코인별 토스', 232, 70, { font: 'md', color: C.yellow_3, shadow: true });

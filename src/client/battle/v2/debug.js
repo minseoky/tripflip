@@ -3,7 +3,7 @@ import { dispatchRun, legalActions, tossOdds, peekFaces } from '../../../shared/
 import { bustSeedFor } from '../../tutorial/force.js';
 import { sceneForRunScreen } from '../../nav.js';
 import { tableSlot, MENU, itemRect, relicRect } from '../geom.js';
-import { GAUGE2, gaugeRowY } from './hud.js';
+import { heatStripRect } from './hud.js';
 import { THROW_BTN, CASHOUT_BTN } from './buttons.js';
 
 /** toss 스트림 상태: 다음 토스가 원하는 면(H/T/J)이 나오게 하는 정수 상태. */
@@ -25,7 +25,7 @@ export function installDebugV2(ctx, S, scene, hooks = {}) {
     throw: mid(THROW_BTN),
     cashout: mid(CASHOUT_BTN),
     menu: { cx: MENU.x + 16, cy: MENU.y + 11 },
-    gauge: { x: GAUGE2.x, y: gaugeRowY(10), w: GAUGE2.hotW, h: gaugeRowY(0) + GAUGE2.h - gaugeRowY(10) },
+    gauge: heatStripRect(),
     items: S.disp.items.map((id, i) => ({ id, cx: itemRect(i, S.disp.items.length).x + 14, cy: itemRect(i, S.disp.items.length).y + 14 })),
     relics: S.disp.relics.map((id, i) => ({ id, cx: relicRect(i).x + 13, cy: relicRect(i).y + 13 })),
     enemies: S.disp.enemies.filter((e) => e.alive).map((e) => { const u = S.stage.unit(e.instId); return { instId: e.instId, cx: u ? Math.round(u.actor.x) : 500, cy: 170 }; }),

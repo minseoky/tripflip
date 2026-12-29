@@ -2,6 +2,7 @@
 // 씬은 `const ui = createUi(ctx)` 로 만들고 enter 에서 위젯을 추가, update/render/onInput 에 위임한다.
 // 순수 계산(hitRect·sliderValue·listClamp·tabLayout)은 테스트된다. 터치 최소 영역 40px 은 hitRect 가 보장한다.
 import { drawPanel, drawIcon, drawAsset } from './sprites.js';
+import { drawButtonChrome, drawTabChrome, drawSwitchChrome, buttonLabelColor } from './chrome.js';
 import { drawText, measureText, wrapText, clearTextLayer, C, PAL } from '../text.js';
 import { createHoldMachine, placePanel, avoid as setAvoid, noteTipRect } from '../tooltip.js';
 import { isTouchLike } from '../tapgate.js';
@@ -144,12 +145,12 @@ export function createUi(ctx) {
     w.hit = hitRect(w);
     w.activate = () => { if (w.onClick) w.onClick(w); };
     w.render = (g, st) => {
-      const frame = w.disabled ? 2 : st.pressed ? 3 : st.hover || st.focus ? 1 : 0;
-      const dy = w.disabled ? 0 : st.pressed ? 1 : st.hover ? -1 : 0;
-      drawPanel(g, 'ui_button', w.x, w.y + dy, w.w, w.h, { frame });
+      const bstate = w.disabled ? 'disabled' : st.pressed ? 'pressed' : st.hover || st.focus ? 'hover' : 'normal';
+      const dy = st.pressed && !w.disabled ? 1 : 0; // UIQ4: 눌림 1px 아래 + 바탕 램프 −1, 호버는 라벨 색만(들어올림·링 없음)
+      drawButtonChrome(g, w.x, w.y + dy, w.w, w.h, { state: bstate, variant: w.variant });
       const lh = w.font === 'lg' ? 18 : w.font === 'sm' ? 10 : 12;
       const ty = w.y + dy + ((w.h - lh) >> 1) + (w.font === 'lg' ? 0 : 1) + (st.pressed ? 1 : 0);
-      const color = w.disabled ? C.mauve_1 : w.variant === 'primary' ? C.yellow_4 : w.variant === 'danger' ? C.orange_3 : C.white;
+      const color = buttonLabelColor(C, { state: bstate, variant: w.variant });
       let cx = w.x + (w.w >> 1);
       const lab = w.shortLabel != null ? w.shortLabel : w.label; // shortLabel: 좁은 버튼에 그릴 글자(label 은 접근성·스모크용으로 유지)
       if (w.icon) {
@@ -157,7 +158,16 @@ export function createUi(ctx) {
         drawIcon(g, w.icon, cx - ((tw + 14) >> 1), w.y + dy + ((w.h - 12) >> 1));
         cx += 7;
       }
-      drawText(g, lab, cx, ty, { font: w.font, align: 'center', color, shadow: !w.disabled });
+      if (w.priceText && lab.endsWith(w.priceText) && !w.disabled) {
+        // UIQ4: 가격만 yellow_2(서비스·구매 버튼) — 글자와 가격을 한 줄로 가운데 맞춰 따로 그린다
+        const head = lab.slice(0, lab.length - w.priceText.length).trimEnd();
+        const gap = 5;
+        const wh = measureText(head, w.font);
+        const wp = measureText(w.priceText, w.font);
+        const x0 = Math.round(cx - ((wh + gap + wp) >> 1));
+        drawText(g, head, x0, ty, { font: w.font, color });
+        drawText(g, w.priceText, x0 + wh + gap, ty, { font: w.font, color: C.yellow_2 });
+      } else drawText(g, lab, cx, ty, { font: w.font, align: 'center', color });
       if (w.variant === 'primary' && !w.disabled) {
         // 무지개 밑줄(초당 6단계)
         const cyc = [9, 24, 27, 17, 13, 20];
@@ -184,8 +194,7 @@ export function createUi(ctx) {
     w.activate = () => { w.value = !w.value; sfx('sfx_ui_click'); if (w.onChange) w.onChange(w.value, w); };
     w.silent = true;
     w.render = (g, st) => {
-      const frame = w.disabled ? 3 : st.hover || st.focus ? 2 : w.value ? 1 : 0;
-      drawAsset(g, 'ui_checkbox', w.x, w.y, { frame: w.value && !w.disabled ? 1 : frame, scale: 2 });
+      drawSwitchChrome(g, w.x, w.y + ((w.h - 12) >> 1), { on: !!w.value, hover: st.hover || st.focus, disabled: !!w.disabled }); // UIQ4: 체크박스 → 스위치 24×12
       if (w.label) drawText(g, w.label, w.x + w.w + 8, w.y + ((w.h - 12) >> 1) + 1, { font: w.font, color: w.disabled ? C.mauve_1 : C.white, shadow: true });
       if (st.focus && focusVisible) { g.fillStyle = C.yellow_3; g.fillRect(w.x - 2, w.y + w.h + 1, w.w + 4, 1); }
     };
@@ -249,9 +258,8 @@ export function createUi(ctx) {
       w.items.forEach((it, i) => {
         const r = lay[i];
         const hov = st.hover && st.hx >= r.x && st.hx < r.x + r.w;
-        const frame = i === w.active ? 1 : hov ? 2 : 0;
-        drawPanel(g, 'ui_tab', r.x, w.y + (i === w.active ? 0 : 2), r.w, w.h - (i === w.active ? 0 : 2), { frame, slice: 5 });
-        drawText(g, it.label, r.x + (r.w >> 1), w.y + 4 + (i === w.active ? 0 : 2), { font: w.font, align: 'center', color: i === w.active ? C.white : C.mauve_2, shadow: true });
+        drawTabChrome(g, r.x, w.y + (i === w.active ? 0 : 2), r.w, w.h - (i === w.active ? 0 : 2), { active: i === w.active, hover: hov });
+        drawText(g, it.label, r.x + (r.w >> 1), w.y + 4 + (i === w.active ? 0 : 2), { font: w.font, align: 'center', color: i === w.active ? C.white : hov ? C.yellow_3 : C.mauve_2 });
       });
     };
     return add(w);
@@ -498,7 +506,7 @@ export function createUi(ctx) {
       g.fillStyle = PAL[0];
       g.fillRect(0, 0, 640, 360);
       g.globalAlpha = 1;
-      drawPanel(g, 'ui_frame_popup', m.x, m.y, m.w, m.h);
+      drawPanel(g, 'ui_frame_act_mauve', m.x, m.y, m.w, m.h); // UIQ4: 모달 = 중립 프레임
       let ty = m.y + 14;
       if (m.title) { drawText(g, m.title, 320, ty, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true }); ty += 26; }
       drawText(g, m.lines.join('\n'), m.x + 16, ty, { font: 'md', color: C.white, lineHeight: 13 });

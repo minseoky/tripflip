@@ -5,23 +5,23 @@
 import { COPY_V2 } from './copy.js';
 import { padRect } from '../spotlight.js';
 import { tableRect, tableHitRect } from '../battle_rects.js';
-import { GAUGE2, gaugeRowY } from '../../battle/v2/hud.js';
+import { heatStripRect } from '../../battle/v2/hud.js';
 import { THROW_BTN, THROW_HIT, CASHOUT_BTN, CASHOUT_HIT } from '../../battle/v2/buttons.js';
 
 /** 적 머리 위 의도(아이콘 + 한 단어 + 숫자): stage.drawOverhead 의 by = max(54, top) − 10, 의도는 by − 22. */
 export const intentRect2 = (cx, headY) => ({ x: cx - 50, y: Math.max(54, headY) - 10 - 28, w: 100, h: 26 });
 
-/** 열기 게이지 전체(칸·라벨·"터짐 n%" 큰 글씨까지). battle/v2/explain.js 의 gaugeRectV2 와 같은 영역. */
-export const gaugeRect2 = () => ({ x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: gaugeRowY(0) + GAUGE2.h + 60 - (GAUGE2.y - 4) });
-/** "지금 정산하면 피해 · 방어 · ×배수" 한 줄(판 아래 오른쪽 정렬, 폭은 내용에 따라 다르니 넉넉히). */
-export const settleLineRect = () => ({ x: 150, y: 232, w: 204, h: 17 });
+/** 열기 띠 전체(큰 숫자 2개·10칸). battle/v2/explain.js 의 gaugeRectV2 와 같은 영역. */
+export const gaugeRect2 = () => heatStripRect();
+/** 정산 알약 "피해 · 방어 · ×배수"(판 아래 왼쪽 정렬, 폭은 내용에 따라 다르니 넉넉히). */
+export const settleLineRect = () => ({ x: 154, y: 234, w: 150, h: 22 });
 export const throwBtnRect = () => padRect(THROW_BTN, 3);
 export const cashoutBtnRect = () => padRect(CASHOUT_BTN, 3);
 
 /** 플레이어 체력 막대(+방어 배지): stage.playerHpAnchor() 기준. */
 export function playerHpRect2(S) {
   const a = S.stage.playerHpAnchor();
-  return { x: a.cx - (a.w >> 1) - 4, y: a.by - 7, w: a.w + 8 + 44, h: 22 };
+  return { x: a.cx - (a.w >> 1) - 4, y: a.by - 23, w: a.w + 8, h: 36 };
 }
 
 /** 안내 문구에 끼우는 열기·배수: 화면(hud.js)과 같은 값 — 표시 열기(heatShown)와 같은 열기 칸의 배수(hv.table). FX48 */

@@ -1,7 +1,7 @@
 // 두 버튼 `[던지기]`(선택한 코인) `[정산]`(REDESIGN §8). 둘 다 상시 보인다. 턴 종료 버튼은 없다 — 정산 = 턴 종료(판이 비어도 가능).
 // 첫 토스 뒤 정산 버튼은 1Hz 로 맥동한다(효과 줄이기에서는 정지). 버튼 시각 크기는 80×28, 터치 영역은 세로 40 이상.
-import { drawPanel } from '../../gfx/sprites.js';
 import { drawText, PAL, C } from '../../text.js';
+import { drawNeutralButton } from '../hud.js';
 
 export const THROW_BTN = Object.freeze({ x: 552, y: 272, w: 80, h: 28 });
 export const CASHOUT_BTN = Object.freeze({ x: 552, y: 304, w: 80, h: 28 });
@@ -30,8 +30,8 @@ export function drawButtons(g, v, hot) {
   const hovT = v.hover && v.hover.kind === 'throw';
   const pressT = v.pressKind === 'throw' && hovT;
   const rt = THROW_BTN;
-  drawPanel(g, 'ui_button', rt.x, rt.y + (pressT ? 1 : hovT && ts.enabled ? -1 : 0), rt.w, rt.h, { frame: !ts.enabled ? 2 : pressT ? 3 : hovT ? 1 : 0 });
-  drawText(g, ts.label, rt.x + (rt.w >> 1), rt.y + (ts.sub ? 4 : 8) + (pressT ? 1 : 0), { font: 'md', align: 'center', color: ts.enabled ? C.orange_4 : C.mauve_1, shadow: ts.enabled });
+  drawNeutralButton(g, rt, { state: !ts.enabled ? 'disabled' : pressT ? 'pressed' : hovT ? 'hover' : 'normal' });
+  drawText(g, ts.label, rt.x + (rt.w >> 1), rt.y + (ts.sub ? 4 : 8) + (pressT ? 1 : 0), { font: 'md', align: 'center', color: ts.enabled ? C.white : C.mauve_1 });
   if (ts.sub) drawText(g, ts.sub, rt.x + (rt.w >> 1), rt.y + 17, { font: 'sm', align: 'center', color: C.mauve_2 });
   hot.push({ ...THROW_HIT, kind: 'throw', rect: rt });
 
@@ -40,18 +40,10 @@ export function drawButtons(g, v, hot) {
   const hovC = v.hover && v.hover.kind === 'cashout';
   const pressC = v.pressKind === 'cashout' && hovC;
   const pulse = dis ? null : cashoutPulse(v.t, { tossed: v.tossedThisTurn, reduceFx: v.reduceFx });
-  drawPanel(g, 'ui_button', rc.x, rc.y + (pressC ? 1 : hovC && !dis ? -1 : 0), rc.w, rc.h, { frame: dis ? 2 : pressC ? 3 : hovC ? 1 : 0 });
-  if (!dis && v.tossedThisTurn) { // 맥동(정지 상태에서도 테두리는 켜져 있다)
-    g.globalAlpha = pulse === null ? 0.9 : 0.25 + 0.65 * pulse;
-    g.fillStyle = PAL[27];
-    g.fillRect(rc.x - 1, rc.y - 1, rc.w + 2, 1);
-    g.fillRect(rc.x - 1, rc.y + rc.h, rc.w + 2, 1);
-    g.fillRect(rc.x - 1, rc.y, 1, rc.h);
-    g.fillRect(rc.x + rc.w, rc.y, 1, rc.h);
-    g.globalAlpha = 1;
-  }
+  // UIQ1: 활성 = yellow_3 외곽 1px + 흰 라벨(첫 토스 뒤에는 1Hz 맥동, 효과 줄이기에서는 정지한 채 켜 둔다), 비활성 = 알파 0.4
+  drawNeutralButton(g, rc, { state: dis ? 'disabled' : pressC ? 'pressed' : hovC ? 'hover' : 'normal', accent: dis ? null : PAL[27], accentAlpha: !v.tossedThisTurn ? 0.55 : pulse === null ? 0.9 : 0.35 + 0.6 * pulse });
   const held = !dis && v.heldCurses > 0; // D3: 손에 남은 저주(손에 남으면)가 정산(=턴 종료) 때 발동한다는 경고 한 줄
-  drawText(g, '정산', rc.x + (rc.w >> 1), rc.y + (held ? 3 : 8) + (pressC ? 1 : 0), { font: 'md', align: 'center', color: dis ? C.mauve_1 : C.yellow_4, shadow: !dis });
-  if (held) drawText(g, `저주 ${v.heldCurses}장 발동`, rc.x + (rc.w >> 1), rc.y + 17 + (pressC ? 1 : 0), { font: 'sm', align: 'center', color: C.violet_4 });
+  drawText(g, '정산', rc.x + (rc.w >> 1), rc.y + (held ? 3 : 8) + (pressC ? 1 : 0), { font: 'md', align: 'center', color: dis ? C.mauve_1 : C.white });
+  if (held) drawText(g, `저주 ${v.heldCurses}장 발동`, rc.x + (rc.w >> 1), rc.y + 17 + (pressC ? 1 : 0), { font: 'sm', align: 'center', color: C.orange_4 });
   hot.push({ ...CASHOUT_HIT, kind: 'cashout', rect: rc });
 }

@@ -1,5 +1,5 @@
 """이어하기(새로고침) 일관성 감사(FX10): 화면 상태를 만든 뒤 페이지를 새로고침하고 resumeRun 으로 복원해,
-복원 전후의 (씬·런 화면·위젯 라벨·화면 모양)이 같은지 비교한다. 결과: out/fx10/resume.json · 표준출력 요약.
+복원 전후의 (씬·런 화면·위젯 라벨·화면 모양)이 같은지 비교한다. 결과: out/sv2/resume.json · 표준출력 요약.
 사용: bash tools/fx10_srv.sh start
       docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/resume_audit.py [BASE] [--only 부분문자열]"""
 import json
@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 BASE = ARGS[0] if ARGS else 'http://localhost:8260'
 ROOT = '/w' if os.path.isdir('/w') else os.path.abspath('.')
-OUT = f'{ROOT}/out/fx10'
+OUT = f'{ROOT}/out/sv2'
 os.makedirs(OUT, exist_ok=True)
 ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
 V1 = '--v1' in sys.argv  # 예전 규칙 회귀(?rules=1). 기본은 v2(URL 에 규칙 인자 없음 = 실제 기본 경로)
@@ -22,7 +22,7 @@ EV = ['EV_forge_of_faces', 'EV_street_flipper', 'EV_coin_well', 'EV_mirror_booth
 STATES = [
     ('map', "await __ua.toMap({});"),
     ('battle_turn', "await __ua.node('combat', {});"),
-    ('reward_pending', "await __ua.node('combat', {}); __ua.tf().autoWin(); await __ua.sleep(900);"),
+    ('reward_pending', "await __ua.node('combat', {}); for (let i = 0; i < 20 && !__ua.tf().autoWin && !__ua.tf().autoWinV2; i++) await __ua.sleep(200); if (!__ua.tf().autoWin) __ua.tf().autoWin = __ua.tf().autoWinV2; __ua.tf().autoWin(); await __ua.sleep(900);"),
     ('shop', "await __ua.node('shop', {gold: 300});"),
     ('shop_after_buy', "await __ua.node('shop', {gold: 300}); const tf = __ua.tf(); const fl = await import('/src/client/runscreens/flow.js'); const sh = tf.ctx.state.run.shop; fl.runAct(tf.ctx, {type: 'buyCoin', index: 0}); await __ua.sleep(600);"),
     ('rest', "await __ua.node('rest', {hp: 20});"),
@@ -33,10 +33,10 @@ STATES = [
     ('rest_done', "await __ua.node('rest', {hp: 20}); const fl = await import('/src/client/runscreens/flow.js'); const tf = __ua.tf(); const rs = fl.runAct(tf.ctx, {type: 'restHeal'}); if (rs) fl.routeRun(tf.ctx, rs.run); await __ua.sleep(700);"),
     ('item_replace', "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"),
 ]
-# SV1: 전투 choose 코인(뒤집기)이 연 선택 대기 — 새로고침해도 같은 선택창(pending)이 같은 후보로 복원돼야 한다
-STATES.append(('battle_choose_pending', "await __ua.node('combat', {}); const tf = __ua.tf(); const R = await import('/src/shared/rules.js'); let run = tf.ctx.state.run; const b = run.battle; const card = b.hand[b.hand.length - 1]; run = {...run, battle: {...b, hand: [...b.hand.slice(0, -1), {...card, id: 'UNC_mirror'}]}}; for (const c of run.battle.hand.map((x) => x.inst)) { const r = R.dispatchRun(tf.ctx.content, run, {type: 'battle', action: {type: 'toss', inst: c}}); if (r.events[0] && r.events[0].t === 'rejected') break; run = r.run; if (run.battle && run.battle.pending) break; } tf.ctx.state.commitRun(run); tf.scenes.go('battle'); await __ua.sleep(900);"))
+# SV1/SV2: 손 전체를 강화 거울 코인(앞면 = 코인 하나 뒤집기 choose)으로 바꿔 던져 선택 대기를 연다 — 열렸는지는 main() 이 확인한다
+STATES.append(('battle_choose_pending', "await __ua.node('combat', {}); const tf = __ua.tf(); const R = await import('/src/client/rules.js'); let run = tf.ctx.state.run; const b = run.battle; run = {...run, battle: {...b, hand: b.hand.map((c) => ({...c, id: 'UNC_mirror', up: {H: 1, T: 0}}))}}; for (const c of run.battle.hand.map((x) => x.inst)) { const r = R.dispatchRun(tf.ctx.content, run, {type: 'battle', action: {type: 'toss', inst: c}}); if (r.events[0] && r.events[0].t === 'rejected') break; run = r.run; if (run.battle && run.battle.pending) break; } tf.ctx.state.commitRun(run); tf.scenes.go('battle'); await __ua.sleep(900);"))
 # SV1: 이벤트 선택이 pending 을 연 채(선택창이 열린 상태) 새로고침 — PICK_DONE 을 거치지 않는다(이름이 event_ 로 시작하지 않는다)
-for e, c in (('EV_gacha_machine', 0), ('EV_forge_of_faces', 0), ('EV_coin_well', 0), ('EV_mirror_booth', 0), ('EV_pawn_shop', 0)):
+for e, c in (('EV_gacha_machine', 0), ('EV_forge_of_faces', 0), ('EV_coin_well', 0), ('EV_mirror_booth', 0), ('EV_pawn_shop', 1)):
     STATES.append((f'pend_open_{e}_c{c}', f"await __ua.event('{e}', {c}, {{gold: 200}});"))
 for e in EV:
     for c in (0, 1, 2):
@@ -62,6 +62,7 @@ PICK_DONE = """async () => {
 SNAP_JS = """() => {
   const tf = window.__tf; const r = tf.ctx.state.run;
   return { scene: tf.scene(), screen: r ? r.screen : null, pending: r && r.pending ? r.pending.kind : (r && r.battle && r.battle.pending ? 'battle:' + r.battle.pending.kind : null),
+    popts: r && r.pending ? JSON.stringify(r.pending) : (r && r.battle && r.battle.pending ? JSON.stringify(r.battle.pending) : null),
     gold: r ? r.gold : null, items: r ? r.items.join(',') : null, sold: r && r.shop ? JSON.stringify(['coins', 'relics', 'items'].map((k) => r.shop[k].map((c) => (c.sold ? 1 : 0)))) : null,
     labels: tf.widgets().map((w) => w.type + ':' + w.label).sort(),
     ev: r && r.event ? { chosen: r.event.chosen, result: r.event.result, fx: (r.event.fx || []).length } : null };
@@ -128,9 +129,16 @@ def main():
                     if 'button:면 강화 75' not in after['labels']:
                         diffs.append('새로고침 뒤 상점 위젯이 복원되지 않았다')
                     before['labels'] = after['labels'] = []  # 창이 열려 있는 동안 위젯 목록은 창의 것뿐이다 — 런 상태(골드·소모품·품절)와 씬만 비교한다
-                for k in ('scene', 'screen', 'pending', 'gold', 'items', 'sold'):
+                if sid == 'battle_choose_pending' or sid.startswith('pend_open_'):
+                    if before['pending'] is None:
+                        diffs.append('선택 대기가 열리지 않았다(상태 빌더 실패)')
+                for k in ('scene', 'screen', 'pending', 'popts', 'gold', 'items', 'sold'):
                     if before[k] != after[k]:
                         diffs.append(f'{k}: {before[k]} → {after[k]}')
+                # 선택 창에서 셀을 고르면(PICK_DONE 이 누른 셀) '자세히' 가 생긴다 — 셀 선택은 화면 상태라 저장되지 않는다(SV2: 의도). 선택 대기가 남은 상태에서만 비교에서 뺀다
+                if before['pending'] and before['pending'] == after['pending']:
+                    before['labels'] = [x for x in before['labels'] if x != 'button:자세히']
+                    after['labels'] = [x for x in after['labels'] if x != 'button:자세히']
                 if before['labels'] != after['labels']:
                     diffs.append(f"위젯: {sorted(set(before['labels']) ^ set(after['labels']))[:6]}")
                 results.append({'state': sid, 'before': before, 'after': after, 'diffs': diffs, 'shots': [shotA, shotB]})

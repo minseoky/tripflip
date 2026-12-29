@@ -21,7 +21,7 @@ export const SPEEDS = ANIM_SPEEDS.map((v) => [v, SPEED_LABELS[v]]);
 const P = { x: 70, y: 8, w: 500, h: 344 };
 
 export function createSettingsScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.5, seed: 31, motes: 12 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.5, seed: 31, motes: 12 });
   let ui = null;
   let params = {};
   let lastSfxAt = 0;
@@ -115,7 +115,7 @@ export function createSettingsScene(ctx) {
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
       if (ctx.scenes.depth() <= 1) backdrop.render(g); else dimScreen(g);
-      drawPanel(g, 'ui_frame_popup', P.x, P.y, P.w, P.h);
+      drawPanel(g, 'ui_frame_act_mauve', P.x, P.y, P.w, P.h);
       drawText(g, '설정', 320, 20, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
       drawText(g, '배경음악', 98, 50, { font: 'md', color: C.white, shadow: true });
       drawText(g, '효과음', 98, 78, { font: 'md', color: C.white, shadow: true });

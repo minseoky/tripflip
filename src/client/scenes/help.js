@@ -27,7 +27,7 @@ const GROUP_LABEL = { battle: '전투', status: '상태', run: '화면' };
 export const slideTo = (page, delta, n = 1) => Math.max(0, Math.min(n - 1, page + delta));
 
 export function createHelpScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.5, seed: 41, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.5, seed: 41, motes: 10 });
   let ui = null;
   let t = 0;
   let wrapped = [];
@@ -62,13 +62,13 @@ export function createHelpScene(ctx) {
   function renderGlossary(g) {
     const seenN = gloss.filter((e) => e.seen).length;
     drawText(g, `만난 개념 ${seenN}/${gloss.length} · ${gpage + 1}/${glossPages(gloss.length)}쪽`, 100, 16, { font: 'sm', color: C.mauve_2, shadow: true });
-    drawPanel(g, 'ui_frame_panel', SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h);
+    drawPanel(g, 'ui_frame_act_mauve', SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h);
     for (let i = 0; i < GLOSS_PER_PAGE; i++) {
       const k = gpage * GLOSS_PER_PAGE + i;
       if (k >= gloss.length) break;
       const e = gloss[k];
       const r = glossRect(i);
-      drawPanel(g, k === gsel ? 'ui_frame_neon' : 'ui_frame_panel', r.x, r.y, r.w, r.h);
+      drawPanel(g, k === gsel ? 'ui_frame_neon' : 'ui_frame_act_mauve', r.x, r.y, r.w, r.h);
       drawText(g, e.name, r.x + 12, r.y + 12, { font: 'md', color: e.seen ? C.yellow_3 : C.mauve_1, shadow: true });
       drawText(g, GROUP_LABEL[e.group] || '', r.x + r.w - 10, r.y + 14, { font: 'sm', align: 'right', color: e.seen ? C.cyan_3 : C.mauve_1, shadow: true });
     }
@@ -108,7 +108,7 @@ export function createHelpScene(ctx) {
       drawText(g, '도움말', 20, 12, { font: 'lg', color: C.yellow_3, shadow: true });
       if (mode === 'glossary') { renderGlossary(g); ui.render(g); return; }
       if (mode === 'keywords') { kwTab.render(g, ctx.input ? ctx.input.pointer : { x: -1, y: -1 }); ui.render(g); return; }
-      drawPanel(g, 'ui_frame_panel', SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h);
+      drawPanel(g, 'ui_frame_act_mauve', SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h);
       drawText(g, helpData.title, SLIDE.x + 24, SLIDE.y + 12, { font: 'lg', color: C.yellow_3, shadow: true });
       let y = SLIDE.y + 44;
       helpData.lines.forEach((l, i) => {

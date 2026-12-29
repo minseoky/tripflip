@@ -12,12 +12,12 @@ import { dimRect } from '../runscreens/cards.js';
 import { installDebugHooks } from '../runscreens/debug.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
+import { frameFor, mapBgFor } from '../gfx/actpalette.js';
 import { ladderModel, drawLadder } from '../runscreens/progress.js';
 import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines, previewRoute, reachPreview } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
 const INTRO_TICKS = 300; // 막 전환 문구 2줄 + 하우스 쪽지(탭으로 건너뜀)
-const BG_BY_ACT = { 1: 'bg_map_act1', 2: 'bg_map_act2', 3: 'bg_map_act3', 4: 'bg_map_final' };
 const LEGEND = ['combat', 'elite', 'event', 'shop', 'rest', 'boss'];
 
 const TOKEN_DX = -30; // 말은 현재 노드 옆에 선다(위에 서면 다음 노드를 가려 어느 쪽이 다음 길인지 안 보였다 — DY-03)
@@ -38,6 +38,9 @@ export function createRunMapScene(ctx) {
   let coach = null;
 
   const run = () => ctx.state.run;
+  const r0act = () => run().act;
+  /** 길 표시 범례는 첫 방문(1막 두 번째 층까지)에만 펼친다. */
+  const legendOpen = () => run().act === 1 && run().visitedNodes.length < 2;
   const species = () => ctx.content.getSpecies(run().speciesId);
   const act = () => ctx.content.getAct(run().act);
   const nodeById = (id) => run().map.nodes.find((n) => n.id === id);
@@ -62,6 +65,7 @@ export function createRunMapScene(ctx) {
     hud.refresh((u) => {
       const boss = ctx.content.getEnemy(run().map.bossId);
       if (boss.vibe && hasKeywords([plainVibe(boss.vibe.text)])) u.tipRegion({ x: 8, y: 110, w: 184, h: 104 }, keywordPanelTip([plainVibe(boss.vibe.text)]), 'boss_vibe');
+      if (!legendOpen()) LEGEND.forEach((k, i) => u.tipRegion({ x: 12 + i * 28, y: 224, w: 28, h: 26 }, NODE_INFO[k].label, `legend_${k}`));
       reach.forEach((id) => {
         const p = place.pos[id];
         u.tipRegion({ x: p.x - 20, y: p.y - 20, w: 40, h: 40 }, nodeLines(ctx.content, nodeById(id)), `node_${id}`);
@@ -181,7 +185,7 @@ export function createRunMapScene(ctx) {
           g.fillRect(d.x - 1, d.y - 1, 2, 2);
         }
       } else {
-        g.fillStyle = C.violet_2;
+        g.fillStyle = C.mauve_2; // UIQ4: 가지 않은 길은 mauve_2(선택 경로만 cyan_3)
         g.globalAlpha = route ? 0.3 : 0.7;
         for (const d of lineDots(a, b, 0, 5)) g.fillRect(d.x, d.y, 1, 1);
         g.globalAlpha = 1;
@@ -254,44 +258,51 @@ export function createRunMapScene(ctx) {
   function drawLeftPanel(g) {
     const r = run();
     const a = act();
-    drawPanel(g, 'ui_frame_dark', 8, 38, 184, 66, { alpha: 0.92 });
+    const fr = frameFor(r.act, 'normal'); // UIQ4: 막 프레임(1막 보라 유지·2막 금·3막 시안·최종 금테)
+    drawPanel(g, fr, 8, 38, 184, 66, { alpha: 0.92 });
     drawText(g, r.act === 4 ? '최종막' : `${r.act}막`, 18, 46, { font: 'lg', color: C.yellow_3, shadow: true });
     const ld = ladder();
     drawText(g, `${ld.current}/${ld.total}층${ld.remaining ? ` · 남은 ${ld.remaining}층` : ''}`, 184, 50, { font: 'sm', align: 'right', color: C.yellow_3, shadow: true });
     drawText(g, a.title, 18, 66, { font: 'md', color: C.white, shadow: true });
     if (a.subtitle) drawText(g, clampText(a.subtitle, 168, 'sm', 2), 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 }); // TXT3: 부제는 선택 필드(1막은 삭제)
     // 보스
-    drawPanel(g, 'ui_frame_dark', 8, 110, 184, 104, { alpha: 0.92 });
+    drawPanel(g, fr, 8, 110, 184, 104, { alpha: 0.92 });
     drawText(g, '이 막의 보스', 18, 117, { font: 'sm', color: C.orange_3, shadow: true });
     const boss = ctx.content.getEnemy(r.map.bossId);
     const pid = `portrait_${boss.id.replace(/^BOSS_/, '').toLowerCase()}`;
     const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 30));
-    drawPanel(g, 'ui_frame_neon', 14, 130, 72, 72);
+    drawPanel(g, 'ui_frame_act_mauve', 14, 130, 72, 72);
     drawAsset(g, pid, 18, 134 + bob, {});
     drawText(g, boss.name, 92, 134, { font: 'md', color: C.white, shadow: true, maxWidth: 96 });
     // FX24-4: 전투가 실제로 쓰는 enemyMaxHp(막·도즈 보정 포함)를 그대로 보여 준다
     const bossHp = enemyDisplayHp(ctx.content, boss.id, r.dose);
     drawText(g, `체력 ${bossHp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
     if (hasDoseHpAdjust(ctx.content, boss.id, r.dose)) drawText(g, measureText(`체력 ${bossHp} (난이도 보정)`, 'sm') > 96 ? '(보정)' : '(난이도 보정)', 92 + measureText(`체력 ${bossHp}`, 'sm') + 6, 150, { font: 'sm', color: C.mauve_2, shadow: true });
-    drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 96, maxLines: 5 });
+    drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 96, maxLines: 5 });
     // 범례
-    drawPanel(g, 'ui_frame_dark', 8, 220, 184, 112, { alpha: 0.92 });
-    drawText(g, '길 표시', 18, 227, { font: 'sm', color: C.mauve_2, shadow: true });
-    LEGEND.forEach((k, i) => {
-      const x = 18 + (i % 2) * 90;
-      const y = 242 + Math.floor(i / 2) * 28;
-      drawAsset(g, nodeIconId(k, 'available'), x, y, {});
-      drawText(g, NODE_INFO[k].label, x + 22, y + 3, { font: 'md', color: C.white, shadow: true });
-    });
+    if (legendOpen()) {
+      drawPanel(g, fr, 8, 220, 184, 112, { alpha: 0.92 });
+      drawText(g, '길 표시', 18, 227, { font: 'sm', color: C.mauve_2 });
+      LEGEND.forEach((k, i) => {
+        const x = 18 + (i % 2) * 90;
+        const y = 242 + Math.floor(i / 2) * 28;
+        drawAsset(g, nodeIconId(k, 'available'), x, y, {});
+        drawText(g, NODE_INFO[k].label, x + 22, y + 3, { font: 'md', color: C.white, shadow: true });
+      });
+    } else {
+      // 접은 범례: 첫 방문(1막 앞 두 층) 뒤에는 아이콘 한 줄 — 이름은 가리키면 툴팁
+      drawPanel(g, fr, 8, 220, 184, 34, { alpha: 0.92 });
+      LEGEND.forEach((k, i) => drawAsset(g, nodeIconId(k, 'available'), 16 + i * 28, 229, {}));
+    }
   }
 
   function drawRightPanel(g) {
-    drawPanel(g, 'ui_frame_dark', 440, 38, 192, 294, { alpha: 0.92 });
+    drawPanel(g, frameFor(r0act(), 'normal'), 440, 38, 192, 294, { alpha: 0.92 });
     const r = run();
     drawText(g, r.nodeId ? '다음 길을 골라요' : '출발점을 골라요', 536, 47, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
     const focus = hoverId && nodeById(hoverId) ? nodeById(hoverId) : null;
     const py = 66 + Math.max(1, reach.length) * 40 + 8;
-    g.fillStyle = C.deep_purple;
+    g.fillStyle = C.mauve_1;
     g.fillRect(450, py - 5, 172, 1);
     if (!focus) {
       // FX52: 가리키는 노드가 없으면 첫 길만 '예시'로 보이지 않고, 길마다 상대를 모두 보여 준다
@@ -315,7 +326,7 @@ export function createRunMapScene(ctx) {
     const a = act();
     const u = introT / INTRO_TICKS;
     const alpha = u < 0.1 ? u / 0.1 : u > 0.85 ? (1 - u) / 0.15 : 1;
-    g.globalAlpha = 0.92 * alpha;
+    g.globalAlpha = 0.98 * alpha; // UIQ4: 뒤 지도 패널이 비쳐 글자와 겹치지 않게 사실상 불투명
     g.fillStyle = PAL[0];
     g.fillRect(0, 0, 640, 360);
     g.globalAlpha = alpha;
@@ -339,7 +350,7 @@ export function createRunMapScene(ctx) {
       const ny = Math.max(y + 10, 244);
       drawText(g, nl.join('\n'), 320, ny, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true, lineHeight: 11 });
     }
-    drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 시작해요`, 320, 300, { font: 'sm', align: 'center', color: C.violet_4 });
+    drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 시작해요`, 320, 300, { font: 'sm', align: 'center', color: C.mauve_2 });
     g.globalAlpha = 1;
   }
 
@@ -401,7 +412,7 @@ export function createRunMapScene(ctx) {
     render(g) {
       if (!ui) return;
       const r = run();
-      drawBackground(g, BG_BY_ACT[r.act] || 'bg_map_act1', ctx.cycle.clock, { reduceFx: ctx.cycle.reduceFx, scrollY: ctx.cycle.reduceFx ? 0 : Math.floor(t / 6), dim: 0.25 });
+      drawBackground(g, mapBgFor(r.act), ctx.cycle.clock, { reduceFx: ctx.cycle.reduceFx, scrollY: ctx.cycle.reduceFx ? 0 : Math.floor(t / 6), dim: 0.25 });
       dimRect(g, 0, 0, 640, 360, 0.22);
       drawLeftPanel(g);
       drawRightPanel(g);

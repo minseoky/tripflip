@@ -4,11 +4,11 @@ import { createExplainCard } from '../../explain/card.js';
 import { CONCEPT_BY_ID_V2 } from '../../explain/concepts_v2.js';
 import { conceptWithInfo } from '../../explain/concepts.js';
 import { battleTargets, resolveDeadSubject } from '../../explain/targets.js';
-import { GAUGE2, gaugeRowY } from './hud.js';
+import { heatStripRect } from './hud.js';
 import { CASHOUT_BTN } from './buttons.js';
 
 /** 카드가 가리킬 사각형(순수 좌표). 게이지·정산 버튼은 v2 배치, 나머지(판·적 의도…)는 v1 좌표 표를 그대로 쓴다. */
-export function gaugeRectV2() { return { x: 0, y: GAUGE2.y - 4, w: GAUGE2.hotW, h: gaugeRowY(0) + GAUGE2.h + 60 - (GAUGE2.y - 4) }; }
+export function gaugeRectV2() { return heatStripRect(); }
 export function targetsV2(S, names, item = {}) {
   const out = [];
   for (const n of names) {

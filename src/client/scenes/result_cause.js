@@ -4,7 +4,7 @@ import { drawText, wrapText, PAL, C } from '../text.js';
 
 /** info = { cause:{headline,detail}, tip, turns:[string] } */
 export function drawCausePanel(g, info) {
-  drawPanel(g, 'ui_frame_panel', 220, 62, 408, 172);
+  drawPanel(g, 'ui_frame_act_mauve', 220, 62, 408, 172);
   g.fillStyle = PAL[1];
   g.fillRect(224, 66, 400, 164);
   drawText(g, '무엇이 쓰러뜨렸나', 232, 70, { font: 'md', color: C.yellow_3, shadow: true });

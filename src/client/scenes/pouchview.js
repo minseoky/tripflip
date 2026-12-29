@@ -62,7 +62,9 @@ export function createPouchViewScene(ctx) {
 
   function cardsFor(id) {
     const r = run();
-    if (params.piles) return (params.piles[id] || []).map((c) => (typeof c === 'string' ? r.pouch.cards.find((x) => x.inst === c) : c)).filter(Boolean);
+    // 전투가 넘기는 piles 에는 'all' 이 없고(주머니 전체 = 런 주머니) 소멸 더미 키는 'vanish' 다 — 그대로 찾으면 「비어 있어요」로 보였다(UIQ4).
+    if (params.piles && id === 'all') return r ? r.pouch.cards : [];
+    if (params.piles) return (params.piles[id === 'exhaust' ? 'vanish' : id] || []).map((c) => (typeof c === 'string' ? r.pouch.cards.find((x) => x.inst === c) : c)).filter(Boolean);
     if (id === 'all') return r ? r.pouch.cards : [];
     const b = r && r.screen === 'battle' ? r.battle : null;
     if (!b) return [];
@@ -267,12 +269,12 @@ export function createPouchViewScene(ctx) {
     const inst = previewInst();
     const e = inst && entryOf(inst);
     if (!e) {
-      if (spec.mode === 'face' && spec.kind !== 'reforge') { drawPanel(g, 'ui_frame_popup', 368, 232, 248, 66, { alpha: 0.9 }); drawText(g, '코인을 가리키거나 누르면\n강화 전 ▸ 후를 보여 줘요', 380, 248, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 11 }); }
+      if (spec.mode === 'face' && spec.kind !== 'reforge') { drawPanel(g, 'ui_frame_act_mauve', 368, 232, 248, 66, { alpha: 0.9 }); drawText(g, '코인을 가리키거나 누르면\n강화 전 ▸ 후를 보여 줘요', 380, 248, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 11 }); }
       return;
     }
     const tall = spec.mode === 'merge' && selB; // 합성 미리보기는 5줄이라 위로 키운다(HW-09)
     const py = tall ? 216 : 232;
-    drawPanel(g, 'ui_frame_popup', 368, py, 248, tall ? 82 : 66, { alpha: 0.96 });
+    drawPanel(g, 'ui_frame_act_mauve', 368, py, 248, tall ? 82 : 66, { alpha: 0.96 });
     if (spec.mode === 'face' && spec.kind !== 'reforge') {
       drawCoinName(g, e.view, 380, py + 6, { font: 'sm', color: rarityColor(e.view.rarity), maxWidth: 228 });
       let ly = py + 19;
@@ -362,7 +364,7 @@ export function createPouchViewScene(ctx) {
         const items = [{ id: 'all', label: `주머니 ${r ? r.pouch.cards.length : 0}` }];
         if (!params.piles || params.piles.draw) items.push({ id: 'draw', label: `뽑기 ${cnt('draw')}` });
         if (!params.piles || params.piles.discard) items.push({ id: 'discard', label: `버림 ${cnt('discard')}` });
-        if (!params.piles || params.piles.exhaust) items.push({ id: 'exhaust', label: `소멸 ${cnt('exhaust')}` });
+        if (!params.piles || params.piles.exhaust || params.piles.vanish) items.push({ id: 'exhaust', label: `소멸 ${cnt('exhaust')}` });
         tabs = ui.tabs({ x: 24, y: 42, items, active: Math.max(0, items.findIndex((i) => i.id === tab)), onChange: (id) => { tab = id; recompute(); } });
       } else tabs = null;
       recompute();
@@ -378,7 +380,7 @@ export function createPouchViewScene(ctx) {
     render(g) {
       if (!ui) return;
       dimScreen(g);
-      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346);
+      drawPanel(g, 'ui_frame_act_mauve', 12, 6, 616, 346);
       const title = spec ? spec.title : tab === 'all' ? '코인 주머니' : { draw: '뽑을 더미', discard: '버린 더미', exhaust: '소멸 더미' }[tab];
       drawText(g, title, 28, 16, { font: 'lg', color: C.yellow_3, shadow: true });
       if (spec && spec.required && !spec.price) drawText(g, '하나를 골라야 넘어갈 수 있어요', 616, 20, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });

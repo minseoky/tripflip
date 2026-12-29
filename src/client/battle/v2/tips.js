@@ -1,6 +1,9 @@
 // 전투 툴팁 v2: 열기 게이지·두 버튼·손/판 코인·적 의도·상태 8종(한 문장). 나머지(유물·소모품·체력·방어…)는 v1 tips.js 를 그대로 쓴다.
-import { tipFor as tipForV1, drawTip } from '../tips.js';
-import { C } from '../../text.js';
+import { tipFor as tipForV1, drawTip as drawTipV1 } from '../tips.js';
+import { C, PAL, drawText, wrapText } from '../../text.js';
+import { drawPanel } from '../../gfx/sprites.js';
+import { placePanel, noteTipRect } from '../../tooltip.js';
+import { tipFonts, tipLh, tipW } from '../../gfx/tipfont.js';
 import { rollDetailLine, bustRunLine, liveBustStats } from '../bust_text.js';
 import { STATUS_INFO_V2, statusLineV2, describeEffectsV2, intentChipParts, multText, bustStage, coinFormulaLines, settleFormulaLines } from './model.js';
 import { stageText } from './hud.js';
@@ -11,7 +14,6 @@ import { carryHeat, headsChance } from '../../../shared/v2/index.js';
 import { statusExplainer } from '../../keywords/status_explain.js';
 import { curseCounts } from '../../gfx/cursechip.js';
 
-export { drawTip };
 const curseCountsOf = (v) => { try { return v.real ? curseCounts(v.content, v.real) : null; } catch { return null; } };
 
 const SELF_KW = { gauge: ['heat'], pile: ['pouch'] };
@@ -113,10 +115,12 @@ function tipForV2Raw(v, h, opts = {}) {
       return { lines: statusTipLines(v, h.status, h.n, String(h.owner || '').startsWith('e:') ? 'enemy' : 'player'), exclude: [h.status], panel: false };
     }
     case 'gauge': {
-      const heat = Math.round(v.heatShown);
+      const heat = Math.max(0, Math.min(10, Math.round(v.heatShown)));
       const hv = v.heatView;
-      const row = hv.table[Math.max(0, Math.min(10, heat))];
-      return { lines: gaugeTipLines({ heat, row, nextRow: heat < 10 ? hv.table[heat + 1] : null, carryNext: carryHeat(heat, 0, v.content.constants), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
+      const row = hv.table[heat];
+      const table = { heat, rows: hv.table.map((r) => ({ bust: r.bust, mult: r.mult })) };
+      if (opts.level !== 'detail') return { heatTable: table, rule: '열기가 높을수록 터질 확률과 배수가 함께 커져요. 턴이 바뀌면 열기가 3 줄어요.', exclude: ['heat'] }; // UIQ1: 기본 = 표 + 규칙 한 줄(≤ 14줄), 자세히는 Shift·길게 누르기
+      return { heatTable: table, lines: gaugeTipLines({ heat, row, nextRow: heat < 10 ? hv.table[heat + 1] : null, carryNext: carryHeat(heat, 0, v.content.constants), safeHeat: hv.safeHeat, ember: disp.player.statuses.ember || 0, roll: v.lastRoll, runLine: v.run && v.run.stats ? bustRunLine(liveBustStats(v.run)) : null }) };
     }
     case 'settleLine': {
       const pvs = v.previewMap ? [...v.previewMap.values()] : [];
@@ -162,6 +166,57 @@ export function enemyTipV2(v, instId) {
   if (def.mechanic) lines.push({ text: def.mechanic, color: C.white });
   if (disp.enemies.filter((x) => x.alive).length > 1) lines.push({ text: v.targetId === e.instId ? '← 지금 공격 대상' : '눌러서 공격 대상으로 지정', color: C.yellow_3 });
   return { lines, panel: false };
+}
+
+/**
+ * 열기 띠 툴팁(UIQ1): 제목 한 줄 + 11행 표(열기·터짐%·배수, 현재 행 강조) + 규칙 한 줄. detail 이면 규칙 아래에 설명 줄을 덧붙인다.
+ * 표는 숫자 열 오른쪽 정렬이라 기본 글꼴(body)의 고정 자리로 그린다.
+ */
+function drawHeatTableTip(g, tip, anchor, prefer) {
+  const F = tipFonts();
+  const W = tipW();
+  const lhT = tipLh(F.title);
+  const lhB = tipLh(F.body);
+  const { heat, rows } = tip.heatTable;
+  const cur = rows[heat];
+  const title = wrapText(`열기 ${heat} · 터짐 ${cur.bust}%`, W - 16, F.title);
+  const rule = tip.rule ? wrapText(tip.rule, W - 16, F.body) : [];
+  const extra = (tip.lines || []).map((l) => ({ ...l, wrapped: wrapText(l.text, W - 16, l.font ? F.title : F.body) }));
+  let h = 8 + title.length * lhT + 3 + rows.length * lhB + (rule.length ? 4 + rule.length * lhB : 0);
+  for (const l of extra) h += 2 + l.wrapped.length * tipLh(l.font ? F.title : F.body);
+  h += 4;
+  const size = { w: W, h };
+  const p = placePanel(size, anchor, { prefer });
+  if (globalThis.__tf) globalThis.__tf.tipLast = { text: [title.join(' '), ...rows.map((r, k) => `열기 ${k} ${r.bust}% ×${(r.mult / 100).toFixed(1)}`), tip.rule || ''].join('\n'), at: Date.now() };
+  drawPanel(g, 'ui_frame_tooltip', p.x, p.y, W, h);
+  noteTipRect('lines', { x: p.x, y: p.y, w: W, h });
+  let y = p.y + 6;
+  drawText(g, title.join('\n'), p.x + 8, y, { font: F.title, color: stageTextOf(cur.bust), lineHeight: lhT });
+  y += title.length * lhT + 3;
+  const colB = W - 8 - 52; // 터짐% 오른쪽 끝
+  const colM = W - 8; // 배수 오른쪽 끝
+  rows.forEach((r, k) => {
+    const st = bustStage(r.bust);
+    const here = k === heat;
+    if (here) { g.globalAlpha = 0.55; g.fillStyle = PAL[29]; g.fillRect(p.x + 4, y - 1, W - 8, lhB); g.globalAlpha = 1; }
+    const col = here ? C.white : stageTextOf(r.bust);
+    g.globalAlpha = here || k > heat ? 1 : 0.72;
+    drawText(g, `열기 ${k}`, p.x + 10, y, { font: F.body, color: col });
+    drawText(g, `${r.bust}%`, p.x + colB, y, { font: F.body, color: col, align: 'right' });
+    drawText(g, `×${(r.mult / 100).toFixed(1)}`, p.x + colM, y, { font: F.body, color: col, align: 'right' });
+    g.globalAlpha = 1;
+    void st;
+    y += lhB;
+  });
+  if (rule.length) { y += 4; drawText(g, rule.join('\n'), p.x + 8, y, { font: F.body, color: C.mauve_2, lineHeight: lhB }); y += rule.length * lhB; }
+  for (const l of extra) { y += 2; const f = l.font ? F.title : F.body; drawText(g, l.wrapped.join('\n'), p.x + 8, y, { font: f, color: l.color || C.white, lineHeight: tipLh(f) }); y += l.wrapped.length * tipLh(f); }
+  return { x: p.x, y: p.y, w: W, h };
+}
+const stageTextOf = (bust) => stageText(bustStage(bust));
+
+export function drawTip(g, tip, anchor, prefer, place = null) {
+  if (tip && tip.heatTable) return drawHeatTableTip(g, tip, anchor, prefer);
+  return drawTipV1(g, tip, anchor, prefer, place);
 }
 
 export { barString };

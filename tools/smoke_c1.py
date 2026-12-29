@@ -60,7 +60,7 @@ def run(mode):
             hot = [h for h in rc['hot'] if h['kind'] == k][0]
             check(inside(hot) and hot['h'] >= 40 and hot['w'] >= 40, f'{k} 터치 영역 ≥40 · 화면 안 ({hot["w"]}×{hot["h"]})')
         g = [h for h in rc['hot'] if h['kind'] == 'gauge'][0]
-        check(inside(g) and g['x'] == 0 and g['w'] <= 70, f'열기 게이지 영역 화면 안 {g}')
+        check(inside(g) and g['x'] >= 156 and g['w'] <= 200, f'열기 게이지 영역 화면 안 {g}')
         check(len(rc['hand']) == 5, f'손 5장 ({len(rc["hand"])})')
 
         # 코인 선택 → 던지기 직전 막대

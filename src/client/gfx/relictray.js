@@ -1,6 +1,7 @@
 // 유물 줄 + 유물 트레이(런 HUD·전투 HUD 공용). 줄에 다 안 들어가는 유물은 숨기지 않고 `+N` 버튼 → HUD 아래로 펼쳐지는 격자 트레이.
 // 앞부분은 순수 레이아웃(단위 테스트), 뒷부분은 트레이 컨트롤러(입력·그리기).
 import { drawPanel, drawAsset, drawIcon } from './sprites.js';
+import { drawButtonChrome } from './chrome.js';
 import { drawText, measureText, C } from '../text.js';
 import { drawRelicFrame, relicRarity } from './relicrarity.js';
 import { relicUseState, drawManualFx, nowMs, reduceFxNow } from './relicfx.js';
@@ -63,7 +64,7 @@ export function runFloor(run) {
 export function drawMoreButton(g, more, hidden, { active = false } = {}) {
   if (!more) return;
   const y = more.y + (active ? -1 : 0);
-  drawPanel(g, 'ui_button', more.x, y, more.w, more.h, { frame: active ? 1 : 0 });
+  drawButtonChrome(g, more.x, y, more.w, more.h, { state: active ? 'hover' : 'normal' });
   const label = `+${hidden}`;
   drawText(g, label, more.x + ((more.w - measureText(label, 'sm')) >> 1), y + 8, { font: 'sm', color: C.yellow_3, shadow: true });
 }

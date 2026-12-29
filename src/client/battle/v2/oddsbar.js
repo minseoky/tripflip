@@ -84,35 +84,33 @@ export function barWidth(model, measure = (s) => measureText(s, 'sm')) {
 /** 한 줄 문자열(테스트·접근성 라벨): "앞 55% 피해 6 🔥→3 (10%) │ 뒤 45% … │ 잭팟 2%". */
 export const barString = (model) => model.segments.map((seg) => seg.map((p) => p.text).join(' ')).join(' │ ');
 
-/** 그리기: 가운데 정렬 한 줄 + 아래 큰 합계. maxW 를 넘으면 효과 문구를 뺀 compact 모델로 다시 만든다(호출부가 od·view 를 넘긴다). */
+/**
+ * 그리기: 가운데 정렬 한 줄(면별 확률·효과·열기·터짐%). maxW 를 넘으면 효과 문구를 뺀 compact 모델로 다시 만든다(호출부가 od·view 를 넘긴다).
+ * UIQ1: "이번 토스 터짐 n%" 합계는 열기 띠 오른쪽 큰 숫자가 보여 주므로 여기선 그리지 않는다(위험 표시는 한 곳). 열기가 남아 터질 수 있다는 한 줄(note)만 아래에.
+ */
 export function drawOddsBar(g, od, view, { cx: cx0, y, maxW = 400, minLeft = 0, maxRight = 640 }) {
   let model = oddsBarModel(od, view);
   if (!model) return null;
   const avail = Math.min(maxW, maxRight - minLeft - 14);
   if (barWidth(model) > avail) model = oddsBarModel(od, view, { compact: true });
   const w = barWidth(model);
-  const bw = Math.max(w, measureText(model.total.text, 'md')) + 14; // 툴팁 위에 겹쳐도 읽히게 뒤판
-  const cx = Math.min(maxRight - bw / 2, Math.max(cx0, minLeft + bw / 2)); // 왼쪽 플레이어 상태 아이콘 줄·오른쪽 버튼을 가리지 않게
+  const bw = w + 14;
+  const cx = Math.min(maxRight - bw / 2, Math.max(cx0, minLeft + bw / 2)); // 왼쪽 플레이어 상태 줄·오른쪽 버튼을 가리지 않게
   let x = Math.round(cx - w / 2);
-  g.globalAlpha = 0.72;
+  g.globalAlpha = 0.85;
   g.fillStyle = C.void;
-  g.fillRect(Math.round(cx - bw / 2), y - 4, bw, 31);
+  g.fillRect(Math.round(cx - bw / 2), y - 3, bw, 15);
   g.globalAlpha = 1;
-  g.fillStyle = C.deep_purple;
-  g.fillRect(Math.round(cx - bw / 2), y - 4, bw, 1);
-  g.fillRect(Math.round(cx - bw / 2), y + 26, bw, 1);
   const sp = measureText(' ', 'sm');
   const sepW = measureText(' │ ', 'sm');
   model.segments.forEach((seg, i) => {
-    if (i) { drawText(g, '│', x + (sepW >> 1) - 1, y, { font: 'sm', color: C.mauve_1, outline: C.void }); x += sepW; }
+    if (i) { drawText(g, '│', x + (sepW >> 1) - 1, y, { font: 'sm', color: C.mauve_1 }); x += sepW; }
     seg.forEach((p, k) => {
       if (k) x += sp;
-      drawText(g, p.text, x, y, { font: 'sm', color: tokenColor(p.color), outline: C.void });
+      drawText(g, p.text, x, y, { font: 'sm', color: tokenColor(p.color) });
       x += measureText(p.text, 'sm');
     });
   });
-  const t = model.total;
-  drawText(g, t.text, Math.round(cx), y + 12, { font: 'md', align: 'center', color: tokenColor(t.color), outline: C.void });
-  if (model.note) drawText(g, model.note, Math.round(cx), y + 31, { font: 'sm', align: 'center', color: C.yellow_3, outline: C.void });
+  if (model.note) drawText(g, model.note, Math.round(cx), y + 15, { font: 'sm', align: 'center', color: C.yellow_3, outline: C.void });
   return { model, w, x0: Math.round(cx - w / 2) };
 }

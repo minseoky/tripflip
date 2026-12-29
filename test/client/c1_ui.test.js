@@ -7,7 +7,7 @@ import {
 } from '../../src/client/gfx/coinfaces.js';
 import { coinTipModel } from '../../src/client/gfx/coins.js';
 import { THROW_BTN, CASHOUT_BTN, THROW_HIT, CASHOUT_HIT, cashoutPulse, throwState } from '../../src/client/battle/v2/buttons.js';
-import { GAUGE2, gaugeRowY, GAUGE_BOTTOM, stageText } from '../../src/client/battle/v2/hud.js';
+import { HEAT_STRIP, heatStripRect, heatCellX, stageText } from '../../src/client/battle/v2/hud.js';
 import { oddsBarModel, barWidth } from '../../src/client/battle/v2/oddsbar.js';
 import { gaugeTipLines } from '../../src/client/battle/v2/tips.js';
 import { handLayout, tableSlot, UI } from '../../src/client/layout.js';
@@ -155,26 +155,32 @@ describe('레이아웃 충돌(640×360)', () => {
       }
     }
   });
-  test('열기 게이지(11줄)가 상단 바 아래~화면 안에 있고 큰 글씨 블록까지 합쳐도 플레이어 체력 줄 위쪽과 겹치지 않는다', () => {
-    assert.ok(gaugeRowY(10) >= HUD_H + 2);
-    assert.equal(gaugeRowY(10) < gaugeRowY(9) && gaugeRowY(1) < gaugeRowY(0), true);
-    assert.ok(GAUGE_BOTTOM + 4 + 42 <= 240, '게이지+큰 글씨가 하단 띠(y 240) 위에 끝난다');
+  test('열기 띠(UIQ1): 판 패널 바로 위·상단 바 아래·적 영역(x≥352) 왼쪽에 있고, 10칸과 큰 숫자 2개가 띠 안에 들어간다', () => {
+    const r = heatStripRect();
+    assert.ok(inCanvas(r));
+    assert.ok(r.y >= HUD_H + 2, '상단 바 아래');
+    assert.ok(r.y + r.h <= TABLE_PANEL.y, '판 패널 위에서 끝난다');
+    assert.equal(overlap(r, TABLE_PANEL), 0);
+    assert.ok(r.x + r.w <= 352 && r.x >= 156, '플레이어(x<156)·적(x>352) 영역 밖');
+    assert.ok(heatCellX(1) >= r.x && heatCellX(10) + HEAT_STRIP.cellW <= r.x + r.w, '10칸이 띠 폭 안');
+    assert.ok(HEAT_STRIP.cellY + HEAT_STRIP.cellH <= r.y + r.h);
     const rows = V2.heatView(contentV2(), battleRun().battle).table;
-    for (const r of rows) {
-      const w = GAUGE2.labelX + measureText(`${r.bust}% ×${(r.mult / 100).toFixed(1)}`, 'sm');
-      assert.ok(w <= 54, `라벨 폭 ${w}`); // 체력 줄 왼쪽(x≥54)과 겹치지 않게
+    for (const row of rows) { // 큰 숫자(lg×2) 두 개 + 배지가 한 줄에 겹치지 않는다
+      const mult = measureText(`×${(row.mult / 100).toFixed(1)}`, 'lg') * 2;
+      const pct = measureText(`${row.bust}%`, 'lg') * 2;
+      assert.ok(33 + mult + 6 + pct + 5 <= r.w, `열기 ${row.heat}: 배수 ${mult} + 터짐 ${pct}`);
     }
   });
-  test('"지금 정산하면" 줄(판 아래 우측)·막대 영역이 버튼·판 패널과 겹치지 않는다', () => {
-    const settle = { x: 352 - 190, y: 236, w: 190, h: 10 }; // sm 글자 높이 10
+  test('"지금 정산하면" 알약(판 아래 왼쪽)·막대 영역이 버튼·판 패널과 겹치지 않는다', () => {
+    const settle = { x: 156, y: 236, w: 196, h: 18 };
     assert.equal(overlap(settle, TABLE_PANEL), 0);
     assert.equal(overlap(settle, THROW_HIT), 0);
-    const bar = { x: 124, y: 246, w: 418, h: 31 };
+    const bar = { x: 124, y: 255, w: 418, h: 15 };
     assert.equal(overlap(bar, THROW_HIT), 0);
     assert.equal(overlap(bar, settle), 0);
     assert.ok(inCanvas(bar));
     const handTop = Math.min(...handLayout(5).map((s) => s.hit.y));
-    assert.ok(bar.y + bar.h <= handTop, '막대가 손 코인 위에서 끝난다');
+    assert.ok(bar.y + bar.h + 15 <= handTop, '막대(+한 줄 안내)가 손 코인 위에서 끝난다');
   });
   test('판 슬롯 10칸이 판 패널 안', () => {
     for (let i = 0; i < 10; i++) { const s = tableSlot(i); assert.ok(s.x >= TABLE_PANEL.x && s.x + s.w <= TABLE_PANEL.x + TABLE_PANEL.w && s.y >= TABLE_PANEL.y && s.y + s.h <= TABLE_PANEL.y + TABLE_PANEL.h, `slot ${i}`); }

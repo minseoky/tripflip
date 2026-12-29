@@ -4,7 +4,7 @@ import { drawAsset, drawIcon, assetInfo } from '../../gfx/sprites.js';
 import { drawText, measureText, PAL, C } from '../../text.js';
 import { enemyLayout, PLAYER, PLAYER_HP } from '../../layout.js';
 import { statusListV2, isTimedStatusV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts } from './model.js';
-import { drawBar, fillEllipse } from '../draw.js';
+import { fillEllipse } from '../draw.js';
 
 const FLOOR = 236;
 const DEFAULT_BBOX = { x: 8, y: 6, w: 48, h: 52 };
@@ -104,15 +104,37 @@ export function createStage({ ctx, content, species, reduceFx }) {
   const feet = (id) => (id === 'player' ? { x: PLAYER.cx, y: FLOOR } : { x: Math.round((units.get(id) || { actor: { x: 500 } }).actor.x), y: FLOOR });
 
   // ── 그리기 ──
-  function drawAura(g, stage, cx, cy, flip = false) {
+  // 열기 오라(UIQ1): 몸 전체를 덮으면 체력 막대·얼굴이 가려지므로 허리 아래(발밑 띠)만, 단계색 발밑 고리는 열기 1 이상에서.
+  function drawAura(g, stage, cx, cy, { flip = false, low = false } = {}) {
     if (stage < 1 || reduceFx()) return;
     const id = `fx_aura_trip${Math.min(3, stage)}`;
-    drawAsset(g, id, cx, cy, { frame: Math.floor(t / 4) % 6, scale: 2, anchor: 'center', alpha: 0.85, flipH: flip });
+    if (low) { g.save(); g.beginPath(); g.rect(cx - 70, FLOOR - 36, 140, 44); g.clip(); }
+    drawAsset(g, id, cx, cy, { frame: Math.floor(t / 4) % 6, scale: 2, anchor: 'center', alpha: low ? 0.7 : 0.85, flipH: flip });
+    if (low) g.restore();
+  }
+
+  const RING = [PAL[29], PAL[13], PAL[27], PAL[9]]; // 열기 단계 0~3 → 발밑 고리 색
+  function drawFeetRing(g, stage, cx) {
+    if (stage < 1) return;
+    g.fillStyle = RING[Math.min(3, stage)];
+    g.globalAlpha = 0.9;
+    const rx = 30;
+    const ry = 6;
+    const edge = (j) => Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / ((ry + 0.5) * (ry + 0.5)))));
+    for (let j = -ry; j <= ry; j++) {
+      const half = edge(j);
+      const inner = j === -ry || j === ry ? -1 : edge(Math.abs(j) + 1);
+      const w = inner < 0 ? half * 2 + 1 : Math.max(1, half - inner + 1);
+      if (inner < 0) g.fillRect(cx - half, FLOOR + 1 + j, w, 1);
+      else { g.fillRect(cx - half, FLOOR + 1 + j, w, 1); g.fillRect(cx + half - w + 1, FLOOR + 1 + j, w, 1); }
+    }
+    g.globalAlpha = 1;
   }
 
   function drawActors(g, disp, gaugeStage) {
-    // 플레이어(오라는 트립 단계에 따라)
-    drawAura(g, gaugeStage, PLAYER.cx, FLOOR - 64);
+    // 플레이어(오라는 열기 단계에 따라, 발밑 고리는 단계색)
+    drawFeetRing(g, gaugeStage, PLAYER.cx);
+    drawAura(g, gaugeStage >= 2 ? gaugeStage : 0, PLAYER.cx, FLOOR - 64, { low: true });
     player.draw(g);
     const list = [...units.values()].sort((a, b) => a.actor.x - b.actor.x);
     for (const u of list) {
@@ -128,114 +150,174 @@ export function createStage({ ctx, content, species, reduceFx }) {
     }
   }
 
-  /** 적 머리 위 의도·체력·방어, 발 아래 이름·상태. hot[] 에 툴팁 영역을 쌓는다. */
-  function drawOverhead(g, disp, hot, { dim = false } = {}) {
+  /** 둥근(모서리 1px 깎은) 불투명 바탕. */
+  function roundBox(g, x, y, w, h, color) {
+    g.fillStyle = color;
+    g.fillRect(x + 1, y, w - 2, h);
+    g.fillRect(x, y + 1, w, h - 2);
+  }
+
+  /** HUD 뒤판(불투명 void 0.9). */
+  function plate(g, x, y, w, h) {
+    g.globalAlpha = 0.9;
+    g.fillStyle = PAL[0];
+    g.fillRect(x, y, w, h);
+    g.globalAlpha = 1;
+  }
+
+  /** 체력 막대: void 외곽 1px + indigo 바닥 + 채움 + 잔상(ghost) + 채움 끝 밝은 눈금(색에 기대지 않는 끝 표시). */
+  function hpBar(g, x, y, w, h, frac, ghost, fill) {
+    g.fillStyle = PAL[0];
+    g.fillRect(x - 1, y - 1, w + 2, h + 2);
+    g.fillStyle = PAL[2];
+    g.fillRect(x, y, w, h);
+    const f = Math.max(0, Math.min(1, frac));
+    const gf = ghost == null ? 0 : Math.max(0, Math.min(1, ghost));
+    const fw = Math.round(w * f);
+    const gw = Math.round(w * gf);
+    if (gw > fw) { g.fillStyle = PAL[22]; g.fillRect(x + fw, y, gw - fw, h); }
+    if (fw > 0) {
+      g.fillStyle = fill;
+      g.fillRect(x, y, fw, h);
+      g.fillStyle = PAL[31];
+      g.globalAlpha = 0.28;
+      g.fillRect(x, y, fw, 1);
+      g.globalAlpha = 1;
+      if (f < 1) { g.fillStyle = PAL[31]; g.fillRect(x + fw - 1, y, 1, h); }
+    }
+  }
+
+  const INTENT_COLOR = (icon) => (/attack/.test(icon) ? C.orange_3 : /defend/.test(icon) ? C.cyan_3 : /buff|heal/.test(icon) ? C.lime_3 : /summon/.test(icon) ? C.yellow_3 : /debuff|hex|jinx|tilt|stun|vibe/.test(icon) ? C.orange_4 : C.yellow_4);
+  const WORDLESS = /attack|defend/; // 아이콘만으로 뜻이 서는 의도는 한 단어를 붙이지 않는다
+
+  /** 적 머리 위 의도·체력·방어, 발 아래 이름(2마리 이상이거나 가리킬 때만)·상태. hot[] 에 툴팁 영역을 쌓는다. */
+  function drawOverhead(g, disp, hot, { dim = false, hoverId = null } = {}) {
+    const aliveN = disp.enemies.filter((x) => x.alive).length;
     for (const u of units.values()) {
       if (u.dying || u.gone || u.actor.dead) continue;
       const e = disp.enemies.find((x) => x.instId === u.instId);
       if (!e || !e.alive) continue;
       const cx = Math.round(u.actor.x);
       const ty = Math.max(54, top(u));
-      // 체력바 + 숫자
-      const bw = 60;
-      const by = ty - (u.def.size === 'boss' ? 14 : 10); // 보스는 모자·뿔 끝과 닿지 않게 4px 더 띄운다
-      drawBar(g, 'hp', cx - (bw >> 1), by, bw, 9, e.hp / Math.max(1, e.maxHp), { ghost: u.hpGhost });
-      drawText(g, `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`, cx, by, { font: 'sm', align: 'center', color: C.white, outline: PAL[6] });
+      const boss = u.def.size === 'boss';
+      // 체력 막대(적: 짧고 낮게, 채움 mauve_2 · 30% 이하만 orange_2) + 숫자
+      const solo = aliveN === 1;
+      const bw = boss && solo ? 96 : aliveN >= 3 ? 48 : 56; // 셋이 나란히 서면(보스 합창단) 이웃 막대와 안 닿게 좁힌다
+      const bh = boss && solo ? 6 : 5;
+      const by = ty - (boss ? 14 : 10); // 보스는 모자·뿔 끝과 닿지 않게 4px 더 띄운다
+      const frac = e.hp / Math.max(1, e.maxHp);
+      hpBar(g, cx - (bw >> 1), by, bw, bh, frac, u.hpGhost, frac <= 0.3 ? PAL[23] : PAL[30]);
+      if (boss && solo) for (const q of [0.25, 0.5, 0.75]) { g.fillStyle = PAL[0]; g.fillRect(cx - (bw >> 1) + Math.round(bw * q), by, 1, bh); } // 보스 눈금
+      drawText(g, `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`, cx + (bw >> 1) + 3, by - 2, { font: 'sm', color: C.white, outline: PAL[0] });
       if (e.block > 0) {
-        const bx = cx - (bw >> 1) - 17;
-        drawIcon(g, 'icon_intent_defend', bx, by - 4);
-        drawText(g, `${e.block}`, bx + 8, by + 2, { font: 'sm', align: 'center', color: C.cyan_4, outline: PAL[6] });
+        const bx = cx - (bw >> 1) - 19;
+        drawIcon(g, 'icon_intent_defend', bx, by - 6);
+        drawText(g, `${e.block}`, bx + 17, by - 2, { font: 'sm', color: C.cyan_4, outline: PAL[0] });
       }
-      hot.push({ x: cx - (bw >> 1) - 2, y: by - 6, w: bw + 4, h: 20, kind: 'enemy', id: e.instId });
-      // 의도
+      hot.push({ x: cx - (bw >> 1) - 2, y: by - 6, w: bw + 4, h: 18, kind: 'enemy', id: e.instId });
+      // 의도(둥근 indigo 바탕 + 아이콘 16 + lg 숫자)
       const view = e.view;
       const move = e.move ? u.def.moves[e.move] : null;
       const chip = intentChipParts(view);
       const bob = Math.round(Math.sin((t + u.actor.x) / 14));
       const pop = u.intentPop < 10 ? [-5, -3, -1, 1, 0, -1, 0, 0, 0, 0][u.intentPop] : 0;
-      const iy = by - 22 + bob + pop;
+      const iy = by - 26 + bob + pop;
       if (view && chip.length) {
-        // FX24-5: 복합 행동은 구성요소마다 아이콘+숫자(요소가 하나면 한 단어 곁들임). 상시 표시 — 호버 없이도 모두 보인다
+        // FX24-5: 복합 행동은 구성요소마다 아이콘+숫자. 상시 표시 — 호버 없이도 모두 보인다
         const solo = chip.length === 1;
-        const cells = chip.map((c) => { const nw = measureText(c.num, 'md'); const ww = solo ? measureText(c.word, 'sm') : 0; return { c, nw, ww, w: 16 + (solo ? 3 + ww : 0) + 2 + nw }; });
-        const tw = cells.reduce((n, c) => n + c.w, 0) + (cells.length - 1) * 6;
+        const cells = chip.map((c) => { const word = solo && !WORDLESS.test(c.icon) ? c.word : ''; const nw = measureText(c.num, 'lg'); const ww = word ? measureText(word, 'sm') : 0; return { c, word, nw, ww, w: 16 + (word ? 3 + ww : 0) + 3 + nw }; });
+        const tw = cells.reduce((n, c) => n + c.w, 0) + (cells.length - 1) * 8;
         let nx = cx - (tw >> 1);
         const ix = nx;
-        cells.forEach(({ c, nw, ww, w }, i) => {
+        roundBox(g, ix - 4, iy - 3, tw + 8, 22, PAL[2]);
+        cells.forEach(({ c, word, ww, w }) => {
           drawIcon(g, c.icon, nx, iy);
           let x = nx + 19;
-          if (solo) { drawText(g, c.word, x, iy + 5, { font: 'sm', color: C.white, outline: PAL[0] }); x += ww + 3; }
-          const heavy = c.icon === 'icon_intent_attack_heavy';
-          drawText(g, c.num, x, iy + 2, { font: 'md', color: heavy ? C.orange_3 : C.yellow_4, outline: PAL[0] });
-          nx += w + 6;
-          void nw; void i;
+          if (word) { drawText(g, word, x, iy + 5, { font: 'sm', color: C.mauve_2 }); x += ww + 3; }
+          drawText(g, c.num, x, iy, { font: 'lg', color: INTENT_COLOR(c.icon) });
+          nx += w + 8;
         });
-        hot.push({ x: ix - 3, y: iy - 4, w: tw + 6, h: 24, kind: 'intent', id: e.instId });
+        hot.push({ x: ix - 4, y: iy - 4, w: tw + 8, h: 24, kind: 'intent', id: e.instId });
       } else if (view) {
         const ic = intentIconsV2(view, move);
         const num = intentNumberV2(view);
         const word = intentWordV2(view);
-        const nw = num ? measureText(num, 'md') : 0;
+        const nw = num ? measureText(num, 'lg') : 0;
         const ww = word ? measureText(word, 'sm') : 0;
         const tw = 16 + (word ? 3 + ww : 0) + (num ? 3 + nw : 0);
         const ix = cx - (tw >> 1);
+        roundBox(g, ix - 4, iy - 3, tw + 8, 22, PAL[2]);
         drawIcon(g, ic.main, ix, iy);
         if (ic.badge) drawIcon(g, ic.badge, ix + 9, iy - 5, { scale: 1 });
         let nx = ix + 19;
-        if (word) { drawText(g, word, nx, iy + 5, { font: 'sm', color: C.white, outline: PAL[0] }); nx += ww + 3; }
-        if (num) drawText(g, num, nx, iy + 2, { font: 'md', color: view.hidden ? C.mauve_2 : C.yellow_4, outline: PAL[0] });
-        hot.push({ x: ix - 3, y: iy - 4, w: tw + 6, h: 24, kind: 'intent', id: e.instId });
+        if (word) { drawText(g, word, nx, iy + 5, { font: 'sm', color: C.mauve_2 }); nx += ww + 3; }
+        if (num) drawText(g, num, nx, iy, { font: 'lg', color: view.hidden ? C.mauve_2 : INTENT_COLOR(ic.main) });
+        hot.push({ x: ix - 4, y: iy - 4, w: tw + 8, h: 24, kind: 'intent', id: e.instId });
       }
       // FX28: 단계 전환 표식 — 이미 전환(이번 턴 행동 없음)이거나 이번 정산으로 전환이 예상될 때. 깜박여서 눈에 띄되 칩은 가리지 않는다.
       if (view && (view.phaseSkip || e.shift)) {
-        drawText(g, view.phaseSkip ? '전환! 이번 턴 쉬어요' : '전환 임박! 행동 건너뜀', cx, iy - 9, { font: 'sm', align: 'center', color: C.magenta_3, outline: PAL[0] });
+        drawText(g, view.phaseSkip ? '전환! 이번 턴 쉬어요' : '전환 임박! 행동 건너뜀', cx, iy - 11, { font: 'sm', align: 'center', color: C.magenta_3, outline: PAL[0] });
       }
-      // 이름·상태
-      drawText(g, e.name, cx, FLOOR + 4, { font: 'sm', align: 'center', color: u.def.size === 'boss' ? C.yellow_3 : C.mauve_2, outline: PAL[0] });
+      // 이름: 2마리 이상이거나 가리킬 때만(보스는 입장 타이틀로 충분)
+      if (aliveN >= 2 || hoverId === e.instId) drawText(g, e.name, cx, FLOOR + 4, { font: 'sm', align: 'center', color: boss ? C.yellow_3 : C.mauve_1, outline: PAL[0] });
       hot.push({ x: cx - 40, y: FLOOR + 2, w: 80, h: 13, kind: 'enemy', id: e.instId });
       drawStatusRow(g, e.statuses, cx, FLOOR + 17, `e:${e.instId}`, hot);
     }
     void dim;
   }
 
-  function drawStatusRow(g, statuses, cx, y, owner, hot) {
+  /** 상태 알약(UIQ1 §8): indigo 바탕 + 아이콘 12 + 수치(지속형은 "n턴"). 버프 = 위쪽 ▲ 눈금 + 라임, 디버프 = 아래쪽 ▼ 눈금 + 주황 — 모양으로도 구분. left 면 cx 가 왼쪽 시작점. */
+  function drawStatusRow(g, statuses, cx, y, owner, hot, { left = false } = {}) {
     const list = statusListV2(statuses);
     if (!list.length) return;
-    // FX29a: 아이콘 옆에 수치(지속형은 "n턴")를 상시 표시 — 강화는 연두, 약화는 마젠타 글자. 호버하면 효과·남은 턴 한 줄.
     const label = (s) => (isTimedStatusV2(s.key) ? `${s.n}턴` : `${s.n}`);
-    const widths = list.map((s) => Math.max(21, 15 + measureText(label(s), 'sm') + 3));
-    const total = widths.reduce((a, b) => a + b, 0) - 3;
-    let x = cx - (total >> 1);
+    const widths = list.map((s) => 16 + measureText(label(s), 'sm') + 5);
+    const total = widths.reduce((a, b) => a + b + 3, 0) - 3;
+    let x = left ? cx : cx - (total >> 1);
     list.forEach((s, i) => {
-      drawIcon(g, statusIconV2(s.key), x, y);
-      drawText(g, label(s), x + 15, y + 4, { font: 'sm', color: s.kind === 'buff' ? C.lime_3 : C.magenta_3, outline: PAL[0] });
-      hot.push({ x: x - 1, y: y - 1, w: widths[i] - 2, h: 16, kind: 'status', status: s.key, n: s.n, owner });
-      x += widths[i];
+      const w = widths[i];
+      const buff = s.kind === 'buff';
+      roundBox(g, x, y, w, 14, PAL[2]);
+      drawIcon(g, statusIconV2(s.key), x + 2, y + 1);
+      drawText(g, label(s), x + 16, y + 2, { font: 'sm', color: buff ? C.lime_3 : C.orange_4 });
+      g.fillStyle = buff ? PAL[17] : PAL[25]; // ▲ / ▼ 눈금
+      const mx = x + (w >> 1);
+      if (buff) { g.fillRect(mx - 1, y - 1, 3, 1); g.fillRect(mx, y - 2, 1, 1); } else { g.fillRect(mx - 1, y + 14, 3, 1); g.fillRect(mx, y + 15, 1, 1); }
+      hot.push({ x: x - 1, y: y - 2, w: w + 2, h: 18, kind: 'status', status: s.key, n: s.n, owner });
+      x += w + 3;
     });
   }
 
-  /** 플레이어 체력바·방어도(머리 위: 적과 같은 규칙) 위치 — 팝업·튜토리얼 하이라이트가 같은 값을 쓴다. */
+  /** 플레이어 체력 막대(머리 위, 폭 112)·숫자(막대 위 줄)·방어도(숫자 줄 오른쪽) 위치 — 팝업·튜토리얼 하이라이트가 같은 값을 쓴다. */
   function playerHpAnchor() {
     const ty = Math.max(PLAYER_HP.minTop, head('player').y);
-    return { cx: PLAYER.cx + 4, by: ty - 10, w: 92 }; // v2: 왼쪽 열기 게이지 라벨(x<56)과 겹치지 않게 좁혀 오른쪽으로
+    return { cx: PLAYER.cx, by: ty - 10, w: PLAYER_HP.w };
   }
 
   function drawPlayerOverhead(g, disp, hot, hp = null) {
     const cx = PLAYER.cx;
     const p = disp.player;
-    drawStatusRow(g, p.statuses, cx, FLOOR + 17, 'player', hot);
+    drawStatusRow(g, p.statuses, 8, FLOOR + 20, 'player', hot, { left: true });
     hot.push({ x: cx - 40, y: 120, w: 80, h: 116, kind: 'player' });
     const { cx: hx, by, w } = playerHpAnchor();
     const shown = hp ? hp.shown : p.hp;
     const ghost = hp ? hp.ghost : p.hp / Math.max(1, p.maxHp);
-    drawBar(g, 'hp', hx - (w >> 1), by, w, 9, shown / Math.max(1, p.maxHp), { ghost });
-    drawText(g, `체력 ${Math.max(0, Math.round(shown))}/${p.maxHp}`, hx, by, { font: 'sm', align: 'center', color: C.white, outline: PAL[6] });
-    hot.push({ x: hx - (w >> 1) - 2, y: by - 3, w: w + 4, h: 15, kind: 'hp' });
+    const frac = shown / Math.max(1, p.maxHp);
+    const x0 = hx - (w >> 1);
+    // 숫자 줄(막대 위): 흰 lg 수치 + 라벨, 오른쪽에 방어도. 뒤판은 불투명이라 오라·배경에 안 묻힌다.
+    const num = `${Math.max(0, Math.round(shown))}/${p.maxHp}`;
+    const nw = measureText(num, 'lg');
+    plate(g, x0 - 3, by - 21, w + 6, 32);
+    drawText(g, num, x0, by - 19, { font: 'lg', color: C.white });
+    drawText(g, '체력', x0 + nw + 5, by - 12, { font: 'sm', color: C.mauve_2 });
+    hpBar(g, x0, by, w, 8, frac, ghost, frac <= 0.3 ? PAL[24] : frac <= 0.5 ? PAL[27] : PAL[16]);
+    hot.push({ x: x0 - 2, y: by - 21, w: w + 4, h: 32, kind: 'hp' });
     if (p.block > 0) {
-      const bx = hx + (w >> 1) + 3;
-      drawIcon(g, 'icon_intent_defend', bx, by - 4);
-      drawText(g, `${p.block}`, bx + 18, by - 1, { font: 'md', color: C.cyan_4, outline: PAL[0] });
-      hot.push({ x: bx - 2, y: by - 6, w: 36, h: 20, kind: 'block' });
+      const bw = 16 + 3 + measureText(`${p.block}`, 'lg');
+      const bx = x0 + w - bw;
+      drawIcon(g, 'icon_intent_defend', bx, by - 20);
+      drawText(g, `${p.block}`, bx + 19, by - 19, { font: 'lg', color: C.cyan_3 });
+      hot.push({ x: bx - 2, y: by - 22, w: bw + 4, h: 20, kind: 'block' });
     }
   }
 

@@ -4,6 +4,7 @@
 // 선택 연출: 고른 코인/아이콘이 목표 지점(주머니 버튼·유물 칸)으로 곡선을 그리며 빨려 들어가고 나머지는 사라진다.
 import { spinOpts } from '../coinrender.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
+import { drawButtonChrome, buttonLabelColor } from '../gfx/chrome.js';
 import { drawCoin, drawCoinTip } from '../gfx/coins.js';
 import { tipFonts, tipLh, tipW } from '../gfx/tipfont.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
@@ -240,7 +241,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const dx = Math.round((1 - appear) * 16);
     g.globalAlpha = alpha;
     const dis = opts.disabled ? opts.disabled(e, i) : false;
-    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_panel', c.x + dx, c.y, c.w, c.h, { alpha });
+    drawPanel(g, hot ? 'ui_frame_neon' : 'ui_frame_act_mauve', c.x + dx, c.y, c.w, c.h, { alpha });
     const v = views[i];
     const art = e.kind === 'relic' ? v.rel.art : v.item.art;
     const name = e.kind === 'relic' ? v.rel.name : v.item.name;
@@ -285,10 +286,10 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       g.globalAlpha = 1;
     }
     if (opts.title) {
-      drawText(g, opts.title, rect.x + (rect.w >> 1), rect.y - 32, { font: 'lg', align: 'center', color: C.yellow_3, shadow: true });
+      drawText(g, opts.title, rect.x + (rect.w >> 1), rect.y - 30, { font: 'md', align: 'center', color: C.white, shadow: true }); // UIQ4: 제목급은 화면에 1개(「정예 격파!」) — 안내 줄은 md
       if (opts.info) { // D4: 제목 옆 ⓘ(도움말 툴팁은 씬이 같은 자리에 건다)
-        const ix = rect.x + (rect.w >> 1) + (measureText(opts.title, 'lg') >> 1) + 8;
-        const iy = rect.y - 28;
+        const ix = rect.x + (rect.w >> 1) + (measureText(opts.title, 'md') >> 1) + 8;
+        const iy = rect.y - 29;
         g.fillStyle = PAL[30];
         g.fillRect(ix + 2, iy, 5, 1); g.fillRect(ix + 2, iy + 8, 5, 1); g.fillRect(ix, iy + 2, 1, 5); g.fillRect(ix + 8, iy + 2, 1, 5);
         g.fillRect(ix + 1, iy + 1, 1, 1); g.fillRect(ix + 7, iy + 1, 1, 1); g.fillRect(ix + 1, iy + 7, 1, 1); g.fillRect(ix + 7, iy + 7, 1, 1);
@@ -322,9 +323,9 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     }
     if (!deferTip) renderTip(g);
     if (skipBtn && !skipBtn.hidden) {
-      const frame = skipBtn.disabled ? 2 : skipHover ? 1 : 0;
-      drawPanel(g, 'ui_button', skipBtn.x, skipBtn.y + (skipHover ? -1 : 0), skipBtn.w, skipBtn.h, { frame });
-      drawText(g, skipBtn.label, skipBtn.x + (skipBtn.w >> 1), skipBtn.y + ((skipBtn.h - 12) >> 1) + 1 + (skipHover ? -1 : 0), { font: 'md', align: 'center', color: skipBtn.disabled ? C.mauve_1 : C.white, shadow: true });
+      const bs = skipBtn.disabled ? 'disabled' : skipHover ? 'hover' : 'normal';
+      drawButtonChrome(g, skipBtn.x, skipBtn.y, skipBtn.w, skipBtn.h, { state: bs });
+      drawText(g, skipBtn.label, skipBtn.x + (skipBtn.w >> 1), skipBtn.y + ((skipBtn.h - 12) >> 1) + 1, { font: 'md', align: 'center', color: buttonLabelColor(C, { state: bs }) });
     }
   }
 

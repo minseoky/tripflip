@@ -31,11 +31,12 @@ import { heldCurseCount } from '../gfx/cursechip.js';
 import { COPY_V2 } from '../tutorial/v2/copy.js';
 import { needsV2Prompt, tutorialSuppressed } from '../tutorial/progress.js';
 import { createP2Arbiter, holdsP2, pickHintRow } from '../gfx/infohier.js';
-import { hintSeen } from '../explain/schedule.js';
+import { actPalette } from '../gfx/actpalette.js';
+import { hintSeen, hintSeenPatch } from '../explain/schedule.js';
 import { createTipPolicy, coreAvoidRects, coinTipSpots, lumpAvoidSets } from '../battle/v2/tipmode.js';
 import { createCardTap, isTouchLike } from '../tapgate.js';
 import { tipState } from '../tipstate.js';
-import { tipCoachOnce } from '../tipcoach.js';
+import { TIP_COACH } from '../tipcoach.js';
 import { drawBustPanel, PANEL_HOLD, PANEL_RECT, bustPanelLayout } from '../battle/v2/bustresult.js';
 import { setupProgressive as setupProg, clearProgressive, markBattleDone } from '../battle/v2/hints.js';
 import { dlog } from '../diag.js';
@@ -99,6 +100,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
   const pickCard = (p) => !!p && (p.kind === 'handCoin' || p.kind === 'tableCoin' || p.kind === 'item');
   let lastPtr = null; // 마지막 포인터 논리 좌표(마우스)
   let wasBusy = false;
+  let coach = null; // UIQ1: 조작 안내(Shift·더블탭)는 상단 토스트 상자 대신 하단 안내 줄 한 줄로 { text, until }
   let bustRect = null; // 터짐 결과 패널의 마지막 사각형
   const me = () => self || scene; // 씬 매니저에 등록된 객체(battle.js 가 메서드만 바꿔 끼운다)
 
@@ -269,7 +271,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     const up = pick(ev.x, ev.y);
     if (isTouchLike(ev.pointerType)) { // FX41: 코인·소모품 카드는 한 번 탭 = 기본 툴팁 고정, 더블탭 = 선택. 빈 곳·버튼·적을 탭하면 고정을 푼다.
       const r = ct.tap(pickCard(up) ? keyOf(up) : null, ev.x, ev.y, ev.pointerType);
-      if (r === 'preview' || r === 'close') { ctx.audio.playSfx('sfx_ui_click'); if (r === 'preview' && up.kind !== 'item') tipCoachOnce(ctx, 'ui_double_tap'); return; }
+      if (r === 'preview' || r === 'close') { ctx.audio.playSfx('sfx_ui_click'); if (r === 'preview' && up.kind !== 'item') coachOnce('ui_double_tap'); return; }
     }
     if (S.overlay.speaking && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.overlay.endSpeech(); return; }
     if (S.resolving && S.dir.busy && !S.ending && (!up || up.kind === 'enemy' || up.kind === 'player')) { S.dir.skip(); return; }
@@ -419,7 +421,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     const w = Math.max(232, ...n.lines.map((l) => measureText(l.text, 'sm') + 20));
     const h = 8 + n.lines.length * 12;
     const x = 320 - (w >> 1);
-    const y = 112;
+    const y = 92 - h; // UIQ1: 열기 띠(y 94~145) 위쪽 빈 하늘
     g.globalAlpha = 0.86 * fade;
     g.fillStyle = PAL[0];
     g.fillRect(x, y, w, h);
@@ -429,6 +431,17 @@ export function createBattleSceneV2(baseCtx, self = null) {
     g.fillRect(x, y + h - 1, w, 1);
     n.lines.forEach((l, i) => drawText(g, l.text, 320, y + 5 + i * 12, { font: 'sm', align: 'center', color: l.tone === 'bad' ? C.orange_3 : l.tone === 'warn' ? C.yellow_3 : C.cyan_3 }));
     g.globalAlpha = 1;
+  }
+
+  /** 툴팁 조작 안내를 한 번만, 하단 안내 줄로(FX41 의 tipCoachOnce 는 상단 토스트라 전투에선 쓰지 않는다). */
+  function coachOnce(id) {
+    const line = TIP_COACH[id];
+    const st = ctx && ctx.state;
+    if (!st || !line || coach) return;
+    const settings = st.settings || {};
+    if (hintSeen(settings, id)) return;
+    try { st.patchSettings(hintSeenPatch(settings, id)); } catch { return; }
+    coach = { text: ctx.touch ? line.touch : line.mouse, until: t + 150 };
   }
 
   /** 손 위 정보: 코인을 고르면(또는 올려 두면) 던지기 직전 막대, 아니면 안내 한 줄. */
@@ -458,12 +471,13 @@ export function createBattleSceneV2(baseCtx, self = null) {
       const od = S.oddsOf(c.inst);
       if (od) {
         // FX29a: 양쪽 상태 줄(플레이어 x≈20~175, 적 상태 줄)을 가리지 않게 막대 폭을 줄인다(좁으면 효과 문구를 뺀 compact)
-        let minL = 144;
+        let minL = 192; // 코인 툴팁이 손 왼쪽(x 4~188)에 서도록 막대는 그 오른쪽에서 시작(UIQ1)
         let maxR = 542;
         for (const h of hot) if (h.kind === 'status' && h.y < 280 && h.y > 240) { if (h.owner === 'player') minL = Math.max(minL, h.x + h.w + 4); else maxR = Math.min(maxR, Math.max(minL + 120, h.x - 4)); }
-        const r = drawOddsBar(g, od, S.viewOf(c), { cx: 290, y: 250, maxW: 400, minLeft: minL, maxRight: maxR });
-        oddsRect = r ? { x: r.x0, y: 248, w: r.w, h: 30 } : null;
-        if (r) hot.push({ x: r.x0 - 2, y: 247, w: r.w + 4, h: 30, kind: 'oddsBar', inst: c.inst });
+        const r = drawOddsBar(g, od, S.viewOf(c), { cx: 290, y: 258, maxW: 400, minLeft: minL, maxRight: maxR }); // UIQ1: 정산 알약(y 236~254) 아래 한 줄. 합계는 열기 띠가 보여 준다
+        const oh = r && r.model.note ? 30 : 15;
+        oddsRect = r ? { x: r.x0 - 7, y: 255, w: r.w + 14, h: oh } : null;
+        if (r) hot.push({ x: r.x0 - 7, y: 255, w: r.w + 14, h: oh, kind: 'oddsBar', inst: c.inst });
       }
     } else if (S.resolving && S.dir.busy && !S.ending) {
       drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 연출을 건너뛰어요`, 250, 258, { font: 'sm', align: 'center', color: C.mauve_2, outline: PAL[0] });
@@ -486,7 +500,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       // KID(T1): 정산을 왜 눌러야 하는지 — 첫 정산 전(또는 손이 빈 뒤)에만 한 줄로 알려 준다.
       rows.push({ text: d.hand.length ? '더 던지거나, 정산을 눌러 판의 코인을 한꺼번에 써요' : '코인을 다 던졌어요. 정산을 눌러요', color: C.yellow_3, prio: 1 });
     }
-    if (multiTargetHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: '적을 눌러 공격 대상을 바꿔요 (▼ 가 지금 대상)', color: C.yellow_3, prio: 2 });
+    if (multiTargetHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: '적을 눌러 공격 대상을 바꿔요 (발밑 고리가 지금 대상)', color: C.yellow_3, prio: 2 });
     if (manualHint && S.real && S.real.stats.tosses === 0 && d.hand.length) rows.push({ text: `${josa(manualHint, '은/는')} 눌러서 쓰는 유물이에요`, color: C.yellow_3, prio: 3 });
     // KID #9: 소모품(젤리)을 받고도 쓰는 법을 몰랐다 → 소모품이 있고 아직 한 번도 안 던졌으면 한 줄.
     if (d.hand.length && d.table.length === 0 && (d.items || []).some(Boolean) && S.real && S.real.stats.tosses === 0) rows.push({ text: '위쪽 칸의 소모품은 눌러서 써요', color: C.lime_3, prio: 4 });
@@ -498,8 +512,9 @@ export function createBattleSceneV2(baseCtx, self = null) {
   const hintCx = (w) => Math.max(250, 182 + (w >> 1));
   function drawHintRow(g, row) {
     const w = measureText(row.text, 'sm');
-    hintRect = { x: hintCx(w) - (w >> 1), y: 257, w, h: 10 };
-    drawText(g, row.text, hintCx(w), 258, { font: 'sm', align: 'center', color: row.color, outline: PAL[0] });
+    const hy = row.y || 258;
+    hintRect = { x: hintCx(w) - (w >> 1), y: hy - 1, w, h: 10 };
+    drawText(g, row.text, hintCx(w), hy, { font: 'sm', align: 'center', color: row.color, outline: PAL[0] });
   }
 
   function drawEnemyMarks(g) {
@@ -512,12 +527,16 @@ export function createBattleSceneV2(baseCtx, self = null) {
       const cx = Math.round(u.actor.x);
       if (S.itemTarget && S.itemTarget.targets.includes(e.instId)) {
         if (S.reduce() || Math.floor(t / 10) % 2 === 0) strokeRect(g, cx - 36, 70, 72, 168, PAL[17]);
-      } else if (e.instId === tid) {
-        const bob = S.reduce() ? 0 : Math.round(Math.sin(t / 8));
-        const y = Math.max(36, S.stage.head(e.instId).y - 46) + bob;
-        g.fillStyle = PAL[27];
-        for (let k = 0; k < 4; k++) g.fillRect(cx - 4 + k, y + k, 9 - k * 2, 1);
-        drawText(g, '← 공격 대상', cx + 8, y - 1, { font: 'sm', color: C.yellow_3, outline: PAL[0] });
+      } else if (e.instId === tid) { // UIQ1: 화살표·글자 대신 발밑 cyan_3 고리(2px)
+        const rx = 34;
+        const ry = 6;
+        g.fillStyle = PAL[13];
+        for (let j = -ry; j <= ry; j++) {
+          const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / ((ry + 0.5) * (ry + 0.5)))));
+          const inner = Math.round((rx - 2) * Math.sqrt(Math.max(0, 1 - (j * j) / ((ry - 1.5) * (ry - 1.5)))));
+          if (Math.abs(j) >= ry - 1) g.fillRect(cx - half, 233 + j, half * 2 + 1, 1);
+          else { g.fillRect(cx - half, 233 + j, Math.max(1, half - inner), 1); g.fillRect(cx + inner, 233 + j, Math.max(1, half - inner), 1); }
+        }
       }
     }
   }
@@ -575,7 +594,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       ui = createUi(ctx);
       hold = createHoldMachine({ hoverMs: 140 });
       tipPol = createTipPolicy({ shown: buttonTipsShown });
-      shiftDown = false; ct.clear(); lastPtr = null; wasBusy = false; bustRect = null;
+      shiftDown = false; ct.clear(); lastPtr = null; wasBusy = false; bustRect = null; coach = null;
       const run = ctx.state.run;
       if (!run || run.screen !== 'battle' || !run.battle) { ctx.scenes.go(run ? sceneForRunScreen(run.screen) : 'hub'); return; }
       const ids = NEED_ART(ctx.content, run, ctx.raw && ctx.raw.bosses && ctx.raw.bosses.bosses);
@@ -595,6 +614,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
           drawTip: (g, id, rect) => drawTip(g, tipForV2(V, { kind: 'relic', id }), rect, 'right'),
           onCell: (id) => { if (ctx.content.getRelic(id).manual) S.useRelic(id); },
         });
+        setLetterbox(S.run.act);
         loading = false;
         if (!isTutorial) { const m = S.run.relics.map((id) => ctx.content.getRelic(id)).find((r) => r.manual); if (m && ++manualBattlesSeen <= 2) manualHint = m.name; }
         if (!isTutorial && S.alive().length >= 2) multiTargetHint = ++multiBattlesSeen <= 2; // 두 마리 전투 첫 두 번만 대상 바꾸는 법 안내(FX16-5)
@@ -658,7 +678,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       S.stage.drawActors(g, S.disp, S.heatStage());
       drawEnemyMarks(g);
       for (const fl of S.flights.values()) if (fl.visible) fl.draw(g, ctx.cycle.clock);
-      S.stage.drawOverhead(g, S.disp, hot);
+      S.stage.drawOverhead(g, S.disp, hot, { hoverId: hover && (hover.kind === 'enemy' || hover.kind === 'intent') ? hover.id : null });
       S.dir.efx.draw(g);
       S.stage.drawPlayerOverhead(g, S.disp, hot, { shown: S.hpShown, ghost: S.hpGhost });
       S.dir.drawFlies(g, ctx.cycle.clock);
@@ -701,8 +721,8 @@ export function createBattleSceneV2(baseCtx, self = null) {
         if (target && !settleBusy && btnOk) {
           const isCoin = target.kind === 'handCoin' || target.kind === 'tableCoin';
           const level = pin ? 'detail' : tapT ? ct.pin().level : tipPol.level({ shift: shiftDown || tipState.shift });
-          const tip = tipForV2(V, target, isCoin ? { level } : {});
-          if (tip) { tipDraw = { tip, target }; if (isCoin && level === 'basic' && !tapT && !isTutorial) tipCoachOnce(ctx, 'ui_tip_detail'); }
+          const tip = tipForV2(V, target, isCoin || target.kind === 'gauge' ? { level } : {});
+          if (tip) { tipDraw = { tip, target }; if (isCoin && level === 'basic' && !tapT && !isTutorial) coachOnce('ui_tip_detail'); }
         }
       }
       bustRect = null;
@@ -712,7 +732,8 @@ export function createBattleSceneV2(baseCtx, self = null) {
         bustRect = { x: PANEL_RECT.x, y: PANEL_RECT.y, w: lay.w, h: lay.h };
         layers.add(Z.HINT_LINE, (gg) => drawBustPanel(gg, bp.report, S.tick - bp.at, { reduceFx: S.reduce() }), { id: 'bustResult', rect: bustRect });
       } else if (S.bustPanel && (S.bustPanel.dismissed || S.tick >= S.bustPanel.at + PANEL_HOLD)) S.bustPanel = null;
-      const hrow = hintRow();
+      if (coach && t >= coach.until) coach = null;
+      const hrow = hintRow() || (coach && !S.disp.pending && !S.ending ? { text: coach.text, color: C.yellow_3, prio: 1, y: 274 } : null); // 코인을 가리키면 막대가 y 255~270 을 쓰므로 그 아래 줄
       const causeLive = S.tick < (S.causeUntil || 0) && !!S.causeRect;
       p2.clear();
       p2.hold(holdsP2(p2Tier()));
@@ -738,7 +759,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       hintRect = null;
       if (hrow && p2.allowed('hint')) {
         const hw = measureText(hrow.text, 'sm');
-        layers.add(Z.HINT_LINE, (gg) => drawHintRow(gg, hrow), { id: 'hintLine', rect: { x: hintCx(hw) - (hw >> 1), y: 257, w: hw, h: 10 } });
+        layers.add(Z.HINT_LINE, (gg) => drawHintRow(gg, hrow), { id: 'hintLine', rect: { x: hintCx(hw) - (hw >> 1), y: (hrow.y || 258) - 1, w: hw, h: 10 } });
         if (hrow.ev && hintQ) hintQ.shown();
       }
       layers.add(Z.HINT_LINE, (gg) => drawInfo(gg), { id: 'info' }); // 던지기 직전 막대·선택 안내는 툴팁 아래(FX20)
@@ -784,6 +805,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
     },
     onResume() { if (S) { S.infoCache.clear(); S.refreshInfo(); } },
     exit() {
+      setLetterbox(null);
       clearProgressive();
       if (S) { for (const f of S.flights.values()) if (f.spin && f.spin.stop) f.spin.stop(); S.camera.clear(); }
       ctx.fx.clear();
@@ -805,6 +827,14 @@ export function createBattleSceneV2(baseCtx, self = null) {
     if (key.startsWith('hc:')) { const i = S.disp.hand.findIndex((c) => `hc:${c.inst}` === key); if (i >= 0) return { kind: 'handCoin', index: i, rect: handRect(i) }; }
     if (key.startsWith('tc:')) { const i = S.disp.table.findIndex((c) => `tc:${c.inst}` === key); if (i >= 0) { const s = tableSlot(i); return { kind: 'tableCoin', index: i, rect: { x: s.x, y: s.y, w: 32, h: 32 } }; } }
     return null;
+  }
+
+  /** UIQ1: 캔버스 밖 띠(터치 1× 레터박스)를 막 바탕색으로 칠한다. act=null 이면 기본(midnight)으로. */
+  function setLetterbox(act) {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const root = document.documentElement.style;
+    if (act == null) root.removeProperty('--letterbox');
+    else { try { root.setProperty('--letterbox', PAL[actPalette(act).bgRamp[1]]); } catch { /* 팔레트 없음 */ } }
   }
 
   const reported = new Set();

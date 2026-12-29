@@ -12,6 +12,21 @@ import {
 
 export const HUD_H_PX = HUD_H;
 
+/**
+ * 중립 버튼(UIQ1): midnight 바탕 + mauve_1 1px 선 — 보라 ui_button 을 대신한다. state = normal|hover|pressed|disabled, accent 색이 있으면 그 색 외곽 1px(활성 강조).
+ * 반환 안쪽 사각형(글자 놓을 자리)은 호출부가 안다 — 여기선 바탕만 그린다.
+ */
+export function drawNeutralButton(g, r, { state = 'normal', accent = null, accentAlpha = 1 } = {}) {
+  const dis = state === 'disabled';
+  g.globalAlpha = dis ? 0.5 : 1;
+  g.fillStyle = state === 'pressed' ? PAL[0] : state === 'hover' ? PAL[2] : PAL[1];
+  g.fillRect(r.x, r.y, r.w, r.h);
+  strokeRect(g, r.x, r.y, r.w, r.h, state === 'hover' ? PAL[30] : PAL[29]);
+  if (state === 'hover' || state === 'normal') { g.fillStyle = PAL[31]; g.globalAlpha = (dis ? 0.5 : 1) * 0.12; g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1); }
+  g.globalAlpha = 1;
+  if (accent) { g.globalAlpha = accentAlpha; strokeRect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, accent); g.globalAlpha = 1; }
+}
+
 const stageOfCells = (trip, safe) => (trip <= safe ? 0 : trip <= safe + 3 ? 1 : trip <= 9 ? 2 : 3);
 
 /** 트립 게이지 칸 단계(ui_trip_cells 규칙: s0 trip<=safe, s1 safe+1..safe+3, s2 ..9, s3 >=10). */
@@ -38,16 +53,22 @@ export function drawRelicCell(g, v, id, r, hov) {
 
 export function drawTopBar(g, v, hot) {
   const { disp, content } = v;
-  drawPanel(g, 'ui_frame_dark', -4, -6, 648, 34);
+  // UIQ1: 상단 바는 P3 — midnight 0.9 뒤판 + mauve_1 선, 글자 그림자 없음(뒤판 위). 막 프레임 색은 UIQ2 가 무대 윗선으로 이미 그린다.
+  g.globalAlpha = 0.9;
+  g.fillStyle = PAL[1];
+  g.fillRect(0, 0, 640, HUD_H);
+  g.globalAlpha = 1;
+  g.fillStyle = PAL[29];
+  g.fillRect(0, HUD_H - 1, 640, 1);
   // 별빛 조각 · 현재 막/층 · 턴(체력은 캐릭터 머리 위 — stage.drawPlayerOverhead)
   drawIcon(g, 'icon_res_shard', GOLD.x - 2, GOLD.y - 1);
   const gold = v.run.gold + disp.goldDelta;
-  drawText(g, `${gold}`, GOLD.x + 13, GOLD.y + 1, { font: 'sm', color: C.yellow_3, shadow: true });
-  if (disp.goldDelta) drawText(g, `${disp.goldDelta > 0 ? '+' : '−'}${Math.abs(disp.goldDelta)}`, GOLD.x + 14 + measureText(`${gold}`, 'sm') + 3, GOLD.y + 1, { font: 'sm', color: disp.goldDelta > 0 ? C.lime_3 : C.magenta_4, shadow: true });
+  drawText(g, `${gold}`, GOLD.x + 13, GOLD.y, { font: 'md', color: C.white });
+  if (disp.goldDelta) drawText(g, `${disp.goldDelta > 0 ? '+' : '−'}${Math.abs(disp.goldDelta)}`, GOLD.x + 14 + measureText(`${gold}`, 'md') + 3, GOLD.y + 1, { font: 'sm', color: disp.goldDelta > 0 ? C.lime_3 : C.orange_4 });
   hot.push({ x: 4, y: 2, w: 76, h: 14, kind: 'gold' });
   const fl = actFloorLabel(v.run.act, runFloor(v.run));
-  drawText(g, fl, FLOORINFO.x, FLOORINFO.y, { font: 'sm', color: C.mauve_2, shadow: true });
-  drawText(g, `${Math.max(1, disp.turn)}턴`, FLOORINFO.x + measureText(fl, 'sm') + 8, FLOORINFO.y, { font: 'sm', color: C.violet_4, shadow: true });
+  drawText(g, fl, FLOORINFO.x, FLOORINFO.y, { font: 'sm', color: C.mauve_2 });
+  drawText(g, `${Math.max(1, disp.turn)}턴`, FLOORINFO.x + measureText(fl, 'sm') + 8, FLOORINFO.y, { font: 'sm', color: C.white });
   hot.push({ x: 4, y: 16, w: 80, h: 12, kind: 'floor' });
   // 유물 줄(다 안 들어가면 +N → 유물 트레이)
   const relics = disp.relics;
@@ -68,22 +89,22 @@ export function drawTopBar(g, v, hot) {
     const hov = v.hover && v.hover.kind === 'item' && v.hover.slot === i;
     const target = v.itemTargetSlot === i;
     const pu = v.pulse.item[i] > 0;
-    drawAsset(g, 'ui_slot_consum', r.x, r.y, { frame: id === null ? 2 : hov || target || pu ? 1 : 0 });
+    if (id === null) { g.globalAlpha = 0.2; strokeRect(g, r.x, r.y, r.w, r.h, PAL[30]); g.globalAlpha = 1; } // UIQ1: 빈 칸 = 알파 0.2 실선(빨간 점선 상자 대신)
+    else drawAsset(g, 'ui_slot_consum', r.x, r.y, { frame: hov || target || pu ? 1 : 0 });
     if (id !== null) drawIcon(g, content.getItem(id).art, r.x + 2, r.y + 2 + (hov ? -1 : 0) - (pu && !v.reduceFx ? 2 : 0));
     hot.push({ ...r, kind: 'item', slot: i, id });
   });
   // 메뉴
   const mh = v.hover && v.hover.kind === 'menu';
-  drawAsset(g, 'ui_button', 0, 0, { frame: 0, w: 0, h: 0 });
-  drawPanel(g, 'ui_button', MENU.x, MENU.y + (mh ? -1 : 0), MENU.w, MENU.h, { frame: mh ? 1 : 0 });
-  g.fillStyle = C.white;
-  for (let i = 0; i < 3; i++) g.fillRect(MENU.x + 9, MENU.y + 6 + i * 4 + (mh ? -1 : 0), 14, 2);
+  drawNeutralButton(g, MENU, { state: mh ? 'hover' : 'normal' });
+  g.fillStyle = mh ? C.white : C.mauve_2;
+  for (let i = 0; i < 3; i++) g.fillRect(MENU.x + 9, MENU.y + 6 + i * 4, 14, 2);
   hot.push({ ...touchRect(MENU), kind: 'menu' });
   // 연출 속도(설정을 열지 않고 바로 바꾼다)
   const sh = v.hover && v.hover.kind === 'speed';
   const spd = v.speed || 1;
-  drawPanel(g, 'ui_button', SPEED.x, SPEED.y + (sh ? -1 : 0), SPEED.w, SPEED.h, { frame: sh ? 1 : 0 });
-  drawText(g, spd >= 3 ? '즉시' : `${spd}×`, SPEED.x + (SPEED.w >> 1), SPEED.y + 3 + (sh ? -1 : 0), { font: 'sm', align: 'center', color: spd > 1 ? C.yellow_3 : C.white, shadow: true });
+  drawNeutralButton(g, SPEED, { state: sh ? 'hover' : 'normal' });
+  drawText(g, spd >= 3 ? '즉시' : `${spd}×`, SPEED.x + (SPEED.w >> 1), SPEED.y + 3, { font: 'sm', align: 'center', color: spd > 1 ? C.yellow_3 : C.mauve_2 });
   hot.push({ ...touchRect({ ...SPEED, y: SPEED.y + 4 }), y: SPEED.y - 3, h: 24, kind: 'speed' });
   return row;
 }

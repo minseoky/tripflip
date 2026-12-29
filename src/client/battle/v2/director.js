@@ -9,11 +9,12 @@ import { tossTier, cashoutTier, phaseTier, enemyActTier, streakShowsText, safeBa
 import { cashoutTimeline, REST_FRAME } from '../../tosscinema.js';
 import { tableSlot } from '../geom.js';
 import { C, PAL } from '../../text.js';
-import { gaugeRowY, stageText } from './hud.js';
+import { HEAT_POP, stageText } from './hud.js';
 import { bustStage } from './model.js';
 import { CHIP_STYLE } from '../../gfx/cursechip.js';
 
 const TABLE_CENTER = { x: 256, y: 188 };
+// UIQ1: 판 위 글자는 열기 띠(y 94~145) 아래, 판 패널 안(y ≥ 146)에 뜬다 — 위 좌표들은 옛 위치 + 28.
 const DISCARD_POS = { x: 618, y: 348 };
 const outcomeColor = (name) => (name === 'magenta' ? C.magenta_3 : C.cyan_4);
 
@@ -162,13 +163,13 @@ export class DirectorV2 extends Director {
     this.sfx(ev.delta > 0 ? 'sfx_trip_up' : 'sfx_trip_down');
     const cause = job && job.causes && job.causes.get(ev);
     const st = bustStage(E.heatBust(ev.value));
-    const y = gaugeRowY(Math.max(0, Math.min(10, ev.value))) - 5;
+    const y = HEAT_POP.y;
     const delta = `${ev.delta > 0 ? '+' : '−'}${Math.abs(ev.delta)}`;
-    E.ctx.fx.text(`${delta} 🔥${Math.max(0, Math.min(10, ev.value))}`, 70, y, { font: 'md', color: ev.delta > 0 ? stageText(st) : C.cyan_4, ticks: 40, rise: E.reduce() ? 0 : 6 });
+    E.ctx.fx.text(`${delta} 🔥${Math.max(0, Math.min(10, ev.value))}`, HEAT_POP.x, y, { font: 'md', color: ev.delta > 0 ? stageText(st) : C.cyan_4, ticks: 40, rise: E.reduce() ? 0 : 6 });
     if (cause && cause.label && cause.kind !== 'bust' && !(E.p2Block && E.p2Block())) { // FX26: 튜토리얼·해설 카드가 떠 있으면 말풍선은 만들지 않는다(P2 는 한 번에 1개)
       this.aux(() => {
-        E.ctx.fx.text(cause.label, 150, y + 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
-        if (E.noteCause) E.noteCause({ x: 150, y: y + 11, w: Math.min(120, cause.label.length * 6 + 4), h: 10 }, 64);
+        E.ctx.fx.text(cause.label, HEAT_POP.causeX, y - 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
+        if (E.noteCause) E.noteCause({ x: HEAT_POP.causeX, y: y - 13, w: Math.min(120, cause.label.length * 6 + 4), h: 10 }, 64);
       });
     }
     if (cause && cause.ref && cause.kind === 'relic') E.pulse.relic[cause.ref] = 40;
@@ -184,7 +185,7 @@ export class DirectorV2 extends Director {
     if (idx > 0) E.disp.table[idx - 1].pulse = 8;
     const s = tableSlot(idx);
     E.ctx.fx.play('fx_spark', s.cx - 16, s.cy, { scale: 1 });
-    if (streakShowsText(t.streakAt, this.cfg())) this.aux(() => E.ctx.fx.text(`연속 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)], ticks: 40, rise: 8 }));
+    if (streakShowsText(t.streakAt, this.cfg())) this.aux(() => E.ctx.fx.text(`연속 ×${t.streakAt}`, TABLE_CENTER.x, 164, { font: 'md', color: [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)], ticks: 40, rise: 8 }));
     this.sfx('sfx_resonance', { semitones: 2 * (t.streakAt - 2) });
   }
 
@@ -210,7 +211,7 @@ export class DirectorV2 extends Director {
     E.pulse.cashout = 12;
     const st = bustStage(E.heatBust(cs.heat));
     if (!this.fast) {
-      E.ctx.fx.text(multText(cs.mult), TABLE_CENTER.x, 140, { font: 'lg', color: stageText(st), ticks: 40, rise: 12 });
+      E.ctx.fx.text(multText(cs.mult), TABLE_CENTER.x, 168, { font: 'lg', color: stageText(st), ticks: 40, rise: 12 });
       if (cs.mult >= 160) { this.sfx('sfx_mult_up'); E.pulse.mult = 12; }
     }
     const ending = [];
@@ -249,10 +250,10 @@ export class DirectorV2 extends Director {
       E.ctx.fx.play('fx_burst_kaleido', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
       E.camera.kick({ zoom: cap.zoom, total: 40, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
       if (cap.shake) E.ctx.fx.shake(cap.shake[0], cap.shake[1]);
-      if (line) E.ctx.fx.text(line, TABLE_CENTER.x, 132, { font: 'md', color: C.yellow_4, ticks: 60 });
+      if (line) E.ctx.fx.text(line, TABLE_CENTER.x, 160, { font: 'md', color: C.yellow_4, ticks: 60 });
       yield 22;
     } else if (line) {
-      E.ctx.fx.text(`${style.banner} ${line}`, TABLE_CENTER.x, 124, { font: 'md', color: C.cyan_4, ticks: 50, rise: 6 });
+      E.ctx.fx.text(`${style.banner} ${line}`, TABLE_CENTER.x, 152, { font: 'md', color: C.cyan_4, ticks: 50, rise: 6 });
     }
   }
 
@@ -291,7 +292,7 @@ export class DirectorV2 extends Director {
       case 'bustCancelled':
         this.apply(ev);
         E.clearSuspense();
-        if (f) { fx.text('터짐 취소!', TABLE_CENTER.x, 120, { font: 'md', color: C.lime_3, ticks: 48 }); this.sfx('sfx_safe'); yield 12; }
+        if (f) { fx.text('터짐 취소!', TABLE_CENTER.x, 148, { font: 'md', color: C.lime_3, ticks: 48 }); this.sfx('sfx_safe'); yield 12; }
         break;
       case 'status': yield* this.doStatusV2(ev); break;
       case 'statusBlocked':
@@ -300,7 +301,7 @@ export class DirectorV2 extends Director {
         break;
       case 'fizzle':
         this.apply(ev);
-        if (f && ev.reason === 'tableFull') fx.text('판이 가득 찼어요', TABLE_CENTER.x, 140, { font: 'sm', color: C.orange_3, ticks: 40 });
+        if (f && ev.reason === 'tableFull') fx.text('판이 가득 찼어요', TABLE_CENTER.x, 168, { font: 'sm', color: C.orange_3, ticks: 40 });
         break;
       case 'flip': yield* this.doFlip(ev); break;
       case 'streak': this.apply(ev); if (f) { this.streakFx(ev); yield 8; } break;
@@ -310,7 +311,7 @@ export class DirectorV2 extends Director {
         break;
       case 'curseFired': break; // 연출은 자동 토스 도입/coinMoved(curseFixed)가 맡는다
       case 'curseCapped':
-        if (f) fx.text('저주는 한 턴에 3번까지만 발동해요', TABLE_CENTER.x, 150, { font: 'sm', color: PAL[21], ticks: 60, rise: 0 });
+        if (f) fx.text('저주는 한 턴에 3번까지만 발동해요', TABLE_CENTER.x, 178, { font: 'sm', color: PAL[21], ticks: 60, rise: 0 });
         break;
       default:
         yield* super.doEvent(ev, job);
@@ -398,7 +399,7 @@ export class DirectorV2 extends Director {
     if (ev.bust) {
       E.overlay.bigText('터짐!', TABLE_CENTER.x, 70, { scale: 3, color: C.magenta_3, chroma: 3, ticks: 60 });
       this.sfx('sfx_bust');
-      E.ctx.fx.text(`${ev.pBust}% 확률에 걸렸어요`, TABLE_CENTER.x, 146, { font: 'sm', color: C.violet_4, ticks: 70 });
+      E.ctx.fx.text(`${ev.pBust}% 확률에 걸렸어요`, TABLE_CENTER.x, 174, { font: 'sm', color: C.violet_4, ticks: 70 });
       this.dropAux(); // 터짐 연출 중에는 보조 글자 없음
       yield 6;
       return;
@@ -433,7 +434,7 @@ export class DirectorV2 extends Director {
     if (this.fast) return;
     E.overlay.startMelt(coins, 18);
     fx.play('fx_badtrip', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
-    if (!ev.report) fx.text(`판의 코인 ${ev.lost}장이 사라졌어요${ev.selfDamage > 0 ? ` · 체력 −${ev.selfDamage}` : ''}`, TABLE_CENTER.x, 130, { font: 'md', color: C.yellow_4, ticks: 70 }); // 결과 패널(bustresult.js)이 같은 내용을 한곳에서 보여 준다 (FX29a)
+    if (!ev.report) fx.text(`판의 코인 ${ev.lost}장이 사라졌어요${ev.selfDamage > 0 ? ` · 체력 −${ev.selfDamage}` : ''}`, TABLE_CENTER.x, 158, { font: 'md', color: C.yellow_4, ticks: 70 }); // 결과 패널(bustresult.js)이 같은 내용을 한곳에서 보여 준다 (FX29a)
     E.pulse.gauge = 20;
     E.camera.kick({ zoom: OUTCOME.bust.zoom, total: 36, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
     fx.shake(OUTCOME.bust.shake[0], OUTCOME.bust.shake[1]);

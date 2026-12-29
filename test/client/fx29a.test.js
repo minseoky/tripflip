@@ -53,7 +53,7 @@ describe('툴팁 위치: 핵심 영역 회피', () => {
   const hot = [
     { kind: 'hp', x: 52, y: 101, w: 96, h: 15 }, { kind: 'player', x: 56, y: 120, w: 80, h: 116 },
     { kind: 'intent', x: 405, y: 85, w: 71, h: 24 }, { kind: 'enemy', x: 400, y: 238, w: 80, h: 13 },
-    { kind: 'gauge', x: 0, y: 32, w: 64, h: 185 }, { kind: 'settleLine', x: 173, y: 234, w: 181, h: 13 },
+    { kind: 'gauge', x: 156, y: 94, w: 196, h: 51 }, { kind: 'settleLine', x: 156, y: 235, w: 130, h: 20 },
     { kind: 'relic', x: 100, y: 0, w: 30, h: 30 },
   ];
   const handRects = [0, 1, 2, 3, 4].map((i) => ({ x: 224 + i * 40, y: 296, w: 32, h: 32 }));
@@ -183,7 +183,7 @@ describe('터짐 결과 데이터', () => {
     const r = bustReportFrom({ events: bustEvents, preview: pv, species, content });
     const lay = bustPanelLayout(r);
     const rect = { x: PANEL_RECT.x, y: PANEL_RECT.y, w: lay.w, h: lay.h };
-    assert.ok(rect.x + rect.w < 396 && rect.y + rect.h <= 236, JSON.stringify(rect)); // 적(x≥396)·정산 줄(y≥234) 밖
+    assert.ok(rect.x + rect.w < 396 && rect.y >= 146 && rect.y + rect.h <= 252, JSON.stringify(rect)); // 적(x≥396)·열기 띠(y<146)·손 위 안내 줄(y≥257) 밖. 터진 뒤 판은 비어 정산 알약이 가려져도 잃는 정보가 없다(UIQ1)
     assert.ok(rect.x >= 136, '플레이어(x<136) 밖');
   });
 });

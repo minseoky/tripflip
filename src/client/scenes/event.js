@@ -3,6 +3,7 @@
 import { isTouchLike } from '../tapgate.js';
 import { idleSpinFrame } from '../coinrender.js';
 import { drawBackground, drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
+import { drawButtonChrome } from '../gfx/chrome.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawCoin, drawCoinShadow, drawCoinTip, drawMiniCoin } from '../gfx/coins.js';
 import { coinTipFor } from '../coininfo.js';
@@ -127,10 +128,10 @@ export function createEventScene(ctx) {
     const w = chBtns[i];
     const c = w.c;
     const r = choiceRect(i);
-    const frame = !c.enabled ? 2 : st.pressed ? 3 : st.hover || st.focus ? 1 : 0;
-    const dy = c.enabled && st.hover ? -1 : 0;
-    drawPanel(g, 'ui_button', r.x, r.y + dy, r.w, r.h, { frame });
-    const textColor = c.enabled ? C.white : C.mauve_2;
+    const bs = !c.enabled ? 'disabled' : st.pressed ? 'pressed' : st.hover || st.focus ? 'hover' : 'normal';
+    const dy = st.pressed && c.enabled ? 1 : 0; // UIQ4: 선택지 버튼 = 중립 크롬(호버는 글자색만)
+    drawButtonChrome(g, r.x, r.y + dy, r.w, r.h, { state: bs });
+    const textColor = c.enabled ? (bs === 'hover' || bs === 'pressed' ? C.yellow_3 : C.white) : C.mauve_2;
     let tx = r.x + 12;
     if (c.chance && c.enabled) {
       drawIcon(g, 'icon_face_h', tx, r.y + dy + 8);
@@ -273,7 +274,7 @@ export function createEventScene(ctx) {
         drawText(g, '앞면이면 성공', cx, RIGHT.y + 156, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else {
         drawText(g, '어떻게 할까요?', cx, RIGHT.y + 74, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
-        drawText(g, '확률이 걸린 선택지는\n코인을 던져 정해요', cx, RIGHT.y + 98, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+        drawText(g, '확률이 걸린 선택지는\n코인을 던져 정해요', cx, RIGHT.y + 98, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
       // S1(KID #66): 오른쪽 "용어 설명" 패널은 없앴다 — 낱말 설명은 가리킬 때 뜨는 툴팁(evTips)으로만
       return;
@@ -304,7 +305,7 @@ export function createEventScene(ctx) {
 
   function drawEffects(g) {
     if (phase !== 'result' || !result || !result.done) return;
-    drawPanel(g, 'ui_frame_neon', 6, CH_Y, 460, 88, { alpha: 0.95 });
+    drawPanel(g, 'ui_frame_act_mauve', 6, CH_Y, 460, 88, { alpha: 0.95 });
     drawText(g, '이번 일의 결과', 16, CH_Y + 6, { font: 'sm', color: C.mauve_2, shadow: true });
     for (const c of effectChips()) {
       const on = c.e.coin && (pinnedChip === c.i || (hoverPt && hoverPt.x >= c.x && hoverPt.x < c.x + c.w && hoverPt.y >= c.y && hoverPt.y < c.y + c.h));
@@ -419,7 +420,7 @@ export function createEventScene(ctx) {
       hud.render(g);
       ui.render(g);
       hud.renderTray(g);
-      if (phase === 'choose' && typed < totalChars) drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 빨리 읽어요`, 320, chLayout.top - 12, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+      if (phase === 'choose' && typed < totalChars) drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 빨리 읽어요`, 320, chLayout.top - 12, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       const pin = pinnedChip >= 0 ? effectChips().find((c) => c.i === pinnedChip) : null;
       if (pin) drawChipTip(g, pin, pin);
       pending.render(g);

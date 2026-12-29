@@ -52,29 +52,32 @@ export function createCutsceneScene(ctx) {
     if (s.portrait) {
       const a = Math.min(1, t / 14);
       g.globalAlpha = a;
-      drawPanel(g, 'ui_frame_neon', 256, 40, 128, 128);
+      drawPanel(g, 'ui_frame_act_mauve', 256, 40, 128, 128);
       const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 22) * 1.5);
       drawAsset(g, s.portrait, 256 + 4, 40 + 4 + bob, { scale: 1.875 });
       if (s.who) drawText(g, s.who, 320, 174, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
       g.globalAlpha = 1;
     }
     // 본문 패널
-    const lines = s.lines.map((l) => wrapWords(l, TEXT_W, 'md'));
-    const total = lines.reduce((n, l) => n + l.length, 0) * 14 + (lines.length - 1) * 8;
-    const top = 232 + Math.max(0, ((88 - total) >> 1));
-    drawPanel(g, 'ui_frame_dark', 24, 224, 592, 104);
-    let y = top;
+    // UIQ4: 본문 lg(16px) · 상자 높이는 글 줄 수에 맞춘다(아래 끝 y 328 고정)
+    const lines = s.lines.map((l) => wrapWords(l, TEXT_W, 'lg'));
+    const total = lines.reduce((n, l) => n + l.length, 0) * 18 + (lines.length - 1) * 8;
+    const boxH = Math.min(150, Math.max(56, total + 28));
+    const boxTop = 328 - boxH;
+    drawPanel(g, 'ui_frame_dark', 24, boxTop, 592, boxH);
+    let y = boxTop + ((boxH - total) >> 1);
     s.lines.forEach((raw, i) => {
       const a = alphaOf(i);
       const ls = lines[i];
       if (a > 0) {
         g.globalAlpha = a;
         const quote = raw.startsWith('“');
-        drawText(g, ls.join('\n'), 320, y + Math.round((1 - a) * 4), { font: 'md', align: 'center', color: quote ? C.cyan_3 : C.white, shadow: true, lineHeight: 14 });
+        drawText(g, ls.join('\n'), 320, y + Math.round((1 - a) * 4), { font: 'lg', align: 'center', color: quote ? C.cyan_3 : C.white, shadow: true, lineHeight: 18 });
         g.globalAlpha = 1;
       }
-      y += ls.length * 14 + 8;
+      y += ls.length * 18 + 8;
     });
+    if (t < 12) { g.globalAlpha = 1 - t / 12; g.fillStyle = PAL[0]; g.fillRect(0, 0, 640, 360); g.globalAlpha = 1; } // 장면 사이 페이드 12틱
   }
 
   function drawEndingScene(g, s) {
@@ -136,7 +139,7 @@ export function createCutsceneScene(ctx) {
       // 진행 점 + 안내
       const n = p.scenes.length;
       for (let i = 0; i < n; i++) { g.fillStyle = i === idx ? PAL[27] : PAL[4]; g.fillRect(320 - n * 5 + i * 10, 344, 6, 3); }
-      if (t >= allShownAt() - 8) drawText(g, idx + 1 >= n ? '탭하면 끝나요' : '탭하면 다음', 320, 330, { font: 'sm', align: 'center', color: C.violet_4 });
+      if (t >= allShownAt() - 8) drawText(g, idx + 1 >= n ? '탭하면 끝나요' : '탭하면 다음', 320, 330, { font: 'sm', align: 'center', color: C.mauve_2 });
       ui.render(g);
     },
     onInput(ev) {

@@ -51,16 +51,16 @@ export function drawBadgeShape(g, kind, x, y) {
   if (kind === 'safe') { g.fillRect(x + 1, y, 3, 5); g.fillRect(x, y + 1, 5, 3); } else if (kind === 'risk') { g.fillRect(x + 2, y, 1, 1); g.fillRect(x + 1, y + 1, 3, 1); g.fillRect(x, y + 2, 5, 3); } else g.fillRect(x, y, 5, 5);
 }
 
-/** 배지 가로 폭(모양 + 숫자). */
-export const badgeWidth = (b) => 8 + measureText(`${b.pct}%`, 'sm');
+/** 배지 가로 폭(모양 + 숫자). strong 이면 md. */
+export const badgeWidth = (b, strong = false) => 8 + measureText(`${b.pct}%`, strong ? 'md' : 'sm');
 
-/** 코인 중심 cx 위쪽 y 에 그린다. 반환 {x,y,w,h}(검수·히트용). */
+/** 코인 중심 cx 위쪽 y 에 그린다. 선택·가리킨 코인(strong)만 md 로 크게 + 완전 불투명, 나머지는 sm·알파 0.62(UIQ1). 반환 {x,y,w,h}(검수·히트용). */
 export function drawBadge(g, b, cx, y, { dim = false, strong = false } = {}) {
-  const w = badgeWidth(b);
+  const w = badgeWidth(b, strong);
   const x = Math.round(cx - w / 2);
-  g.globalAlpha = dim ? 0.55 : 1;
-  drawBadgeShape(g, b.kind, x, y + 1);
-  drawText(g, `${b.pct}%`, x + 8, y, { font: 'sm', color: strong || b.kind !== 'mid' ? KIND_COL[b.kind]() : C.white, outline: PAL[0] });
+  g.globalAlpha = dim ? 0.4 : strong ? 1 : 0.62;
+  drawBadgeShape(g, b.kind, x, y + 1 + (strong ? 1 : 0));
+  drawText(g, `${b.pct}%`, x + 8, strong ? y - 1 : y, { font: strong ? 'md' : 'sm', color: strong || b.kind !== 'mid' ? KIND_COL[b.kind]() : C.white, outline: PAL[0] });
   g.globalAlpha = 1;
-  return { x: x - 1, y: y - 1, w: w + 2, h: 10 };
+  return { x: x - 1, y: y - 1, w: w + 2, h: strong ? 13 : 10 };
 }

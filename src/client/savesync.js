@@ -155,7 +155,12 @@ export function createSaveSync({ api, storage, now, timers = { setTimeout, clear
       return;
     }
     const server = res.data.save;
-    const merged = mergeSaves(load(), server);
+    const hadLocal = readLocal() !== null;
+    const local = load();
+    // 빈 로컬이 만든 기본 세이브(updatedAt = 지금)가 병합 기준이 돼 서버의 진행 중 런을 지우지 않게 한다(SV2): 로컬이 없으면 서버본을 그대로 받고,
+    // 아무 진행 없는 기본 세이브(런 없음 · 끝낸 런 0)면 서버 런을 이어받는다. 로컬에서 런을 끝낸 기록이 있으면 옛 서버 런을 되살리지 않는다.
+    const merged = hadLocal ? mergeSaves(local, server) : structuredClone(server);
+    if (hadLocal && !merged.run && server.run && !local.run && local.stats.runs === 0) merged.run = structuredClone(server.run);
     writeLocal(merged);
     if (deepEqual(merged, server)) {
       dirty = false;

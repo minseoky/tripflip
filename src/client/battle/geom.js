@@ -36,7 +36,7 @@ export function touchRect(r, min = 40) {
 /** 테이블 전체(슬롯 10칸) 클릭 영역 — "클릭→테이블 클릭" 던지기 대상. */
 export const TABLE_HIT = Object.freeze({ x: 150, y: 140, w: 208, h: 96 });
 
-export const DRAW_PILE = Object.freeze({ x: UI.drawPile.x, y: UI.drawPile.y, w: UI.drawPile.w + 10, h: UI.drawPile.h });
+export const DRAW_PILE = Object.freeze({ x: UI.drawPile.x, y: UI.drawPile.y, w: 56, h: UI.drawPile.h });
 export const DISCARD_PILE = Object.freeze({ x: UI.discardPile.x - 10, y: UI.discardPile.y, w: UI.discardPile.w + 10, h: UI.discardPile.h });
 export const VANISH_PILE = Object.freeze({ x: UI.discardPile.x - 50, y: UI.discardPile.y, w: 38, h: UI.discardPile.h });
 

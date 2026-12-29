@@ -160,6 +160,6 @@ export function drawInflowChip(g, x, y, def) {
   g.fillStyle = PAL[0]; g.fillRect(x, y, w, 11);
   g.fillStyle = PAL[19];
   g.fillRect(x, y, w, 1); g.fillRect(x, y + 10, w, 1); g.fillRect(x, y, 1, 11); g.fillRect(x + w - 1, y, 1, 11);
-  drawText(g, label, x + 3, y + 1, { font: 'sm', color: C.violet_3 });
+  drawText(g, label, x + 3, y + 1, { font: 'sm', color: C.mauve_2 });
   return w;
 }

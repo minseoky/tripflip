@@ -139,7 +139,7 @@ export function createRestScene(ctx) {
     const rs = result;
     const a = Math.min(1, rs.t / 10);
     g.globalAlpha = a;
-    drawPanel(g, 'ui_frame_popup', 160, 236, 320, 96);
+    drawPanel(g, 'ui_frame_act_mauve', 160, 236, 320, 96);
     if (rs.kind === 'heal') {
       drawText(g, `체력 +${rs.amount}`, 320, 252, { font: 'lg', align: 'center', color: C.lime_3, shadow: true });
       drawText(g, `${rs.run.hp} / ${rs.run.maxHp}`, 320, 278, { font: 'md', align: 'center', color: C.white, shadow: true });
@@ -157,7 +157,7 @@ export function createRestScene(ctx) {
       } else drawKeywordText(g, rs.text, 236, 272, { font: 'sm', color: C.white, shadow: true, maxWidth: 236 });
       // TXT3: 강화·합성 결과는 코인과 효과 변화(rs.text)만 — 반복 행동마다 뜨던 분위기 문구(flavor.rest.upgrade/merge)는 삭제
     }
-    drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 계속해요`, 320, 340, { font: 'sm', align: 'center', color: C.violet_4 });
+    drawText(g, `${ctx.touch ? '탭' : '클릭'}하면 계속해요`, 320, 340, { font: 'sm', align: 'center', color: C.mauve_2 });
     g.globalAlpha = 1;
   }
 
@@ -197,11 +197,11 @@ export function createRestScene(ctx) {
           const lift = st.hover && o.ok ? -2 : 0;
           const rec = o.id === 'upgrade' && o.ok && !opts[0].ok; // 회복이 막혔으면 강화를 권장(깜빡이는 테두리)
           if (rec) { g.fillStyle = C.yellow_3; g.globalAlpha = ctx.cycle.reduceFx ? 0.4 : 0.3 + 0.2 * Math.sin(t / 10); g.fillRect(CARD.xs[i] - 3, CARD.y + lift - 3, CARD.w + 6, CARD.h + 6); g.globalAlpha = 1; }
-          drawPanel(g, o.id === 'heal' ? 'ui_frame_warm' : o.id === 'upgrade' ? 'ui_frame_neon' : 'ui_frame_cool', CARD.xs[i], CARD.y + lift, CARD.w, CARD.h, { alpha: o.ok ? 1 : 0.6 });
+          drawPanel(g, o.id === 'heal' ? 'ui_frame_warm' : 'ui_frame_cool', CARD.xs[i], CARD.y + lift, CARD.w, CARD.h, { alpha: o.ok ? 1 : 0.6 });
           const sc = o.id === 'upgrade' ? 3 : 2;
           drawIcon(g, o.icon, CARD.xs[i] + 14, CARD.y + lift + 14 + (o.id === 'upgrade' ? 6 : 0), { scale: sc, recolor: o.ok ? undefined : 'mauve' });
           drawText(g, o.title, CARD.xs[i] + 56, CARD.y + lift + 12, { font: 'lg', color: o.ok ? o.color : C.mauve_1, shadow: true });
-          drawKeywordText(g, o.line, CARD.xs[i] + 12, CARD.y + lift + 48, { font: 'sm', color: o.ok ? C.white : C.mauve_1, shadow: true, maxWidth: CARD.w - 24 });
+          drawKeywordText(g, o.line, CARD.xs[i] + 12, CARD.y + lift + 48, { font: 'md', color: o.ok ? C.white : C.mauve_1, shadow: true, maxWidth: CARD.w - 24 });
           if (rec) drawText(g, '추천', CARD.xs[i] + CARD.w - 12, CARD.y + lift + 12, { font: 'sm', align: 'right', color: C.yellow_4, shadow: true });
           if (st.focus || st.hover) { g.fillStyle = C.yellow_3; g.fillRect(CARD.xs[i] + 8, CARD.y + lift + CARD.h - 6, CARD.w - 16, 1); }
         },
@@ -266,7 +266,7 @@ export function createRestScene(ctx) {
       drawFire(g);
       if (!result) {
         drawText(g, flavor.slice(0, Math.floor(typed)), 320, 64, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true, maxWidth: 440 });
-        drawText(g, '둘 중 하나만 고를 수 있어요', 320, 228, { font: 'sm', align: 'center', color: C.violet_4, shadow: true });
+        drawText(g, '둘 중 하나만 고를 수 있어요', 320, 228, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       } else drawResult(g);
       hud.render(g);
       ui.render(g);

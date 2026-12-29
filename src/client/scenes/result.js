@@ -26,10 +26,19 @@ const ROW_FRAMES = 18;
 const ROWS_DONE = ROW_START + 9 * ROW_STEP + 30;
 const TOTAL_FRAMES = 40;
 const CARD = { x: 104, y: 283, w: 128, h: 34, gap: 4, per: 4 };
+/** 버튼 줄과 「눌러서 건너뛰기」 안내 글자의 영역(논리 좌표). 둘이 겹치면 글자가 한 덩어리로 보인다(UIQ0 result_defeat_main) — 테스트가 교차를 막는다. */
+export const RESULT_BUTTONS = Object.freeze({
+  lobby: { x: 12, y: 328, w: 112, h: 28 },
+  again: { x: 132, y: 328, w: 140, h: 28 },
+  cause: { x: 280, y: 328, w: 112, h: 28 },
+  detail: { x: 400, y: 328, w: 108, h: 28 },
+  codex: { x: 516, y: 328, w: 112, h: 28 },
+});
+export const RESULT_SKIP_HINT = Object.freeze({ x: 528, y: 10, w: 100, h: 10 });
 const DEATH_CARD_TICKS = 190; // 사망 카드(종족·보스 한마디)를 점수표 앞에 보여 주는 시간(탭하면 건너뜀)
 
 export function createResultScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_title', dim: 0.3, seed: 41, motes: 22 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.3, seed: 41, motes: 22 });
   let ui = null;
   let t = 0;
   let summary = null;
@@ -83,7 +92,7 @@ export function createResultScene(ctx) {
     const c = cards[i];
     if (!c) return;
     ctx.audio.playSfx(c.type === 'ach' ? 'sfx_achievement' : 'sfx_unlock');
-    if (c.toast) ctx.ui.toast(c.toast, { tone: 'good', frames: 140 });
+    // UIQ4: 토스트 제거 — 같은 해금이 아래 「새로 열렸어요」 띠에 카드로 뜨고, 토스트 3장이 점수표 제목을 가렸다(UIQ0 result_victory_main)
   }
 
   function reveal() {
@@ -158,7 +167,7 @@ export function createResultScene(ctx) {
       drawText(g, l2.join('\n'), 320, y, { font: 'md', align: 'center', color: C.mauve_2, shadow: true, lineHeight: 15 });
       y += l2.length * 15;
     }
-    drawText(g, '탭하면 점수표', 320, top + h - 14, { font: 'sm', align: 'center', color: C.violet_4 });
+    drawText(g, '탭하면 점수표', 320, top + h - 14, { font: 'sm', align: 'center', color: C.mauve_2 });
     g.globalAlpha = 1;
   }
 
@@ -218,11 +227,11 @@ export function createResultScene(ctx) {
           onDone: () => ctx.scenes.pop(),
         });
       } else startShow();
-      ui.button({ x: 12, y: 328, w: 112, h: 28, label: '로비로', hotkey: 'Escape', onClick: () => leave(() => ctx.scenes.go('hub')) });
-      btnAgain = ui.button({ x: 132, y: 328, w: 140, h: 28, label: '한 번 더', variant: 'primary', hotkey: 'Enter', onClick: again });
-      ui.button({ x: 516, y: 328, w: 112, h: 28, label: '도감 보기', onClick: () => ctx.scenes.push('codex') });
-      if (defeatInfo) ui.button({ x: 280, y: 328, w: 112, h: 28, label: '패인 보기', onClick: () => { causeView = !causeView; detailView = false; ctx.audio.playSfx('sfx_ui_click'); } });
-      if (isV2Summary(summary)) ui.button({ x: 400, y: 328, w: 108, h: 28, label: '자세히', onClick: () => { detailView = !detailView; causeView = false; ctx.audio.playSfx('sfx_ui_click'); } });
+      ui.button({ ...RESULT_BUTTONS.lobby, label: '로비로', hotkey: 'Escape', onClick: () => leave(() => ctx.scenes.go('hub')) });
+      btnAgain = ui.button({ ...RESULT_BUTTONS.again, label: '한 번 더', variant: 'primary', hotkey: 'Enter', onClick: again });
+      ui.button({ ...RESULT_BUTTONS.codex, label: '도감 보기', onClick: () => ctx.scenes.push('codex') });
+      if (defeatInfo) ui.button({ ...RESULT_BUTTONS.cause, label: '패인 보기', onClick: () => { causeView = !causeView; detailView = false; ctx.audio.playSfx('sfx_ui_click'); } });
+      if (isV2Summary(summary)) ui.button({ ...RESULT_BUTTONS.detail, label: '자세히', onClick: () => { detailView = !detailView; causeView = false; ctx.audio.playSfx('sfx_ui_click'); } });
     },
     update() {
       if (!summary) return;
@@ -258,7 +267,7 @@ export function createResultScene(ctx) {
       const rf = ctx.cycle.reduceFx;
       if (victory() || rf || !snap) backdrop.render(g);
       else {
-        drawBackground(g, 'bg_title', snap, { reduceFx: false, camera: { x: 0, y: 0 } });
+        drawBackground(g, 'bg_hub', snap, { reduceFx: false, camera: { x: 0, y: 0 } });
         g.globalAlpha = Math.min(0.62, 0.3 + t / 120);
         g.fillStyle = PAL[0];
         g.fillRect(0, 0, 640, 360);
@@ -276,7 +285,7 @@ export function createResultScene(ctx) {
       const sub = `${species.name} · 난이도 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${placeLabel(summary, { withTotal: true })}${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
       drawText(g, sub, 320, 49, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 왼쪽: 외계인
-      drawPanel(g, victory() ? 'ui_frame_neon' : 'ui_frame_dark', 12, 62, 200, 172);
+      drawPanel(g, victory() ? 'ui_frame_act_mauve' : 'ui_frame_dark', 12, 62, 200, 172);
       if (!victory()) g.globalAlpha = 0.8;
       actor.draw(g);
       g.globalAlpha = 1;
@@ -288,7 +297,7 @@ export function createResultScene(ctx) {
         drawIcon(g, art, 20 + i * 26, 68);
       });
       // 점수 패널
-      drawPanel(g, 'ui_frame_panel', 220, 62, 408, 172);
+      drawPanel(g, 'ui_frame_act_mauve', 220, 62, 408, 172);
       drawText(g, '점수', 232, 68, { font: 'md', color: C.yellow_3, shadow: true });
       rows.forEach((r, i) => {
         const y = 86 + i * ROW_STEP;
@@ -314,8 +323,8 @@ export function createResultScene(ctx) {
       const tt = t - ROWS_DONE;
       const total = countUp(summary.score.total, tt, TOTAL_FRAMES);
       const big = String(fmtNum(total));
-      const tcol = tt >= TOTAL_FRAMES ? PAL[rainbowAt(ctx, 0, 20)] : C.white;
-      drawTextScaled(g, big, tx, 100, big.length > 5 ? 2 : 3, { font: 'lg', align: 'center', color: tcol, shadow: true });
+      const tcol = !victory() ? C.mauve_2 : tt >= TOTAL_FRAMES ? PAL[rainbowAt(ctx, 0, 20)] : C.white; // UIQ4: 패배·포기는 총점을 키우지 않는다
+      drawTextScaled(g, big, tx, 100, !victory() || big.length > 5 ? 2 : 3, { font: 'lg', align: 'center', color: tcol, shadow: true });
       if (tt >= TOTAL_FRAMES) {
         const best = res.records;
         const badge = best.score ? '신기록!' : best.first ? '첫 기록' : '';
@@ -344,7 +353,7 @@ export function createResultScene(ctx) {
         g.globalAlpha = 1;
       });
       // 해금 띠
-      drawPanel(g, 'ui_frame_neon', 12, 276, 616, 46);
+      drawPanel(g, 'ui_frame_act_mauve', 12, 276, 616, 46);
       drawText(g, cards.length ? '새로 열렸어요' : '이번 런 해금', 22, 291, { font: 'sm', color: C.yellow_3, shadow: true });
       if (!cards.length) {
         drawText(g, '새로 열린 것은 없어요.', 104, 292, { font: 'sm', color: C.mauve_2, shadow: true });

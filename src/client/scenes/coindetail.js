@@ -88,7 +88,7 @@ export function createCoinDetailScene(ctx) {
     render(g) {
       if (!ui) return;
       dimScreen(g);
-      drawPanel(g, 'ui_frame_popup', 40, 14, 560, 332);
+      drawPanel(g, 'ui_frame_act_mauve', 40, 14, 560, 332);
       // 확대 코인
       drawPanel(g, 'ui_frame_dark', 56, 30, 176, 232);
       const bob = ctx.cycle.reduceFx ? 0 : Math.round(Math.sin(t / 24) * 3);
@@ -155,7 +155,7 @@ export function createCoinDetailScene(ctx) {
       const syn = synergyLine(view, bs ? curseCounts(ctx.content, bs) : { cursesOnTable: 0, curses: curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: rn ? rn.pouch.cards : [] }).curses, cursesInHand: 0 });
       let ly = 246;
       if (chip2) {
-        drawText(g, `${chip2.mode === 'fixed' ? '효과만 있는 저주' : '던져지는 저주'} · ${chip2.tip}`, X, ly, { font: 'sm', color: C.violet_3, shadow: true, maxWidth: 340 });
+        drawText(g, `${chip2.mode === 'fixed' ? '효과만 있는 저주' : '던져지는 저주'} · ${chip2.tip}`, X, ly, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 340 });
         ly += 12;
         if (chip2.held) { drawText(g, chip2.held, X, ly, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 340 }); ly += 12; }
       }
@@ -166,7 +166,7 @@ export function createCoinDetailScene(ctx) {
       // D4: 전략 태그 칩 · 직업 표지 · 직업군 이름(툴팁 문구와 같은 말) — 효과 태그(#타격…)는 같은 줄 오른쪽 끝
       const sr = stratChips(view).length ? drawStratRow(g, view, X, 270 + fy, { align: 'left', maxW: 150, tick: t, reduceFx: ctx.cycle.reduceFx }) : null;
       if (sr && view.job) drawText(g, jobTipText(view).replace('직업 코인 · ', ''), X + sr.w + 6, 271 + fy, { font: 'sm', color: C.cream, shadow: true, maxWidth: 176 });
-      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X + 340, 272 + fy, { font: 'sm', color: C.violet_3, align: 'right', shadow: true });
+      if (view.tags && view.tags.length) drawText(g, tagText(view.tags), X + 340, 272 + fy, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
       if (coin.flavor) drawText(g, coin.flavor, X, 286, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 330 });
       // 키워드 패널: 왼쪽 아래(코인 프레임 밑) 붙박이 — 면 효과·강화 문장에 나온 용어
       if (guideOpen) { // 기호 해설이 열려 있으면 키워드 패널은 쉰다(설명 패널 1개, FX26 정보 위계)

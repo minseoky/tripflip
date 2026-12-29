@@ -75,7 +75,7 @@ export function createRelicViewScene(ctx) {
       y += 14;
     }
     drawKeywordPanel(g, keywordsFor([d.text]), null, null, { at: { x: X + 4, y: y + 2, w: 330, maxH: 258 - y } });
-    if (d.flavor) drawText(g, d.flavor, X + 6, Math.max(y + 6, 264), { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 330 });
+    if (d.flavor) drawText(g, d.flavor, X + 6, Math.max(y + 6, 264), { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 330 });
   }
 
   return {
@@ -88,7 +88,7 @@ export function createRelicViewScene(ctx) {
         x: 24, y: 64, w: 204, h: 232, rowH: 34, items: [],
         renderRow(g, row, x, y, w, h, st) {
           const on = st.selected;
-          drawPanel(g, on ? 'ui_frame_warm' : st.hover ? 'ui_frame_neon' : 'ui_frame_panel', x, y + 1, w + 2, h - 2);
+          drawPanel(g, on ? 'ui_frame_warm' : st.hover ? 'ui_frame_neon' : 'ui_frame_act_mauve', x, y + 1, w + 2, h - 2);
           if (row.def) {
             if (row.kind === 'relic') drawRelicFrame(g, x + 4, y + 4, relicRarity(row.def), { manual: !!row.def.manual });
             drawIcon(g, row.def.art, x + 5, y + 5);
@@ -111,7 +111,7 @@ export function createRelicViewScene(ctx) {
     render(g) {
       if (!ui) return;
       dimScreen(g);
-      drawPanel(g, 'ui_frame_popup', 12, 6, 616, 346);
+      drawPanel(g, 'ui_frame_act_mauve', 12, 6, 616, 346);
       drawPanel(g, 'ui_frame_dark', 20, 60, 212, 240, { alpha: 0.62 });
       drawDetail(g);
       ui.render(g);

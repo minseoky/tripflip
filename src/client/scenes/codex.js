@@ -27,7 +27,7 @@ const GEOM = {
 };
 
 export function createCodexScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.55, seed: 51, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.55, seed: 51, motes: 10 });
   let ui = null;
   let tab = 'coins';
   let group = 'all';
@@ -118,7 +118,11 @@ export function createCodexScene(ctx) {
       drawPanel(g, on ? 'ui_frame_neon' : 'ui_frame_dark', cx, y, size, size, { slice: 5 });
       drawEntryIcon(g, ctx, e, cx, y, size, { t, hover: hov || on });
       if (!e.discovered) drawText(g, e.locked ? '?' : '???', cx + (size >> 1), y + size - 12, { font: 'sm', align: 'center', color: C.mauve_1 });
-      else if (e.rarity) { g.fillStyle = PAL[RARITY_COLOR[e.rarity] ?? 31]; g.fillRect(cx + 4, y + size - 3, size - 8, 1); }
+      else if (e.rarity) { // UIQ4: 희귀도는 우상단 4px 보석만(링·오라는 호버/선택에서만)
+        const gx = cx + size - 8;
+        g.fillStyle = PAL[RARITY_COLOR[e.rarity] ?? 31];
+        g.fillRect(gx + 1, y + 3, 2, 4); g.fillRect(gx, y + 4, 4, 2);
+      }
       if (on) { g.fillStyle = PAL[rainbowAt(ctx, c, 20)]; g.fillRect(cx, y - 1, size, 1); g.fillRect(cx, y + size, size, 1); }
     });
   }
@@ -156,7 +160,7 @@ export function createCodexScene(ctx) {
   }
 
   function drawDetail(g) {
-    drawPanel(g, 'ui_frame_popup', DET.x, DET.y, DET.w, DET.h);
+    drawPanel(g, 'ui_frame_act_mauve', DET.x, DET.y, DET.w, DET.h);
     const e = sel;
     const x = DET.x + 10;
     const w = DET.w - 20;
@@ -177,7 +181,7 @@ export function createCodexScene(ctx) {
       drawCoin(g, view, { x: DET.x + 8, y: DET.y + 8, frame: spin.frame, xfade: spin.xfade, scale: tall ? 1 : 2, clock: ctx.cycle.clock, aura: 'full', auraClip: { x: -40, y: -40, w: 76, h: 80 } });
       drawKeywordPanel(g, keywordsFor(tip.texts), null, null, { detail: false, at: { x: DET.x + 80, y: DET.y + 6, w: 136, maxH: Math.min(66, tip.y - (DET.y + 6) - 2) } });
       const yy = DET.y + 232;
-      if (r.flavor && tip.y + tip.h <= yy) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.violet_4, shadow: true, lineHeight: 10 });
+      if (r.flavor && tip.y + tip.h <= yy) drawText(g, wrapText(r.flavor, w, 'sm').slice(0, 2).join('\n'), x, yy, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 });
     } else if (tab === 'relics' || tab === 'items') {
       if (tab === 'relics') drawRelicAura(g, r, DET.x + 38, DET.y + 38, 48, { reduceFx: ctx.cycle.reduceFx, clip: { x: -34, y: -34, w: 68, h: 68 } });
       drawAsset(g, tab === 'relics' ? 'ui_slot_relic' : 'ui_slot_consum', DET.x + 12, DET.y + 12, { scale: 2, frame: 0 });
@@ -201,7 +205,7 @@ export function createCodexScene(ctx) {
       if (page === 0) {
         if (tab === 'enemies') {
           if (r.vibe) { drawKeywordText(g, `방해 · ${plainVibe(r.vibe.text)}`, x, y, { font: 'sm', color: C.magenta_4, shadow: true, maxWidth: w }); y += 14; }
-          drawText(g, '패턴 힌트', x, y, { font: 'sm', color: C.violet_3, shadow: true }); y += 12;
+          drawText(g, '패턴 힌트', x, y, { font: 'sm', color: C.mauve_2, shadow: true }); y += 12;
           y = lines(g, r.mechanic || '알려진 패턴이 없어요.', x, y, w, C.white, 'sm', 10, true);
           kwBelow(g, [r.mechanic, r.vibe && plainVibe(r.vibe.text)].filter(Boolean), y, r.vibe ? ['vibe'] : []);
         } else {

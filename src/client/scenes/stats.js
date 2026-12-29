@@ -34,7 +34,7 @@ function pixelBar(g, x, y, w, h, frac, color) {
 }
 
 export function createStatsScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.55, seed: 61, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.55, seed: 61, motes: 10 });
   let ui = null;
   let t = 0;
   let sum = null;
@@ -67,7 +67,7 @@ export function createStatsScene(ctx) {
       ];
       tiles.forEach(([label, value, color], i) => {
         const x = 12 + i * 154;
-        drawPanel(g, 'ui_frame_neon', x, 40, 148, 48);
+        drawPanel(g, 'ui_frame_act_mauve', x, 40, 148, 48);
         drawText(g, label, x + 74, 46, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
         drawText(g, value, x + 74, 62, { font: 'lg', align: 'center', color, shadow: true });
       });
@@ -122,7 +122,7 @@ export function createStatsScene(ctx) {
       // [FX9] 진행 중 런: 배드 트립 실제/기대 — 운과 버그를 구분하기 쉽게
       const runLine0 = ctx.state.run && ctx.state.run.screen !== 'over' ? bustRunLine(liveBustStats(ctx.state.run)) : null;
       const runLine = runLine0 && ctx.state.run.rulesVersion === 2 ? runLine0.replace(/배드 트립/g, '터짐') : runLine0; // 새 규칙 런은 「터짐」
-      if (runLine) drawText(g, runLine, 340, 260, { font: 'sm', color: C.violet_4, shadow: true, maxWidth: 280 });
+      if (runLine) drawText(g, runLine, 340, 260, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 280 });
       // 일일 도전 기록
       drawPanel(g, 'ui_frame_dark', 328, 280, 300, 70);
       drawText(g, '일일 도전', 340, 286, { font: 'md', color: C.yellow_3, shadow: true });
