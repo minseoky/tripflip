@@ -33,6 +33,14 @@ def run(p, tag, w, h, touch, rows):
         time.sleep(0.1)
         d = page.evaluate("() => window.__tf.codexDetail")
         rows.append({'tag': tag, 'name': n, **(d or {})})
+    # 미발견(???) 칸: 격자 앞쪽 칸을 눌러 본다(발견 칸이 섞여도 같은 훅을 읽는다)
+    q['q'] = ''
+    s.click(441, 49, 0.2)
+    for r_ in range(3):
+        for c_ in range(9):
+            s.click(12 + c_ * 42 + 20, 132 + r_ * 42, 0.12)
+            d = page.evaluate("() => window.__tf.codexDetail")
+            rows.append({'tag': tag, 'name': f'grid{r_}{c_}', **(d or {})})
     # 스크롤 동작: 긴 설명 코인에서 휠(PC)·드래그(터치)
     q['q'] = '집게'
     s.click(441, 49, 0.3)

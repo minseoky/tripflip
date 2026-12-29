@@ -11,7 +11,7 @@ const mode = process.argv[2] || 'after';
 const DET = { x: 408, y: 92, w: 220, h: 258 };
 const C = contentV2();
 const coins = C.listCoins();
-const ref = { x: DET.x + ((DET.w - 64) >> 1) + 16, y: DET.y + 12 + 16, w: 32, h: 32 }; // ??? 실루엣 자리(이전 코드 기준)
+const ref = mode === 'before' ? { x: DET.x + ((DET.w - 64) >> 1) + 16, y: DET.y + 12 + 16, w: 32, h: 32 } : detailLayout(DET, tipW()).coin; // ??? 실루엣 자리(before = 이전 코드 기준, after = 새 고정 자리)
 const rows = [];
 for (const c of coins) {
   const view = C.coinView({ id: c.id });
