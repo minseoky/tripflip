@@ -5,7 +5,7 @@ import { createUi } from '../gfx/widgets.js';
 import { drawText, drawTextScaled, measureText, wrapText, clampText, C, PAL } from '../text.js';
 import { enemyDisplayHp, hasDoseHpAdjust } from '../enemyhp.js';
 import { reachable } from '../../shared/runmap.js';
-import { actNote, wrapWords } from '../story.js';
+import { actNote, actIntroLines, wrapWords } from '../story.js';
 import { createRunHud, HUD_H } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { dimRect } from '../runscreens/cards.js';
@@ -316,18 +316,17 @@ export function createRunMapScene(ctx) {
     const cyc = [9, 24, 27, 17, 13, 20];
     const k = ctx.cycle.reduceFx ? 0 : Math.floor(t / 6);
     for (let i = 0; i < 160; i += 4) { g.fillStyle = PAL[cyc[((i >> 2) + k) % 6]]; g.fillRect(240 + i, 174, 4, 2); }
-    const intro = ctx.raw.flavor && ctx.raw.flavor.actIntro && ctx.raw.flavor.actIntro[a.id];
+    const fl = ctx.raw && ctx.raw.flavor;
+    const intro = actIntroLines(fl, a.id, { bossId: run().map && run().map.bossId });
     let y = 192;
-    if (intro && intro.lines) {
-      for (const ln of intro.lines.slice(0, 2)) {
-        const wrapped = wrapWords(ln, 540, 'md');
-        drawText(g, wrapped.join('\n'), 320, y, { font: 'md', align: 'center', color: C.mauve_2, shadow: true, lineHeight: 14 });
-        y += wrapped.length * 14 + 6;
-      }
+    for (const ln of [...intro.lines, intro.bossLine].filter(Boolean)) {
+      const wrapped = wrapWords(ln, 540, 'md');
+      drawText(g, wrapped.join('\n'), 320, y, { font: 'md', align: 'center', color: C.mauve_2, shadow: true, lineHeight: 14 });
+      y += wrapped.length * 14 + 6;
     }
-    const note = actNote(ctx.raw && ctx.raw.flavor, a.id); // 직전 막 보스를 쓰러뜨린 뒤 도착한 하우스의 쪽지(DY-06)
+    const note = actNote(fl, a.id, run().lastBossId); // 직전 막에서 쓰러뜨린 보스 별 하우스 쪽지(DY-06·FX46)
     if (note) {
-      const nl = wrapWords(note, 440, 'sm');
+      const nl = wrapWords(note, 540, 'sm');
       const ny = Math.max(y + 10, 244);
       drawText(g, nl.join('\n'), 320, ny, { font: 'sm', align: 'center', color: C.yellow_3, shadow: true, lineHeight: 11 });
     }

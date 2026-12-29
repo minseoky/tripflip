@@ -593,6 +593,7 @@ export function dispatchRun(content, run, action) {
       r.screen = 'map';
       if (boss) {
         const K = content.constants;
+        r.lastBossId = r.map.bossId ?? null; // FX46: 막 전환 쪽지가 실제로 쓰러뜨린 보스를 말하도록(옛 세이브엔 없음)
         r.act += 1;
         addHp(st, Math.floor((r.maxHp * K.ACT_HEAL_PCT + 99) / 100));
         const de = doseEffects(content, r.dose);

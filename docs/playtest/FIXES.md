@@ -598,3 +598,28 @@ else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 
 - 합성(merge) 화면은 S1 이후 UI 가 숨겨져 있어 화면 점검에서 뺐다(모델 전수 검사는 합성 모양 포함).
 - 보류: 주머니에서 상세 툴팁을 띄우면 아래 오른쪽 키워드 패널이 같은 코인 이름 카드를 한 번 더 보여 준다(중복, 가독성 문제는 없음).
 - 슬롭 린트는 `--baseline data/slop_baseline.json`(허용 25건, release 게이트와 같은 인자)로 error 0.
+
+## FX47
+외부 샘플 플레이 5건을 현재 코드에서 재현. 5건 모두 FX24 에서 이미 고쳐져 있었고(또는 v2 에 해당 문구가 없었고), 이번에는 코드 변경 없이 전수 회귀 테스트만 추가했다. 새 테스트 5개 파일 + `tools/fx47_ops.mjs`(적 행동 연산 종류 집계). 수정한 소스 없음.
+- FX47-1 획득 코인 ≠ 보상 메시지 | 이미 해결(FX24-1) — 원인: 보상 화면이 "고름"을 지역 변수에만 기억해 재진입 때 "건너뛰고" 문구가 떴다. 지금은 엔진 `reward.coinResult` 와 `rewardPicked`/`rewardSkipped` 이벤트가 정본. 이번 증거: 코인 전종 × 보유 0~3장 × (전투 보상 고르기·건너뛰기·이벤트 코인 선택 고르기·건너뛰기)에서 보유 수·기록·문구·칩 불일치 0건. 중복 획득 규칙(3장이면 후보 제외)은 `coin_pool*` 테스트가 따로 지킨다 | test/shared/v2/fx47_reward_msg_all.test.js
+- FX47-2 확률 문구 ≠ 선택지 | 이미 해결(FX24-3) — 원인: 가챠 안내의 "전설 확률 15%"(코인에 전설 등급 없음, 효과는 `coinChoice rarity rare`). 불일치 이벤트 목록: v2 에는 0건(현재 `chance` 선택지 16개 전부 표기=`chance.p`), 동결된 v1 `data/events.json` 에만 "전설 확률" 잔존(미사용). 이번 추가: 모든 `chance` 선택지를 10만 회 굴려 표기와 실제 성공률 ±0.5%p 대조 + 가챠 희귀 분기가 희귀 코인만 내는지 | test/shared/v2/fx47_event_odds.test.js (실행 약 40초)
+- FX47-3 맵 보스 체력 110 vs 전투 93 | 이미 해결(FX24-4) — 원인: 지도가 정의 체력을 표시, 전투는 `BOSS_HP_PCT`·도즈 보정 적용. 지금은 `enemyMaxHp`/`encounterMaxHp`/`runEnemyMaxHp` 단일 모델. 체력 배율의 입력은 도즈뿐이라 막·깊이 의존은 없다. 이번 추가: 막 1~3 지도의 모든 전투 노드(일반·정예·보스) × 도즈 0~10 에서 지도 합계 == 실제 전투 maxHp, 막별 보스 후보 전원 | test/shared/v2/fx47_map_hp_all.test.js
+- FX47-4 행동 예고 일부만 표시 | 이미 해결(FX24-5) — 원인: 칩이 주 분류 하나만 숫자로 그림. 지금은 `intentView.parts` 가 전 구성요소를 내고 칩이 요소마다 아이콘+숫자, 호버에 요소별 풀이. 적·보스 행동의 연산은 damage·block·apply·heal·summon·addCoin 뿐이고 모두 parts 가 다룬다. 이번 추가: 보이는 행동을 하나씩 강제 실행해 방어·상태(자신/플레이어)·소환·저주 코인·회복이 예고와 같은 종류·수치로 일어나는지(FX28 의 피해 검증을 효과 전종으로 확장), 예고가 모르는 새 연산이 데이터에 들어오면 실패 | test/shared/v2/fx47_intent_all_effects.test.js. 칩이 90px 안(844×390)이라 "핵심 2개 + 외 N" 접기는 하지 않았다.
+- FX47-5 "1:1 교환" 명칭 | 해당 없음(이미 해결) — "1:1 교환" 은 v1 `data/events.json` 소원 우물 결과 문구에만 있고 v2 `data/v2/events.json` 에는 없다. v2 우물·전당포 라벨은 "코인 제거 1, 별빛 조각 +40" 처럼 내주는 것과 받는 것을 직접 적는다(데이터 라벨 그대로 표시). 재화 이름은 건드리지 않음(PLAN2). 이번 추가: 비율 이름표 금지 + 코인/유물을 내주고 별빛 조각을 받는 선택지의 라벨에 양쪽 수치가 있는지 | test/shared/v2/fx47_exchange_label.test.js
+- 검증: `npm test` 4125 통과·0 실패, `v2_content_check` 오류 0, 슬롭 린트(`--fail-on error --baseline data/slop_baseline.json`) error 0. 클라이언트 코드·화면 변경이 없어 smoke_sw1·c1·t1·캡처는 돌리지 않았다.
+
+## FX46
+막 전환 문구가 실제와 다른 보스를 말하던 분기 누락. v2 는 막마다 보스가 둘 중 하나(`runmap.js` `rng.pick(enc.boss)`)인데 막 소개·쪽지는 한 명으로 못 박혀 있었다. 틀린 고정 문구 7건 → 보스별 분기.
+- 구조: `flavor.actBridge.byPrevBoss[BOSS_id]`(직전 막에서 실제로 쓰러뜨린 보스, 6종) > `actBridge.ACT_n`(보스 비특정 폴백) / `flavor.actIntro.ACT_n.byBoss[BOSS_id]`(이번 막 실제 보스 한 줄, 7종) + 공통 `lines`(보스 비특정 2줄). 엔진은 보스 보상 proceed 에서 `run.lastBossId = map.bossId` 기록(v1·v2 `run.js`; 옛 세이브엔 없어 공통 문구로 폴백, rng·seed 영향 없음). `story.js` `actNote(flavor, actId, prevBossId)`·`actIntroLines(flavor, actId, {bossId})`.
+- 전수 조사(`tools/fx46_audit.mjs`) 문구 | 판정
+  - actBridge.ACT_2 "크루피에는 수습이었어" | 거짓(달나방 막 포함) → byPrevBoss 로 이동, 공통은 "1막 딜러는"
+  - actBridge.ACT_3 "딜러 둘이 그만뒀어" | 거짓(직전 보스 무관) → "딜러가 그만뒀어" + byPrevBoss 2종
+  - actIntro.ACT_2 lines[1] "크루피에가 두고 간 칩" | 거짓 → 공통 문장으로 교체
+  - actIntro.ACT_2 lines[2] "2막 지배인은 모래시계 딜러" | 거짓(신기루 쌍둥이 막) → byBoss
+  - actIntro.ACT_3 lines[1] "모래시계 딜러의 장부" | 거짓 → "하우스 장부"
+  - actIntro.ACT_3 lines[2] "주교는 찾을 수 없다. 404" | 거짓(성가대 막) → byBoss
+  - actIntro.ACT_1 lines[2] "세 개의 환각 세계…첫 번째는 느리고, 끈적하고" | 거짓(네 막·달나방 막) → "네 개", 보스 묘사는 byBoss
+  - lore.json `BOSS_sand_dealer` "2막 지배인이고" | 조건부 → "2막 지배인 후보이고"
+  - 참/무관: achievements "1~3막 보스를 격파한다", deathLines.byAct.ACT_2[1] "신기루 상인"(상인), 이벤트 "신기루 시장", 유물 "크루피에 배지"·"쌍둥이 종"·코인 이름, `deathLines.byBoss`, `bossIntro`, 도움말·튜토리얼·클라이언트 코드 문자열(보스 이름 없음)
+- 변경 파일: `data/flavor.json`(`tools/fx46_apply.py` 로 생성), `data/lore.json`, `src/shared/run.js`, `src/shared/v2/run.js`, `src/client/story.js`, `src/client/scenes/runmap.js`(보스 줄 추가·쪽지 줄 폭 540), `test/client/act_text.test.js`, `tools/fx46_audit.mjs`, `tools/smoke_fx46.py`.
+- 검증: `act_text.test.js` 8건(전 조합 2×2·2×2·2, 폴백, 키 누락 0, 데이터 가드, 엔진 기록), `npm test` 4125 통과·0 실패, 슬롭 린트 error 0, `smoke_sw1` 47/47, `smoke_c1` FAILS 0, `resume_audit` 불일치 0, `smoke_fx46` 9/9(PC·land) 캡처 `out/fx46/*.png` 확인. `validate_events` 의 lore·shop 오류는 이번 변경 이전부터 있던 것.

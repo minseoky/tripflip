@@ -76,8 +76,18 @@ export function deathCard(flavor, bosses, { speciesId, act = 1, seed = 0 } = {},
   return { who, lines: [first, second].filter(Boolean) };
 }
 
-/** 다음 막 시작 화면의 하우스 쪽지(1막은 없음). */
-export const actNote = (flavor, actId) => str(flavor && flavor.actBridge && flavor.actBridge[actId]);
+/** 다음 막 시작 화면의 하우스 쪽지(1막은 없음). 직전 막에서 쓰러뜨린 보스(prevBossId) 별 문구 > 막 공통 문구(옛 세이브·보스 모름). */
+export const actNote = (flavor, actId, prevBossId = null) => {
+  const b = flavor && flavor.actBridge;
+  const base = str(b && b[actId]);
+  return base ? str(prevBossId && b.byPrevBoss && b.byPrevBoss[prevBossId]) || base : ''; // 쪽지가 없는 막(1막)은 비어 있다
+};
+
+/** 막 소개 화면 문구: { lines: 막 공통(보스 비특정) 문장들, bossLine: 이번 막 실제 보스 한 줄('' 이면 없음) }. */
+export const actIntroLines = (flavor, actId, { bossId = null } = {}) => {
+  const it = flavor && flavor.actIntro && flavor.actIntro[actId];
+  return { lines: arr(it && it.lines).slice(0, 2), bossLine: str(it && bossId && it.byBoss && it.byBoss[bossId]) };
+};
 
 /** 허브 팁: 규칙 팁과 세계관 조각을 번갈아(시간 슬롯 기준) 하나 고른다. */
 export function hubTip(flavor, slot) {

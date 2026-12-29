@@ -46,7 +46,7 @@ ai['ACT_3']['byBoss'] = {
     'BOSS_choir_static': '3막 지배인은 정전기 성가대다. 성부는 셋이고 음정은 지직거린다.',
 }
 ai['ACT_4']['byBoss'] = {
-    'BOSS_the_house': '4막 지배인은 하우스다. 이긴 적이 없어서 규칙이 두꺼워졌다.',
+    'BOSS_the_house': '최종막 지배인은 하우스다. 이긴 적이 없어서 규칙이 두꺼워졌다.',
 }
 
 out = json.dumps(f, ensure_ascii=False, indent=2) + ('\n' if raw.endswith('\n') else '')
