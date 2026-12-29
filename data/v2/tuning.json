@@ -3,7 +3,7 @@
   "constants": {
     "ENEMY_HP_PCT": 60,
     "BOSS_HP_PCT": 64,
-    "ENEMY_DMG_PCT": 100,
+    "ENEMY_DMG_PCT": 130,
     "BUST_PCT": [
       0,
       2,

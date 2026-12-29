@@ -427,7 +427,7 @@ function execOp(env, ef, ctx, act) {
         const e = ent(s, t);
         if (!e || e.alive === false) continue;
         // FX51: 플레이어 정산(payout)의 방어만 열기 배수를 받는다 — 즉시 효과·적 행동·소모품은 배수 없음
-        const mult = ctx.coin && ctx.coin.stage === 'P' && ctx.subject === 'player' && t === 'player' && !(typeof process !== 'undefined' && process.env.FX51_OFF) ? ctx.coin.mult : null;
+        const mult = ctx.coin && ctx.coin.stage === 'P' && ctx.subject === 'player' && t === 'player' ? ctx.coin.mult : null;
         const g = blockGain(n, { weak: stat(e, 'weak'), mult });
         if (env.trace && mult != null && ctx.coin.inst) env.trace.push({ kind: 'block', inst: ctx.coin.inst, base: n, mult, weak: stat(e, 'weak'), amount: g });
         gainBlockRaw(env, t, g, ctx.coin?.inst);
