@@ -57,7 +57,21 @@ def go(s):
     s.page.evaluate("() => { const r = window.__tf.ctx.state.run; r.gold = 999; }")
     info = s.page.evaluate("() => { const r = window.__tf.ctx.state.run; return r.shop.upgradeUsed; }")
     check('upgrade_unused_at_start', info is False, str(info))
-    s.page.evaluate("""() => { const t = window.__tf; const r = t.ctx.state.run; const c = r.pouch.cards[0]; r.pouch.cards.forEach(() => {}); }""")
+    s.click(494, 235, 0.8)  # 면 강화 → 주머니 선택 화면
+    s.shot(f'upgrade_pick_{MODE}')
+    print('widgets', [w['l'] for w in s.widgets() if w['l']][:20])
+    for _ in range(3):  # 첫 코인 카드를 눌러 고르고 앞면 강화
+        s.click(110, 120, 0.4)
+        if s.wclick('앞면 강화', 0.9):
+            break
+    st = run_state(s)
+    check('upgrade_used_after', st['up'] is True, str(st))
+    s.shot(f'upgrade_after_{MODE}')
+    g0 = st['gold']
+    s.click(494, 235, 0.6)  # 두 번째 시도: 토스트만, 골드 불변
+    s.shot(f'upgrade_second_{MODE}')
+    st2 = run_state(s)
+    check('second_upgrade_blocked', st2['gold'] == g0 and st2['screen'] == 'shop', str(st2))
     print('FAILS', FAILS)
 
 
