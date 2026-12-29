@@ -84,6 +84,14 @@ describe('planCached — 이미 보이는 패널은 고정 (FX34 ③)', () => {
   });
 });
 
+describe('lumpAvoidSets (UIQ7)', () => {
+  test('열기 띠(gauge)는 상세 덩어리에서 soft — 하늘 한가운데라 hard 면 상세가 면 설명만으로 깎인다', () => {
+    const { hard, soft } = lumpAvoidSets({ hot: [{ kind: 'gauge', x: 156, y: 94, w: 196, h: 51 }, { kind: 'hp', x: 52, y: 101, w: 96, h: 15 }] });
+    assert.equal(hard.length, 1);
+    assert.deepEqual(soft.map((r) => r.h), [51]);
+  });
+});
+
 describe('lumpAvoidSets (FX34)', () => {
   test('큰 핫 영역(적·플레이어 그림)은 soft, 체력·예고·버튼·다른 코인은 hard', () => {
     const { hard, soft } = lumpAvoidSets({

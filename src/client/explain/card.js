@@ -1,6 +1,7 @@
 // "방금 일어난 일" 카드 UI: 약한 딤(0.35) + 대상 구멍·점선 테두리·화살표 + 작은 설명 카드(제목·본문·「확인」).
 // 전투·런 화면 공용. 입력은 카드가 떠 있는 동안 전부 가로챈다(전투 씬은 이 동안 게임 시계도 멈춘다).
 import { drawPanel } from '../gfx/sprites.js';
+import { drawButtonChrome } from '../gfx/chrome.js';
 import { drawText, wrapText, measureText, cutTextLayer, PAL, C } from '../text.js';
 import { mergeRects, clipRect, padRect, placePanel, arrowFor, inRect, overlapArea, SCREEN } from '../tutorial/spotlight.js';
 import { titleOf, bodyOf } from './concepts.js';
@@ -103,7 +104,7 @@ export function createExplainCard(ctx) {
   }
 
   function drawBtn(g, r, label, hv, primary, font = 'sm') {
-    drawPanel(g, 'ui_button', r.x, r.y, r.w, r.h, { frame: hv ? 1 : 0 });
+    drawButtonChrome(g, r.x, r.y, r.w, r.h, { state: hv ? 'hover' : 'normal', variant: primary ? 'primary' : 'normal' }); // UIQ7: 보라 ui_button → 중립 크롬
     drawText(g, label, r.x + (r.w >> 1), r.y + (font === 'md' ? 5 : 6), { font, align: 'center', color: primary ? C.yellow_4 : C.white, shadow: true });
   }
 

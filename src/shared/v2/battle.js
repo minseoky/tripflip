@@ -485,7 +485,7 @@ function execOp(env, ef, ctx, act) {
       if (n > 0) drawCards(env, n);
       break;
     }
-    case 'heat': changeHeat(env, amountOf(env, ef, ctx).n, 'op'); break;
+    case 'heat': changeHeat(env, amountOf(env, ef, ctx).n, ctx.source?.kind === 'enemy' ? 'enemy' : 'op'); break; // 적 행동의 heat = 달아오름(DIFF1): 플레이어 열기 상승
     case 'cool': changeHeat(env, 0 - amountOf(env, ef, ctx).n, 'op'); break;
     case 'flip': opFlip(env, ef, ctx); break;
     case 'clone': opClone(env, ef, ctx); break;
@@ -960,6 +960,7 @@ function categoriesOf(effects) {
       case 'heal': if (toSelf) cats.add('buff'); break;
       case 'summon': cats.add('summon'); break;
       case 'addCoin': if (e.coin === 'randomCurse' || String(e.coin).startsWith('CUR_')) cats.add('hinder'); break;
+      case 'heat': if ((e.n ?? 0) > 0) cats.add('hinder'); break; // 적의 달아오름(플레이어 열기 상승)
       case 'apply': {
         const t = e.target ?? 'player';
         if (t === 'self' || t === 'allAllies' || t === 'owner') cats.add('buff');
@@ -993,6 +994,8 @@ function intentLabel(icon, flat, first, times, final = new Map()) {
   if (icon === 'hinder') {
     const cu = flat.filter((e) => e.op === 'addCoin' && (e.coin === 'randomCurse' || String(e.coin).startsWith('CUR_'))).reduce((n, e) => n + (e.n ?? 1), 0);
     if (cu > 0) return `저주 ${cu}`;
+    const ht = flat.filter((e) => e.op === 'heat').reduce((n, e) => n + (e.n ?? 0), 0);
+    if (ht > 0) return `달아오름 +${ht}`;
     const a = flat.find((e) => e.op === 'apply' && (e.target ?? 'player') !== 'self' && e.target !== 'allAllies' && e.target !== 'owner');
     return a ? `${STATUS_NAME[a.status] ?? '방해'} ${a.n ?? 1}` : '방해';
   }
@@ -1005,10 +1008,16 @@ function intentLabel(icon, flat, first, times, final = new Map()) {
   return '?';
 }
 
+// 열기 상승이 실제로 들어갈 값(changeHeat 와 같은 산식: noHeat 면 0, heatCap·HEAT_MAX 로 막힌다) — 달아오름 예고(DIFF1)
+function projectHeat(s, K, heat, n) {
+  if (n <= 0 || s.modifiers.noHeat) return heat;
+  return Math.max(heat, capHeat(s, K, addHeat(heat, n, K)));
+}
+
 // 적이 행동하기 전에 일어나는 변화를 예고에 미리 넣는다(FX28): 정산 때 플레이어 약화·취약 1 감소 · 앞선 적의 취약 부여·아군 힘 ·
 // 같은 행동 안에서 앞 효과(취약 부여 → 피해)의 영향. 실행 경로(opDamage/opBlock)와 같은 산식(attackDamage·blockGain)만 쓴다.
 function projectIntent(env, s, e, opts) {
-  const proj = { vuln: stat(s.player, 'vulnerable'), str: stat(e, 'strength'), weak: stat(e, 'weak') };
+  const proj = { vuln: stat(s.player, 'vulnerable'), str: stat(e, 'strength'), weak: stat(e, 'weak'), heat: s.player.heat };
   if (opts.decay !== false && proj.vuln > 0) proj.vuln -= 1;
   const idx = s.enemies.indexOf(e);
   for (const p of s.enemies.slice(0, Math.max(0, idx))) {
@@ -1017,6 +1026,7 @@ function projectIntent(env, s, e, opts) {
     if (!pm || pm.hidden) continue;
     const pctx = enemyCtx(p, { kind: 'enemy', id: p.id, inst: null });
     for (const ef of flatEffects(env, pm.effects ?? [], pctx)) {
+      if (ef.op === 'heat') { proj.heat = projectHeat(s, env.content.constants, proj.heat, computeAmount(ef, getVarOf(env, pctx)).n); continue; }
       if (ef.op !== 'apply') continue;
       const n = computeAmount(ef, getVarOf(env, pctx)).n;
       const tg = ef.target ?? 'player';
@@ -1047,6 +1057,7 @@ function intentViewBase(content, s, e, opts = {}) {
   }
   const proj = projectIntent(env, s, e, opts);
   const final = new Map();
+  const gains = new Map(); // 달아오름: 효과 → 실제로 오를 열기(상한·noHeat 반영)
   let first = null;
   let firstTimes = null;
   let total = 0;
@@ -1057,6 +1068,10 @@ function intentViewBase(content, s, e, opts = {}) {
       if (toSelf && ef.status === 'strength') proj.str += amt.n;
       if (toSelf && ef.status === 'weak') proj.weak += amt.n;
       if (!toSelf && ef.status === 'vulnerable' && amt.n > 0) proj.vuln += amt.n;
+    } else if (ef.op === 'heat') {
+      const nh = projectHeat(s, env.K, proj.heat, amt.n);
+      gains.set(ef, nh - proj.heat);
+      proj.heat = nh;
     } else if (ef.op === 'block') {
       final.set(ef, blockGain(amt.n, { weak: proj.weak }));
     } else if (ef.op === 'damage' && (ef.target ?? 'player') === 'player') {
@@ -1072,7 +1087,7 @@ function intentViewBase(content, s, e, opts = {}) {
   return {
     icon: cls.icon, secondary: cls.secondary, damage: first, times: firstTimes, total: first === null ? null : total, hidden: false,
     label: clip(intentLabel(cls.icon, flat, first, firstTimes, final)),
-    parts: intentParts(flat, (ef) => (final.has(ef) ? final.get(ef) : computeAmount(ef, getVarOf(env, ctx)).n), first, firstTimes, total),
+    parts: intentParts(flat, (ef) => (final.has(ef) ? final.get(ef) : computeAmount(ef, getVarOf(env, ctx)).n), first, firstTimes, total, gains),
   };
 }
 
@@ -1080,7 +1095,7 @@ function intentViewBase(content, s, e, opts = {}) {
  * 의도의 모든 구성요소(FX24-5): 칩이 한 줄에 아이콘+숫자로 전부 보여 주도록 행동 효과를 한 목록으로 낸다.
  * kind: attack(피해 n×times) · defend · buff(자신·아군 상태) · debuff(플레이어 상태) · heal · summon · curse(저주 코인). 같은 종류·상태는 합산한다.
  */
-function intentParts(flat, amountOf, first, firstTimes, total) {
+function intentParts(flat, amountOf, first, firstTimes, total, gains = new Map()) {
   const parts = [];
   const add = (kind, status, n, extra = {}) => {
     const hit = parts.find((p) => p.kind === kind && p.status === status && kind !== 'attack');
@@ -1098,11 +1113,18 @@ function intentParts(flat, amountOf, first, firstTimes, total) {
       case 'heal': if (toSelf) add('heal', null, amountOf(ef)); break;
       case 'summon': add('summon', null, ef.n ?? 1); break;
       case 'addCoin': if (ef.coin === 'randomCurse' || String(ef.coin).startsWith('CUR_')) add('curse', null, ef.n ?? 1); break;
+      case 'heat': {
+        const n = amountOf(ef);
+        if (n <= 0) break;
+        const hit = parts.find((p) => p.kind === 'heat'); // n = 적힌 수치, gain = 실제로 오를 열기(상한·noHeat 반영)
+        if (hit) { hit.n += n; hit.gain += gains.get(ef) ?? 0; } else parts.push({ kind: 'heat', status: null, n, gain: gains.get(ef) ?? 0 });
+        break;
+      }
       case 'apply': add(toSelf ? 'buff' : 'debuff', ef.status, amountOf(ef)); break;
       default: break;
     }
   }
-  const RANK = { attack: 0, defend: 1, summon: 2, curse: 3, debuff: 4, buff: 5, heal: 6 };
+  const RANK = { attack: 0, defend: 1, summon: 2, curse: 3, heat: 3, debuff: 4, buff: 5, heal: 6 };
   return parts.sort((a, b) => RANK[a.kind] - RANK[b.kind]); // 피해가 맨 앞 — 읽는 순서가 고정된다
 }
 

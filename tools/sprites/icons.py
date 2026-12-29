@@ -489,6 +489,19 @@ def in_tilt():
 
 
 @it
+def in_heat():
+    """달아오름(DIFF1): 주황 불꽃(뾰족한 혀 둘) + 오른쪽 위로 오르는 노랑 화살표 — 불씨(숯덩이·틈빛)·hype(큰 둥근 불꽃)와 다르게 '위로 오름'이 보이게."""
+    c = bg16()
+    flame = poly([(5.5, 1.5), (7, 4), (9, 6.5), (9.5, 9.5), (8, 12.5), (5.5, 13.5), (3, 12.5), (1.8, 9.5), (2.5, 7), (4, 5.5), (4.2, 3.5)])
+    c.shade(flame, RAMP['org'], hl=1, sh=1, mid=2)
+    c.fill(poly([(5.5, 7), (7.5, 9.5), (6.8, 12), (5.5, 12.5), (4, 12), (3.5, 9.5)]), 27)
+    c.fill(rect(5, 10, 6, 11), 28)
+    arrow = poly([(12.5, 1.5), (14.5, 4.5), (13.3, 4.5), (13.3, 8), (11.7, 8), (11.7, 4.5), (10.5, 4.5)])
+    c.fill(arrow, 27)
+    return c
+
+
+@it
 def in_summon():
     c = bg16()
     body = ell(6.0, 9.5, 4.4, 3.8)
@@ -678,7 +691,7 @@ def build_all():
 ST_ORDER = ['strength', 'dexterity', 'weak', 'vulnerable', 'frail', 'melt', 'spikes', 'regen', 'stun', 'marked',
             'blessed', 'jinx', 'glitch', 'hex', 'dazed', 'tilt', 'ember', 'chill', 'hype', 'vision']
 INT_ORDER = ['attack', 'attack_heavy', 'defend', 'buff', 'debuff', 'vibe', 'luck_down', 'jinx', 'hex', 'glitch',
-             'tilt', 'summon', 'unknown', 'stun', 'special']
+             'tilt', 'heat', 'summon', 'unknown', 'stun', 'special']
 NODE_ORDER = ['start', 'battle', 'elite', 'event', 'shop', 'rest', 'boss']
 RES_ORDER = ['shard', 'mojo', 'luck', 'trip', 'call', 'pouch', 'discard', 'exhaust']
 

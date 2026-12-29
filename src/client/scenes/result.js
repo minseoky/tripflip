@@ -1,5 +1,5 @@
 // 결과: 승리(만화경 버스트·코인 비·bgm_victory) / 패배(테이프 정지·bgm_defeat) + 점수 분해 카운트업 + 신기록 + 해금 카드 + 세이브 정산.
-import { createBackdrop } from './common.js';
+import { createBackdrop, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset, drawIcon, drawBackground } from '../gfx/sprites.js';
 import { drawCoin } from '../gfx/coins.js';
@@ -38,7 +38,7 @@ export const RESULT_SKIP_HINT = Object.freeze({ x: 528, y: 10, w: 100, h: 10 });
 const DEATH_CARD_TICKS = 190; // 사망 카드(종족·보스 한마디)를 점수표 앞에 보여 주는 시간(탭하면 건너뜀)
 
 export function createResultScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.3, seed: 41, motes: 22 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.3, seed: 41, motes: 22 });
   let ui = null;
   let t = 0;
   let summary = null;
@@ -267,7 +267,7 @@ export function createResultScene(ctx) {
       const rf = ctx.cycle.reduceFx;
       if (victory() || rf || !snap) backdrop.render(g);
       else {
-        drawBackground(g, 'bg_hub', snap, { reduceFx: false, camera: { x: 0, y: 0 } });
+        drawBackground(g, META_BG, snap, { reduceFx: false, camera: { x: 0, y: 0 } });
         g.globalAlpha = Math.min(0.62, 0.3 + t / 120);
         g.fillStyle = PAL[0];
         g.fillRect(0, 0, 640, 360);

@@ -65,7 +65,7 @@ describe('FX48 면 열기 표시 == 예측 == 실제', () => {
     const r = tossAs(V, C, base, inst, 'H');
     assert.equal(r.state.player.heat, 4, '열기 3 → 4');
     const B = C.constants.BUST_PCT;
-    assert.deepEqual([B[3], B[4]], [10, 16], '리뷰어가 본 터짐 10% → 16%(tuning BUST_PCT)');
+    assert.deepEqual([B[3], B[4]], [15, 24], '터짐 15% → 24%(tuning BUST_PCT, DIFF1 상향)');
     assert.deepEqual(r.events.filter((e) => e.t === 'bustCheck').map((e) => e.pBust), [B[4]]);
   });
 

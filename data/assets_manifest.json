@@ -36,7 +36,7 @@
     "#f2eefa"
   ],
   "summary": {
-    "total": 841,
+    "total": 842,
     "by_kind": {
       "coin": 394,
       "relic": 95,
@@ -47,7 +47,7 @@
       "portrait": 21,
       "event": 32,
       "bg": 36,
-      "icon": 81,
+      "icon": 82,
       "fx": 26,
       "ui": 63,
       "logo": 2
@@ -69,7 +69,7 @@
       "face": 3,
       "face_expr": 7,
       "intent": 8,
-      "intent_sub": 7,
+      "intent_sub": 8,
       "node": 7,
       "node_state": 21,
       "res": 8,
@@ -5804,6 +5804,19 @@
       "source": "code",
       "desc": "의도 보조 7종: 강공격(≥ 15), vibe 세부(행운 ↓·징크스·저주·글리치·틸트), 특수 ◆ — 툴팁·복합 의도의 보조 칸",
       "file": "assets/icons/icon_intent_tilt.png",
+      "status": "todo"
+    },
+    {
+      "id": "icon_intent_heat",
+      "kind": "icon",
+      "group": "intent_sub",
+      "size": "16x16",
+      "w": 16,
+      "h": 16,
+      "frames": 1,
+      "source": "code",
+      "desc": "달아오름(DIFF1): 적 행동이 내 열기를 올림 — 주황 불꽃 + 위로 오르는 노랑 화살표. 의도 칩의 열기 요소",
+      "file": "assets/icons/icon_intent_heat.png",
       "status": "todo"
     },
     {

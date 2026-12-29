@@ -262,7 +262,7 @@ v1 §4.4 와 같은 멤버: `constants`, `getCoin/hasCoin/listCoins({rarity?,spe
 | `apply` | `status, n, target?` | IPBT | 상태 8종만(§6) |
 | `cleanse` | `status \| "debuffs"`, `target?` | IPBT | |
 | `draw` | `n` | IT | 손에 코인 +n(모조·콜·예지의 후속) |
-| `heat` | `n` | IT | 열기 +n(`addHeat`). **판정 없음** — 토스 7단계가 최종 열기로 판정. `noHeat` 면 0 |
+| `heat` | `n`, `target?` | ITB | 열기 +n(`addHeat`). **판정 없음** — 토스 7단계가 최종 열기로 판정. `noHeat` 면 0. **적 행동(B)에서는 "달아오름"(DIFF1)**: `{op:'heat', n, target:'player'}` 가 플레이어 열기를 올린다(`heatCap`·`HEAT_MAX` 로 막힘, heat 이벤트 `cause:'enemy'`). 의도 분류 = `hinder`, 라벨 `달아오름 +N` |
 | `cool` | `n` | IT | 열기 −n(최소 0) |
 | `flip` | `target: last\|prev\|choose\|allTails\|allHeads\|all` | IT | 뒤집기 H↔T, J→H. 새 면 `instant` 발동. **열기·`heatAdded` 재계산 없음**, 판정 없음(V17) |
 | `clone` | `target: last\|prev`, `n = 1` | IT | 복제(temp, `heatAdded 0`, instant 없음, 판정 없음)(V18). 복제마다 `clone` → (복제 코인의 연속 ≥ 2 면) `streak` 이벤트 + `streak` 트리거 → `cloned` 트리거. 판 가득이면 `fizzle{reason:'tableFull'}` |
@@ -612,7 +612,7 @@ v1 §8.14 와 같다: `{ outcome, kind, hp, maxHp, turns, goldDelta, items, pouc
 ```
 `icon ∈ attack, defend, buff, hinder, summon, unknown`(REDESIGN §4.9). 분류: `damage` → attack; `block` → defend; 자기·allAllies `apply`(힘·가시)·`heal` → buff; 플레이어 대상 `apply`(약화·취약·용해·징크스·불씨) → **hinder**; `summon` → summon; `hidden` → unknown(수치 null, `hinderReveal` 이면 `secondary` 만 실제). 복합: attack 이면 secondary = (defend > hinder > buff) 첫 존재. `damage` = 첫 공격 1타 예측(적 힘·약화·플레이어 취약·`damageTakenFlat`·배율), `label` ≤ 10자(`"7"`, `"5×2"`, `"방어 8"`, `"힘 +2"`, `"징크스 2"`, `"부하 1"`, `"?"`).
 
-**`parts`(FX24-5)**: 행동의 **모든 구성요소**를 순서(attack → defend → summon → curse → debuff → buff → heal)대로 낸 목록 `[{kind, status|null, n, times?, total?}]`(같은 종류·상태는 합산). 클라이언트 의도 칩은 `parts` 로 요소마다 아이콘+숫자를 그린다(복합 행동 = 피해+상태 등). `hidden`·`unknown` 은 `[]`.
+**`parts`(FX24-5)**: 행동의 **모든 구성요소**를 순서(attack → defend → summon → curse → debuff → buff → heal)대로 낸 목록 `[{kind, status|null, n, times?, total?}]`(같은 종류·상태는 합산). DIFF1: `{kind:'heat', status:null, n, gain}` 추가(순서는 curse 와 같은 자리 — debuff 앞) — `n` 은 적힌 수치, `gain` 은 적이 움직일 때 실제로 오를 열기(`min(n, 상한−열기)`, `noHeat`·`heatCap` 반영, 앞선 적의 달아오름 누적). 클라이언트 의도 칩은 `parts` 로 요소마다 아이콘+숫자를 그린다(복합 행동 = 피해+상태 등). `hidden`·`unknown` 은 `[]`.
 `enemyMaxHp(content, id, scale)` · `encounterMaxHp(content, id, scale)`(party 보스는 구성원 합계) · `runEnemyMaxHp(content, dose, id)`: 전투 생성(`makeEnemy`)과 지도·도감 표시가 같이 쓰는 적 최대 체력(`ENEMY_HP_PCT`·`BOSS_HP_PCT`·도즈 `hpPct`/`bossHpPct`/`houseHp` 반영).
 `run.reward.coinResult`(FX24-1): `{result:'picked', index, id}` | `{result:'skipped', gold}` — 코인 보상 결과의 정본(저장·이어하기에 남음). 이벤트 `rewardPicked{index,id}` · `rewardSkipped{gold}`. `gold` 는 건너뛰어 받은 별빛 조각(FX29b: 전투 보상 `reward.gold` 와 따로 표시; 옛 저장엔 없음).
 

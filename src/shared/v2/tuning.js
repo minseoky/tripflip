@@ -10,6 +10,8 @@
 //   actHpPct       : { "1": 100, "2": 110, "3": 120 } — 막별 적(보스 포함) 체력 배율(%). 전역 배율 ENEMY_HP_PCT 위에 곱해진다
 //   heatPunish     : { when: 5, mulPct: 130, kinds: ["normal","elite"] } — 반응형 의도 확대(REDESIGN §9.3): 순차·가중 AI 적마다 "플레이어 열기 ≥ when 이면 가장 센 공격을 mulPct% 로" 규칙을
 //                    앞에 얹는다(원 AI 는 fallback). 턴을 열기 높게 끝내는 플레이를 벌한다
+//   heatUp         : { enabled, moves: [{ file: 'enemies'|'bosses', id, move, n, mechanic? }] } — 적 "달아오름"(DIFF1): enabled 면 지정한 적 행동 끝에
+//                    { op:'heat', n, target:'player' }(플레이어 열기 +n)를 붙이고 mechanic(도감 설명)을 바꾼다. enabled 가 아니면 아무 일도 없다(중립 스위치)
 //   patch          : [{ file, id, set: { "dot.path": value } }] — coins/species/relics/items/enemies/bosses 의 항목을 부분 수정(value null = 삭제)
 import { DEFAULT_CONSTANTS_V2 } from './constants.js';
 import { dmgSum } from './migrate.js';
@@ -95,6 +97,15 @@ export function applyTuning(raw) {
       for (const k of keys.slice(0, -1)) o = o[k];
       if (value === null) delete o[keys.at(-1)];
       else o[keys.at(-1)] = value;
+    }
+  }
+  if (t.heatUp?.enabled) {
+    for (const h of t.heatUp.moves ?? []) {
+      const e = out[h.file]?.[ROOT_KEY[h.file]]?.find((x) => x.id === h.id);
+      const mv = e?.moves?.[h.move];
+      if (!mv) throw new Error(`tuning.heatUp: ${h.file}/${h.id}.${h.move} 없음`);
+      mv.effects = [...(mv.effects ?? []), { op: 'heat', n: h.n, target: 'player' }];
+      if (h.mechanic) e.mechanic = h.mechanic;
     }
   }
   return out;

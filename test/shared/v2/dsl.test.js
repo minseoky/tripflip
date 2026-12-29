@@ -29,7 +29,8 @@ describe('Rules v2 · dsl(효과 DSL)', () => {
       for (const op of V.REMOVED_OPS) assert.ok(!(op in V.OPS), `삭제 op ${op} 가 OPS 에 남아 있다`);
     });
     test('단계: heat·cool·draw·flip·clone = IT, damage·block = PBT', () => {
-      for (const op of ['heat', 'cool', 'draw', 'flip', 'clone']) assert.equal([...V.OPS[op]].sort().join(''), 'IT', op);
+      for (const op of ['cool', 'draw', 'flip', 'clone']) assert.equal([...V.OPS[op]].sort().join(''), 'IT', op);
+      assert.equal([...V.OPS.heat].sort().join(''), 'BIT', 'heat — DIFF1: 적 행동(B)에서 달아오름');
       assert.equal([...V.OPS.damage].sort().join(''), 'BPT');
       assert.equal([...V.OPS.block].sort().join(''), 'BPT');
     });

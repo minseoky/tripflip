@@ -187,7 +187,7 @@ export function createStage({ ctx, content, species, reduceFx }) {
     }
   }
 
-  const INTENT_COLOR = (icon) => (/attack/.test(icon) ? C.orange_3 : /defend/.test(icon) ? C.cyan_3 : /buff|heal/.test(icon) ? C.lime_3 : /summon/.test(icon) ? C.yellow_3 : /debuff|hex|jinx|tilt|stun|vibe/.test(icon) ? C.orange_4 : C.yellow_4);
+  const INTENT_COLOR = (icon) => (/attack/.test(icon) ? C.orange_3 : /defend/.test(icon) ? C.cyan_3 : /buff|heal/.test(icon) ? C.lime_3 : /summon/.test(icon) ? C.yellow_3 : /debuff|hex|jinx|tilt|heat|stun|vibe/.test(icon) ? C.orange_4 : C.yellow_4);
   const WORDLESS = /attack|defend/; // 아이콘만으로 뜻이 서는 의도는 한 단어를 붙이지 않는다
 
   /** 적 머리 위 의도·체력·방어, 발 아래 이름(2마리 이상이거나 가리킬 때만)·상태. hot[] 에 툴팁 영역을 쌓는다. */
@@ -206,9 +206,12 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const bh = boss && solo ? 6 : 5;
       const by = ty - (boss ? 14 : 10); // 보스는 모자·뿔 끝과 닿지 않게 4px 더 띄운다
       const frac = e.hp / Math.max(1, e.maxHp);
-      hpBar(g, cx - (bw >> 1), by, bw, bh, frac, u.hpGhost, frac <= 0.3 ? PAL[23] : PAL[30]);
-      if (boss && solo) for (const q of [0.25, 0.5, 0.75]) { g.fillStyle = PAL[0]; g.fillRect(cx - (bw >> 1) + Math.round(bw * q), by, 1, bh); } // 보스 눈금
-      drawText(g, `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`, cx + (bw >> 1) + 3, by - 2, { font: 'sm', color: C.white, outline: PAL[0] });
+      const hpTxt = `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`;
+      // UIQ7: 오른쪽 끝 적(합창단 셋째 등)은 숫자가 화면 밖으로 잘린다 → 막대·숫자를 넘친 만큼 통째로 왼쪽으로 민다
+      const sx = Math.max(0, cx + (bw >> 1) + 3 + measureText(hpTxt, 'sm') - 636);
+      hpBar(g, cx - (bw >> 1) - sx, by, bw, bh, frac, u.hpGhost, frac <= 0.3 ? PAL[23] : PAL[30]);
+      if (boss && solo) for (const q of [0.25, 0.5, 0.75]) { g.fillStyle = PAL[0]; g.fillRect(cx - (bw >> 1) - sx + Math.round(bw * q), by, 1, bh); } // 보스 눈금
+      drawText(g, hpTxt, cx + (bw >> 1) + 3 - sx, by - 2, { font: 'sm', color: C.white, outline: PAL[0] });
       if (e.block > 0) {
         const bx = cx - (bw >> 1) - 19;
         drawIcon(g, 'icon_intent_defend', bx, by - 6);

@@ -1,5 +1,5 @@
 // 크레딧(push): 제작·폰트·모델·라이선스·"실제 돈이 오가지 않습니다" 고지. 자동 스크롤(휠·드래그·↑↓ 로 수동), 눌러서 닫기.
-import { createBackdrop } from './common.js';
+import { createBackdrop, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawAsset } from '../gfx/sprites.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
@@ -31,7 +31,7 @@ export function layoutCredits(wrapWidth = 420) {
 }
 
 export function createCreditsScene(ctx) {
-  const backdrop = createBackdrop(ctx, { dim: 0.6, seed: 41, motes: 20 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.6, seed: 41, motes: 20 });
   let ui = null;
   let scroll = -140;
   let lay = { items: [], total: 0 };

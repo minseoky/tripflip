@@ -3,7 +3,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as V2 from '../../src/shared/v2/index.js';
-import { contentV2 } from '../helpers/c1_v2.js';
+import { contentV2, loadRawV2 } from '../helpers/c1_v2.js';
 import { simulate, buildTutorialBattle, tutorialContentV2, TUT_HAND1, TUT_POUCH_IDS, TUT_ENEMY_ID, FORCE } from '../../src/client/tutorial/v2/scenario.js';
 import { forceTossV2, seedFor, bustSeedFor } from '../../src/client/tutorial/v2/force.js';
 import { buildStepsV2, intentRect2, gaugeRect2, settleLineRect } from '../../src/client/tutorial/v2/steps.js';
@@ -53,6 +53,20 @@ describe('v2 튜토리얼 시나리오(실제 data/v2)', () => {
     assert.equal(r.state.enemies[0].hp, r.state.enemies[0].maxHp - 7);
     const cash = r.log.events.find((e) => e.t === 'cashoutStart');
     assert.equal(cash.mult, 120);
+  });
+
+  test('튜닝(data/v2/tuning.json)을 얹은 실제 게임 수치에서도 완주하고 체력은 엔진 값에서 읽는다(UIQ7)', () => {
+    const raw = loadRawV2();
+    raw.tuning = json('data/v2/tuning.json');
+    const tuned = V2.createContent(raw);
+    const r = simulate(tuned);
+    assert.equal(r.ok, true, r.why);
+    const hit = r.log.events.filter((e) => e.t === 'damage' && e.target === 'player').at(-1);
+    const blocked = r.log.events.filter((e) => e.t === 'block' && e.target === 'player').reduce((a, e) => a + e.delta, 0);
+    const pct = raw.tuning.constants?.ENEMY_DMG_PCT ?? 100;
+    assert.equal(hit.amount, Math.max(1, Math.floor((8 * pct) / 100)), '허수아비 공격 = 기본 8 × ENEMY_DMG_PCT');
+    assert.equal(r.state.player.hp, 40 - Math.max(0, hit.amount - blocked), '체력 = 40 − (공격 − 방어)');
+    assert.ok(r.state.player.hp >= 37 && r.state.player.hp <= 40, `체력 ${r.state.player.hp}`);
   });
 
   test('결정성: 같은 입력이면 같은 이벤트(두 번 돌려 동일)', () => {
@@ -195,12 +209,12 @@ describe('도움말·팁·허브 가이드·키워드 사전(v2)', () => {
     assert.ok(16 + 4 + ids.length <= 64);
   });
 
-  test('용어 사전 v2: 그룹 필터 5개 + 전체, 37개가 그룹으로 빠짐없이 나뉜다', () => {
+  test('용어 사전 v2: 그룹 필터 5개 + 전체, 38개가 그룹으로 빠짐없이 나뉜다', () => {
     const list = json('data/v2/keywords.json').keywords;
-    assert.equal(list.length, 37);
+    assert.equal(list.length, 38);
     assert.deepEqual(FILTERS_V2.map((f) => f.id), ['all', ...Object.keys(GROUP_LABEL_V2)]);
     const total = Object.keys(GROUP_LABEL_V2).reduce((n, g) => n + glossaryRows(list, g, true).length, 0);
-    assert.equal(total, 37);
-    assert.equal(glossaryRows(list, 'all', true).length, 37);
+    assert.equal(total, 38);
+    assert.equal(glossaryRows(list, 'all', true).length, 38);
   });
 });

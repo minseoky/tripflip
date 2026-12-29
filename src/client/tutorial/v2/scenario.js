@@ -37,7 +37,7 @@ export function tutorialEnemyDef(base) {
   return {
     ...base,
     id: TUT_ENEMY_ID, name: TUT_ENEMY_NAME, kind: 'normal', hp: TUT_ENEMY_HP, size: 'normal', vibe: null, triggers: [],
-    mechanic: `연습용 허수아비. 매 턴 공격(${TUT_ENEMY_HIT})만 해요.`,
+    mechanic: '연습용 허수아비. 매 턴 공격만 해요.',
     moves: { whack: { name: '콩!', effects: [{ op: 'damage', n: TUT_ENEMY_HIT, target: 'player' }] } },
     ai: { type: 'sequence', moves: ['whack'], loop: true },
     quote: '때려 봐. 아프지 않으니까.',

@@ -27,7 +27,7 @@ describe('FX32 소진 키워드', () => {
     assert.match(k.long, /그 수치가 0이 돼요/);
     assert.match(k.long, /일회용과는 달라요/);
     assert.match(kwRaw.keywords.find((x) => x.id === 'oneshot').long, /소진과는 달라요/);
-    assert.equal(kwRaw.keywords.length, 37);
+    assert.equal(kwRaw.keywords.length, 38);
   });
   test('면 문구의 "(소진)" 이 키워드로 잡힌다(괄호·숫자 뒤·조사)', () => {
     assert.ok(ids('🔥1 피해 4+열기×3(소진)').includes('consume'));

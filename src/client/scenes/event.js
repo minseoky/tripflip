@@ -15,10 +15,11 @@ import { createRunHud } from '../runscreens/hud.js';
 import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { dimRect, drawSlotIcon } from '../runscreens/cards.js';
-import { requireText, eventTossEvent, summarizeEvents } from '../runscreens/model.js';
+import { requireText, eventTossEvent, summarizeEvents, choicePreview } from '../runscreens/model.js';
 import { mulberry32 } from '../gfx/dissolve.js';
 import { drawKeywordText, keywordsFor, drawKeywordPanel, layoutKeywordText } from '../keywords/draw.js';
 import { choiceLayout } from './event_layout.js';
+import { previewLines, layoutPreview } from './event_preview.js';
 
 const BAND_Y = 34;
 const TONE_DOWN = new Set(['event_zen_garden', 'event_glass_desert']);
@@ -256,25 +257,29 @@ export function createEventScene(ctx) {
     }
   }
 
+  let prevLay = null;
+  function previewLayout() {
+    if (prevLay && prevLay.key === view) return prevLay.lay;
+    const blocks = evDef.choices.map((def) => ({ lines: previewLines(choicePreview(def, ctx.content), !!ctx.state.settings.showProb) }));
+    const lay = layoutPreview(blocks, { width: RIGHT.w - 16, maxH: RIGHT.h - 34, lineH: 11, gap: 6, numW: 14, measure: (tx) => measureText(tx, 'sm') });
+    prevLay = { key: view, lay };
+    return lay;
+  }
+
   function drawRight(g) {
     drawPanel(g, 'ui_frame_dark', RIGHT.x, RIGHT.y, RIGHT.w, RIGHT.h, { alpha: 0.92 });
     const cx = RIGHT.x + (RIGHT.w >> 1);
     if (phase === 'choose') {
-      const hov = hoverChoice >= 0 ? view.choices[hoverChoice] : null;
-      if (hov && hov.chance) {
-        drawText(g, '코인으로 결정', cx, RIGHT.y + 12, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
-        const p = hov.chance.p;
-        drawCoin(g, ctx.content.coinView({ id: 'BAS_jab', up: { H: 0, T: 0 }, merged: false }), { x: cx - 32, y: RIGHT.y + 40, frame: ctx.cycle.reduceFx ? 0 : idleSpinFrame(t, 5), scale: 2, clock: ctx.cycle.clock });
-        if (ctx.state.settings.showProb) {
-          drawIcon(g, 'icon_face_h', cx - 56, RIGHT.y + 130);
-          drawText(g, `앞면 ${p}%`, cx - 40, RIGHT.y + 131, { font: 'md', color: C.orange_3, shadow: true });
-          drawIcon(g, 'icon_face_t', cx + 8, RIGHT.y + 130);
-          drawText(g, `뒷면 ${100 - p}%`, cx + 24, RIGHT.y + 131, { font: 'md', color: C.cyan_3, shadow: true });
-        }
-        drawText(g, '앞면이면 성공', cx, RIGHT.y + 156, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-      } else {
-        drawText(g, '어떻게 할까요?', cx, RIGHT.y + 74, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
-        drawText(g, '확률이 걸린 선택지는\n코인을 던져 정해요', cx, RIGHT.y + 98, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      // UIQ7: 선택지별 결과 미리보기(호버·키보드 선택 줄 강조). 터치는 호버가 없으니 전부 한 번에 보여 준다.
+      drawText(g, '어떻게 할까요?', cx, RIGHT.y + 6, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
+      const lay = previewLayout();
+      const ox = RIGHT.x + 8;
+      const oy = RIGHT.y + 26;
+      if (hoverChoice >= 0 && lay.bars[hoverChoice]) { const b = lay.bars[hoverChoice]; g.fillStyle = C.yellow_3; g.fillRect(ox - 5, oy + b.y, 1, b.h); }
+      for (const it of lay.items) {
+        const dis = view.choices[it.block] && !view.choices[it.block].enabled;
+        const color = it.num ? (hoverChoice === it.block ? C.yellow_3 : C.mauve_2) : dis ? C.mauve_1 : it.role === 'H' ? C.orange_3 : it.role === 'T' ? C.cyan_3 : it.sep || it.ellipsis ? C.mauve_1 : TONE[it.tone] || C.white;
+        drawText(g, it.text, ox + it.x, oy + it.y, { font: 'sm', color, shadow: true });
       }
       // S1(KID #66): 오른쪽 "용어 설명" 패널은 없앴다 — 낱말 설명은 가리킬 때 뜨는 툴팁(evTips)으로만
       return;

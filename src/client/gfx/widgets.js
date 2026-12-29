@@ -339,9 +339,9 @@ export function createUi(ctx) {
     return m;
   }
 
-  /** 툴팁 영역 등록. content = 문자열|문자열[]|(g, anchor)=>void. key 가 같으면 한 영역. opts.coin = 코인 툴팁(FX41: 마우스는 호버=기본·Shift=상세, 터치는 탭=기본 고정·길게 누르기=상세 고정). */
+  /** 툴팁 영역 등록. content = 문자열|문자열[]|(g, anchor)=>void. key 가 같으면 한 영역. opts.coin = 코인 툴팁(FX41: 마우스는 호버=기본·Shift=상세, 터치는 탭=기본 고정·길게 누르기=상세 고정). opts.noTapPin = 탭으로는 고정하지 않음(상점처럼 탭=선택인 화면, 길게 누르기만 상세). */
   function tipRegion(rect, content, key, opts = {}) {
-    tips.push({ rect, content, key: key || `t${tips.length}`, coin: !!opts.coin });
+    tips.push({ rect, content, key: key || `t${tips.length}`, coin: !!opts.coin, noTapPin: !!opts.noTapPin });
   }
   const clearTips = () => { tips.length = 0; };
   const clear = () => { widgets = []; tips.length = 0; focus = null; hover = null; pressed = null; tpin = null; };
@@ -395,7 +395,7 @@ export function createUi(ctx) {
         hover = null;
         if (!ev.afterLongPress && !ev.dragged) { // FX41: 코인 영역을 한 번 탭하면 기본 툴팁 고정, 상세가 떠 있는 곳을 다시 탭하면 닫는다
           const t = tipAt(ev.x, ev.y);
-          if (t && t.coin) tpin = tpin && tpin.key === t.key && tpin.level === 'detail' ? null : { key: t.key, level: 'basic' };
+          if (t && t.coin && !t.noTapPin) tpin = tpin && tpin.key === t.key && tpin.level === 'detail' ? null : { key: t.key, level: 'basic' };
         }
       }
       if (w && !w.disabled && (inRect(w.hit || w, ev.x, ev.y) || widgetAt(ev.x, ev.y) === w) && !ev.afterLongPress && !ev.noActivate && !(ev.dragged && !w.drag)) {
@@ -515,7 +515,7 @@ export function createUi(ctx) {
   }
 
   const host = {
-    button, toggle, slider, tabs, list, modal, tipRegion, clearTips, clear, add, unpin: () => { tpin = null; },
+    button, toggle, slider, tabs, list, modal, tipRegion, clearTips, clear, add, unpin: () => { tpin = null; }, pinnedTip: () => tpin,
     update, render, onInput,
     focusOn(w) { focus = w; focusVisible = true; },
     focused: () => focus,

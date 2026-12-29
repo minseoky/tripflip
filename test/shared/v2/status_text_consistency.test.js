@@ -110,7 +110,9 @@ describe('FX31 · 상태 문구 일관성', () => {
     }
     test('열기·판·방어 등 지속 키워드 long 이 spec 상수와 같다', () => {
       const K = SPEC.keywords;
-      assert.ok(byId.heat.long.includes(`${K.heat.decayBy} 줄어`) && byId.heat.long.includes(`최대 ${K.heat.cap}`));
+      // DIFF1: 실제 게임의 턴 사이 열기 감소량은 tuning.json 이 정한다(0 = 이월 — 문구는 '그대로 남고')
+      const tunedDecay = JSON.parse(readFileSync(join(ROOT, 'data/v2/tuning.json'), 'utf8')).constants?.HEAT_DECAY_FLAT ?? K.heat.decayBy;
+      assert.ok(byId.heat.long.includes(tunedDecay > 0 ? `${tunedDecay} 줄어` : '그대로 남') && byId.heat.long.includes(`최대 ${K.heat.cap}`));
       assert.ok(byId.table.long.includes(`최대 ${K.table.cap}장`));
       assert.ok(byId.jackpot.long.includes(`기본 ${K.jackpot.base}%`));
       assert.ok(byId.mult.long.includes(`×${K.mult.cap}`));

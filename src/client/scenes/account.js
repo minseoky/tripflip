@@ -1,7 +1,7 @@
 // 계정: 보조 함수(로그아웃·진행 초기화; 허브·설정 공용) + 계정 씬(push, 허브에서 호출).
 import { createSave } from '../../shared/save.js';
 import { ACCOUNT_HINT, GUEST_KEY } from './title.js';
-import { createBackdrop, dimScreen } from './common.js';
+import { createBackdrop, dimScreen, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset } from '../gfx/sprites.js';
 import { drawText, C } from '../text.js';
@@ -43,7 +43,7 @@ const RECOVERY_HELP = '복구 코드는 가입할 때 한 번만 보여 줘요. 
 
 /** 계정 씬(push): 닉네임·저장 위치·요약 + 로그아웃 · 복구 코드 안내 · 진행 초기화(2단계) · 계정 삭제(로그인 화면 이동). */
 export function createAccountScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.55, seed: 81, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.55, seed: 81, motes: 10 });
   let ui = null;
   let t = 0;
   let sum = null;

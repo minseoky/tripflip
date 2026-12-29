@@ -1,5 +1,5 @@
 // 도움말(push 오버레이): 「규칙」 탭 = 핵심 규칙 6장 카드 슬라이드(이전/다음/닫기·진행 점·←→ 키), 「용어 사전」 탭 = 지금까지 본 상황 해설 개념 목록(못 본 건 ???). 예시 그림은 게임 에셋(코인·아이콘·노드·바)을 2배로 그린다.
-import { createBackdrop } from './common.js';
+import { createBackdrop, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon, drawBackground } from '../gfx/sprites.js';
 import { drawText, wrapText, C, PAL } from '../text.js';
@@ -27,7 +27,7 @@ const GROUP_LABEL = { battle: '전투', status: '상태', run: '화면' };
 export const slideTo = (page, delta, n = 1) => Math.max(0, Math.min(n - 1, page + delta));
 
 export function createHelpScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.5, seed: 41, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.5, seed: 41, motes: 10 });
   let ui = null;
   let t = 0;
   let wrapped = [];
@@ -104,7 +104,7 @@ export function createHelpScene(ctx) {
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
       if (ctx.scenes.depth() <= 1) backdrop.render(g);
-      else { g.fillStyle = PAL[1]; g.fillRect(0, 0, 640, 360); drawBackground(g, 'bg_title', ctx.cycle.clock, { reduceFx: reduce(), dim: 0.55 }); }
+      else { g.fillStyle = PAL[1]; g.fillRect(0, 0, 640, 360); drawBackground(g, META_BG, ctx.cycle.clock, { reduceFx: reduce(), dim: 0.55 }); }
       drawText(g, '도움말', 20, 12, { font: 'lg', color: C.yellow_3, shadow: true });
       if (mode === 'glossary') { renderGlossary(g); ui.render(g); return; }
       if (mode === 'keywords') { kwTab.render(g, ctx.input ? ctx.input.pointer : { x: -1, y: -1 }); ui.render(g); return; }

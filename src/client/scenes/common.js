@@ -2,6 +2,10 @@
 import { drawBackground, drawAsset, drawPanel } from '../gfx/sprites.js';
 import { drawText, measureText, clearTextLayer, PAL, C } from '../text.js';
 import { mulberry32 } from '../gfx/dissolve.js';
+import { metaPalette } from '../gfx/actpalette.js';
+
+/** 허브·종족·설정·도감 등 메타 화면 공통 배경(UIQ2 팔레트 getter 정본, UIQ7: 문자열 'bg_hub' 하드코딩 제거). */
+export const META_BG = metaPalette('hub').bg;
 
 /** 허브·종족 선택·설정 등이 쓰는 배경. dim = 어둡게(0~1). 카메라는 살짝 흔들리는 패럴랙스(효과 줄이기 시 정지). */
 export function createBackdrop(ctx, { bg = 'bg_title', dim = 0.35, seed = 7, motes = 26 } = {}) {

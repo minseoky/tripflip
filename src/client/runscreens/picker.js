@@ -23,10 +23,11 @@ import { drawStratRow } from '../gfx/stratchip.js';
 import { stratChips } from '../strat.js';
 import { createCardTap, isTouchLike } from '../tapgate.js';
 import { tipCoachOnce } from '../tipcoach.js';
+import { flyTicks, flyPose } from './flytray.js';
 
 const FLY_TICKS = 26;
 
-export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly = null, overlay = false, deferTip = false } = {}) {
+export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly = null, overlay = false, deferTip = false, deferFly = false } = {}) {
   const rect = { ...rect0 };
   let entries = [];
   let views = [];
@@ -104,12 +105,15 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     const e = entries[i];
     const cells = cellRects();
     const c = cells[i];
+    // FX55: opts.commit(i, e) — 상태를 먼저 확정(true)하고 날아가는 연출은 그 뒤. false 면 연출 없이 중단(호출 쪽이 따로 처리).
+    const committed = opts.commit ? opts.commit(i, e) : undefined;
+    if (committed === false) return;
     const to = opts.target ? opts.target(e, i) : { x: 320, y: 16 };
     const from = e.kind === 'coin' && layout === 'cols'
       ? { x: c.cardX + ((CARD_W * c.scale) >> 1), y: c.cardY + 40 * (c.scale || 1) }
       : { x: c.x + 24, y: c.y + (c.h >> 1) };
     ctx.audio.playSfx(e.kind === 'relic' ? 'sfx_relic_get' : 'sfx_coin_pick');
-    anim = { i, t: 0, from, to };
+    anim = { i, t: 0, from, to, committed: committed === true, card: committed === true && layout === 'rows' && e.kind === 'relic' };
     if (skipBtn) skipBtn.disabled = true;
   }
 
@@ -120,6 +124,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     ctx.fx.play('fx_ring', a.to.x, a.to.y, { scale: 1, ticksPer: 2 });
     ctx.fx.burst('star', a.to.x, a.to.y, { count: 6 });
     if (onFly) onFly(entries[a.i], a.i);
+    if (a.committed) { if (opts.onDone) opts.onDone(a.i, entries[a.i]); return; }
     if (opts.onPick) opts.onPick(a.i, entries[a.i]);
   }
 
@@ -133,7 +138,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
         const u = (anim.t - 8) / (FLY_TICKS - 8);
         ctx.fx.burst('spark', anim.from.x + (anim.to.x - anim.from.x) * u, anim.from.y + (anim.to.y - anim.from.y) * u, { count: 1 });
       }
-      if (anim.t >= FLY_TICKS) finishAnim();
+      if (anim.t >= (anim.card ? flyTicks(ctx.cycle.reduceFx) : FLY_TICKS)) finishAnim();
     }
   }
 
@@ -144,7 +149,8 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
   }
 
   function onInput(ev) {
-    if (!state.active || anim) return state.active;
+    if (!state.active) return false;
+    if (anim) return !anim.committed; // FX55: 상태가 이미 확정된 연출 중에는 「계속」 같은 다른 입력을 막지 않는다
     const onSkipBtn = skipBtn && !skipBtn.hidden && !skipBtn.disabled && ev.x !== undefined && inRect({ x: skipBtn.x, y: skipBtn.y - 6, w: skipBtn.w, h: Math.max(40, skipBtn.h + 12) }, ev.x, ev.y);
     if (ev.type === 'pointermove') {
       skipHover = !!onSkipBtn;
@@ -275,10 +281,40 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     g.globalAlpha = 1;
   }
 
+  /** 선택한 카드가 목표로 날아가는 장면. deferFly 면 씬이 HUD 위에 따로 부른다. */
+  function renderFly(g) {
+    if (!anim) return;
+    const cells = cellRects();
+    const e = entries[anim.i];
+    const c = cells[anim.i];
+    if (anim.card) { // FX55: 유물 카드 통째로 작아지며 유물 줄로
+      const pose = flyPose({ from: c, to: anim.to, t: anim.t, reduceFx: ctx.cycle.reduceFx });
+      g.save();
+      g.translate(Math.round(pose.x), Math.round(pose.y));
+      g.scale(pose.scale, pose.scale);
+      g.translate(-(c.x + (c.w >> 1)), -(c.y + (c.h >> 1)));
+      renderRow(g, anim.i, c, pose.alpha);
+      g.restore();
+      return;
+    }
+    const u = Math.min(1, Math.max(0, (anim.t - 8) / (FLY_TICKS - 8)));
+    if (anim.t < 8) {
+      const lift = Math.round(Math.sin((anim.t / 8) * Math.PI) * 6);
+      if (e.kind === 'coin' && layout === 'cols') drawCoinCard(g, views[anim.i].view, c.cardX, c.cardY - lift, { scale: c.scale, selected: true, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles, frame: Math.floor(anim.t / 2) % 12 });
+      else renderRow(g, anim.i, c, 1);
+    } else {
+      const ex = u * u;
+      const x = Math.round(anim.from.x + (anim.to.x - anim.from.x) * ex);
+      const y = Math.round(anim.from.y + (anim.to.y - anim.from.y) * ex - Math.sin(u * Math.PI) * 40);
+      if (e.kind === 'coin') drawCoin(g, views[anim.i].view, { x: x - 16, y: y - 16, frame: Math.floor(anim.t / 2) % 12, scale: 1, clock: ctx.cycle.clock });
+      else drawIcon(g, e.kind === 'relic' ? views[anim.i].rel.art : views[anim.i].item.art, x - 12, y - 12, { scale: 1 });
+    }
+  }
+
   function render(g) {
     if (!state.active) return;
     const cells = cellRects();
-    const fade = anim ? Math.max(0, 1 - anim.t / 10) : 1;
+    const fade = anim ? Math.max(0, 1 - anim.t / (anim.card ? 12 : 10)) : 1;
     if (overlay) {
       g.globalAlpha = Math.min(0.9, enterT / 8 * 0.9);
       g.fillStyle = PAL[0];
@@ -305,22 +341,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
       if (layout === 'cols' && entries[i].kind === 'coin') renderCoinCol(g, i, c, fade);
       else renderRow(g, i, c, fade);
     });
-    if (anim) {
-      const e = entries[anim.i];
-      const c = cells[anim.i];
-      const u = Math.min(1, Math.max(0, (anim.t - 8) / (FLY_TICKS - 8)));
-      if (anim.t < 8) {
-        const lift = Math.round(Math.sin((anim.t / 8) * Math.PI) * 6);
-        if (e.kind === 'coin' && layout === 'cols') drawCoinCard(g, views[anim.i].view, c.cardX, c.cardY - lift, { scale: c.scale, selected: true, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles, frame: Math.floor(anim.t / 2) % 12 });
-        else renderRow(g, anim.i, c, 1);
-      } else {
-        const ex = u * u;
-        const x = Math.round(anim.from.x + (anim.to.x - anim.from.x) * ex);
-        const y = Math.round(anim.from.y + (anim.to.y - anim.from.y) * ex - Math.sin(u * Math.PI) * 40);
-        if (e.kind === 'coin') drawCoin(g, views[anim.i].view, { x: x - 16, y: y - 16, frame: Math.floor(anim.t / 2) % 12, scale: 1, clock: ctx.cycle.clock });
-        else drawIcon(g, e.kind === 'relic' ? views[anim.i].rel.art : views[anim.i].item.art, x - 12, y - 12, { scale: u > 0.7 ? 1 : 1 });
-      }
-    }
+    if (anim && !(deferFly && anim.card)) renderFly(g);
     if (!deferTip) renderTip(g);
     if (skipBtn && !skipBtn.hidden) {
       const bs = skipBtn.disabled ? 'disabled' : skipHover ? 'hover' : 'normal';
@@ -357,5 +378,5 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     }
   }
 
-  return { open, close, update, render, renderTip, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get busy() { return !!anim; }, cellRects };
+  return { open, close, update, render, renderFlyTop(g) { if (anim && anim.card) renderFly(g); }, renderTip, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get busy() { return !!anim; }, cellRects };
 }

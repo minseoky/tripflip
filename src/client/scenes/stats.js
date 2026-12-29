@@ -1,5 +1,5 @@
 // 통계(push): 런 수·승률·종족별 승률 막대·앞면률 게이지·잭팟·최고 공명·터짐·최고 열기·일일 도전 기록(저장 키는 예전 규칙과 같은 edges·busts·maxTrip — 새 규칙 런은 잭팟→edges·열기→maxTrip 으로 합산). 차트는 전부 코드로 그린 픽셀 그래픽.
-import { createBackdrop, drawHeader } from './common.js';
+import { createBackdrop, drawHeader, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawText, PAL, C } from '../text.js';
@@ -34,7 +34,7 @@ function pixelBar(g, x, y, w, h, frac, color) {
 }
 
 export function createStatsScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.55, seed: 61, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.55, seed: 61, motes: 10 });
   let ui = null;
   let t = 0;
   let sum = null;

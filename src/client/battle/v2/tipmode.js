@@ -62,7 +62,8 @@ export function lumpAvoidSets({ hot = [], handRects = [], tableRects = [], table
   const soft = [];
   for (const h of hot) {
     if (!(h.w > 0 && h.h > 0)) continue;
-    if (CORE_KINDS.includes(h.kind)) (h.h >= 100 ? soft : hard).push(h.h >= 100 ? rectOf(h) : { x: h.x - 2, y: h.y - 2, w: h.w + 4, h: h.h + 4 }); // FX36: 핵심 정보는 2px 여유 — 예고 아이콘이 흔들려도 가리지 않게
+    if (h.kind === 'gauge') soft.push(rectOf(h)); // UIQ7: 열기 띠(UIQ1)는 하늘 한가운데라 hard 로 두면 상세 덩어리가 들어갈 자리가 없어 면 설명만(compact)으로 깎인다. Shift·길게 누르기로 연 상세 동안만 띠를 가릴 수 있다(손패 아래 막대가 같은 확률을 계속 보여 준다)
+    else if (CORE_KINDS.includes(h.kind)) (h.h >= 100 ? soft : hard).push(h.h >= 100 ? rectOf(h) : { x: h.x - 2, y: h.y - 2, w: h.w + 4, h: h.h + 4 }); // FX36: 핵심 정보는 2px 여유 — 예고 아이콘이 흔들려도 가리지 않게
     else if (LUMP_BUTTON_KINDS.includes(h.kind)) hard.push(rectOf(h)); // 눌러 쓰는 것(주머니·속도·메뉴·소모품·유물)
     else if (h.kind === 'gold' || h.kind === 'floor') soft.push(rectOf(h));
   }

@@ -14,6 +14,7 @@ import { drawRelicChips, drawRelicAura, relicChipsWidth } from '../gfx/relicrari
 import { splitRelicText, rewardCoinEntry, rewardCoinId, rewardRelicEntries, COIN_BUNDLE_LINE } from '../runscreens/model.js';
 import { autoCardLayout, panelHeightFor } from '../runscreens/relic_fit.js';
 import { COIN_AREA, rewardRight, RIGHT_W } from '../runscreens/reward_layout.js';
+import { flyPose, flyTicks, FLY } from '../runscreens/flytray.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, drawKeywordLayout, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { HELP_LINE } from '../strat.js';
@@ -53,6 +54,10 @@ export function createRewardScene(ctx) {
   let flavor = '';
   let leaving = false;
   let coach = null;
+  let relicFly = null; // FX55: 자동 유물 카드가 유물 줄로 날아가는 중 { t, from, to, idx }
+  let landFlash = null; // 도착 칸 반짝 { i, t }
+  let takeGuard = 0; // 유물 수령 직후 연타가 올라온 소모품 칸을 받지 않도록 잠깐 입력을 막는다(틱)
+  let itemSlide = null; // 유물 카드가 빠진 뒤 소모품 칸이 올라오는 중 { t, dy }
 
   const run = () => ctx.state.run;
   const rw = () => run().reward;
@@ -61,7 +66,8 @@ export function createRewardScene(ctx) {
   /** 오른쪽 패널 좌표(코인 영역 x12~428 과 겹치지 않는다 — reward_layout.js). */
   function rl() {
     const r = rw();
-    const relicN = r.relics.length + (r.relicAuto ? 0 : (r.release ?? []).length ? 1 : 0);
+    const gone = r.taken.relic && !r.relicSkipped; // FX55: 받은 유물 카드는 화면에서 빠진다
+    const relicN = gone ? 0 : r.relics.length + (r.relicAuto ? 0 : (r.release ?? []).length ? 1 : 0);
     return rewardRight({ relicMode: !relicN ? 'none' : r.relicAuto ? 'auto' : 'pick', relicN, hasItem: !!r.item, hasGold: r.gold > 0, relicH: r.relicAuto && r.relics.length ? panelHeightFor(ctx.content.getRelic(r.relics[0]), RIGHT_W) : 76 });
   }
 
@@ -70,7 +76,7 @@ export function createRewardScene(ctx) {
     if (!r) { routeRun(ctx); return; }
     // 정예 자동 유물 패널: 가리키면 키워드 패널(보스 3택1·소모품은 picker 가 처리)
     hud.refresh((u) => {
-      if (r.relics.length && r.relicAuto && hasKeywords([ctx.content.getRelic(r.relics[0]).text])) u.tipRegion(rl().relic, keywordPanelTip([ctx.content.getRelic(r.relics[0]).text]), 'auto_relic');
+      if (r.relics.length && r.relicAuto && !r.taken.relic && hasKeywords([ctx.content.getRelic(r.relics[0]).text])) u.tipRegion(rl().relic, keywordPanelTip([ctx.content.getRelic(r.relics[0]).text]), 'auto_relic');
       // FX30: 방금 주머니에 넣은 코인 카드 — 가리키면(터치: 길게 누르면) 지금 주머니 속 모습(강화 묶음 포함)의 전체 정보
       u.tipRegion({ x: 168, y: 100, w: 104, h: 140 }, (g, anchor) => {
         if (!chosen || coinPicker.active) return;
@@ -93,7 +99,17 @@ export function createRewardScene(ctx) {
     if ((r.relics.length || (r.release ?? []).length) && !r.relicAuto && !r.taken.relic) {
       const entries = rewardRelicEntries(r);
       relicPicker.open({
-        title: '', entries, target: (e, i) => hud.relicTarget(run().relics.length + i),
+        title: '', entries, target: (e) => hud.relicTarget(e.release ? Math.max(0, run().relics.length - 1) : run().relics.length - 1),
+        // FX55: 받는 순간 상태 확정 → 카드가 유물 줄로 날아가고 나머지는 사라진다. 해제형은 기존처럼 연출 뒤 확정.
+        commit: (i, e) => {
+          if (e.release) return undefined;
+          const slide = slideFrom();
+          if (!runAct(ctx, { type: 'takeRelic', index: i })) return false;
+          hud.holdRelics(1);
+          startSlide(slide);
+          return true;
+        },
+        onDone: () => { land(run().relics.length - 1); relicPicker.close(); hud.snap(); if (!pending.check()) refresh(); },
         onPick: (i) => {
           const e = entries[i];
           const finish = (res) => { relicPicker.close(); if (res) hud.snap(); if (!pending.check()) refresh(); };
@@ -154,9 +170,37 @@ export function createRewardScene(ctx) {
     return false;
   };
 
+  /** FX55: 유물 카드가 빠지면 소모품 칸이 올라온다 — 빠지기 전 위치를 재 두었다가 부드럽게 이어 붙인다. */
+  const slideFrom = () => { const it = rl().item; return it ? it.y : null; };
+  function startSlide(oldY) {
+    takeGuard = 24;
+    const it = rl().item;
+    itemSlide = oldY != null && it && oldY !== it.y && !ctx.cycle.reduceFx ? { t: 0, dy: oldY - it.y } : null;
+  }
+  /** 유물 줄 i 번째 칸에 도착: 줄에 나타나고 한 번 반짝. */
+  function land(i) {
+    hud.holdRelics(0);
+    landFlash = { i, t: 0 };
+    refresh(); // 새 칸 툴팁까지 다시 건다
+  }
+
   function takeAutoRelic() {
+    if (relicFly) return;
+    const rc = { ...rl().relic };
+    const slide = slideFrom();
+    const n0 = run().relics.length;
     const res = runAct(ctx, { type: 'takeRelic', index: 0 });
-    if (res) { ctx.audio.playSfx('sfx_relic_get'); hud.snap(); if (!pending.check()) refresh(); }
+    if (!res) return;
+    ctx.audio.playSfx('sfx_relic_get');
+    autoHover = false; autoSel = false; autoDown = false;
+    hud.snap();
+    if (run().relics.length > n0) { // 상태는 이미 확정 — 카드는 연출만 남는다
+      hud.holdRelics(1);
+      relicFly = { t: 0, from: rc, idx: run().relics.length - 1, to: hud.relicTarget(run().relics.length - 1), rel: ctx.content.getRelic(res.run.relics[res.run.relics.length - 1]) };
+    }
+    refresh();
+    startSlide(slide);
+    if (!relicFly) pending.check();
   }
 
   function proceed() {
@@ -166,6 +210,19 @@ export function createRewardScene(ctx) {
     if (!res) return;
     leaving = true;
     routeRun(ctx, res.run);
+  }
+
+  function drawFlyingAuto(g) {
+    const f = relicFly;
+    const pose = flyPose({ from: f.from, to: f.to, t: f.t, reduceFx: ctx.cycle.reduceFx });
+    if (pose.alpha <= 0) return;
+    g.save();
+    g.globalAlpha = pose.alpha;
+    g.translate(Math.round(pose.x), Math.round(pose.y));
+    g.scale(pose.scale, pose.scale);
+    g.translate(-(f.from.x + (f.from.w >> 1)), -(f.from.y + (f.from.h >> 1)));
+    drawAutoRelic(g, f.from);
+    g.restore();
   }
 
   function drawAutoRelic(g, rc) {
@@ -205,7 +262,7 @@ export function createRewardScene(ctx) {
       flavor = lines.coin ? pick(lines.coin, run().stats.floors + run().act) : '';
       const L = rl();
       coinPicker = createPicker(ctx, ui, COIN_AREA, { layout: 'cols', deferTip: true });
-      relicPicker = createPicker(ctx, ui, L.relic || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH });
+      relicPicker = createPicker(ctx, ui, L.relic || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH, deferFly: true });
       itemPicker = createPicker(ctx, ui, L.item || { x: 440, y: 92, w: 192, h: 64 }, { layout: 'rows', rowH: L.rowH });
       pending = createPendingFlow(ctx, { ui, refresh, onSettled: () => refresh() });
       skipBtn = ui.button({ ...L.skip, label: '건너뛰기', font: 'sm', onClick: () => {
@@ -241,6 +298,27 @@ export function createRewardScene(ctx) {
         if (t % 3 === 0) ctx.audio.playSfx('sfx_coin_tick');
       }
       if (chosen) chosen.t++;
+      if (takeGuard > 0) takeGuard--;
+      if (relicFly) {
+        relicFly.t++;
+        if (relicFly.t % 2 === 0 && relicFly.t > FLY.lift && relicFly.t < flyTicks(false) && !ctx.cycle.reduceFx) {
+          const p = flyPose({ from: relicFly.from, to: relicFly.to, t: relicFly.t });
+          ctx.fx.burst('spark', p.x, p.y, { count: 1 });
+        }
+        if (relicFly.t >= flyTicks(ctx.cycle.reduceFx)) { const i = relicFly.idx; relicFly = null; ctx.audio.playSfx('sfx_relic_get'); land(i); pending.check(); }
+      }
+      if (landFlash) {
+        landFlash.t++;
+        const k = 1 - landFlash.t / FLY.flash;
+        hud.flashRelic(landFlash.i, k > 0 && (ctx.cycle.reduceFx || landFlash.t % 4 < 3) ? k : 0);
+        if (landFlash.t >= FLY.flash) { hud.flashRelic(-1, 0); landFlash = null; }
+      }
+      if (itemSlide) {
+        itemSlide.t++;
+        const it = rl().item;
+        if (it && itemSlide.t < 14) itemPicker.setRect({ ...it, y: it.y + Math.round(itemSlide.dy * (1 - itemSlide.t / 14) ** 2) });
+        else { if (it) itemPicker.setRect(it); itemSlide = null; }
+      }
     },
     render(g) {
       if (!ui) return;
@@ -276,7 +354,7 @@ export function createRewardScene(ctx) {
         drawText(g, '이번에는 코인이 없어요', 220, 180, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       }
       // 유물·소모품
-      if (r.relics.length && r.relicAuto) {
+      if (r.relics.length && r.relicAuto && (!r.taken.relic || r.relicSkipped)) {
         drawAutoRelic(g, rl().relic);
         if (autoOpen()) { // 받지 않기 버튼 줄 왼쪽: 받는 방법 안내(소모품·선택기와 같은 문구)
           const sb = rl().relicSkip;
@@ -291,6 +369,8 @@ export function createRewardScene(ctx) {
       hud.render(g);
       ui.render(g);
       hud.renderTray(g);
+      relicPicker.renderFlyTop(g); // FX55: 날아가는 유물 카드는 HUD 위로
+      if (relicFly) drawFlyingAuto(g);
       if (!ui.hasModal()) coinPicker.renderTip(g); // 코인 툴팁은 오른쪽 패널·버튼 위(최상단) — 확인 창 위로는 올라오지 않는다
       pending.render(g);
       if (coach) coach.render(g);
@@ -304,7 +384,7 @@ export function createRewardScene(ctx) {
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
       if (onAutoCard(ev)) return;
-      if (coinPicker.onInput(ev) || relicPicker.onInput(ev) || itemPicker.onInput(ev)) return;
+      if (coinPicker.onInput(ev) || relicPicker.onInput(ev) || (takeGuard > 0 ? false : itemPicker.onInput(ev))) return;
       ui.onInput(ev);
     },
     /** QA: 보상 코인 카드 칸 [{id, x, y}](칸 중심, 논리 좌표). */

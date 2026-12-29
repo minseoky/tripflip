@@ -31,6 +31,10 @@ const COLS = 10;
 const CELL_W = 56;
 const CELL_H = 60;
 const GRID = { x: 24, y: 94, w: 592, h: 204 };
+/** UIQ7: 고르기 모드(spec)에서는 격자를 짧게 하고 그 아래 오른쪽에 미리보기 패널(PREVIEW_Y)을 둔다 — 코인이 많아도 패널이 칸을 덮지 않는다(SV2 인계). */
+const GRID_SPEC_H = 120;
+const PREVIEW_Y = 224;
+const PREVIEW_Y_TALL = 220;
 const RARITIES = [['all', '희귀도: 전체'], ['basic', '희귀도: 기본'], ['common', '희귀도: 일반'], ['uncommon', '희귀도: 고급'], ['rare', '희귀도: 희귀'], ['curse', '희귀도: 저주']];
 const KIND_LABEL = { remove: '제거', upgrade: '강화', merge: '합성', transform: '변환', swap: '교환', reforge: '리포지' };
 
@@ -269,12 +273,14 @@ export function createPouchViewScene(ctx) {
     const inst = previewInst();
     const e = inst && entryOf(inst);
     if (!e) {
-      if (spec.mode === 'face' && spec.kind !== 'reforge') { drawPanel(g, 'ui_frame_act_mauve', 368, 232, 248, 66, { alpha: 0.9 }); drawText(g, '코인을 가리키거나 누르면\n강화 전 ▸ 후를 보여 줘요', 380, 248, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 11 }); }
+      const hint = spec.mode === 'face' && spec.kind !== 'reforge' ? '코인을 가리키거나 누르면\n강화 전 ▸ 후를 보여 줘요' : '코인을 누르면\n어떻게 되는지 미리 보여 줘요';
+      drawPanel(g, 'ui_frame_act_mauve', 368, PREVIEW_Y, 248, 66, { alpha: 0.9 });
+      drawText(g, hint, 380, PREVIEW_Y + 16, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 11 });
       return;
     }
     const tall = spec.mode === 'merge' && selB; // 합성 미리보기는 5줄이라 위로 키운다(HW-09)
-    const py = tall ? 216 : 232;
-    drawPanel(g, 'ui_frame_act_mauve', 368, py, 248, tall ? 82 : 66, { alpha: 0.96 });
+    const py = tall ? PREVIEW_Y_TALL : PREVIEW_Y;
+    drawPanel(g, 'ui_frame_act_mauve', 368, py, 248, tall ? 80 : 66, { alpha: 0.96 });
     if (spec.mode === 'face' && spec.kind !== 'reforge') {
       drawCoinName(g, e.view, 380, py + 6, { font: 'sm', color: rarityColor(e.view.rarity), maxWidth: 228 });
       let ly = py + 19;
@@ -319,7 +325,7 @@ export function createPouchViewScene(ctx) {
     const e = inst && entryOf(inst);
     const r = e && cellRect(inst);
     if (!r || r.y + r.h < list.y || r.y > list.y + list.h) return;
-    const block = [{ x: 24, y: 57, w: 592, h: 40 }, { x: 368, y: 228, w: 252, h: 124 }]; // 필터 줄·미리보기/버튼(하단 정보창은 툴팁이 같은 내용을 담으므로 가려도 된다)
+    const block = [{ x: 24, y: 57, w: 592, h: 40 }, { x: 368, y: 218, w: 252, h: 134 }]; // 필터 줄·미리보기/버튼(하단 정보창은 툴팁이 같은 내용을 담으므로 가려도 된다)
     const spots = [{ x: r.x + r.w + 4, y: 98 }, { x: r.x - 4 - tipW(), y: 98 }];
     drawCoinTip(g, { ...e.view, up: e.card.up }, r, { prefer: mouse.touch ? 'above' : 'right', avoid: [...avoidRects(), ...block], spots, level: pinned ? pinned.level : undefined });
   }
@@ -342,7 +348,7 @@ export function createPouchViewScene(ctx) {
       tab = params.tab && pileTabs() ? params.tab : 'all';
       ui = createUi(ctx);
       list = ui.list({
-        x: GRID.x, y: GRID.y, w: GRID.w, h: GRID.h, rowH: CELL_H, items: [],
+        x: GRID.x, y: GRID.y, w: GRID.w, h: spec ? GRID_SPEC_H : GRID.h, rowH: CELL_H, items: [],
         renderRow(g, row, x, y) { row.forEach((e, j) => drawCell(g, e, x + 6 + j * CELL_W, y)); },
       });
       list.activate = (x, y) => { const e = cellAt(x, y); if (e) select(e); };
@@ -388,7 +394,7 @@ export function createPouchViewScene(ctx) {
       if (spec && spec.price) drawText(g, `비용 ${sc}`, 548, 20, { font: 'sm', color: C.yellow_3, align: 'right', shadow: true });
       if (!tabs) drawText(g, `${shown.length}/${entries.length}장`, 28, 46, { font: 'sm', color: C.mauve_2, shadow: true });
       else drawText(g, `${shown.length}/${entries.length}장${tab === 'draw' ? ' · 뽑는 순서는 알 수 없어요' : ''}`, 360, 46, { font: 'sm', color: C.mauve_2, shadow: true });
-      drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, GRID.h + 8, { alpha: 0.62 });
+      drawPanel(g, 'ui_frame_dark', GRID.x - 4, GRID.y - 4, GRID.w + 8, (spec ? GRID_SPEC_H : GRID.h) + 8, { alpha: 0.62 });
       if (!shown.length) drawText(g, entries.length ? '조건에 맞는 코인이 없어요' : '비어 있어요', 320, 190, { font: 'md', align: 'center', color: C.mauve_2, shadow: true });
       if (tab === 'all') drawDeckDirection(g, 28 + measureText(title, 'lg') + 14 > 156);
       infoPanel(g);

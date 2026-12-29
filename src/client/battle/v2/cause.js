@@ -5,7 +5,7 @@
 const nameOfCoin = (content, id) => { try { return content.getCoin(id).name; } catch { return id; } };
 const nameOfRelic = (content, id) => { try { return content.getRelic(id).name; } catch { return id; } };
 
-/** 원인 문구: kind face|carry|ember|coin|relic|bust|other. */
+/** 원인 문구: kind face|carry|ember|coin|relic|bust|enemy|other. */
 export function causeLabel(c) {
   switch (c.kind) {
     case 'face': return `← 코인 「${c.name}」 🔥${c.heat}`;
@@ -14,6 +14,7 @@ export function causeLabel(c) {
     case 'coin': return `← 코인 「${c.name}」`;
     case 'relic': return `← 유물 「${c.name}」`;
     case 'bust': return '← 터짐';
+    case 'enemy': return `← 달아오름 「${c.name}」`;
     default: return '';
   }
 }
@@ -27,8 +28,10 @@ export function attributeCausesV2(events, content, { coinIdx = new Map() } = {})
   let lastToss = null; // 가장 최근 toss(그 면의 즉시 효과가 이어서 오르내릴 수 있다)
   let trig = null; // 가장 최근 trigger 이벤트
   let emberNow = 0;
+  let enemyMove = null; // 가장 최근 적 행동(그 행동이 열기를 올렸다)
   for (const ev of events) {
     if (ev.t === 'status' && ev.target === 'player' && ev.status === 'ember') emberNow = ev.value;
+    if (ev.t === 'enemyMove') enemyMove = ev;
     if (ev.t === 'toss') { lastToss = ev; trig = null; }
     else if (ev.t === 'trigger') trig = ev;
     else if (ev.t === 'turnStart' || ev.t === 'cashoutStart') { lastToss = null; trig = null; }
@@ -39,6 +42,7 @@ export function attributeCausesV2(events, content, { coinIdx = new Map() } = {})
       c = { kind: 'face', name: nameOfCoin(content, coin ? coin.id : lastToss.id), heat: lastToss.heatAdded, ref: lastToss.inst };
     } else if (ev.cause === 'carry') c = { kind: 'carry', ember: emberNow > 0, ref: null, ...(ev.delta < 0 ? { from: ev.value - ev.delta, to: ev.value } : {}) };
     else if (ev.cause === 'bust') c = { kind: 'bust', ref: null };
+    else if (ev.cause === 'enemy' && enemyMove) c = { kind: 'enemy', name: enemyMove.name, ref: null };
     else if (ev.cause === 'op') {
       if (trig && trig.source === 'relic') c = { kind: 'relic', name: nameOfRelic(content, trig.id), ref: trig.id };
       else if (trig && trig.source === 'species') c = { kind: 'relic', name: trig.id, ref: trig.id };

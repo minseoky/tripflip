@@ -223,8 +223,8 @@ export async function main() {
 
   // 키워드·도움말
   const kw = (raw.keywords && raw.keywords.keywords) || [];
-  if (kw.length !== 37) err('keywords', `항목 ${kw.length} ≠ 37`);
-  if (KEYWORDS_V2.length !== 37) err('KEYWORDS_V2', `항목 ${KEYWORDS_V2.length} ≠ 37`);
+  if (kw.length !== 38) err('keywords', `항목 ${kw.length} ≠ 38`);
+  if (KEYWORDS_V2.length !== 38) err('KEYWORDS_V2', `항목 ${KEYWORDS_V2.length} ≠ 38`);
   for (const k of kw) {
     if ([...k.short].length > 24) err(`keywords.${k.id}`, `short ${[...k.short].length}자`);
     for (const f of ['name', 'short', 'long']) if (retiredIn(k[f]).length) err(`keywords.${k.id}.${f}`, `폐기어 ${retiredIn(k[f])}: ${k[f]}`);

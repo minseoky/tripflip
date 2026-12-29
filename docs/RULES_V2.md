@@ -8,7 +8,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 | 상수 | 값 |
 |---|---|
 | `HAND_SIZE` / `HAND_MAX` / `TABLE_MAX` | 5 / 10 / 10 |
-| `HEAT_MAX` / `HEAT_CARRY_MODE` / `HEAT_DECAY_FLAT` / `HEAT_CARRY_PCT` | 10 / 'flat' / 3 / 50 (v8 이후 변경: 턴 사이 열기는 절반이 아니라 3 감소. 'pct' 모드가 v8 규칙, `HEAT_CARRY_PCT` 는 그 모드용) |
+| `HEAT_MAX` / `HEAT_CARRY_MODE` / `HEAT_DECAY_FLAT` / `HEAT_CARRY_PCT` | 10 / 'flat' / 3 / 50 (**DIFF1: 실제 게임은 `tuning.json` 이 `HEAT_DECAY_FLAT` 을 0 으로 덮어써 열기가 턴이 바뀌어도 그대로 남는다 — 식히기·유물·터짐으로만 내려간다. 되돌리기 = 3**; v8 이후 변경: 턴 사이 열기는 절반이 아니라 3 감소. 'pct' 모드가 v8 규칙, `HEAT_CARRY_PCT` 는 그 모드용) |
 | `BUST_PCT[열기 0..10]` | 0, 2, 5, 10, 15, 25, 35, 45, 60, 75, 90 (`constants.js` 기본값 — **실제 게임은 `tuning.json` 이 덮어쓴 0, 2, 5, 10, 16, 26, 38, 52, 66, 82, 95**) |
 | `MULT_PCT[열기 0..10]` | 100, 110, 120, 140, 160, 180, 200, 220, 240, 270, 300 (기본값 — **실제 게임은 `tuning.json` 의 100, 110, 120, 140, 175, 210, 245, 270, 290, 310, 330**, 최대 ×3.3) |
 | `BUST_HP_CAP` | 10 |
@@ -51,7 +51,7 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 - 피해: `floor(((n+보너스+힘) × mult/100) → 약화 ×3/4 → 취약 ×3/2)`(방어 흡수 → `damageTaken` → 가시 반사). 방어: `floor((n+보너스) × mult/100)` → 약화면 ×3/4 — **FX51(2026-12-29 주인님 결정): 플레이어 코인 payout 의 방어도 피해와 같은 `mult`(열기 배수+`multBonus`)·같은 버림을 받는다**(`blockGain(n, {mult, weak})` 하나가 실제 정산·`cashoutPreview`·예측이 쓰는 산식, 열기 0 은 ×1.0 이라 기존과 같다). 배수가 없는 방어: 적 행동의 방어(예고 포함), 소모품·유물이 주는 방어, `keepBlockPct` 보존. 약화 순서는 피해와 같다(배수 → 약화). 방어 4 이상 면의 열기 +1(`faceHeatRule.blockMin`)은 그대로다. 코인 면 글자("방어 6")는 기준값, 정산 산식은 툴팁·정산 줄에 `면 방어 6 × 배수 1.4 = 방어 8`. 회복: `n+보너스`(배수 없음).
 - keepTable(터짐 시): 기본 수치 `floor(/2)` 한 뒤 그 시점 배수.
 
-**턴 종료**: `turnEnd` 트리거 → 손 전부 버림 → 상태 −1(`weak, vulnerable, blessed, jinx, ember`) → reactive 적 의도 재평가 → **열기는 그대로**. **적 턴**: 방어 0 → 용해 → `turnStart` 트리거 → 행동 → 적 상태 −1(`weak, vulnerable`) → 다음 의도.
+**턴 종료**: `turnEnd` 트리거 → 손 전부 버림 → 상태 −1(`weak, vulnerable, blessed, jinx, ember`) → reactive 적 의도 재평가 → **열기는 그대로**. **적 턴**: 방어 0 → 용해 → `turnStart` 트리거 → 행동(DIFF1: 행동에 `heat` 연산이 있으면 **달아오름** — 플레이어 열기가 그만큼 오른다, 상한 10·`heatCap`·`noHeat` 적용, 의도에 불꽃+`+N` 으로 미리 보인다) → 적 상태 −1(`weak, vulnerable`) → 다음 의도.
 
 ## 3. 상태 8종
 | 키 | 효과 | 감소 | 범위 |

@@ -23,8 +23,6 @@ import { coinSubline } from '../gfx/coinfaces.js';
 import { detailStack } from '../runscreens/relic_fit.js';
 import { drawKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { drawCoinTip } from '../gfx/coins.js';
-import { createDoubleTap, isTouchLike } from '../tapgate.js';
-import { tipCoachOnce } from '../tipcoach.js';
 
 const SERVICES = [
   { id: 'remove', label: '코인 제거', text: ['주머니에서 코인 한 장을 영구히 없애요.', '제거할 때마다 20 비싸져요. 이번 상점에서는 1번.', '저주 코인은 35에, 저주 유물 해제는 90.'] },
@@ -47,7 +45,6 @@ export function createShopScene(ctx) {
   let flyers = [];
   let leaving = 0;
   let hoverKey = null;
-  const dtap = createDoubleTap();
   let svcBtns = [];
   let relicBtn = null;
   let buyBtn = null;
@@ -538,15 +535,6 @@ export function createShopScene(ctx) {
       if (pending.active) { pending.onInput(ev); return; }
       if (hud.onPointer(ev)) return;
       if (ev.type === 'pointerdown' && !ui.widgetAt(ev.x, ev.y)) sel = null;
-      if (ev.type === 'pointerup' && isTouchLike(ev.pointerType) && !ev.afterLongPress && !ev.dragged) { // FX41: 코인 칸 — 한 번 탭 = 기본 툴팁(위젯이 고정), 더블탭 = 선택
-        const w = ui.widgetAt(ev.x, ev.y);
-        if (w && w.kindOf === 'coin') {
-          if (!dtap.tap(w.skey, ev.x, ev.y, Date.now())) { tipCoachOnce(ctx, 'ui_double_tap'); ui.onInput({ ...ev, noActivate: true }); return; }
-          ui.onInput(ev);
-          ui.unpin();
-          return;
-        }
-      }
       ui.onInput(ev);
     },
     exit() { ui = null; coach = null; },
@@ -555,7 +543,7 @@ export function createShopScene(ctx) {
   function tips(u) {
     // FX41: 코인 칸 툴팁 — 가리키면 기본, Shift 면 상세(터치: 탭=기본 고정·길게 누르기=상세). 아래 상세 패널은 고른 칸(sel)만 보여 준다.
     shop().coins.forEach((c, i) => {
-      u.tipRegion(slotRect('coin', i), (g, anchor) => { const v = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false }); drawCoinTip(g, c.mark ? { ...v, deckMark: true } : v, anchor, { prefer: ctx.touch ? 'above' : 'right' }); }, `shopcoin${i}`, { coin: true });
+      u.tipRegion(slotRect('coin', i), (g, anchor) => { const v = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false }); drawCoinTip(g, c.mark ? { ...v, deckMark: true } : v, anchor, { prefer: ctx.touch ? 'above' : 'right' }); }, `shopcoin${i}`, { coin: true, noTapPin: true });
     });
     SERVICES.forEach((s, i) => {
       const b = svcBtns[i];

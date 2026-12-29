@@ -65,7 +65,7 @@ export function createRunMapScene(ctx) {
     hud.refresh((u) => {
       const boss = ctx.content.getEnemy(run().map.bossId);
       if (boss.vibe && hasKeywords([plainVibe(boss.vibe.text)])) u.tipRegion({ x: 8, y: 110, w: 184, h: 104 }, keywordPanelTip([plainVibe(boss.vibe.text)]), 'boss_vibe');
-      if (!legendOpen()) LEGEND.forEach((k, i) => u.tipRegion({ x: 12 + i * 28, y: 224, w: 28, h: 26 }, NODE_INFO[k].label, `legend_${k}`));
+      if (!legendOpen()) LEGEND.forEach((k, i) => u.tipRegion({ x: 12 + i * 28, y: 238, w: 28, h: 26 }, NODE_INFO[k].label, `legend_${k}`));
       reach.forEach((id) => {
         const p = place.pos[id];
         u.tipRegion({ x: p.x - 20, y: p.y - 20, w: 40, h: 40 }, nodeLines(ctx.content, nodeById(id)), `node_${id}`);
@@ -266,7 +266,7 @@ export function createRunMapScene(ctx) {
     drawText(g, a.title, 18, 66, { font: 'md', color: C.white, shadow: true });
     if (a.subtitle) drawText(g, clampText(a.subtitle, 168, 'sm', 2), 18, 82, { font: 'sm', color: C.mauve_2, shadow: true, lineHeight: 10 }); // TXT3: 부제는 선택 필드(1막은 삭제)
     // 보스
-    drawPanel(g, fr, 8, 110, 184, 104, { alpha: 0.92 });
+    drawPanel(g, fr, 8, 110, 184, 118, { alpha: 0.92 }); // UIQ7: 최종막 보스 규칙 글이 5줄을 넘어 잘렸다 → 패널 +14, 6줄
     drawText(g, '이 막의 보스', 18, 117, { font: 'sm', color: C.orange_3, shadow: true });
     const boss = ctx.content.getEnemy(r.map.bossId);
     const pid = `portrait_${boss.id.replace(/^BOSS_/, '').toLowerCase()}`;
@@ -278,21 +278,21 @@ export function createRunMapScene(ctx) {
     const bossHp = enemyDisplayHp(ctx.content, boss.id, r.dose);
     drawText(g, `체력 ${bossHp}`, 92, 150, { font: 'sm', color: C.orange_3, shadow: true });
     if (hasDoseHpAdjust(ctx.content, boss.id, r.dose)) drawText(g, measureText(`체력 ${bossHp} (난이도 보정)`, 'sm') > 96 ? '(보정)' : '(난이도 보정)', 92 + measureText(`체력 ${bossHp}`, 'sm') + 6, 150, { font: 'sm', color: C.mauve_2, shadow: true });
-    drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 96, maxLines: 5 });
+    drawKeywordText(g, boss.vibe ? plainVibe(boss.vibe.text) : '', 92, 162, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 96, maxLines: 6 });
     // 범례
     if (legendOpen()) {
-      drawPanel(g, fr, 8, 220, 184, 112, { alpha: 0.92 });
-      drawText(g, '길 표시', 18, 227, { font: 'sm', color: C.mauve_2 });
+      drawPanel(g, fr, 8, 234, 184, 112, { alpha: 0.92 });
+      drawText(g, '길 표시', 18, 241, { font: 'sm', color: C.mauve_2 });
       LEGEND.forEach((k, i) => {
         const x = 18 + (i % 2) * 90;
-        const y = 242 + Math.floor(i / 2) * 28;
+        const y = 256 + Math.floor(i / 2) * 28;
         drawAsset(g, nodeIconId(k, 'available'), x, y, {});
         drawText(g, NODE_INFO[k].label, x + 22, y + 3, { font: 'md', color: C.white, shadow: true });
       });
     } else {
       // 접은 범례: 첫 방문(1막 앞 두 층) 뒤에는 아이콘 한 줄 — 이름은 가리키면 툴팁
-      drawPanel(g, fr, 8, 220, 184, 34, { alpha: 0.92 });
-      LEGEND.forEach((k, i) => drawAsset(g, nodeIconId(k, 'available'), 16 + i * 28, 229, {}));
+      drawPanel(g, fr, 8, 234, 184, 34, { alpha: 0.92 });
+      LEGEND.forEach((k, i) => drawAsset(g, nodeIconId(k, 'available'), 16 + i * 28, 243, {}));
     }
   }
 

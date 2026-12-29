@@ -1,5 +1,5 @@
 // 종족 선택: 카드 6(전신 idle) · 선택 종족의 시작 주머니 10코인(툴팁) · 시작 유물 · 패시브 · 도즈 · 출발.
-import { createBackdrop } from './common.js';
+import { createBackdrop, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { avoidRects } from '../tooltip.js';
 import { drawAsset, drawPanel, drawIcon } from '../gfx/sprites.js';
@@ -39,7 +39,7 @@ export const doseVisible = (unlocks) => !!unlocks && unlocks.doseMax > 0;
 const MORE = { x: 556, y: 124, w: 68, h: 16 };
 
 export function createSpeciesSelectScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.5, seed: 21, motes: 16 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.5, seed: 21, motes: 16 });
   let ui = null;
   let list = [];
   let sel = 0;

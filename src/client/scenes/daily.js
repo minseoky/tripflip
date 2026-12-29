@@ -1,5 +1,5 @@
 // 일일 도전: 오늘(UTC) 날짜·시드·고정 종족·도즈·개인 최고·도전 버튼. 이미 도전했으면 결과 표시(랭킹 없음, 개인 기록만).
-import { createBackdrop, drawAccountTag } from './common.js';
+import { createBackdrop, drawAccountTag, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { AlienActor } from '../gfx/aliens.js';
@@ -28,7 +28,7 @@ export function untilReset(nowMs) {
 }
 
 export function createDailyScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.42, seed: 71, motes: 20 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.42, seed: 71, motes: 20 });
   let ui = null;
   let t = 0;
   let setup = null;

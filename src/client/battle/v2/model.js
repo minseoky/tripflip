@@ -107,6 +107,7 @@ export function intentChipParts(view) {
       case 'heal': out.push({ icon: 'icon_intent_buff', num: `+${p.n}`, word: '회복', line: `회복: 체력 +${p.n}` }); break;
       case 'summon': out.push({ icon: 'icon_intent_summon', num: `${p.n}`, word: '소환', line: `소환: 부하 ${p.n}` }); break;
       case 'curse': out.push({ icon: 'icon_intent_hex', num: `${p.n}`, word: '저주', line: `저주: 주머니에 저주 코인 ${p.n}장` }); break;
+      case 'heat': out.push({ icon: 'icon_intent_heat', num: `+${p.n}`, word: '달아오름', line: `달아오름 +${p.n}: 적이 움직이면 내 열기가 올라요${p.gain < p.n ? `(지금은 +${p.gain})` : ''}` }); break;
       case 'buff': out.push({ icon: 'icon_intent_buff', num: `+${p.n}`, word: nm || '강화', line: `${nm || '강화'} +${p.n}: ${st ? st.desc : '스스로를 강화해요'}` }); break;
       case 'debuff': out.push({ icon: p.status === 'jinx' ? 'icon_intent_jinx' : p.status === 'ember' ? 'icon_intent_tilt' : 'icon_intent_debuff', num: `${p.n}`, word: nm || '방해', line: `${nm || '방해'} ${p.n}: ${st ? st.desc : '내게 해로운 효과가 걸려요'}` }); break;
       default: break;
@@ -126,6 +127,7 @@ export function describeEffectsV2(effects) {
         case 'heal': parts.push(`회복 ${e.n}`); break;
         case 'apply': { const s = STATUS_INFO_V2[e.status]; parts.push(`${s ? s.name : e.status} ${e.n > 0 ? '+' : ''}${e.n}${e.target === 'self' ? '(자신)' : ''}`); break; }
         case 'summon': parts.push('소환'); break;
+        case 'heat': if (e.n > 0) parts.push(`달아오름 +${e.n}`); break;
         case 'cleanse': parts.push('나쁜 상태 제거'); break;
         case 'loseHp': parts.push(`체력 −${e.n}`); break;
         case 'if': walk(e.then); break;

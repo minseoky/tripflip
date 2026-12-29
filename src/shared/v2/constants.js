@@ -78,7 +78,7 @@ export const TARGETS = F(['self', 'player', 'enemy', 'allEnemies', 'randomEnemy'
 // op → 허용 단계 문자. I=instant P=payout B=적 행동 R=런 T=전투 트리거 X=beforeBust 트리거 M=manual 유물
 export const OPS = F({
   damage: 'PBT', block: 'PBT', heal: 'PBRT', loseHp: 'IPBRT', maxHp: 'RPT', apply: 'IPBT', cleanse: 'IPBT',
-  draw: 'IT', heat: 'IT', cool: 'IT', flip: 'IT', clone: 'IT', vanishCoin: 'IT', addCoin: 'IRBT',
+  draw: 'IT', heat: 'ITB', cool: 'IT', flip: 'IT', clone: 'IT', vanishCoin: 'IT', addCoin: 'IRBT',
   cancelBust: 'X', keepTable: 'X', summon: 'BT', gold: 'RPT', relic: 'R', item: 'RT', coinChoice: 'R',
   upgradeFace: 'R', removeCoin: 'R', mergeCoin: 'R', transformCoin: 'R', combat: 'R', setFlag: 'R', swapFaces: 'R',
   modifier: 'R', rewindTurn: 'M', loseRelic: 'R', nextCombat: 'R', shop: 'R',

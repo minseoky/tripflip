@@ -764,3 +764,27 @@ FX53 | 고침 | src/shared/{run,v2/run}.js(summarizeRun.actFloor), src/client/me
 - UIQ1-settle/badge/buttons/top | 고침 | 정산 알약(불투명·단계색 바·lg 수치), 손패 배지(선택·호버만 md, 나머지 알파 .62) `bustbadge.js`, 중립 버튼 `drawNeutralButton`(`battle/hud.js`·`v2/buttons.js`), 상단 바 midnight .9·빈 소모품 칸 알파 .2 실선, 터짐 패널(y 146, magenta_1 바·제목 lg) `bustresult.js`, 공격 대상 = 발밑 cyan 고리, 전투 조작 안내(Shift·더블탭)는 상단 토스트 대신 하단 안내 줄, 연출 건너뛰기 안내 첫 두 전투만
 - UIQ1-touch | 고침 | `style.css`(캔버스 밖 띠 = 막 바탕색 `--letterbox` + 가장자리 mauve_1 1px), `scenes/battle_v2.js setLetterbox` | `out/uiq1/*_844x390.png`
 - 검증: `npm test` 4207 통과/0 실패, `ui_audit` 0, `tooltip_audit` 0(코인 툴팁 자리 `coinTipSpots` 보정 후), `smoke_fx41` 0, `smoke_c1` 0(게이지 영역 단언을 새 띠로 갱신), `v2_content_check` 0, 슬롭 린트 신규 문구 0. `layer_audit` 10건은 HEAD 사본에서도 동일(기존), `smoke_t1` 26/27은 UIQ3 와 같은 기존 1건
+
+## UIQ7
+- UIQ7-t1 | 고침(기대 갱신) | 원인 = `tuning.json` 의 `ENEMY_DMG_PCT 130`(튜토리얼 허수아비 공격 8→10, 방어 7~8 이 막아 체력 38). 엔진 값에서 읽는 테스트 `test/client/tutorial_v2.test.js`(튜닝 얹은 콘텐츠로 완주·체력 = 40 −(공격−방어)), `tools/smoke_t1.py` 기대 39~40 → 37~38(사유 주석), `scenario.js` 허수아비 설명문의 하드코딩 숫자 `(8)` 삭제(실제 10 과 어긋났음). 튜토리얼 문구(`copy.js`)엔 체력·공격 숫자가 없다(열기·배수만 상태에서 읽음). `smoke_t1` 27/27
+- UIQ7-tip | 고침(제품) | `smoke_fx45` 의 `battle_hand/detail` 3건 실패 원인 = UIQ1 열기 띠가 하늘 한가운데 hard 영역이라 상세 덩어리가 들어갈 자리가 없어 면 설명만(compact)으로 깎였다(확률 막대·전략 줄 소실). `battle/v2/tipmode.js lumpAvoidSets` 에서 `gauge` 만 soft(상세를 연 동안만 띠를 가릴 수 있음, 손패 아래 확률 막대는 계속 보임). `test/client/fx34.test.js` +1, `tools/fx34_lib.py` 갱신(상세는 gauge 교차 허용, 옛 `pile` 핵심 목록 제거). `smoke_fx45` FAILS []
+- UIQ7-pick | 고침 | SV2 인계(터치 선택창 겹침): 주머니가 많을 때(≥28장) 고르기 모드의 미리보기 패널이 코인 칸 위에 얹혀 글이 겹쳤다 → `scenes/pouchview.js` 고르기 모드에서 격자 높이 120 으로 줄이고 패널은 그 아래(y 224/220), 선택 전에도 안내 상자 상시(`PREVIEW_Y`). 캡처 `out/uiq7/before_evbig_face_sel_844x390` ↔ `after_evbig_*`
+- UIQ7-event | 고침 | UIQ4 보류 "이벤트 오른쪽 결과 미리보기": 오른쪽 패널에 선택지별 예상 결과(별빛 조각·체력·유물·코인 칩, 확률 선택지는 앞/뒤 줄). `runscreens/model.js`(`previewEffects`·`choicePreview`, 결과 칩과 같은 어휘), 신규 `scenes/event_preview.js`(순수 배치·줄 수 상한 사다리), `scenes/event.js drawRight`. 터치는 호버가 없어 전부 한 번에 보인다. `test/client/uiq7_event_preview.test.js`(전 이벤트 높이 한도 안)
+- UIQ7-bg | 고침 | UIQ2 인계: 허브·종족·설정·도감·통계·도움말·일일·계정·결과·크레딧 배경을 `common.js META_BG`(= `metaPalette('hub').bg`)로 통일(문자열 `bg_hub` 하드코딩 제거). 남은 `bg_title` 은 타이틀·로그인·스텁(정체성 화면)뿐. 보라 `ui_button` 의 v2 잔존 2곳(`battle_v2` 선택 대기 건너뛰기, `explain/card.js` 버튼) → 중립 크롬
+- UIQ7-hp | 고침 | 합창단 셋째 적(오른쪽 끝)의 체력 숫자가 화면 밖으로 잘렸다(3막 보스 `46/46`) → `battle/v2/stage.js` 막대·숫자를 넘친 만큼 왼쪽으로 이동. 캡처 `final_battle_a3_boss_heat0`
+- UIQ7-map | 고침 | `scenes/runmap.js` 보스 패널 +14·6줄(최종막 보스 규칙 글 여유), 범례 패널 아래로 이동(툴팁 영역 동기)
+- UIQ7-deferred | 보류(판단) | 지도 폭 확장: 현재 지도 영역이 읽기 충분하고 `placeMap` 좌표 계약 변경 위험이 이득보다 큼(S3). 종족 선택 시작 코인 접기: 첫 플레이어에게 핵심 정보라 유지(S3). 보상 카드 입장 애니: 이미 있음(`picker.js appear` 4틱 간격 페이드+슬라이드)
+- UIQ7-검증 | 통과 | `npm test` 4216 통과/0 실패, `v2_content_check` 오류 0, 슬롭 린트 기준선 게이트(`npm test`) 통과, `smoke_sw1` 47/47, `smoke_c1` FAILS 0(수정 뒤 재실행 포함), `smoke_t1` 27/27, `smoke_fx41` FAILS [], `smoke_fx45` FAILS [](tipmode 수정 뒤), `tooltip_audit` 위반 0(86건, battle 행 포함), `layer_audit` 위반 0, `ui_audit` 646건 위반 0, `resume_audit` 분할(battle 2·event 28·reward 1·shop 9·rest 3·map 1) 불일치 0. 도구: `tools/uiq7_srv.sh`(8348)·`uiq7_py.sh`·`uiq7_shots.py`·`uiq7_batch1~3.sh`, 로그 `out/uiq7/logs`, 팔레트 `out/uiq7/palette_final.md`
+- 남은 약점(S1 = 전부 이번에 수정, 아래는 S2 목록)
+  - S2 `smoke_fx34` 12건: 기본 툴팁(하단 왼쪽 `coinTipSpots`)이 플레이어 상태 줄·정산 알약 일부·「주머니」를 잠시 가림(빈 자리가 없음, `tooltip_audit` 기준은 통과)
+  - S2 합창단 3마리 체력 숫자가 이웃 숫자와 3~5px 이내로 붙음(`stage.js`), 방어 아이콘이 있으면 왼쪽 이동과 겹칠 수 있음
+  - S2 보상 코인 카드 효과 줄이 단어 중간에서 줄바꿈("손의 코인/수×2"), 상점 「서비스」 제목이 버튼 윗선에 닿음
+  - S2 고르기 창(주머니)에서 격자 아래 왼쪽 빈 띠(미리보기가 오른쪽에만 있음), 터치 이벤트 미리보기 글자가 10px 로 작음
+  - S2 팔레트: 종족 선택 43.8%·도감 43.3%·1막 전투/지도 64~66%·2막 전투 32.7%·최종막 보스 57.8% 가 §5.2 목표 초과(스프라이트·인디고 칸이 지배, 근거 `palette_final.md`)
+  - S2 통계 화면 「기록 없음」 5줄 반복(접기 미구현)
+
+## FX54
+- FX54-1 상점 코인만 더블탭/툴팁으로 달랐음 | 원인: widgets.js 가 코인 tipRegion 탭을 툴팁 고정으로 가로채고(마우스 클릭도 포함) shop.js 가 터치 코인에 더블탭 판정을 씌워 선택이 두 번째 탭에서야 됨 | 고침(tipRegion opts.noTapPin 추가, 상점 코인은 noTapPin·더블탭 코드 제거 — 한 번 누르면 하단 패널에 선택·상세, 구매는 「구매」 버튼뿐, 길게 누르기=상세 툴팁 유지) | gfx/widgets.js·scenes/shop.js | test/client/shop_input_consistency.test.js, 캡처 out/fx54/*_selected.png(tools/fx54_shots.py), resume_audit shop 9건 일치, tooltip_audit shop 위반 0
+
+## FX55
+FX55 | 고침 | runscreens/flytray.js(신규 경로·시간 모델)·picker.js(commit/onDone·deferFly·renderFlyTop)·hud.js(holdRelics·flashRelic)·scenes/reward.js(자동 유물 비행·카드 제거·소모품 슬라이드·수령 직후 0.4초 소모품 입력 보호), 보스 3택1 목표 칸 버그(relics.length+i) 수정 | 유물 수령 시 상태 즉시 확정 → 카드가 유물 줄 칸으로 호를 그리며 날아가 도착 칸 반짝(T1, reduceFx=제자리 페이드+반짝), 나머지 보스 카드는 페이드 후 제거, 복원 시 카드 없음. 해제형(저주)은 기존 연출 유지. 소모품·코인은 범위 밖. fx55_relic_fly.test.js·smoke_fx55(8351)·resume_audit(+2상태)·fx40/fx41/c1/sw1/t1·layer/ui_audit 통과, npm test 실패 3건은 DIFF1 키워드 38≠37(무관)

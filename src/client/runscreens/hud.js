@@ -34,8 +34,10 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
   let tick = 0;
   let pouchBtn = null;
   let setBtn = null;
+  let relicHold = 0; // FX55: 날아 들어오는 중인 유물 수 — 도착할 때까지 줄에 그리지 않는다
+  let relicFlash = { i: -1, k: 0 };
   const nItems = () => (run() ? run().items.length : 3);
-  const rowNow = () => runRelicRow(run() ? run().relics.length : 0, nItems());
+  const rowNow = () => runRelicRow(run() ? Math.max(0, run().relics.length - relicHold) : 0, nItems());
   const itemRect = (i) => runItemRect(i, nItems());
   const tray = createRelicTray({
     getIds: () => (run() ? run().relics : []), artOf: (id) => ctx.content.getRelic(id).art, top: HUD_H, anchorX: RELIC_X - 4,
@@ -122,6 +124,10 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     row.cells.forEach((rr, i) => { const d = ctx.content.getRelic(r.relics[i]); drawSlotIcon(g, 'relic', d.art, rr.x, rr.y, { def: d }); });
     tray.sync(row, RELIC_X - 4);
     if (row.more) drawMoreButton(g, row.more, row.hidden, { active: tray.isOpen() });
+    if (relicFlash.k > 0) { // FX55: 도착한 칸 반짝(T1) — 줄 밖이면 +N 칸
+      const fr = relicFlash.i < row.cells.length ? row.cells[relicFlash.i] : row.more;
+      if (fr) { g.globalAlpha = Math.min(1, relicFlash.k); g.fillStyle = C.yellow_3; g.fillRect(fr.x - 1, fr.y - 1, fr.w + 2, 1); g.fillRect(fr.x - 1, fr.y + fr.h, fr.w + 2, 1); g.fillRect(fr.x - 1, fr.y, 1, fr.h); g.fillRect(fr.x + fr.w, fr.y, 1, fr.h); g.globalAlpha = 1; }
+    }
     // 소모품
     r.items.forEach((id, i) => {
       const rr = itemRect(i);
@@ -164,6 +170,10 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
       return { x: c.x + (c.w >> 1), y: 16 };
     },
     /** 오버레이(트레이)는 화면 컨텐츠 맨 위에 그린다. 씬 render 끝에서 호출. */
+    /** FX55: 날아 들어오는 유물 n 개를 줄에서 숨긴다(0 이면 해제). */
+    holdRelics(n) { relicHold = Math.max(0, n | 0); },
+    /** FX55: i 번째 칸 반짝 강도 k(0~1, 0 이면 끔). */
+    flashRelic(i, k) { relicFlash = { i, k }; },
     renderTray: (g) => tray.render(g),
     trayOpen: () => tray.isOpen(),
     closeTray: () => tray.close(),

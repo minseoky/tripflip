@@ -365,6 +365,47 @@ export function summarizeEvents(events, content, pouch = null) {
 }
 
 
+const REL_KIND = { common: '일반', uncommon: '고급', rare: '희귀', boss: '보스', curse: '저주' };
+/** UIQ7: 이벤트 선택지 정의의 effects → 결과 칩과 같은 말의 미리보기 칩(실제 결과 칩 `summarizeEvents` 와 어휘를 맞춘다). 모르는 op 는 건너뛴다. */
+export function previewEffects(effects, content) {
+  const out = [];
+  const nameOf = (get, id) => { try { return get(id).name; } catch { return id; } };
+  for (const e of effects || []) {
+    switch (e.op) {
+      case 'gold': out.push({ text: `별빛 조각 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: e.n >= 0 ? 'good' : 'bad' }); break;
+      case 'loseHp': out.push({ text: `체력 -${e.n}`, tone: 'bad' }); break;
+      case 'heal': out.push({ text: `체력 +${e.n}`, tone: 'good' }); break;
+      case 'maxHp': out.push({ text: `최대 체력 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: e.n >= 0 ? 'good' : 'bad' }); break;
+      case 'relic': {
+        if (e.id) { const cur = relicIsCurse(content, e.id); out.push({ text: `${cur ? '저주 ' : ''}유물 「${nameOf((i) => content.getRelic(i), e.id)}」`, tone: cur ? 'bad' : 'good' }); break; }
+        out.push({ text: `${REL_KIND[e.kind] ? `${REL_KIND[e.kind]} ` : ''}유물`, tone: 'good' });
+        break;
+      }
+      case 'addCoin': { const cur = String(e.coin).startsWith('CUR_'); out.push({ text: `${cur ? '저주 ' : ''}코인 「${nameOf((i) => content.getCoin(i), e.coin)}」${e.n > 1 ? ` ×${e.n}` : ''}`, tone: cur ? 'bad' : 'good' }); break; }
+      case 'removeCoin': out.push({ text: `코인 제거 ${e.n ?? 1}`, tone: 'info' }); break;
+      case 'coinChoice': out.push({ text: `${REL_KIND[e.rarity] ? `${REL_KIND[e.rarity]} ` : ''}코인 고르기`, tone: 'good' }); break;
+      case 'upgradeFace': out.push({ text: '코인 면 강화', tone: 'good' }); break;
+      case 'swapFaces': out.push({ text: '앞면↔뒷면 교환', tone: 'info' }); break;
+      case 'mergeCoin': out.push({ text: '코인 합성', tone: 'good' }); break;
+      case 'transformCoin': out.push({ text: '코인 변환', tone: 'info' }); break;
+      case 'item': out.push({ text: '소모품', tone: 'good' }); break;
+      case 'combat': out.push({ text: '전투 시작', tone: 'bad' }); break;
+      case 'loseRelic': out.push({ text: '유물 잃음', tone: 'bad' }); break;
+      case 'nextCombat': out.push({ text: `다음 전투 「${STATUS_INFO[e.status] ? STATUS_INFO[e.status].name : e.status}」 ${e.n >= 0 ? '+' : ''}${e.n}`, tone: STATUS_INFO[e.status] && STATUS_INFO[e.status].kind === 'buff' ? 'good' : 'bad' }); break;
+      case 'modifier': out.push(modifierChip({ key: e.key, n: e.n })); break;
+      case 'shop': out.push({ text: '시장 열림', tone: 'info' }); if (e.discountPct > 0) out.push({ text: `모든 상품 ${e.discountPct}% 할인`, tone: 'good' }); break;
+      default: break;
+    }
+  }
+  return out;
+}
+
+/** 선택지 하나의 미리보기: { sure: 항상 일어나는 칩, chance: { p(%), win 칩, lose 칩 } | null }. */
+export function choicePreview(def, content) {
+  const ch = def && def.chance ? { p: Math.round(def.chance.p * 100), win: previewEffects(def.chance.effects, content), lose: previewEffects(def.chance.else, content) } : null;
+  return { sure: previewEffects(def && def.effects, content), chance: ch };
+}
+
 /**
  * 합성 후 남은 코인의 inst. 엔진은 주머니에서 **앞 순서** 코인을 남기고 뒤 순서를 제거하므로(a/b 인자 순서와 무관),
  * `coinMerged` 이벤트의 inst 가 정본이다. 이벤트가 없으면 a·b 중 주머니에 남아 있는 쪽, 그것도 없으면 null.

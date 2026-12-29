@@ -1,5 +1,5 @@
 // 설정(push 오버레이): BGM/SFX · 음소거 · 전체화면 · 빠른 연출·속도 · 효과 줄이기 · 색각 보조 · 확률 표시 · 화면 배율 · 튜토리얼 시작·도움말·상황 해설 켜기/끄기 · 데이터 삭제 · 로그아웃.
-import { createBackdrop, dimScreen } from './common.js';
+import { createBackdrop, dimScreen, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel } from '../gfx/sprites.js';
 import { drawText, C, PAL } from '../text.js';
@@ -21,7 +21,7 @@ export const SPEEDS = ANIM_SPEEDS.map((v) => [v, SPEED_LABELS[v]]);
 const P = { x: 70, y: 8, w: 500, h: 344 };
 
 export function createSettingsScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.5, seed: 31, motes: 12 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.5, seed: 31, motes: 12 });
   let ui = null;
   let params = {};
   let lastSfxAt = 0;

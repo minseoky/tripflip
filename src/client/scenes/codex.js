@@ -2,7 +2,7 @@
 import { enemyDisplayHp } from '../enemyhp.js';
 import { plainVibe } from '../plain_v2.js';
 import { spinOpts } from '../coinrender.js';
-import { createBackdrop, drawHeader } from './common.js';
+import { createBackdrop, drawHeader, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawAsset, drawIcon } from '../gfx/sprites.js';
 import { drawRelicChips, drawRelicAura } from '../gfx/relicrarity.js';
@@ -27,7 +27,7 @@ const GEOM = {
 };
 
 export function createCodexScene(ctx) {
-  const backdrop = createBackdrop(ctx, { bg: 'bg_hub', dim: 0.55, seed: 51, motes: 10 });
+  const backdrop = createBackdrop(ctx, { bg: META_BG, dim: 0.55, seed: 51, motes: 10 });
   let ui = null;
   let tab = 'coins';
   let group = 'all';

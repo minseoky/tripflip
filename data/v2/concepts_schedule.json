@@ -313,6 +313,15 @@
    ]
   },
   {
+   "id": "warmup",
+   "stage": "demand",
+   "trigger": "manual",
+   "maxShows": 1,
+   "manual": [
+    "help.keywords"
+   ]
+  },
+  {
    "id": "shard",
    "stage": "demand",
    "trigger": "shardGain",

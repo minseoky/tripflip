@@ -5,6 +5,7 @@ import { pouchCoinFilter } from '../battle/need_art.js';
 import { josa } from '../josa.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawBackground, drawPanel } from '../gfx/sprites.js';
+import { drawButtonChrome } from '../gfx/chrome.js';
 import { drawText, measureText, PAL, C } from '../text.js';
 import { createHoldMachine, avoid as setTipAvoid } from '../tooltip.js';
 import { sceneForRunScreen } from '../nav.js';
@@ -455,7 +456,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       drawText(g, txt, 300, PENDING_Y + 6, { font: 'md', align: 'center', color: C.yellow_4, shadow: true });
       const r = { x: 448, y: PENDING_Y + 3, w: 74, h: 18 };
       const hv = hover && hover.kind === 'pendingSkip';
-      drawPanel(g, 'ui_button', r.x, r.y, r.w, r.h, { frame: hv ? 1 : 0 });
+      drawButtonChrome(g, r.x, r.y, r.w, r.h, { state: hv ? 'hover' : 'normal' }); // UIQ7: 보라 ui_button → 중립 크롬
       drawText(g, '건너뛰기', r.x + 37, r.y + 4, { font: 'sm', align: 'center', color: C.white, shadow: true });
       hot.push({ ...touchRect(r, 40), x: r.x - 2, w: r.w + 4, kind: 'pendingSkip' });
       return;
