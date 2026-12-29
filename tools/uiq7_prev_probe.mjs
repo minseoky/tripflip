@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import * as V2 from '../src/shared/v2/index.js';
+import { choicePreview } from '../src/client/runscreens/model.js';
+import { previewLines, layoutPreview } from '../src/client/scenes/event_preview.js';
+const FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants'];
+const raw = {};
+for (const n of FILES) raw[n] = JSON.parse(readFileSync(new URL(`../data/v2/${n}.json`, import.meta.url), 'utf8'));
+const c = V2.createContent(raw);
+const evs = raw.events.events ?? raw.events;
+const ev = evs.find((e) => e.id === 'EV_coin_well');
+const pv = choicePreview(ev.choices[1], c);
+console.log(JSON.stringify(pv));
+const lay = layoutPreview(ev.choices.map((d) => ({ lines: previewLines(choicePreview(d, c), true) })), { width: 194, maxH: 162, lineH: 11, gap: 6, numW: 14, measure: (t) => t.length * 6 });
+console.log(JSON.stringify(lay.items.slice(0, 12)));

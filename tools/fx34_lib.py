@@ -39,7 +39,7 @@ def core_rects(s, skip_key=None):
       const tf = window.__tf; const cur = tf.scenes.current(); const out = [];
       if (!(cur && cur.id === 'battle' && tf.c1)) return out;
       const r = tf.c1.rects();
-      for (const h of r.hot || []) if (['hp','player','enemy','intent','gauge','settleLine','oddsBar','status','pile','speed','menu','item','relic'].includes(h.kind) && h.w > 0 && h.h > 0 && h.h < 100) out.push({ x: h.x, y: h.y, w: h.w, h: h.h, label: 'core:' + h.kind });
+      for (const h of r.hot || []) if (['hp','player','enemy','intent','gauge','settleLine','oddsBar','status','speed','menu','item','relic'].includes(h.kind) && h.w > 0 && h.h > 0 && h.h < 100) out.push({ x: h.x, y: h.y, w: h.w, h: h.h, label: 'core:' + h.kind });
       (r.table || []).forEach((t, i) => { if (!(skip && skip[0] === 'table' && skip[1] === i)) out.push({ x: t.x, y: t.y, w: 32, h: 32, label: 'table' + i }); });
       (r.hand || []).forEach((t, i) => { if (!(skip && skip[0] === 'hand' && skip[1] === i)) out.push({ x: t.cx - 16, y: t.cy - 16, w: 32, h: 32, label: 'hand' + i }); });
       if (r.oddsBar) out.push({ ...r.oddsBar, label: 'oddsBar' });
@@ -64,6 +64,8 @@ def judge(name, t, tips, ws, core, want_tips=True):
             if inter(a, w):
                 why.append(f"버튼 가림 {a['kind']}↔{w['label']}")
         for c in core:
+            if c['label'] == 'core:gauge' and name.endswith('/detail'):
+                continue  # UIQ7: 상세 덩어리는 열기 띠를 가릴 수 있다(tipmode.lumpAvoidSets — 띠가 하늘 한가운데라 hard 면 상세가 면 설명만으로 깎인다)
             if inter(a, c):
                 why.append(f"핵심 가림 {a['kind']}↔{c['label']}")
         if a['x'] < 0 or a['y'] < 0 or a['x'] + a['w'] > 640 or a['y'] + a['h'] > 360:

@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import * as V2 from '../src/shared/v2/index.js';
+import { simulate } from '../src/client/tutorial/v2/scenario.js';
+const FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants'];
+const raw = {};
+for (const n of FILES) raw[n] = JSON.parse(readFileSync(new URL(`../data/v2/${n}.json`, import.meta.url), 'utf8'));
+raw.tuning = JSON.parse(readFileSync(new URL('../data/v2/tuning.json', import.meta.url), 'utf8'));
+const c = V2.createContent(raw);
+const r = simulate(c);
+console.log(r.ok, r.why, r.state.player.hp, r.log.heats, r.log.damage);
+console.log(JSON.stringify(r.log.events.filter((e) => ['damage', 'block'].includes(e.t) || e.t === 'cashoutStart').slice(-8)));
