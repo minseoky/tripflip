@@ -108,8 +108,8 @@ const MOD_RULES = [
   [/뒷면 효과 첫 수치 \+(\d+)/, 'tailsBonus', (v) => v],
   [/별빛 조각 보상 \+(\d+)%/, 'goldBonusPct', (v) => v],
   [/휴식 회복 \+(\d+)/, 'restHealBonus', (v) => v],
-  [/건너뛰기 별빛 조각 \+(\d+)/, 'skipGoldBonus', (v) => v],
-  [/터지면 자해 (\d)배/, 'bustDamagePct', (v) => v * 100],
+  [/건너뛰면 별빛 조각을 (\d+) 더 받아요/, 'skipGoldBonus', (v) => v],
+  [/터지면 받는 피해가 (\d)배예요/, 'bustDamagePct', (v) => v * 100],
 ];
 for (const r of raw.relics.relics) {
   const mods = r.modifiers || {};
@@ -124,8 +124,8 @@ for (const r of raw.relics.relics) {
 
 // ── 4. 소모품 문구 수치 = 효과 ──────────────────────────────────
 const ITEM_RULES = [
-  [/축복 (\d+)/, (e) => e.op === 'apply' && e.status === 'blessed'], [/뽑기 (\d+)/, (e) => e.op === 'draw'], [/식히기 (\d+)/, (e) => e.op === 'cool'],
-  [/열기 \+(\d+)/, (e) => e.op === 'heat'], [/체력 (\d+) 회복/, (e) => e.op === 'heal'], [/방어 (\d+)/, (e) => e.op === 'block'], [/피해 (\d+)/, (e) => e.op === 'damage'],
+  [/축복 (\d+)/, (e) => e.op === 'apply' && e.status === 'blessed'], [/코인 (\d+)장을 뽑아요/, (e) => e.op === 'draw'], [/열기를 (\d+) 낮춰요/, (e) => e.op === 'cool'],
+  [/열기를 (\d+) 올려요/, (e) => e.op === 'heat'], [/체력 (\d+)를 회복/, (e) => e.op === 'heal'], [/방어 (\d+)/, (e) => e.op === 'block'], [/피해 (\d+)/, (e) => e.op === 'damage'],
 ];
 for (const it of raw.items.items) {
   for (const [re, pick] of ITEM_RULES) {
