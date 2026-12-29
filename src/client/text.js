@@ -22,7 +22,55 @@ export const FONTS = Object.freeze({
   sm: Object.freeze({ family: 'Galmuri9', size: 10, lh: 10 }),
   md: Object.freeze({ family: 'Galmuri11', size: 12, lh: 12 }),
   lg: Object.freeze({ family: 'neodgm', size: 16, lh: 18 }),
+  // UIQ5 「또렷」 글꼴(Pretendard, OFL) — aa: 640×360 비트맵이 아니라 화면 해상도 텍스트 레이어로 그린다. px = 못 그릴 때(오프스크린·미적재) 대신 쓰는 픽셀 폰트.
+  // 폭: 한글 0.864em 이라 13px = 11.2px(≤ md 12px), 11px = 9.5px(≤ sm 10px) → 같은 폭 안에서 줄 수가 늘지 않는다. cnum 은 숫자 폭 고정(tnum) SemiBold.
+  cmd: Object.freeze({ family: 'PretendardUI', size: 13, lh: 12, aa: true, px: 'md' }),
+  csm: Object.freeze({ family: 'PretendardUI', size: 11, lh: 10, aa: true, px: 'sm' }),
+  cnum: Object.freeze({ family: 'PretendardNum', size: 15, lh: 18, aa: true, px: 'lg' }),
 });
+/** 픽셀 글꼴 키(또렷 글꼴이면 대응하는 픽셀 키, 아니면 자기 자신) */
+export const pxKey = (key) => (FONTS[key] && FONTS[key].px) || key;
+export const isAaFont = (key) => !!(FONTS[key] && FONTS[key].aa);
+const CLEAN_OF = Object.freeze({ md: 'cmd', sm: 'csm' });
+export const FONT_FILES = Object.freeze({ PretendardUI: '/assets/fonts/PretendardRegular.woff2', PretendardNum: '/assets/fonts/PretendardSemiBold.woff2' });
+
+// 설정 「글자」 — 'pixel'(기본) | 'clean'. clean 이어도 글꼴 파일이 아직 안 올라왔으면(cleanReady) 픽셀로 보인다(측정·그리기가 항상 같은 글꼴을 쓰게).
+let fontModeReq = 'pixel';
+let cleanReady = false;
+let cleanLoading = null;
+export const normFontMode = (v) => (v === 'clean' ? 'clean' : 'pixel');
+/** 지금 실제로 적용되는 모드('clean' 은 글꼴이 준비됐을 때만). */
+export const fontMode = () => (fontModeReq === 'clean' && cleanReady ? 'clean' : 'pixel');
+export function setFontMode(mode) {
+  const m = normFontMode(mode);
+  if (m !== fontModeReq) { fontModeReq = m; widthCache.clear(); }
+  if (m === 'clean' && !cleanReady && !cleanLoading) loadCleanFonts();
+}
+/** 테스트용: 글꼴 적재를 건너뛰고 준비 상태를 지정한다. */
+export function markCleanReady(v = true) { cleanReady = !!v; widthCache.clear(); }
+/** 본문·보조 글자 키를 현재 모드에 맞춘다: md→cmd, sm→csm (clean 일 때만). lg(제목·버튼)는 항상 픽셀. */
+export const uiFont = (key) => (fontMode() === 'clean' && CLEAN_OF[key]) || key;
+/** 수치(P0·P1·툴팁 숫자)용: lg → cnum(clean) / lg(pixel). */
+export const uiNum = () => (fontMode() === 'clean' ? 'cnum' : 'lg');
+
+async function loadCleanFonts(doc = typeof document !== 'undefined' ? document : null) {
+  const FF = typeof FontFace !== 'undefined' ? FontFace : null;
+  if (!doc || !doc.fonts || !FF) return;
+  cleanLoading = (async () => {
+    try {
+      await Promise.all(Object.entries(FONT_FILES).map(async ([family, url]) => {
+        const ff = new FF(family, `url(${url}) format("woff2")`, { display: 'block' });
+        await ff.load();
+        doc.fonts.add(ff);
+      }));
+      widthCache.clear();
+      inkAa = {};
+      cleanReady = true;
+    } catch { /* 파일을 못 받으면 픽셀 유지 */ }
+    cleanLoading = null;
+  })();
+  await cleanLoading;
+}
 
 let canvasFactory = () => document.createElement('canvas');
 let measureOverride = null;
@@ -38,16 +86,21 @@ export const getMeasure = () => measureOverride;
 export async function loadFonts(doc = document) {
   if (!doc.fonts) return;
   const loads = [];
-  for (const f of Object.values(FONTS)) loads.push(doc.fonts.load(`${f.size}px ${f.family}`, '가A1'));
+  for (const f of Object.values(FONTS)) if (!f.aa) loads.push(doc.fonts.load(`${f.size}px ${f.family}`, '가A1'));
   await Promise.all(loads);
   widthCache.clear();
   glyphCache.clear();
   for (const k of Object.keys(inkMetrics)) delete inkMetrics[k];
+  if (fontModeReq === 'clean' && !cleanReady) await loadCleanFonts(doc);
 }
 
 const isWide = (ch) => /[ᄀ-ᇿ　-〿㄰-㆏가-힯一-鿿＀-￯…▶★☆]/.test(ch);
 
 function heuristicWidth(ch, f) {
+  if (f.aa) { // Pretendard 실측 em 비: 한글 0.864 · 숫자 0.6 · 공백 0.25 · 약물표 0.27 · 그 밖의 라틴 0.56 (Node 테스트·캔버스 없음 대비)
+    if (isWide(ch)) return f.size * 0.864;
+    return f.size * (ch === ' ' ? 0.25 : /[0-9]/.test(ch) ? 0.6 : /[.,:;!|'·]/.test(ch) ? 0.27 : 0.56);
+  }
   return isWide(ch) ? f.size : Math.ceil(f.size / 2);
 }
 
@@ -57,7 +110,7 @@ export { FLAME };
 export const makeCanvas = () => canvasFactory();
 
 function charWidth(ch, key) {
-  if (ch.length > 1 || ch === FLAME) { const b = badgeOf(ch); if (b) return badgeWidth(sizeForFont(key)); }
+  if (ch.length > 1 || ch === FLAME) { const b = badgeOf(ch); if (b) return badgeWidth(sizeForFont(pxKey(key))); }
   const k = key + ch;
   let w = widthCache.get(k);
   if (w !== undefined) return w;
@@ -71,7 +124,7 @@ function charWidth(ch, key) {
         scratch = c.getContext('2d');
       }
       scratch.font = `${f.size}px ${f.family}`;
-      w = Math.round(scratch.measureText(ch).width);
+      w = f.aa ? scratch.measureText(ch).width : Math.round(scratch.measureText(ch).width); // 또렷 글꼴은 소수 폭(줄 합계만 올림)
     } catch {
       w = heuristicWidth(ch, f);
     }
@@ -85,6 +138,7 @@ export function measureText(text, font = 'md') {
   for (const line of String(text).split('\n')) {
     let w = 0;
     for (const ch of chars(line)) w += charWidth(ch, font);
+    if (w !== (w | 0) && isAaFont(font)) w = Math.ceil(w - 1e-6);
     if (w > max) max = w;
   }
   return max;
@@ -293,10 +347,128 @@ export function drawTextScaled(g, text, x, y, scale, opts = {}) {
   return { w: dw - 6 * scale, h: (e.h - 6) * scale };
 }
 
+// ───────── 또렷 글꼴 텍스트 레이어(UIQ5) ─────────
+// 640×360 캔버스에 비픽셀 글꼴을 그리면 정수배 확대에서 흐려진다. 그래서 aa 글꼴의 drawText 는 글자를 대기열에 넣고,
+// 렌더러가 present() 에서 640×360 그림을 화면 캔버스로 옮긴 직후(플래시·페이드 전) 화면 해상도로 직접 그린다(flushTextLayer).
+// 주의: 그 프레임의 640×360 그림 전부 위에 얹힌다(클립·뒤에 덮는 그림 무시) → 최상단 내용(툴팁·패널 본문)에만 쓴다. 프레임당 ≤ ~60 줄.
+let layer = null;
+let queue = [];
+let inkAa = {};
+const QUEUE_MAX = 600;
+/** 렌더러가 자기 640×360 컨텍스트를 등록한다(그 컨텍스트에 그릴 때만 aa 글꼴이 레이어로 간다). */
+export function setTextLayer(g) { layer = g ? { g } : null; queue = []; }
+export const textLayerCount = () => queue.length;
+/** 지금까지 쌓인 또렷 글자를 버린다 — 640×360 그림 위에 불투명·어두운 판(모달·오버레이 딤)을 덮을 때, 그 아래 글자가 비쳐 나오지 않게 호출한다. */
+export function clearTextLayer() { queue.length = 0; }
+/** 사각형(논리 좌표)과 겹치는 또렷 글자만 버린다 — 일부만 가리는 패널(해설 카드 등)용. */
+export function cutTextLayer(x, y, w, h) {
+  queue = queue.filter((e) => !(e.x < x + w && e.x + e.w > x && e.y - e.sz < y + h && e.y + e.sz * 0.3 > y));
+}
+/** 디버그·테스트용: 대기열 복사본(그리지 않고 읽기만) */
+export const peekTextLayer = () => queue.slice();
+
+function aaAscent(key) {
+  if (inkAa[key] !== undefined) return inkAa[key];
+  const f = FONTS[key];
+  let a = f.size * 0.86;
+  try {
+    if (!scratch) scratch = canvasFactory().getContext('2d');
+    scratch.font = `100px ${f.family}`;
+    const m = scratch.measureText('가힣뵤A');
+    if (m.actualBoundingBoxAscent) a = (m.actualBoundingBoxAscent / 100) * f.size;
+  } catch { /* 기본값 */ }
+  inkAa[key] = a;
+  return a;
+}
+
+function aaLine(g, s, lx, ly, font, color, shadowColor, outline, a, m) {
+  const base = ly + aaAscent(font);
+  const px = pxKey(font);
+  const sc = m ? m.a : 1;
+  const tx = (v) => (m ? m.a * v + m.e : v);
+  const ty = (v) => (m ? m.d * v + m.f : v);
+  let seg = '';
+  let sx = lx;
+  let cx = lx;
+  const flush = () => {
+    if (seg && queue.length < QUEUE_MAX) queue.push({ t: seg, x: tx(sx), y: ty(base), w: measureText(seg, font) * sc, sz: FONTS[font].size * sc, k: font, c: color, a, sc, sh: shadowColor, ol: outline || null });
+    seg = '';
+  };
+  for (const ch of chars(s)) {
+    const b = badgeOf(ch);
+    if (b) { // 🔥n 배지는 픽셀 그림 — 640×360 에 그리고 글자만 레이어로
+      flush();
+      const size = sizeForFont(px);
+      const prev = g.globalAlpha;
+      g.globalAlpha = a;
+      paintBadge(g, Math.round(cx), Math.round(ly + ink(px).asc + 3 - SIZES[size].h), size, b.n, {});
+      g.globalAlpha = prev;
+      cx += charWidth(ch, font);
+      sx = cx;
+      continue;
+    }
+    if (!seg) sx = cx;
+    seg += ch;
+    cx += charWidth(ch, font);
+  }
+  flush();
+}
+
+function drawAa(g, text, x, y, opts, font, f) {
+  const { color = C.paper, align = 'left', shadow = false, outline = false, maxWidth, alpha } = opts;
+  const lh = opts.lineHeight || f.lh;
+  const lines = maxWidth ? wrapText(String(text), maxWidth, font) : String(text).split('\n');
+  x = Math.round(x);
+  y = Math.round(y);
+  const a = g.globalAlpha * (alpha === undefined ? 1 : alpha);
+  const m = g.getTransform ? g.getTransform() : null;
+  const shadowColor = shadow ? (typeof shadow === 'string' ? shadow : C.ink) : null;
+  let wmax = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const s = lines[i];
+    if (!s) continue;
+    const w = measureText(s, font);
+    if (w > wmax) wmax = w;
+    const lx = align === 'center' ? x - (w >> 1) : align === 'right' ? x - w : x;
+    aaLine(g, s, lx, y + i * lh, font, color, shadowColor, outline, a, m);
+  }
+  return { w: wmax, h: lines.length * lh, lines: lines.length };
+}
+
+/** 대기열의 글자를 화면 캔버스 c 에 그린다. scale = 화면 픽셀/논리 픽셀, ox·oy = 화면 흔들림 오프셋. 그림자·외곽선 간격은 화면 픽셀 max(1, scale/2). */
+export function flushTextLayer(c, scale, ox = 0, oy = 0) {
+  if (!queue.length) return;
+  const q = queue;
+  queue = [];
+  const d = Math.max(1, Math.floor(scale / 2));
+  c.save();
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'left';
+  if ('fontKerning' in c) c.fontKerning = 'none';
+  let cur = '';
+  for (const e of q) {
+    const f = FONTS[e.k];
+    const font = `${f.size * e.sc * scale}px ${f.family}`;
+    if (font !== cur) { c.font = font; cur = font; }
+    const X = Math.round(e.x * scale) + ox;
+    const Y = Math.round(e.y * scale) + oy;
+    c.globalAlpha = e.a;
+    if (e.ol) { c.fillStyle = e.ol; for (const [dx, dy] of OUT_OFFS) c.fillText(e.t, X + dx * d, Y + dy * d); }
+    if (e.sh) { c.fillStyle = e.sh; c.fillText(e.t, X + d, Y + d); }
+    c.fillStyle = e.c;
+    c.fillText(e.t, X, Y);
+  }
+  c.restore();
+}
+
 /** g 에 텍스트를 그린다. (x,y) = 글자 상자 좌상단(align 에 따라 x 의미: left=왼쪽, center=가운데, right=오른쪽 끝). */
 export function drawText(g, text, x, y, opts = {}) {
   const { font = 'md', color = C.paper, align = 'left', shadow = false, outline = false, maxWidth, alpha } = opts;
   const f = FONTS[font] || FONTS.md;
+  if (f.aa) { // 또렷 글꼴: 렌더러 컨텍스트면 화면 해상도 레이어로, 아니면(오프스크린 캐시 등) 대응 픽셀 글꼴로
+    if (layer && g === layer.g && cleanReady) return drawAa(g, text, x, y, opts, font, f);
+    return drawText(g, text, x, y, { ...opts, font: f.px });
+  }
   const lh = opts.lineHeight || f.lh;
   const lines = maxWidth ? wrapText(String(text), maxWidth, font) : String(text).split('\n');
   x = Math.round(x);

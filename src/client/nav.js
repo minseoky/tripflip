@@ -8,8 +8,8 @@ export function sceneForRunScreen(screen) {
   return SCENE_FOR_SCREEN[screen] || 'hub';
 }
 
-/** 이어하기 요약(허브 카드): 진행 중 런이 있으면 { speciesId, act, floors, hp, maxHp, gold, dose } 아니면 null. */
+/** 이어하기 요약(허브 카드): 진행 중 런이 있으면 { speciesId, act, floors, actFloor(막 내 층), hp, maxHp, gold, dose } 아니면 null. */
 export function runSummaryLine(run) {
   if (!run || run.outcome) return null;
-  return { speciesId: run.speciesId, act: run.act, floors: run.stats ? run.stats.floors : 0, hp: run.hp, maxHp: run.maxHp, gold: run.gold, dose: run.dose };
+  return { speciesId: run.speciesId, act: run.act, floors: run.stats ? run.stats.floors : 0, actFloor: run.nodeId && run.map ? ((run.map.nodes.find((q) => q.id === run.nodeId) || {}).row ?? 0) : 0, hp: run.hp, maxHp: run.maxHp, gold: run.gold, dose: run.dose };
 }

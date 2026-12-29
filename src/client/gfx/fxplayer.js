@@ -46,6 +46,7 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
   let lastGlitch = -9999;
   let lastShake = -9999;
   let glitchCount = 0;
+  const shakeLog = []; // UIQ3: 흔들림 시작 기록 { tick, px, ticks } — 1초(60틱)에 1회 이하·≤ 4px 를 점검한다
   let scratch = null;
   const r = (a, b) => a + (b - a) * rand();
 
@@ -94,7 +95,11 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
     if (reduce() || !renderer) return false;
     if (tick - lastShake < 60) return false;
     lastShake = tick;
-    renderer.shake(Math.min(SHAKE_MAX_PX, px), Math.min(SHAKE_MAX_TICKS, ticks));
+    const pxc = Math.min(SHAKE_MAX_PX, px);
+    const tc = Math.min(SHAKE_MAX_TICKS, ticks);
+    shakeLog.push({ tick, px: pxc, ticks: tc });
+    if (shakeLog.length > 64) shakeLog.shift();
+    renderer.shake(pxc, tc);
     return true;
   }
   /** 글리치(가로 블록 3~5개 x 이동). ≤ 8틱, 간격 ≥ 1초, 전투당 3회(resetCounters 로 초기화). reduceFx 면 무시. */
@@ -221,6 +226,7 @@ export function createFxPlayer({ renderer = null, getReduceFx = () => false, get
     resetCounters() { glitchCount = 0; },
     clear() { sheets = []; parts = []; pops = []; glitch = null; vignette = null; },
     count: () => sheets.length + parts.length + pops.length,
-    state: () => ({ glitch: !!glitch, vignette: !!vignette, sheets: sheets.length, pops: pops.length, glitchCount }),
+    state: () => ({ glitch: !!glitch, vignette: !!vignette, sheets: sheets.length, pops: pops.length, glitchCount, shakes: shakeLog.length, lastShake: shakeLog.length ? shakeLog[shakeLog.length - 1] : null }),
+    shakeLog: () => shakeLog.slice(),
   };
 }

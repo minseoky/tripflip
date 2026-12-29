@@ -10,10 +10,11 @@ from bglib import XX, YY, T
 
 TONES = {
     # slug: (성운 정적 색 2단[어두움, 밝음], 별 색들, 행성 램프, 소품 종류)
-    "map_act1": dict(neb=(5, 7), stars=(21, 31, 14), planet=(19, 20, 21), ring=7, kind="spore", seed=1101),
-    "map_act2": dict(neb=(5, 22), stars=(25, 28, 31), planet=(22, 23, 24), ring=25, kind="flower", seed=1102),
-    "map_act3": dict(neb=(3, 11), stars=(14, 31, 17), planet=(11, 12, 13), ring=15, kind="shard", seed=1103),
-    "map_final": dict(neb=(5, 7), stars=(10, 31, 28), planet=(7, 8, 9), ring=26, kind="card", seed=1104),
+    # UIQ2: 1막만 보라 바탕(DEEP) + 보라 성운, 2막~최종은 인디고 2단 바탕(DEEP2) 위에 막 색 성운(neb_t = 정적 성운 문턱 낮음/높음)
+    "map_act1": dict(neb=(5, 7), stars=(21, 31, 14), planet=(19, 20, 21), ring=7, kind="spore", seed=1101, deep=B.DEEP, neb_t=(0.95, 1.2)),
+    "map_act2": dict(neb=(22, 23), stars=(25, 28, 31), planet=(22, 23, 24), ring=25, kind="flower", seed=1102, deep=B.DEEP2, neb_t=(0.68, 1.3)),
+    "map_act3": dict(neb=(11, 12), stars=(14, 31, 17), planet=(11, 12, 13), ring=15, kind="shard", seed=1103, deep=B.DEEP2, neb_t=(0.68, 1.32)),
+    "map_final": dict(neb=(29, 26), stars=(26, 31, 28), planet=(22, 26, 28), ring=26, kind="card", seed=1104, deep=B.DEEP2, neb_t=(0.75, 1.32)),
 }
 
 
@@ -53,12 +54,12 @@ def build(slug):
     r, th = B.polar(cx, cy)
     spiral = th / (2 * math.pi) * 12.0 + 5.2 * np.log(r + 60.0)
     warp = 0.9 * np.sin(XX / 63.0 + YY / 41.0) + 0.5 * np.sin(XX / 27.0 - YY / 33.0)
-    far = B.ring_phase(np.floor(spiral + warp), B.DEEP)
+    far = B.ring_phase(np.floor(spiral + warp), t["deep"])
     # 막 톤 성운 얼룩(정적 2단) — 나선 팔 사이에 둥글게
     f1 = np.sin(XX / 71.0 + 1.3) * np.cos(YY / 53.0 - 0.7) + 0.5 * np.sin((XX + YY) / 37.0)
     neb_lo, neb_hi = t["neb"]
-    far[(f1 > 0.95)] = neb_lo
-    far[(f1 > 1.2)] = neb_hi
+    far[(f1 > t["neb_t"][0])] = neb_lo
+    far[(f1 > t["neb_t"][1])] = neb_hi
     # 별
     sm = np.ones((B.H, B.W), dtype=bool)
     sm[:28, :] = False
@@ -68,7 +69,7 @@ def build(slug):
         else:
             far[y, x] = t["stars"][i % 3]
     sc.set("far", far.astype(np.uint8))
-    sc.cycle("deep", "far", B.DEEP, fps=2, dir=1, note="나선 팔을 따라 흐르는 어두운 호흡 밴드")
+    sc.cycle("deep", "far", t["deep"], fps=2, dir=1, note="나선 팔을 따라 흐르는 어두운 호흡 밴드")
     sc.extra["wobble"] = None
 
     # ---- mid: 세로 순환 타일(스크롤 가능) — 별 가루 + 행성 + 소품

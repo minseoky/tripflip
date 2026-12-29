@@ -2,7 +2,7 @@
 // 순수 부분: coinTipModel(레이아웃 계산, DOM 불필요).
 import { coinDrawList, COIN_FRAMES, shadowSize } from '../coinrender.js';
 import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites.js';
-import { drawText, measureText, wrapText, C, col, FONTS } from '../text.js';
+import { drawText, measureText, wrapText, C, col, FONTS, pxKey } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
 import { isV2View, typeRingColor, tipParts, faceTipText, JACKPOT_TIP } from './coinfaces.js';
@@ -262,7 +262,7 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   }
   if (!none) {
     rows.push({ y, kind: 'odds', pct, live: !!odds });
-    y += F.num === 'lg' ? 19 : 14;
+    y += pxKey(F.num) === 'lg' ? 19 : 14;
   }
   if (!none && bust && bust.lines.length) { // FX26: 손패 코인 — 이 코인을 던지면 터질 확률(앞·뒤 분해)
     for (const text of bust.lines) { rows.push({ y, kind: 'tags', text, tone: bust.kind, font: B }); y += LH; }

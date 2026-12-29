@@ -122,6 +122,27 @@ class TestCalmZones(unittest.TestCase):
             self.assertGreaterEqual(float((top > 55).mean()), 0.04, "%s: 위쪽 띠에 밝은 그림이 거의 없음" % slug)
 
 
+class TestBossVariants(unittest.TestCase):
+    """UIQ2 보스 far 변형: 기본 막 세트 위에서 정숙 영역(캐릭터·테이블·적)이 그대로 평탄해야 하고, far 만 새로 쓴다."""
+    BOSS = ["act1_boss", "act2_boss", "act3_boss", "act4_boss"]
+
+    def test_exist_far_only(self):
+        have = CP.list_slugs()
+        for s in self.BOSS:
+            self.assertIn(s, have, "보스 변형 누락: " + s)
+            meta, layers = CP.load(s)
+            self.assertEqual(list(layers), ["far"], s + ": far 레이어만")
+
+    def test_calm(self):
+        for s in self.BOSS:
+            L = comp_L(s)
+            for name, (y0, y1, x0, x1) in {"player": (112, 238, 32, 160), "table": (150, 228, 160, 352), "enemies": (112, 238, 340, 640)}.items():
+                z = L[y0:y1, x0:x1]
+                self.assertLessEqual(float(np.median(z)), 14, "%s/%s median" % (s, name))
+                self.assertLessEqual(float((z > 45).mean()), 0.03, "%s/%s 밝은 픽셀" % (s, name))
+                self.assertLessEqual(block_contrast(L, y0, y1, x0, x1), 0.06, "%s/%s 국소 대비" % (s, name))
+
+
 class TestExtendedTitleCalm(unittest.TestCase):
     """pixelcore 타이틀(확장 팔레트): 로고·메뉴·하단 중앙은 국소 대비가 낮아야 글자·버튼이 읽힌다(RGB → L*)."""
     ZONES = {"logo": (26, 122, 160, 480, 0.04, 40), "menu": (180, 250, 150, 490, 0.05, 40), "floor": (270, 360, 150, 490, 0.03, 28)}

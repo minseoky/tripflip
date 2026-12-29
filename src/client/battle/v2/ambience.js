@@ -5,6 +5,7 @@
 // 계산(ambienceFor)은 순수 함수(단위 테스트), 그리기만 캔버스를 만진다. 효과 줄이기에서는 정적(움직임·숨쉬기 없음).
 // 가독성: 오버레이는 배경 층 위·지면 띠 아래에만 그리고(UI·코인·적은 그 위), 알파 상한(MAX_ALPHA)을 둔다.
 import { PAL } from '../../text.js';
+import { bgIdFor, baseBgFor, frameFor, frameColors, skyTint, horizonTint, elitePalette, bossPhaseTint, bossPattern } from '../../gfx/actpalette.js';
 
 export const STAGES = 4;
 export const SKY_BOTTOM = 240; // 지면 띠가 시작하는 y — 오버레이는 이 위쪽만
@@ -18,17 +19,9 @@ export function floorStage(row, rows) {
   return Math.min(STAGES - 1, Math.floor(p * STAGES));
 }
 
-// stage 별 [팔레트 인덱스, 알파]. 차가운 청록 → 보라 → 마젠타 → 주황(보스 직전의 노을).
-const SKY = {
-  1: [[11, 0.1], [19, 0.08], [8, 0.1], [23, 0.14]],
-  2: [[19, 0.06], [8, 0.08], [23, 0.1], [26, 0.14]],
-  3: [[11, 0.08], [19, 0.08], [8, 0.1], [9, 0.12]],
-  4: [[19, 0.08], [8, 0.1], [9, 0.12], [20, 0.12]],
-};
-const HORIZON = [[12, 0.06], [20, 0.1], [9, 0.15], [24, 0.2]];
+// 막별 틴트·지평선·정예·보스 색은 data/v2/act_palette.json(UIQ2) 에서 gfx/actpalette.js 로 읽는다.
+// stage 별 [팔레트 인덱스, 알파] — 1막 청록 → 보라 → 마젠타 → 주황, 2막 아침 시안 → 노을, 3막 시안·라임 유리, 4막 plum → 금.
 const RIDGE = [4, 9, 16, 26]; // 원경 능선 높이(px)
-const BOSS_PHASE = [[19, 0.2], [8, 0.24], [23, 0.27], [9, 0.3]]; // 단계 전환마다 팔레트 이동
-const BOSS_PATTERN = { 1: 'spores', 2: 'beams', 3: 'scan', 4: 'beams' };
 
 /** 순수: 이 전투의 배경 변형 기술자. { act, row, rows, kind('combat'|'elite'|'boss'), phase, heat } */
 export function ambienceFor({ act = 1, row = 1, rows = 8, kind = 'combat', phase = 0, heat = 0 } = {}) {
@@ -36,15 +29,25 @@ export function ambienceFor({ act = 1, row = 1, rows = 8, kind = 'combat', phase
   const stage = floorStage(row, rows);
   const boss = kind === 'boss';
   const elite = kind === 'elite';
-  const sky = boss ? BOSS_PHASE[Math.max(0, Math.min(3, phase))] : elite ? [22, 0.22] : SKY[a][stage];
-  const hz = boss ? [BOSS_PHASE[Math.max(0, Math.min(3, phase))][0], 0.2] : HORIZON[stage];
+  const ph = Math.max(0, Math.min(3, phase));
+  const el = elitePalette(a);
+  const sky = boss ? bossPhaseTint(a, ph) : elite ? el.sky : skyTint(a, stage);
+  const hz = boss ? [bossPhaseTint(a, ph)[0], 0.2] : horizonTint(a, stage);
+  const pat = bossPattern(a);
   return {
     act: a, stage, kind: boss ? 'boss' : elite ? 'elite' : 'normal', phase,
+    bg: bgIdFor(a, boss ? 'boss' : 'normal'), // 보스는 far 변형(bg_actN_boss), mid/near 는 막 기본 세트 — 정예는 기본 세트 그대로
+    baseBg: baseBgFor(a),
+    frame: frameFor(a, boss ? 'boss' : elite ? 'elite' : 'normal'),
+    // 무대 테두리선 색 [바깥, 안쪽] — 보스는 안쪽이 단계 색으로 바뀐다(act_palette 의 frameColors + bossPhase)
+    rim: boss ? [frameColors(a, 'boss')[0], bossPhaseTint(a, ph)[0]] : frameColors(a, elite ? 'elite' : 'normal'),
     sky: { color: sky[0], alpha: Math.min(MAX_ALPHA, sky[1]) },
-    horizon: { color: elite ? 23 : hz[0], alpha: hz[1] },
+    horizon: { color: elite ? el.horizon : hz[0], alpha: hz[1] },
     ridge: a === 3 && !boss ? 0 : RIDGE[boss ? 3 : stage], // 3막은 실내(성당)라 능선이 없다
-    vignette: boss ? { color: 0, alpha: 0.8, band: 56 } : elite ? { color: 0, alpha: 0.65, band: 44, glow: 22 } : { color: 0, alpha: stage === 0 ? 0.12 : 0.18 + stage * 0.02, band: 28 },
-    pattern: boss ? BOSS_PATTERN[a] : null,
+    // 보스는 비네트를 낮추고(0.8 → 0.55) 대신 far 색 자체(보스 변형 배경)가 말한다. 정예는 비네트 + 막 색 띠.
+    vignette: boss ? { color: 0, alpha: 0.55, band: 56 } : elite ? { color: 0, alpha: 0.65, band: 44, glow: el.glow, strip: el.strip } : { color: 0, alpha: stage === 0 ? 0.12 : 0.18 + stage * 0.02, band: 28 },
+    pattern: boss ? pat.kind : null,
+    patternColor: pat.color,
     heat: heat >= 7 ? { color: 9, alpha: 0.05 + 0.02 * Math.min(4, heat - 7), vib: heat >= 9 ? 2 : 1 } : null,
   };
 }
@@ -88,19 +91,19 @@ function drawPattern(g, a, t, reduceFx) {
     for (let i = 0; i < 28; i++) {
       const x = Math.round((hash(i + 1) * 640 + Math.sin((tt + i * 20) / 50) * 6) % 640);
       const y = SKY_BOTTOM - 8 - Math.round((hash(i + 91) * 180 + tt * (0.3 + 0.1 * (i % 4))) % 178);
-      fillAlpha(g, 17, 0.35, x, y, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+      fillAlpha(g, a.patternColor, 0.35, x, y, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
     }
   } else if (a.pattern === 'beams') {
     for (let i = 0; i < 5; i++) {
       const x = Math.round(70 + i * 120 + (reduceFx ? 0 : Math.sin(tt / 90 + i) * 10));
-      fillAlpha(g, a.act === 4 ? 20 : 28, 0.07, x, 52, 12, SKY_BOTTOM - 52);
-      fillAlpha(g, a.act === 4 ? 20 : 28, 0.05, x + 12, 52, 6, SKY_BOTTOM - 52);
+      fillAlpha(g, a.patternColor, 0.07, x, 52, 12, SKY_BOTTOM - 52);
+      fillAlpha(g, a.patternColor, 0.05, x + 12, 52, 6, SKY_BOTTOM - 52);
     }
   } else if (a.pattern === 'scan') {
     for (let y = 52; y < SKY_BOTTOM; y += 4) fillAlpha(g, 0, 0.1, 0, y, 640, 1);
     for (let i = 0; i < 2; i++) {
       const y = 60 + Math.round((tt * 0.4 + i * 85) % 170);
-      fillAlpha(g, 9, 0.09, 0, y, 640, 3);
+      fillAlpha(g, a.patternColor, 0.09, 0, y, 640, 3);
     }
   }
 }
@@ -115,6 +118,7 @@ export function drawAmbience(g, a, t, { reduceFx = false } = {}) {
     const breathe = reduceFx ? 1 : 0.8 + 0.2 * Math.sin(t / 24);
     fillAlpha(g, a.heat.color, a.heat.alpha * breathe, 0, top, 640, SKY_BOTTOM - top);
   }
+  fillAlpha(g, a.rim[1], 0.55, 0, top, 640, 1); // 무대 윗 테두리선 — 막·정예·보스 프레임 색(UIQ2)
   const v = a.vignette;
   const pulse = a.kind === 'elite' && !reduceFx ? 0.06 * Math.sin(t / 24) : 0;
   const steps = 4;
@@ -124,9 +128,9 @@ export function drawAmbience(g, a, t, { reduceFx = false } = {}) {
     fillAlpha(g, v.color, al, 0, top, w, SKY_BOTTOM - top);
     fillAlpha(g, v.color, al, 640 - w, top, w, SKY_BOTTOM - top);
   }
-  if (v.glow) { // 엘리트: 어둠 안쪽의 붉은 테두리선
-    fillAlpha(g, 22, 0.3, v.band, top, 2, SKY_BOTTOM - top);
-    fillAlpha(g, 22, 0.3, 640 - v.band - 2, top, 2, SKY_BOTTOM - top);
-    fillAlpha(g, 22, 0.3, 0, top, 640, 2);
+  if (v.glow !== undefined) { // 엘리트: 어둠 안쪽의 막 색 테두리선 + 상단 바 아래 2px 띠(UIQ2: 색은 act_palette 의 elite.glow/strip)
+    fillAlpha(g, v.glow, 0.3, v.band, top, 2, SKY_BOTTOM - top);
+    fillAlpha(g, v.glow, 0.3, 640 - v.band - 2, top, 2, SKY_BOTTOM - top);
+    fillAlpha(g, v.strip, 0.55, 0, top, 640, 2);
   }
 }

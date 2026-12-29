@@ -121,6 +121,11 @@ export function computeScore(input, K = DEFAULT_CONSTANTS_V2) {
   return { total: Math.floor((base * mult) / 10), base, mult, parts };
 }
 
+/** 막 안의 현재 층 = 지금 노드의 row(맵 HUD 와 같은 정의). 막 시작 직후·노드 선택 전은 0. floors 는 런 누적. */
+function actFloorOf(run) {
+  const n = run.nodeId && run.map ? run.map.nodes.find((q) => q.id === run.nodeId) : null;
+  return n ? n.row : 0;
+}
 export function summarizeRun(content, run) {
   const victory = run.outcome === 'victory';
   const timeSec = Math.floor(run.stats.timeMs / 1000);
@@ -135,7 +140,7 @@ export function summarizeRun(content, run) {
     jackpots: st.jackpots, maxHeat: st.maxHeat, victory, timeSec, dose: run.dose,
   }, content.constants);
   return {
-    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: st.floors,
+    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: st.floors, actFloor: actFloorOf(run),
     hp: run.hp, maxHp: run.maxHp, gold: run.gold, timeSec, pouchSize: run.pouch.cards.length, pouch: run.pouch.cards.map((c) => c.id), relics: [...run.relics], stats, score, // pouch: RS1 결과 화면 '최종 주머니'
   };
 }

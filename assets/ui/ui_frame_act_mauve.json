@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_act_mauve",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "막 프레임 — 허브·메타 중립 — mauve_1·indigo"
+}

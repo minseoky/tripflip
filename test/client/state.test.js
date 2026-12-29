@@ -77,7 +77,7 @@ test('nav: 런 화면 → 씬 ID 는 계약 §18.1 씬과 1:1', () => {
   assert.equal(sceneForRunScreen('???'), 'hub');
   assert.equal(runSummaryLine(null), null);
   assert.equal(runSummaryLine({ outcome: 'defeat' }), null);
-  assert.deepEqual(runSummaryLine({ speciesId: 'SP_glim', act: 2, hp: 30, maxHp: 70, gold: 9, dose: 1, stats: { floors: 12 } }), { speciesId: 'SP_glim', act: 2, floors: 12, hp: 30, maxHp: 70, gold: 9, dose: 1 });
+  assert.deepEqual(runSummaryLine({ speciesId: 'SP_glim', act: 2, hp: 30, maxHp: 70, gold: 9, dose: 1, stats: { floors: 12 } }), { speciesId: 'SP_glim', act: 2, floors: 12, actFloor: 0, hp: 30, maxHp: 70, gold: 9, dose: 1 });
 });
 
 test('logoGlitchAt: 120틱마다 6틱, 첫 주기는 건너뜀(초당 1회 이하)', () => {

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "note": "UIQ2 막별 팔레트(설계서 UI_QUALITY_SPEC §5.3). 모든 색은 trip32 인덱스(0~31). 읽기는 src/client/gfx/actpalette.js, 같은 값이 gfx/actpalette_data.js 로 복사돼 있다(node tools/uiq2_gen_palette.mjs 가 JSON → JS 로 생성, 테스트가 동기화를 검사). frame = 패널 프레임 에셋 id, frameColors = [외곽, 안쪽] 인덱스.",
+  "acts": {
+    "1": {
+      "name": "용해하는 버섯 달",
+      "primary": [20, 8], "secondary": [16], "accent": 27, "bgRamp": [1, 2, 3],
+      "bg": { "normal": "bg_act1", "elite": "bg_act1", "boss": "bg_act1_boss" },
+      "map": "bg_map_act1",
+      "frame": { "normal": "ui_frame_panel", "elite": "ui_frame_act_gold", "boss": "ui_frame_act_lime" },
+      "frameColors": { "normal": [3, 19], "elite": [22, 26], "boss": [15, 17] },
+      "sky": [[11, 0.1], [19, 0.08], [8, 0.1], [23, 0.14]],
+      "horizon": [[12, 0.06], [20, 0.1], [9, 0.15], [24, 0.2]],
+      "elite": { "sky": [22, 0.18], "horizon": 23, "glow": 22, "strip": 22 },
+      "bossPhase": [[19, 0.2], [15, 0.24], [16, 0.27], [17, 0.3]],
+      "bossPattern": { "kind": "spores", "color": 17 }
+    },
+    "2": {
+      "name": "만화경 사막",
+      "primary": [23, 26], "secondary": [12], "accent": 27, "bgRamp": [1, 2, 22],
+      "bg": { "normal": "bg_act2", "elite": "bg_act2", "boss": "bg_act2_boss" },
+      "map": "bg_map_act2",
+      "frame": { "normal": "ui_frame_act_gold", "elite": "ui_frame_act_plum", "boss": "ui_frame_act_nightcy" },
+      "frameColors": { "normal": [22, 26], "elite": [5, 8], "boss": [11, 13] },
+      "sky": [[11, 0.08], [26, 0.08], [23, 0.12], [24, 0.14]],
+      "horizon": [[12, 0.06], [26, 0.1], [24, 0.15], [23, 0.2]],
+      "elite": { "sky": [22, 0.18], "horizon": 23, "glow": 5, "strip": 5 },
+      "bossPhase": [[11, 0.2], [12, 0.24], [12, 0.27], [13, 0.3]],
+      "bossPattern": { "kind": "beams", "color": 28 }
+    },
+    "3": {
+      "name": "글리치 성당",
+      "primary": [12, 16], "secondary": [9], "accent": 13, "bgRamp": [0, 1, 11],
+      "bg": { "normal": "bg_act3", "elite": "bg_act3", "boss": "bg_act3_boss" },
+      "map": "bg_map_act3",
+      "frame": { "normal": "ui_frame_act_cyan", "elite": "ui_frame_act_ember", "boss": "ui_frame_act_magenta" },
+      "frameColors": { "normal": [11, 12], "elite": [22, 24], "boss": [7, 9] },
+      "sky": [[12, 0.08], [11, 0.08], [16, 0.07], [12, 0.1]],
+      "horizon": [[12, 0.06], [11, 0.1], [16, 0.1], [12, 0.15]],
+      "elite": { "sky": [22, 0.18], "horizon": 23, "glow": 22, "strip": 22 },
+      "bossPhase": [[11, 0.16], [22, 0.2], [23, 0.24], [24, 0.28]],
+      "bossPattern": { "kind": "scan", "color": 9 }
+    },
+    "4": {
+      "name": "공허 카지노",
+      "primary": [0, 26], "secondary": [8], "accent": 31, "bgRamp": [0, 1, 5],
+      "bg": { "normal": "bg_final", "elite": "bg_final", "boss": "bg_act4_boss" },
+      "map": "bg_map_final",
+      "frame": { "normal": "ui_frame_act_gold", "elite": "ui_frame_act_gold", "boss": "ui_frame_act_gold" },
+      "frameColors": { "normal": [22, 26], "elite": [22, 26], "boss": [22, 26] },
+      "sky": [[5, 0.08], [5, 0.1], [7, 0.1], [26, 0.1]],
+      "horizon": [[5, 0.06], [5, 0.1], [7, 0.12], [26, 0.15]],
+      "elite": { "sky": [22, 0.18], "horizon": 23, "glow": 22, "strip": 22 },
+      "bossPhase": [[5, 0.14], [22, 0.18], [23, 0.22], [26, 0.26]],
+      "bossPattern": { "kind": "beams", "color": 26 }
+    }
+  },
+  "meta": {
+    "hub": {
+      "name": "허브·휴식 라운지",
+      "primary": [30, 29], "secondary": [16, 12], "accent": 27, "bgRamp": [1, 2],
+      "bg": "bg_hub", "rest": "bg_lounge",
+      "frame": "ui_frame_act_mauve", "frameColors": [29, 2]
+    },
+    "map": {
+      "note": "지도 배경 = 막과 같은 map 키. 프레임은 막 normal 프레임.",
+      "byAct": { "1": "bg_map_act1", "2": "bg_map_act2", "3": "bg_map_act3", "4": "bg_map_final" }
+    }
+  }
+}

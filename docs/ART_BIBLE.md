@@ -1044,6 +1044,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 | `icon_status_hex` | icon | status | 12×12 | 1 | code | 저주 후드(RULES §5 `hex`) |
 | `icon_status_dazed` | icon | status | 12×12 | 1 | code | 혼미 나선 눈(RULES §5 `dazed`) |
 | `icon_status_tilt` | icon | status | 12×12 | 1 | code | 틸트 기운 게이지(RULES §5 `tilt`) |
+| `icon_status_ember` | icon | status | 12×12 | 1 | code | 불씨 숯덩이+불티(v2 `ember`, UIQ6) |
 | `icon_status_chill` | icon | status | 12×12 | 1 | code | 냉정 눈송이(RULES §5 `chill`) |
 | `icon_status_hype` | icon | status | 12×12 | 1 | code | 과열 불꽃(RULES §5 `hype`) |
 | `icon_status_vision` | icon | status | 12×12 | 1 | code | 비전 세 번째 눈(RULES §5 `vision`) |
@@ -1131,7 +1132,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 - **열기 게이지**: 10칸 + 바닥 줄. 터질 확률 단계 색 — 0~5% 시안 · 10~15% 노랑 · 25~45% 주황 · 60%↑ 마젠타. 턴 시작부터 있던 잔열 칸은 어두운 색 + 점무늬, 이번 턴에 오른 칸은 밝은 색 + 하이라이트(현재 칸만 맥동, 효과 줄이기에서 정지).
 - **🔥(열기) 글리프**: `text.js` 가 7×10 픽셀 불꽃(바깥 주황 24 · 속 노랑 27)을 직접 그린다 — 폰트 이모지에 의존하지 않는다. 외곽선·그림자 패스는 실루엣만.
 - **서스펜스 맥동**: 화면 가장자리 마젠타 4겹 띠, 주기 50틱에 두 번 뛰는 심장박동 곡선(초당 ≤ 2.4회 < 점멸 한도 3회, §11.1). 효과 줄이기에서는 슬로우(착지 직전 20틱 ×3)만 남기고 띠·줌·흔들림은 없다.
-- 상태 `불씨` 아이콘은 `icon_status_tilt`, 의도 `방해`는 `icon_intent_debuff/jinx/tilt` 를 재사용한다(새 그림 없음).
+- 상태 `불씨` 아이콘은 `icon_status_ember`(UIQ6 신설), 의도 `방해`는 `icon_intent_debuff/jinx/tilt` 를 쓴다(`icon_intent_tilt` 는 불씨 그림).
 
 ## 변경 이력
 - 2026-12-26 fable: v1.0 최초 작성. 팔레트 `trip32` 3라운드 조정(바이올렛 밝기, 시안/라임 하이라이트 분리, 바이올렛 기본 상향), 코인 회전 12+1 프레임 규칙 프로토타입 검증.

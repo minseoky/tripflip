@@ -16,7 +16,7 @@ export function fakeSummary(content, { victory = true, speciesId = 'SP_glim', do
   const score = computeScore({ kills: st.kills, elites: st.elites, bosses: st.bosses, floors: st.floors, hp, gold, edges: st.edges, maxStreak: st.maxStreak, victory, timeSec: st.timeSec, dose }, content.constants);
   const species = content.getSpecies(speciesId);
   return {
-    outcome: victory ? 'victory' : 'defeat', victory, speciesId, dose, daily, act: victory ? 4 : 2, floors: st.floors, hp, maxHp: species.maxHp, gold,
+    outcome: victory ? 'victory' : 'defeat', victory, speciesId, dose, daily, act: victory ? 4 : 2, floors: st.floors, actFloor: victory ? 7 : 2, hp, maxHp: species.maxHp, gold,
     timeSec: st.timeSec, pouchSize: st.pouchSize, relics: [species.relic, 'REL_pattern_book'].filter((r) => content.getRelic(r)), stats: st, score, ...over,
   };
 }

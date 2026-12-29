@@ -33,16 +33,14 @@
    "layer": "far",
    "indices": [
     1,
-    2,
-    3,
-    6
+    2
    ],
    "fps": 2,
    "dir": 1,
    "thin": false,
    "note": "지평선 방사선 호흡(정숙 영역 포함)",
-   "area_frac": 0.8457,
-   "max_adjacent_dl": 7.8,
+   "area_frac": 0.8094,
+   "max_adjacent_dl": 6.0,
    "max_speed_mult": 2.0,
    "area_limit": 1.0,
    "max_fps_at_2x": 4
@@ -99,7 +97,6 @@
   2,
   3,
   5,
-  6,
   11,
   12,
   13,
@@ -114,7 +111,7 @@
   27,
   28
  ],
- "color_count": 19,
+ "color_count": 18,
  "wobble": {
   "layer": "far",
   "y0": 196,

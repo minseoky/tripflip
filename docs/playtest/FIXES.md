@@ -694,3 +694,35 @@ else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 
 
 - 재현: `bash tools/fx52_srv.sh start`(8335) → `docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx52.py http://localhost:8335 pc|touch`. 시드 11 의 1행이 정확히 리뷰어 사례(여우·도마뱀+여우·딱정벌레)다. 캡처 `out/fx52/{pc,touch}_s1*_*.png`.
 - 검증: `npm test` 4167/0 실패, `v2_content_check` 오류 0, `smoke_sw1` 47/47, `smoke_fx52` pc·touch 3/3. 남은 한계: 리뷰어 사례를 원본 환경에서 직접 보지는 못했고(스크린샷 없음) 위 두 표시 원인이 가장 부합하는 설명이다.
+
+## RS1
+- RS1-stats | 고침 | `src/shared/v2/battle.js`(`tally` — emit 한 곳에서 코인별 토스 `coinUses{id:n}`·`damageDealt`(적 대상 damage.amount 합)·`blockGained`(플레이어 block.delta>0 합)·`maxMult`(cashoutStart.mult 최대, %)), `constants.js`(RUN_STATS 에 3키), `run.js`(mergeBattleStats·summary.pouch) | 속성 테스트 `test/shared/v2/rs1_stats.test.js`(무작위 전투 100판: 사용 합==토스, 피해·방어·배율==이벤트 합, 옛 저장 키 없음 호환). 세이브 증가: coinUses 코인 종류 수(~60)×20B ≈ 1KB 이하, 옛 세이브는 0·미표시
+- RS1-result | 고침 | 기본 스탯 띠 6→8칸(앞·뒷면 개수·최대 배율 추가, 옛 값 없으면 '-') `meta/model.js`, '자세히' 토글 `scenes/result_detail.js`(코인별 토스 상위 6·최종 주머니 격자+호버 툴팁·유물 전체 이름·누적 피해/방어), 패인 패널 턴 줄 겹침 방지 `result_cause.js` | `test/client/rs1_result_model.test.js`, 캡처 `out/rs1/{pc,touch}_{win,bust,enemy}_{main,detail,cause}.png`(`tools/rs1_make_summaries.mjs`→`rs1_cap.sh`)
+- RS1-odds(P2-RS-2) | 고침 | 터짐 패배 패인에 "그 토스는 터질 확률 n% 였어요. 드물게 걸린 거예요."(≤25%, 운) / "터질 확률 n% 에서 한 번 더 던졌어요."(≥40%, 판단) / 사이는 사실만. 임계값 `BUST_LUCK_MAX=25`·`BUST_RISK_MIN=40`(자율 결정: 열기 곡선상 25% 이하는 안전 구간 근처, 40% 이상은 서스펜스 연출 구간 25%를 넘어 명백한 도박) `battle/v2/turnlog.js`, `battle/turnlog.js`(bustCheck→bust.pBust, v1 은 키 없음) | 단위 테스트 위 파일. 적 공격 사망은 한 줄 없음
+- 검증: `npm test` 통과(sw1_result_v2 스탯 칸 6→8 갱신), `smoke_sw1` 47/47, `smoke_c1` FAILS 0, `slop_lint --strings` 신규 문구 0건. `resume_audit`: 32 same · DIFF 1(event_EV_forge_of_faces_c1 — 이벤트 화면의 기존 '자세히' 버튼 위젯 차이, RS1 무관 추정) · ERR 1(battle_choose_pending 'v2 런에는 v2 콘텐츠가 필요하다' — SV1 진행 중 시나리오, 미확인)
+
+## UIQ5
+- UIQ5-font | 고침 | Pretendard OFL 서브셋 2종 324KB(`assets/fonts/Pretendard*.woff2`+`LICENSE-Pretendard.txt`, `tools/fonts/subset.py`·`metrics.py`), `text.js`(cmd/csm/cnum·텍스트 레이어·`uiFont/uiNum/pxKey/clearTextLayer/cutTextLayer`), `renderer.js`(present 에서 flush 2줄), `gfx/tipfont.js`(clean 폰트 조합·TIP_LH), `main.js`·`shared/save.js`·`scenes/settings.js`(fontMode 저장·「글자 픽셀/또렷」), 가림 호출 `scenemanager.js`·`scenes/common.js`·`gfx/widgets.js`·`explain/card.js`, `pxKey` 비교 `keywords/draw.js`·`gfx/coins.js`, 크레딧 1줄 | `test/client/uiq5_font.test.js`(저장/복원·폭/줄 수·레이어·번들), 캡처 `out/uiq5/sbs_*.png`. 이벤트 본문은 UIQ4 소유라 픽셀(문서 §27).
+
+## UIQ6
+- UIQ6-status8 | 고침 | `tools/sprites/icons.py`(+`build_icons.py` 로 PNG 재생성) — 약화(칼+아래 화살표, 5색)·녹음(물줄기 흘러내리는 덩어리)·징크스(보라 네잎, 잎 사이 틈 void 로 윤곽 확보)·저주(`hex`, 램프 밝힘)·`icon_intent_debuff/hex/jinx` 대비 상향. 규칙: ink_purple 외곽 1px, 내부 ≤ 6색(상태 6·의도 8 한도, 새 아이콘은 5색) | 시트 `out/uiq6/icons_sheet_x4.png`(상단 indigo 알약·중단 밝은 바탕·하단 흑백 3행), 전 `before_icons_sheet_x4*.png` / 후 `after_*`
+- UIQ6-ember | 고침 | `icon_status_ember`(12×12 신설: 숯덩이+틈빛+불티 — 큰 불꽃 `hype` 와 실루엣 구분). 연결: `battle/v2/model.js statusIconV2`(불씨 특례 삭제, 한 줄)·`data/v2/keywords.json`·`src/shared/v2/keywords.js` 의 ember `icon`, 테스트 `test/client/c1_model.test.js` 한 줄. 의도 `icon_intent_tilt`(= 불씨 방해 의도)도 불씨 그림으로 교체. 매니페스트 `data/assets_manifest.json` 에 항목·요약 +1(전체 재생성 금지: ART_BIBLE §12.4 표는 현재 매니페스트(825)보다 낡아 재생성하면 1만 줄이 바뀐다), ART_BIBLE §12.4 행·§14 메모, `tools/assets/test_build_manifest.py`(status 19→20), `tools/sprites/test_icons.py`(상태 키 19→20) | `asset_audit` fallbackBox 0·missingFile 0, `pxlib.check_png` 상태 20·의도 15 통과, `node --test test/client/c1_model.test.js` 16/16
+- UIQ6-intent | 고침 | 의도 아이콘 id·16×16·둥근 인디고 바탕 유지, 블라인드에서 오독된 4종 재작업: `vibe`(눈→최면 나선)·`summon`(+ 단독→라임 개체+노랑 +)·`stun`(번개→X 눈 얼굴+별)·`special`(보석+`!`) | 위 시트 `_intent.png`
+- UIQ6-blind | 통과 | `tools/sprites/uiq6_blind.py`(번호만 있는 23칸 시트·셔플)로 새 에이전트 4라운드: 78%→83%→87%→**96%(22/23)**, 상세·채점 `out/rd_blind/icons_uiq6.md`. 남은 약점: `intent special` 단독 판독
+- UIQ6-ingame | 확인 | `tools/uiq6_shot.py`+`uiq6_start.js`+`uiq6_srv.sh`(8344) 로 전투에 상태 8종을 붙여 `out/uiq6/after_battle_status_1280x720.png` — 새 아이콘 정상 표시. 상태가 8개면 플레이어 줄이 힌트 문구와 겹쳐 잘림(UIQ1 알약 배치 몫)
+- 검증: `npm test` 4190 통과/3 실패 — 실패는 모두 타 패키지(UIQ5 `모드별 글꼴 키`·`문구 정책 게이트`(credits/settings S24·S26)·`corpus`(overlay.js 줄 번호)), UIQ6 파일과 무관. `v2_content_check` 오류 0. `tools/sprites/test_icons.py` 의 유물 개수(95≠60)·`relic_coal_tongs` 색 수 2건은 이전부터 있던 실패
+
+## UIQ3
+- UIQ3-caps | 고침 | `battle/v2/emphasis.js`(`TIER_CAPS` T0~T3 상한표·`capFx`·`tossFxTier`, `safeMaxPct` 15→25·`bannerBigPct` 25→35), `data/v2/tuning.json emphasis` | `test/client/uiq3_tiers.test.js`
+- UIQ3-big1 | 고침 | `battle/overlay.js`: 큰 글씨(scale≥2) 1개(`clearBig`·`bigCount`·`stats().bigPeak`), 턴 시작·적 행동 예고에서 즉시 지움(`v2/director.js`), 「대박!」 56→44틱 | 캡처 로그 bigPeak ≤ 1 전부, `after_boss_attack_t90`
+- UIQ3-serial | 고침 | `overlay.js` 입장 줄 세우기(타이틀 카드 56틱 → 대사 → 「전투 시작」, 대기 배너는 최신 1개, 탭=카드·대사 걷기), 정예 부제 삭제, 카드 중 상태 팝 생략, `infohier.P2_ORDER` 에 `stage` | `after_boss_entry_t20/t90/t200`
+- UIQ3-toast | 고침 | `meta/achwatch.js`: 전투 화면에서는 업적 토스트 보류, 전투 밖에서 한 장씩(100프레임 간격) | `after_boss_kill_t50`(토스트 0), 단위 테스트
+- UIQ3-demote | 고침 | 35~60% 통과 = 「안전」lg×2+비네트만(만화경·줌 T3 전용), 잭팟이면 「안전」 생략, 보조 글자(연속·원인)는 T3 판정 뒤로, 저주 lg×1 | `after_toss_t2_35pct`·`t3_82pct`
+- UIQ3-shake | 고침 | `battle/director.js`(v1 은 `tiered=false` 로 그대로): 일반 적 공격 흔들림·비네트 0, 정예 ≤2px, 보스 ≤4px; `fxplayer.shakeLog()`·`renderer.shake` 상한 | 흔들림 로그 ≥60틱 간격·≤4px
+- UIQ3-phase/kill | 고침 | 보스 단계 전환 5종→3종(문구+글리치+팔레트), 문구 뒤에 대사; 보스 처치 = 플래시 1회/전투·글리치 제거·사망 연출 뒤 대사 | `after_boss_phase_t30`, `after_boss_kill_t90`
+- UIQ3-result | 고침 | `scenes/result.js` 연출 부분만: 승리 버스트 1개, 「눌러서 건너뛰기」를 우상단으로(「자세히」 겹침 해소) | `after_result_defeat_main`
+- 캡처: `out/uiq3/before_*`(=UIQ0 동일 시나리오 원본) · `after_*`(`tools/uiq3_shots.py`), 반복 1 = `iter1_*`. 템포: `out/uiq3/tempo_table.md`(연출 합계 −14%, 입력 불가 평균 동일)
+- 검증: `uiq3_tiers`·fx25·fx26·meta 단위 통과, `npm test` 4191 통과/2 실패(UIQ5 글꼴 키·문구 정책 S24/S26 — 타 패키지), `v2_content_check` 오류 0, `smoke_fx25 tier,kill,boss,elite` FAILS 0, `smoke_c1` 0, `smoke_fx41` 0, `layer_audit` 위반 0. `smoke_t1` 26/27(정산 뒤 체력 38 — 규칙/데이터 쪽, 연출 무관 추정). `tooltip/ui/resume/sw1` 은 `tools/uiq3_checks.sh` 로 진행 중 — `out/uiq3/logs/summary.txt`
+
+## FX53
+FX53 | 고침 | src/shared/{run,v2/run}.js(summarizeRun.actFloor), src/client/meta/model.js(placeLabel), scenes/{result,hub,safe}.js, nav.js, meta/fake.js | test/shared/v2/fx53_act_floor.test.js, smoke_fx53.py(out/fx53), npm test·sw1·c1 통과. 결과 소제목 "2막 2층 (누적 12층)", 허브·안전 "2막 2층", 옛 summary "N막"만, 막 전환 직후 "N막 시작"

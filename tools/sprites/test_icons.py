@@ -18,7 +18,7 @@ class T(unittest.TestCase):
     def test_counts(self):
         self.assertEqual(len(glob.glob(R + '/assets/relics/relic_*.png')), 60)
         self.assertEqual(len(glob.glob(R + '/assets/consum/consum_*.png')), 15)
-        self.assertEqual(len([k for k in icons.ST]), 19)
+        self.assertEqual(len([k for k in icons.ST]), 20)
 
     def check(self, pattern, w, h, maxc, frames=1):
         files = glob.glob(R + pattern)

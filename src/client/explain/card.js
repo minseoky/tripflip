@@ -1,7 +1,7 @@
 // "방금 일어난 일" 카드 UI: 약한 딤(0.35) + 대상 구멍·점선 테두리·화살표 + 작은 설명 카드(제목·본문·「확인」).
 // 전투·런 화면 공용. 입력은 카드가 떠 있는 동안 전부 가로챈다(전투 씬은 이 동안 게임 시계도 멈춘다).
 import { drawPanel } from '../gfx/sprites.js';
-import { drawText, wrapText, measureText, PAL, C } from '../text.js';
+import { drawText, wrapText, measureText, cutTextLayer, PAL, C } from '../text.js';
 import { mergeRects, clipRect, padRect, placePanel, arrowFor, inRect, overlapArea, SCREEN } from '../tutorial/spotlight.js';
 import { titleOf, bodyOf } from './concepts.js';
 import { drawKeywordLines } from '../keywords/draw.js';
@@ -144,6 +144,7 @@ export function createExplainCard(ctx) {
       const rect = { x: panel.x, y: panel.y, w: size.w, h: size.h };
       const ar = arrowFor(rect, holes);
       if (ar) arrow(g, ar);
+      cutTextLayer(panel.x, panel.y, size.w, size.h); // UIQ5: 카드 밑에 깔린 또렷 글자는 가린다
       drawPanel(g, 'ui_frame_popup', panel.x, panel.y, size.w, size.h);
       drawText(g, title, panel.x + PAD + 2, panel.y + PAD + (titleFont === 'lg' ? 0 : 3), { font: titleFont, color: C.yellow_3, shadow: true });
       const ty = panel.y + PAD + 26;

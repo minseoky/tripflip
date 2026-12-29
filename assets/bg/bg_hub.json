@@ -1,0 +1,38 @@
+{
+ "id": "bg_hub",
+ "kind": "bg",
+ "size": [
+  640,
+  360
+ ],
+ "frames": 1,
+ "title": "허브·메타 — bg_title 의 색상 회전 변형(UIQ2: 보라 → 청록, 마젠타 → 라임)",
+ "layers": [
+  {
+   "name": "far",
+   "file": "bg_hub_far.png",
+   "parallax": 0.0,
+   "opaque": true
+  },
+  {
+   "name": "mid",
+   "file": "bg_hub_mid.png",
+   "parallax": 0.25,
+   "opaque": false
+  }
+ ],
+ "cycles": [],
+ "cycle_semantics": "step s: pixel with indices[k] shows PAL[indices[(k - dir*s) mod n]]; step=floor(t*fps*speedMult)",
+ "trip_speed_mult": [
+  1,
+  1.25,
+  1.5,
+  2
+ ],
+ "reduce_fx": "cycle step 0 fixed, wobble off",
+ "colors": [],
+ "color_count": 52,
+ "palette": "extended",
+ "loop": "bg_hub_loop",
+ "source": "tools/sprites/bg/hubvar.py (bg_title 팔레트 색상 회전)"
+}

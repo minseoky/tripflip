@@ -1,4 +1,5 @@
 // 씬 스택 + 고정 스텝 누적기 + 전환 크로스페이드. DOM 에 의존하지 않는다(스냅샷은 주입).
+import { clearTextLayer } from './text.js';
 const DIM = 'rgba(11,10,26,0.42)'; // push 오버레이 아래 씬을 가리는 정도(0.6 은 전투 중 팝업에서 너무 어두웠다)
 
 function err(code, msg) {
@@ -103,6 +104,7 @@ export function createSceneManager(ctx, { step = 1 / 60, maxSteps = 5, fadeMs = 
         if (i > 0) {
           g.fillStyle = DIM;
           g.fillRect(0, 0, 640, 360);
+          clearTextLayer(); // UIQ5: 아래 씬의 또렷 글자가 오버레이 위로 비치지 않게
         }
         call(stack[i], 'render', g);
       }

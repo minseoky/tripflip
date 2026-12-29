@@ -10,7 +10,7 @@ import { summarizeRun, createRun } from '../rules.js';
 import { sceneForRunScreen } from '../nav.js';
 import { newSeed } from './speciesselect.js';
 import { settleRun } from '../meta/settle.js';
-import { scoreRows, resultStatCells, resultDetail, countUp, fmtNum, isV2Summary } from '../meta/model.js';
+import { scoreRows, resultStatCells, resultDetail, countUp, fmtNum, isV2Summary, placeLabel } from '../meta/model.js';
 import { drawAchBadge, rainbowAt } from '../meta/draw.js';
 import { buildUnlockCards, cardIcon } from '../meta/unlockcards.js';
 import { drawCausePanel } from './result_cause.js';
@@ -117,10 +117,8 @@ export function createResultScene(ctx) {
     if (victory()) {
       ctx.audio.playBgm('bgm_victory', { loop: false });
       ctx.tweens.wait(60 * 14, () => ctx.audio.playBgm('bgm_result'));
-      ctx.fx.play('fx_burst_kaleido', 320, 44, { scale: 3 });
+      ctx.fx.play('fx_burst_kaleido', 320, 44, { scale: 3 }); // UIQ3: 결과 버스트는 1개(+충격파 링)
       ctx.fx.play('fx_shockwave', 320, 44, { scale: 2, delay: 3 });
-      ctx.fx.play('fx_burst_kaleido', 120, 70, { scale: 2, delay: 10, recolor: 'cyan' });
-      ctx.fx.play('fx_burst_kaleido', 520, 70, { scale: 2, delay: 16, recolor: 'lime' });
       ctx.audio.playSfx('sfx_resonance');
     } else {
       ctx.audio.playBgm('bgm_defeat', { loop: false });
@@ -275,7 +273,7 @@ export function createResultScene(ctx) {
         const jx = !victory() && !rf && t < 36 && t % 4 < 2 ? 2 : 0;
         drawTextScaled(g, bannerText, 320 + jx, 2 + (3 - sc) * 4, sc, { font: 'lg', align: 'center', color: hue, shadow: true });
       }
-      const sub = `${species.name} · 난이도 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${summary.act}막 ${summary.floors}층${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
+      const sub = `${species.name} · 난이도 ${summary.dose}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${placeLabel(summary, { withTotal: true })}${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
       drawText(g, sub, 320, 49, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 왼쪽: 외계인
       drawPanel(g, victory() ? 'ui_frame_neon' : 'ui_frame_dark', 12, 62, 200, 172);
@@ -381,7 +379,7 @@ export function createResultScene(ctx) {
       }
       if (death && t >= 6 && cardT < DEATH_CARD_TICKS) drawDeathCard(g);
       ui.render(g);
-      if (t < ROWS_DONE + TOTAL_FRAMES && !(death && t >= 6 && cardT < DEATH_CARD_TICKS)) drawText(g, '눌러서 건너뛰기', 454, 338, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+      if (t < ROWS_DONE + TOTAL_FRAMES && !(death && t >= 6 && cardT < DEATH_CARD_TICKS)) drawText(g, '눌러서 건너뛰기', 628, 10, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true }); // UIQ3: 「자세히」 버튼(400~508, 328~356)과 겹치지 않게 우상단으로
     },
     onInput(ev) {
       if (!summary) return;

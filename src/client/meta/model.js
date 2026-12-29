@@ -201,6 +201,18 @@ export const SCORE_LABELS_V2 = Object.freeze([
   ['gold', '별빛'], ['jackpots', '잭팟'], ['heat', '최고 열기'], ['time', '시간 보너스'],
 ]);
 /** 새 규칙(v2) 요약인가 — 점수 분해에 jackpots 항목이 있다. */
+/**
+ * 위치 표기(FX53): "2막 2층". actFloor(막 내 층)가 없는 옛 summary 는 누적 층을 막 내 층으로 오표기하지 않도록 "2막"만.
+ * withTotal 이면 누적 층을 보조로 "2막 2층 (누적 12층)". 막 전환 직후(actFloor 0)는 "2막 시작". 최종막은 HUD 와 같이 "최종".
+ */
+export function placeLabel(summary, { withTotal = false } = {}) {
+  const act = summary.act >= 4 ? '최종' : `${summary.act}막`;
+  if (!Number.isInteger(summary.actFloor)) return act;
+  if (summary.actFloor < 1) return `${act} 시작`;
+  const total = withTotal && summary.floors > summary.actFloor ? ` (누적 ${summary.floors}층)` : '';
+  return `${act} ${summary.actFloor}층${total}`;
+}
+
 export const isV2Summary = (summary) => !!(summary && summary.score && summary.score.parts && 'jackpots' in summary.score.parts);
 
 /** 점수 분해 행: [{ key, label, value, note }] — note = 개수 설명(예: '×12'). */

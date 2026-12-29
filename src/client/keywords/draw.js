@@ -1,5 +1,5 @@
 // 키워드 표시: 본문 강조(청록 + 점선 밑줄)와 툴팁 옆 "키워드 패널"(ui_frame_tooltip 작은 박스).
-import { drawText, measureText, C } from '../text.js';
+import { drawText, measureText, pxKey, C } from '../text.js';
 import { drawHeatBadge } from '../gfx/heaticon.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { STATUS_INFO } from '../battle/model.js';
@@ -59,7 +59,7 @@ export function drawKeywordLayout(g, kl, x, y, { font = 'sm', color = C.white, h
       }
       at += s.length;
       if (on) {
-        const uy = ly + (font === 'lg' ? 16 : font === 'md' ? 12 : 10);
+        const uy = ly + (pxKey(font) === 'lg' ? 16 : pxKey(font) === 'md' ? 12 : 10);
         if (on === 'coin') { g.fillStyle = COIN_REF_LINE; g.fillRect(lx - w, uy, w, 1); } else {
           g.fillStyle = KW_LINE;
           for (let px = 0; px < w; px += 2) g.fillRect(lx - w + px, uy, 1, 1);

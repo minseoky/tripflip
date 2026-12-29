@@ -99,7 +99,7 @@ describe('상태 8종 · 의도 · 열기 표', () => {
   test('statusListV2: 강화 → 약화 순서, 0 은 건너뜀, 불씨 아이콘은 틸트 재사용', () => {
     const l = statusListV2({ weak: 2, strength: 1, ember: 1, melt: 0, blessed: 3 });
     assert.deepEqual(l.map((s) => s.key), ['strength', 'blessed', 'weak', 'ember']);
-    assert.equal(statusIconV2('ember'), 'icon_status_tilt');
+    assert.equal(statusIconV2('ember'), 'icon_status_ember');
     assert.equal(statusIconV2('weak'), 'icon_status_weak');
   });
   test('의도: 단어·숫자·아이콘(공격 5×2 · 방어 8 · 힘 +2 · 징크스 2 · 숨김 ?)', () => {

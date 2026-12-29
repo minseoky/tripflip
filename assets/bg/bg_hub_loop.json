@@ -1,0 +1,22 @@
+{
+ "id": "bg_hub_loop",
+ "kind": "bg",
+ "title": "허브 far 루프 시트(bg_title_loop 의 색상 회전)",
+ "frames": 64,
+ "fps": 8,
+ "seconds": 8.0,
+ "x": 126,
+ "y": 0,
+ "w": 388,
+ "h": 360,
+ "cols": 8,
+ "rows": 8,
+ "size": [
+  388,
+  360
+ ],
+ "sheet": [
+  3104,
+  2880
+ ]
+}

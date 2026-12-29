@@ -127,7 +127,7 @@ class RealDocTests(unittest.TestCase):
         self.assertEqual(by_group["node"], 7)
         self.assertEqual(by_group["node_state"], 21)
         self.assertEqual(by_group["face"], 3)
-        self.assertEqual(by_group["status"], 19)
+        self.assertEqual(by_group["status"], 20)  # UIQ6: + icon_status_ember
         self.assertEqual(by_group["bg"], 29)
         self.assertEqual(by_group["logo"], 2)  # logo_main · logo_small (INT1: 문서 기준 정정)
         self.assertEqual(by_group["coin_body"], 4)

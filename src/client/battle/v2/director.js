@@ -5,7 +5,7 @@ import { Director } from '../director.js';
 import { bossLine, bossesOf } from '../../story.js';
 import { applyEvent, KNOWN_EVENTS_V2, STATUS_INFO_V2, tossTailLength, splitCashout, segmentTarget, multText } from './model.js';
 import { classifyCashout, cashoutFacts, outcomeLine, OUTCOME } from './fx.js';
-import { tossTier, cashoutTier, phaseTier, enemyActTier, streakShowsText, safeBanner, skipsMotion } from './emphasis.js';
+import { tossTier, cashoutTier, phaseTier, enemyActTier, streakShowsText, safeBanner, skipsMotion, tossFxTier, capFx } from './emphasis.js';
 import { cashoutTimeline, REST_FRAME } from '../../tosscinema.js';
 import { tableSlot } from '../geom.js';
 import { C, PAL } from '../../text.js';
@@ -18,6 +18,20 @@ const DISCARD_POS = { x: 618, y: 348 };
 const outcomeColor = (name) => (name === 'magenta' ? C.magenta_3 : C.cyan_4);
 
 export class DirectorV2 extends Director {
+  constructor(E) {
+    super(E);
+    this.tiered = true; // UIQ3: 연출 단계 상한(TIER_CAPS)을 따른다
+    this.tier = 0;
+    this.auxHold = false; // T3 연출 중에는 보조 글자(연속 ×n·원인 말풍선)를 큐에 쌓았다가 판정 공개 뒤에 띄운다
+    this.auxQ = [];
+    this.jackpotShown = false; // 이번 토스에 「잭팟!」이 떴으면 「안전」은 생략
+  }
+
+  /** 보조 글자 한 건: T3 연출 중이면 큐, 아니면 바로. */
+  aux(fn) { if (this.auxHold) this.auxQ.push(fn); else fn(); }
+  flushAux() { this.auxHold = false; const q = this.auxQ; this.auxQ = []; for (const fn of q) fn(); }
+  dropAux() { this.auxHold = false; this.auxQ = []; }
+
   /** FX25 반복 압축: this.mul(0~1) 이 작을수록 모든 wt() 대기·적 모션이 빨라진다. 즉시(speed 3)는 설정 쪽에서 반영된다. */
   speed() { const b = super.speed(); return (b >= 3 && (this.tier || 0) >= 3 ? 1 : b) / (this.mul || 1); } // 즉시(3×)도 특별한 사건(tier ≥ 3)은 보통 속도
   fail(e) { this.mul = 1; this.tier = 0; super.fail(e); }
@@ -48,6 +62,7 @@ export class DirectorV2 extends Director {
     const E = this.E;
     if (cue.kind === 'text' && cue.id === 'edge') {
       E.overlay.bigText('잭팟!', Math.max(60, fl.to.x + 24), Math.max(52, fl.to.y - 58), { scale: 2, color: C.white, chroma: 2, ticks: 52 });
+      this.jackpotShown = true;
       return;
     }
     if (cue.kind === 'text' && cue.id === 'safe') return; // TXT1c: 안전 배너·효과음은 doBustCheck 가 단계(tier)·확률 조건으로 그린다 — 타임라인 큐가 또 그리면 이중 렌더
@@ -70,7 +85,7 @@ export class DirectorV2 extends Director {
     const red = E.reduce();
     if (t === 'cashoutEnd') E.overlay.stripe(PAL[st.color], 44);
     if (t === 'onBust' && !red) yield 28; // 터짐! 글자가 사라진 뒤에 이어서
-    E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 2, color: t === 'onBust' ? PAL[23] : PAL[10], chroma: red ? 0 : 2, ticks: 36 });
+    E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 1, color: t === 'onBust' ? PAL[23] : PAL[10], chroma: red ? 0 : 2, ticks: 36 });
     E.ctx.fx.text(st.label, TABLE_CENTER.x, 66, { font: 'sm', color: PAL[st.fg === 0 ? 21 : 31], ticks: 40, rise: 0 });
     this.sfx('sfx_status_debuff');
     yield 14;
@@ -101,7 +116,7 @@ export class DirectorV2 extends Director {
     if (timing === 'cashoutEnd') E.overlay.stripe(PAL[st.color], 44);
     this.flyTo(view, from, { x: TABLE_CENTER.x, y: 124 }, { ticks: red ? 4 : 14, frame: 0 });
     yield red ? 4 : 14;
-    E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 2, color: timing === 'onBust' ? PAL[23] : PAL[10], chroma: red ? 0 : 2, ticks: 36 });
+    E.overlay.bigText('저주!', TABLE_CENTER.x, 84, { scale: 1, color: timing === 'onBust' ? PAL[23] : PAL[10], chroma: red ? 0 : 2, ticks: 36 });
     fx.text(st.label, TABLE_CENTER.x, 66, { font: 'sm', color: PAL[st.fg === 0 ? 21 : 31], ticks: 40, rise: 0 });
     this.sfx('sfx_status_debuff');
     yield 10;
@@ -116,6 +131,9 @@ export class DirectorV2 extends Director {
     const tailEvs = events.slice(i + 1, i + 1 + tail);
     if (ev.auto) yield* this.curseIntro(ev);
     const fl = E.flights.get(ev.inst);
+    this.dropAux();
+    this.jackpotShown = false;
+    this.auxHold = !!(fl && !this.fast && (fl.tier || 0) >= 3); // 이 토스가 T3 연출(큰 「안전」·터짐)이면 보조 글자는 판정 공개 뒤로
     if (fl && !this.fast) yield () => fl.t >= fl.land;
     this.apply(ev);
     const entry = E.disp.table.find((x) => x.inst === ev.inst);
@@ -129,6 +147,7 @@ export class DirectorV2 extends Director {
       if (t.t === 'heat') yield* this.doHeat(t, job);
       else if (t.t === 'streak') { this.apply(t); if (!this.fast) this.streakFx(t); } else this.apply(t);
     }
+    if (!events.slice(i + 1 + tail).some((t) => t.t === 'bustCheck' && t.inst === ev.inst)) this.flushAux(); // 뒤에 판정 공개가 없으면 바로
     if (ev.auto) yield* this.curseLand(ev);
     if (fl && !this.fast) yield () => fl.t >= fl.land + fl.w(6);
     return i + 1 + tail;
@@ -147,8 +166,10 @@ export class DirectorV2 extends Director {
     const delta = `${ev.delta > 0 ? '+' : '−'}${Math.abs(ev.delta)}`;
     E.ctx.fx.text(`${delta} 🔥${Math.max(0, Math.min(10, ev.value))}`, 70, y, { font: 'md', color: ev.delta > 0 ? stageText(st) : C.cyan_4, ticks: 40, rise: E.reduce() ? 0 : 6 });
     if (cause && cause.label && cause.kind !== 'bust' && !(E.p2Block && E.p2Block())) { // FX26: 튜토리얼·해설 카드가 떠 있으면 말풍선은 만들지 않는다(P2 는 한 번에 1개)
-      E.ctx.fx.text(cause.label, 150, y + 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
-      if (E.noteCause) E.noteCause({ x: 150, y: y + 11, w: Math.min(120, cause.label.length * 6 + 4), h: 10 }, 64);
+      this.aux(() => {
+        E.ctx.fx.text(cause.label, 150, y + 12, { font: 'sm', color: C.mauve_2, ticks: 64, rise: 0 });
+        if (E.noteCause) E.noteCause({ x: 150, y: y + 11, w: Math.min(120, cause.label.length * 6 + 4), h: 10 }, 64);
+      });
     }
     if (cause && cause.ref && cause.kind === 'relic') E.pulse.relic[cause.ref] = 40;
     yield 3;
@@ -163,7 +184,7 @@ export class DirectorV2 extends Director {
     if (idx > 0) E.disp.table[idx - 1].pulse = 8;
     const s = tableSlot(idx);
     E.ctx.fx.play('fx_spark', s.cx - 16, s.cy, { scale: 1 });
-    if (streakShowsText(t.streakAt, this.cfg())) E.ctx.fx.text(`연속 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)], ticks: 40, rise: 8 });
+    if (streakShowsText(t.streakAt, this.cfg())) this.aux(() => E.ctx.fx.text(`연속 ×${t.streakAt}`, TABLE_CENTER.x, 136, { font: 'md', color: [null, null, C.cyan_4, C.lime_4, C.yellow_4, C.magenta_4, C.white, C.white][Math.min(7, t.streakAt)], ticks: 40, rise: 8 }));
     this.sfx('sfx_resonance', { semitones: 2 * (t.streakAt - 2) });
   }
 
@@ -181,6 +202,7 @@ export class DirectorV2 extends Director {
     const tier = cashoutTier({ ...cashoutFacts(slice, kindOf), hpPct: this.hpPct() }, this.cfg());
     this.mul = skipsMotion(tier, super.speed()) ? 0.3 : E.tempo.note('cashout', tier);
     this.tier = tier;
+    this.dropAux();
     const slots = E.disp.table.map((e, k) => ({ inst: e.inst, slot: tableSlot(k), e }));
     const tl = cashoutTimeline({ coins: sp.segments.length, mult: cs.mult / 10 });
     this.apply(cs);
@@ -222,10 +244,11 @@ export class DirectorV2 extends Director {
     const style = OUTCOME[cls];
     const line = outcomeLine(evs);
     if (cls === 'big') {
-      E.overlay.bigText(style.banner, TABLE_CENTER.x, 66, { scale: style.bannerScale, color: C.magenta_3, chroma: 2, ticks: 56 });
+      const cap = capFx(3, { shake: style.shake, zoom: style.zoom }, { reduce: E.reduce() }); // T3 상한
+      E.overlay.bigText(style.banner, TABLE_CENTER.x, 66, { scale: style.bannerScale, color: C.magenta_3, chroma: 2, ticks: 44 }); // 56 → 44: 다음 턴으로 새어 들지 않는다
       E.ctx.fx.play('fx_burst_kaleido', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
-      E.camera.kick({ zoom: style.zoom, total: 40, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
-      E.ctx.fx.shake(style.shake[0], style.shake[1]);
+      E.camera.kick({ zoom: cap.zoom, total: 40, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
+      if (cap.shake) E.ctx.fx.shake(cap.shake[0], cap.shake[1]);
       if (line) E.ctx.fx.text(line, TABLE_CENTER.x, 132, { font: 'md', color: C.yellow_4, ticks: 60 });
       yield 22;
     } else if (line) {
@@ -246,6 +269,8 @@ export class DirectorV2 extends Director {
       case 'turnStart':
         yield* this.endAct();
         this.apply(ev);
+        this.dropAux();
+        if (E.overlay.clearBig) E.overlay.clearBig(); // UIQ3: 턴이 바뀌면 큰 글씨(「대박!」등)를 즉시 지운다 — 다음 단계로 새어 들지 않게
         if (ev.side === 'player') {
           this.enemyBanner = false;
           E.onPlayerTurn(ev);
@@ -309,15 +334,32 @@ export class DirectorV2 extends Director {
     const tier = enemyActTier({ boss: kind === 'boss', elite: kind === 'elite', hpLoss, hpPct: this.hpPct() }, this.cfg());
     this.mul = skipsMotion(tier, super.speed()) ? 0.5 : E.enemyTempo.note('act', tier);
     this.tier = tier;
+    if (E.overlay.clearBig) E.overlay.clearBig(); // UIQ3: 적 행동 예고(기술명 라벨) 중에는 이전 큰 글씨·「적의 턴」 배너를 걷는다
+    if (E.overlay.endBanner) E.overlay.endBanner();
     yield* super.doEnemyMove(ev);
   }
 
-  /** 보스 단계 전환: 카메라 줌 + 배경 팔레트 이동(ambience 가 phase 를 따라간다). tier 3, 마지막 단계는 4. */
+  /** 보스 단계 전환(UIQ3: 5종 → 3종): 문구 「N단계!」 + 글리치 + 배경 팔레트 이동. 만화경·흔들림·비네트·줌은 없다. T3 — 문구는 lg×2 1개. */
   *doPhase(ev) {
     const E = this.E;
     this.tier = phaseTier({ phase: ev.phase });
-    if (!this.fast && !E.reduce()) { const c = E.stage.center(ev.instId); E.camera.kick({ zoom: 1.08, total: 34, fx: c.x, fy: c.y }); }
-    yield* super.doPhase(ev);
+    this.apply(ev);
+    if (this.fast) { this.tier = 0; return; }
+    const u = E.stage.unit(ev.instId);
+    const c = E.stage.center(ev.instId);
+    this.sfx('sfx_boss_phase');
+    E.ctx.fx.glitch(8);
+    if (u) { u.phaseFlash = 20; u.actor.emote('angry'); u.sats.forEach((s) => s.guard({})); }
+    E.overlay.bigText(`${ev.phase + 1}단계!`, c.x, 50, { scale: 2, color: C.magenta_3, chroma: 2, ticks: 44 }); // 체력 막대·의도 아이콘 위
+    E.overlay.bgBoost(E.tick() + 90); // 팔레트 이동
+    if (ev.phase >= 1) E.ctx.audio.setBgmStage(Math.min(3, ev.phase + 1));
+    const kind = `phase${ev.phase + 1}`;
+    if (u && bossLine(bossesOf(E.ctx), u.def.id, kind)) { // 문구가 사라진 뒤에 대사(한 번에 하나)
+      yield this.wt(44);
+      if (E.overlay.clearBig) E.overlay.clearBig();
+      this.bossSay(u.def.id, kind, 110);
+      yield this.wt(60);
+    } else yield this.wt(36);
     this.tier = 0;
   }
 
@@ -328,13 +370,13 @@ export class DirectorV2 extends Director {
     this.tier = kind === 'boss' ? 4 : kind === 'elite' ? 3 : 2;
     if (!this.fast && kind !== 'normal') {
       const c = E.stage.center(ev.target);
-      if (kind === 'boss') {
+      if (kind === 'boss') { // T3: 전면 플래시 8틱 1회(전투당) + 슬로모 + 줌 + 흔들림(글리치는 없다)
         E.slowmo(36);
         E.overlay.screenFlash(PAL[31], 8);
         this.sfx('sfx_cashout_big');
-        E.camera.kick({ zoom: 1.12, total: 48, fx: c.x, fy: c.y });
-      } else {
-        E.camera.kick({ zoom: 1.06, total: 28, fx: c.x, fy: c.y });
+        E.camera.kick({ zoom: capFx(3, { zoom: 1.12 }).zoom, total: 48, fx: c.x, fy: c.y });
+      } else { // 정예 = T2: 줌 ≤ 1.04·흔들림 ≤ 2px·6틱
+        E.camera.kick({ zoom: capFx(2, { zoom: 1.06 }).zoom, total: 28, fx: c.x, fy: c.y });
         E.ctx.fx.shake(2, 6);
       }
     }
@@ -342,7 +384,7 @@ export class DirectorV2 extends Director {
     this.tier = 0;
   }
 
-  /** 터짐 판정 공개: tier 0~1 은 문구 없이 소리만, 2 는 작은 "안전", 3~4 는 큰 배너 + 화면 효과. 터짐은 항상 tier ≥ 3. 서스펜스 맥동은 여기서 끝난다. */
+  /** 터짐 판정 공개: tier 0~1 은 문구 없이 소리만, 2 는 작은 "안전"(lg×1), 3(35~60%)은 lg×2 + 비네트만(T2), 4(≥60%)만 lg×3 + 줌 + 만화경 1(T3). 터짐은 항상 T3. 서스펜스 맥동은 여기서 끝난다. */
   *doBustCheck(ev) {
     const E = this.E;
     const fl = E.flights.get(ev.inst);
@@ -357,21 +399,27 @@ export class DirectorV2 extends Director {
       E.overlay.bigText('터짐!', TABLE_CENTER.x, 70, { scale: 3, color: C.magenta_3, chroma: 3, ticks: 60 });
       this.sfx('sfx_bust');
       E.ctx.fx.text(`${ev.pBust}% 확률에 걸렸어요`, TABLE_CENTER.x, 146, { font: 'sm', color: C.violet_4, ticks: 70 });
+      this.dropAux(); // 터짐 연출 중에는 보조 글자 없음
       yield 6;
       return;
     }
-    if (tier <= 0) return; // 무연출: 열기 칸과 게이지만 움직인다
-    this.sfx('sfx_safe');
-    const sb = safeBanner(ev.pBust, tier, this.cfg());
-    if (!sb) { yield 1; return; } // tier 1: 소리만
+    if (tier <= 0) { this.flushAux(); return; } // 무연출: 열기 칸과 게이지만 움직인다
+    const T = tossFxTier(tier);
+    if (!this.jackpotShown) this.sfx('sfx_safe'); // 잭팟이면 「잭팟!」 하나만 — 「안전」 글자·소리는 생략
+    const sb = this.jackpotShown ? null : safeBanner(ev.pBust, tier, this.cfg());
+    if (!sb) { this.flushAux(); yield 1; return; } // tier 1: 소리만
+    const cap = capFx(T, { vignette: 10, zoom: 1.08 }, { reduce: red });
     E.overlay.bigText('안전', x, sb.scale >= 2 ? 96 : 104, { scale: sb.scale, color: C.cyan_4, chroma: 0, ticks: sb.ticks, outline: PAL[11] });
     if (tier >= 3 && !red) {
-      E.ctx.fx.vignette(C.cyan_3, 10);
-      E.camera.kick({ zoom: tier >= 4 ? 1.08 : 1.04, total: 24, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
-      E.ctx.fx.play('fx_burst_kaleido', TABLE_CENTER.x, TABLE_CENTER.y, { scale: tier >= 4 ? 2 : 1 });
+      if (cap.vignette) E.ctx.fx.vignette(C.cyan_3, cap.vignette);
+      if (T >= 3) { // 만화경·줌은 T3(≥60% 통과) 전용
+        E.camera.kick({ zoom: cap.zoom, total: 24, fx: TABLE_CENTER.x, fy: TABLE_CENTER.y });
+        E.ctx.fx.play('fx_burst_kaleido', TABLE_CENTER.x, TABLE_CENTER.y, { scale: 2 });
+      }
     }
     if (tier >= 3) this.sfx('sfx_mult_up');
     yield tier >= 3 ? sb.hold + 8 : sb.hold; // 아슬아슬하게 넘긴 뒤에는 한 박자 쉬어 준다(특별할수록 길게)
+    this.flushAux(); // 연출이 끝난 뒤 보조 글자(연속 ×n·원인 말풍선)
   }
 
   /** 터짐: 판이 녹아내리고(overlay.startMelt) 화면이 흔들린다. 자해 피해는 이어지는 damage 이벤트가 보여 준다. */
@@ -400,7 +448,10 @@ export class DirectorV2 extends Director {
     const fx = E.ctx.fx;
     const hy = E.stage.head(ev.target).y;
     const cx = E.stage.center(ev.target).x;
-    if (ev.delta > 0) {
+    const cardUp = !!(E.overlay.stats && E.overlay.stats().kind === 'intro'); // UIQ3: 타이틀 카드가 떠 있는 동안은 상태 팝을 띄우지 않는다(입장 연출은 한 번에 하나)
+    if (ev.delta > 0 && cardUp) {
+      this.sfx(info && info.kind === 'buff' ? 'sfx_status_buff' : 'sfx_status_debuff');
+    } else if (ev.delta > 0) {
       const buff = info ? info.kind === 'buff' : false;
       fx.text(`${info ? info.name : ev.status} +${ev.delta}`, cx, hy - 12, { font: 'md', color: buff ? C.lime_3 : C.magenta_3, ticks: 50, rise: 10 });
       this.sfx(buff ? 'sfx_status_buff' : 'sfx_status_debuff');

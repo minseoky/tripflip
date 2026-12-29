@@ -41,7 +41,11 @@ export class Director {
     this.warned = new Set();
     this.efx = new EnemyFx(E); // 적 행동 연출(enemyfx.js)
     this.act = null; // 지금 연출 중인 적 행동 { instId, kind }
+    this.tiered = false; // UIQ3: v2 감독이 켠다 — 연출 단계(T0~T3) 상한을 따른다(v1 은 예전 그대로)
   }
+
+  /** UIQ3: 지금 연출 단계가 n 이상인가. v1 은 항상 참(예전 동작 유지). */
+  tierGE(n) { return !this.tiered || (this.tier || 0) >= n; }
 
   /** 저주 코인 강제 토스(CUR1): 뽑힌 저주는 손에 머무르지 않게, 뒤에 같은 inst 의 auto 토스가 있으면 draw 를 이연한다. */
   deferCurseDraw(ev, job) {
@@ -683,15 +687,18 @@ export class Director {
       fx.play('fx_impact', c.x, c.y, {});
       if (byEnemy) this.efx.impactRing(c.x, c.y, heavy);
       this.sfx(ev.hpLoss > 0 ? 'sfx_player_hurt' : 'sfx_block');
-      if (ev.hpLoss > 0) { fx.shake(heavy ? 4 : 2, heavy ? 10 : 6); E.pulse.hp = 14; }
-      if (ev.kind === 'bust' || heavy) fx.vignette(C.magenta_1, 10);
+      // UIQ3: 일반 적 공격(T1)은 화면 흔들림·비네트 없이 피격 스프라이트 흔들림만 — 정예(T2) ≤ 2px, 보스·큰 타격(T3) ≤ 4px
+      if (ev.hpLoss > 0) { if (this.tierGE(2)) fx.shake(heavy && this.tierGE(3) ? 4 : 2, heavy && this.tierGE(3) ? 10 : 6); E.pulse.hp = 14; }
+      if ((ev.kind === 'bust' || heavy) && this.tierGE(2)) fx.vignette(C.magenta_1, 10);
     } else {
       const u = E.stage.unit(ev.target);
       if (u && (ev.hpLoss > 0 || ev.blocked > 0)) { u.actor.hit({ dir: 1 }); u.sats.forEach((s) => s.hit({ dir: 1 })); }
       fx.play('fx_impact', c.x + (u ? -6 : 0), c.y, { scale: heavy ? 1 : 1 });
       this.sfx(ev.hpLoss > 0 ? (heavy ? 'sfx_hit_heavy' : 'sfx_hit_light') : 'sfx_block');
-      if (heavy) fx.shake(3, 8);
-      else if (ev.hpLoss >= 8) fx.shake(2, 6);
+      if (this.tierGE(2)) { // UIQ3: T1 정산의 적 피격은 스프라이트 반응만
+        if (heavy) fx.shake(this.tierGE(3) ? 3 : 2, 8);
+        else if (ev.hpLoss >= 8) fx.shake(2, 6);
+      }
       fx.burst('dot', c.x, c.y, { count: heavy ? 8 : 4 });
     }
     if (byEnemy) yield this.wt(ev.hits > 1 && ev.hit < ev.hits ? ENEMY.hitMulti : ENEMY.hit); // 명중 0.3s(다단 히트는 타마다 짧게, 마지막 타만 길게)
@@ -834,9 +841,10 @@ export class Director {
       onDone: () => { u.gone = true; E.stage.relayout(E.disp); },
     });
     E.stage.relayout(E.disp);
-    if (boss) { E.ctx.fx.shake(4, 12); E.ctx.fx.glitch(6); }
+    if (boss) { E.ctx.fx.shake(4, 12); if (!this.tiered) E.ctx.fx.glitch(6); } // UIQ3: 보스 처치는 흔들림 또는 글리치 중 하나만
     const last = !E.disp.enemies.some((e) => e.alive);
+    if (boss && this.tiered) { E.overlay.clearBig && E.overlay.clearBig(); yield this.wt(34); } // UIQ3: 사망 연출(흩어짐)이 먼저 보이고 대사는 그 뒤에
     const said = boss && this.bossSay(u.def.id, last ? 'death' : 'ally', 110);
-    yield said ? 100 : boss ? 40 : 26;
+    yield said ? 100 : boss ? (this.tiered ? 8 : 40) : 26;
   }
 }

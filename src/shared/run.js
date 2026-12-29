@@ -97,6 +97,11 @@ export function gainRelic(content, run, relicId) {
 
 // ---------------------------------------------------------------- 요약(§11.8)
 
+/** 막 안의 현재 층 = 지금 노드의 row(맵 HUD 와 같은 정의). 막 시작 직후·노드 선택 전은 0. floors 는 런 누적. */
+function actFloorOf(run) {
+  const n = run.nodeId && run.map ? run.map.nodes.find((q) => q.id === run.nodeId) : null;
+  return n ? n.row : 0;
+}
 export function summarizeRun(content, run) {
   const victory = run.outcome === 'victory';
   const timeSec = Math.floor(run.stats.timeMs / 1000);
@@ -106,7 +111,7 @@ export function summarizeRun(content, run) {
     edges: run.stats.edges, maxStreak: run.stats.maxStreak, victory, timeSec, dose: run.dose,
   }, content.constants);
   return {
-    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: run.stats.floors,
+    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: run.stats.floors, actFloor: actFloorOf(run),
     hp: run.hp, maxHp: run.maxHp, gold: run.gold, timeSec, pouchSize: run.pouch.cards.length, relics: [...run.relics], stats, score,
   };
 }

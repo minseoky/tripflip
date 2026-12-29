@@ -258,7 +258,7 @@
       ],
       "category": "status",
       "group": "status",
-      "icon": "icon_status_tilt",
+      "icon": "icon_status_ember",
       "statusKey": "ember",
       "short": "턴 시작 열기 +1/겹 · 턴마다 −1",
       "long": "겹 수만큼 턴 시작 열기가 더 올라 있어요(불씨 2면 +2). 내 턴이 끝날 때마다 1겹 줄고, 전투가 끝나면 사라져요. 최대 5겹."

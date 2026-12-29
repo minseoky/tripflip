@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_act_cyan",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "막 프레임 — 3막 일반 — cyan_1·cyan_2"
+}

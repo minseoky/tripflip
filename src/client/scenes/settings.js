@@ -5,16 +5,18 @@ import { drawPanel } from '../gfx/sprites.js';
 import { drawText, C, PAL } from '../text.js';
 import { logout, resetProgress } from './account.js';
 import { hintsOn } from '../tutorial/progress.js';
-import { ANIM_SPEEDS, SETTING_SCALES, SETTING_TIP_SIZES } from '../../shared/save.js';
+import { ANIM_SPEEDS, SETTING_SCALES, SETTING_TIP_SIZES, SETTING_FONT_MODES } from '../../shared/save.js';
 
 export { resetProgress };
 
 const SCALE_LABELS = { auto: '자동', 2: '2×', 3: '3×', 4: '4×' };
 const TIP_SIZE_LABELS = { normal: '보통', large: '크게' };
+const FONT_MODE_LABELS = { pixel: '픽셀', clean: '또렷' };
 const SPEED_LABELS = { 1: '1×', 1.5: '1.5×', 2: '2×', 3: '즉시' };
 // 선택지 값은 shared/save.js 허용값이 정본 — 라벨만 여기서 붙인다
 export const SCALES = SETTING_SCALES.map((v) => [v, SCALE_LABELS[v]]);
 export const TIP_SIZES = SETTING_TIP_SIZES.map((v) => [v, TIP_SIZE_LABELS[v]]);
+export const FONT_MODES = SETTING_FONT_MODES.map((v) => [v, FONT_MODE_LABELS[v]]);
 export const SPEEDS = ANIM_SPEEDS.map((v) => [v, SPEED_LABELS[v]]);
 const P = { x: 70, y: 8, w: 500, h: 344 };
 
@@ -73,6 +75,9 @@ export function createSettingsScene(ctx) {
       ui.tipRegion({ x: ca.x, y: ca.y, w: 160, h: 24 }, '앞면/뒷면을 색뿐 아니라 모양 아이콘으로도 강조해요.', 'ca');
       ui.toggle({ x: X, y: 232, label: '확률 표시', value: s().showProb, onChange: (v) => set({ showProb: v }) });
       ui.tabs({ x: 358, y: 264, items: SCALES.map(([v, l]) => ({ id: v, label: l })), active: Math.max(0, SCALES.findIndex(([v]) => v === s().scale)), onChange: (id) => set({ scale: id }) });
+      // UIQ5: 본문 글꼴 — 툴팁 본문·긴 설명·수치만 또렷(비픽셀)하게. 제목·버튼·배너는 항상 픽셀.
+      ui.tabs({ x: 454, y: 289, font: 'sm', items: FONT_MODES.map(([v, l]) => ({ id: v, label: l })), active: s().fontMode === 'clean' ? 1 : 0, onChange: (id) => set({ fontMode: id }) });
+      ui.tipRegion({ x: 424, y: 288, w: 26, h: 24 }, '툴팁 본문·긴 설명·수치를 매끈한 글꼴로 보여 줘요.\n제목과 버튼은 픽셀로 남아요.', 'fm');
       ui.tabs({ x: 454, y: 201, font: 'sm', items: TIP_SIZES.map(([v, l]) => ({ id: v, label: l })), active: s().tipSize === 'large' ? 1 : 0, onChange: (id) => set({ tipSize: id }) });
       ui.toggle({ x: 410, y: 232, label: '상황 해설', value: hintsOn(s()), onChange: (v) => {
         // 켜면 처음 일어나는 일을 한 번씩 카드로 알려 주고(본 기록은 유지), 끄면 일절 뜨지 않는다
@@ -87,7 +92,7 @@ export function createSettingsScene(ctx) {
         set({ rulesVersion: v ? 2 : 1 });
         ctx.ui.toast(v ? '새 규칙은 새 런부터 적용돼요' : '예전 규칙으로 돌아왔어요', { tone: 'good', frames: 90 });
       } });
-      ui.tipRegion({ x: nr.x, y: nr.y, w: 150, h: 24 }, '열기·터짐·정산 규칙으로 새 런을 시작해요.\n끄면 예전 규칙으로 돌아가요. 진행 중인 런은 그대로예요.', 'nr');
+      ui.tipRegion({ x: nr.x, y: nr.y, w: 64, h: 24 }, '열기·터짐·정산 규칙으로 새 런을 시작해요.\n끄면 예전 규칙으로 돌아가요. 진행 중인 런은 그대로예요.', 'nr');
       ui.button({ x: X, y: 258, w: 118, h: 28, label: '튜토리얼 시작', font: 'sm', onClick: () => ctx.scenes.go('battle', { tutorial: true }) });
       ui.button({ x: X + 126, y: 258, w: 90, h: 28, label: '도움말', font: 'sm', onClick: () => ctx.scenes.push('help') });
       ui.button({
@@ -124,6 +129,7 @@ export function createSettingsScene(ctx) {
       cap('앞/뒷면을 모양으로도 구분해요', 200);
       drawText(g, '툴팁 글자', 398, 209, { font: 'sm', color: C.mauve_2, shadow: true });
       cap('코인 툴팁에 확률을 보여 줘요', 232);
+      drawText(g, '글자', 428, 297, { font: 'sm', color: C.mauve_2, shadow: true });
       drawText(g, '화면 배율', 296, 268, { font: 'sm', color: C.mauve_2, shadow: true });
       ui.render(g);
     },

@@ -5,7 +5,7 @@ import { DirectorV2 } from '../../src/client/battle/v2/director.js';
 import { EMPHASIS, createTempo, tossTier } from '../../src/client/battle/v2/emphasis.js';
 
 function stubEnv({ speed = 1, reduce = false, enemies = [], hp = 80 } = {}) {
-  const log = { big: [], text: [], sfx: [], kick: [], flash: 0, slow: [] };
+  const log = { big: [], text: [], sfx: [], kick: [], flash: 0, slow: [], play: [], shake: [], glitch: 0 };
   const E = {
     cfg: EMPHASIS,
     tempo: createTempo(EMPHASIS),
@@ -14,7 +14,7 @@ function stubEnv({ speed = 1, reduce = false, enemies = [], hp = 80 } = {}) {
     flights: new Map(),
     overlay: { bigText: (...a) => log.big.push(a), screenFlash: () => { log.flash++; } },
     camera: { kick: (o) => log.kick.push(o) },
-    ctx: { fx: { text: (...a) => log.text.push(a), vignette() {}, play() {}, shake() {}, burst() {}, glitch() {} } },
+    ctx: { fx: { text: (...a) => log.text.push(a), vignette() {}, play: (id) => log.play.push(id), shake: (...a) => log.shake.push(a), burst() {}, glitch: () => { log.glitch++; } } },
     audio: { playSfx: (n) => log.sfx.push(n) },
     reduce: () => reduce,
     clearSuspense() {},
@@ -48,7 +48,7 @@ const check = (pBust, { bust = false, ...env } = {}) => {
 };
 
 describe('판정 공개 배너(조건 정본 = emphasis.safeBanner)', () => {
-  test('터질 확률 < 15% 통과: 배너 없음(tier 0 은 소리도 없음)', () => {
+  test('터질 확률 < 25% 통과: 배너 없음(tier 0 은 소리도 없음)', () => {
     const a = check(2);
     assert.equal(a.log.big.length, 0);
     assert.equal(a.log.sfx.length, 0);
@@ -56,17 +56,20 @@ describe('판정 공개 배너(조건 정본 = emphasis.safeBanner)', () => {
     assert.equal(b.log.big.length, 0);
     assert.deepEqual(b.log.sfx, ['sfx_safe']);
   });
-  test('15~35%: 작은 "안전"(느낌표 없음, scale 1~2), 35% 이상: 큰 배너 + 화면 효과', () => {
-    const mid = check(18);
+  test('25~35%: 작은 "안전"(lg×1), 35~60%: lg×2 + 비네트만(T2), 60% 이상: lg×3 + 줌·만화경(T3)', () => {
+    const mid = check(28);
     assert.equal(mid.log.big.length, 1);
     assert.equal(mid.log.big[0][0], '안전');
     assert.equal(mid.log.big[0][3].scale, 1);
     assert.equal(mid.log.kick.length, 0);
     const hi = check(45);
     assert.equal(hi.log.big[0][3].scale, 2);
-    assert.equal(hi.log.kick.length, 1);
+    assert.equal(hi.log.kick.length, 0, '35~60% 는 T2 — 줌·만화경 없음');
+    assert.equal(hi.log.play.length, 0);
     const top = check(70);
     assert.equal(top.log.big[0][3].scale, 3);
+    assert.equal(top.log.kick.length, 1);
+    assert.equal(top.log.play.filter((p) => p === 'fx_burst_kaleido').length, 1, '만화경 버스트 1개');
     assert.ok(top.ticks > mid.ticks, '특별한 순간일수록 숨을 길게 고른다');
   });
   test('효과 줄이기: 큰 배너여도 줌·번쩍임 없음', () => {

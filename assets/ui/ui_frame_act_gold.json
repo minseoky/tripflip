@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_act_gold",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "막 프레임 — 2막·최종막 일반 / 1막 정예 — orange_1·yellow_2 금테"
+}

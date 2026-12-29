@@ -9,6 +9,7 @@ import { drawText, PAL, C } from '../text.js';
 import { hasSavedRun, resumeRun } from '../resume.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { runSummaryLine } from '../nav.js';
+import { placeLabel } from '../meta/model.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
 import { hasV2, pickRulesVersion, rulesVersionOf } from '../rules.js';
@@ -177,7 +178,7 @@ export function createHubScene(ctx) {
       if (summary) {
         const sp = ctx.content.getSpecies(summary.speciesId);
         drawPanel(g, 'ui_frame_neon', 20, 44, 168, 58);
-        drawText(g, `${sp.name} · ${summary.act}막 ${summary.floors}층`, 30, 52, { font: 'md', color: C.white, shadow: true });
+        drawText(g, `${sp.name} · ${placeLabel(summary)}`, 30, 52, { font: 'md', color: C.white, shadow: true });
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
         drawText(g, `별빛 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
         if (legacyRun) drawText(g, '예전 규칙으로 진행 중인 런이에요', 30, 82, { font: 'sm', color: C.yellow_3, shadow: true });

@@ -8,7 +8,7 @@ import bglib as B
 import shapes as S
 from bglib import XX, YY, T
 
-GLASS = [9, 12, 16]            # 마젠타·시안·라임 등명도(ΔL ≤ 8)
+GLASS = [26, 12, 16]           # 금·시안·라임 등명도(ΔL ≤ 8.2) — UIQ2: 마젠타는 색수차 가장자리에만
 LINES = [13, 17, 27]           # 가는 선(ΔL ≤ 2)
 FR_L, FR_R = 10, 14            # 색수차 가장자리(정적): 왼쪽 마젠타, 오른쪽 시안
 CX = 322
@@ -30,7 +30,7 @@ def build():
 
     # ---- 벽: 스캔라인(가로 띠 6px, 위→아래 롤) — DEEP 순환
     wob = 2.0 * np.sin(XX / 97.0)
-    sky = B.ring_phase(np.floor((YY + wob) / 6.0), B.DEEP)
+    sky = B.ring_phase(np.floor((YY + wob) / 6.0), B.DEEP2)
     lvl = np.clip(np.floor((YY + 9 * np.sin(XX / 33.0) + 5 * np.sin(XX / 11.0 + 1) + 0.05 * np.abs(XX - CX)) / 16.0) - 8, 0, 2).astype(np.int64)
     bright = sky.copy()
 
@@ -114,17 +114,20 @@ def build():
     bright[lm] = B.ring_phase(np.floor((th + math.pi) / (2 * math.pi) * 60), LINES)[lm]
 
     far = bright.copy()
-    hot = ~np.isin(bright, B.DEEP + [0, 4, 31, FR_L, FR_R])
+    hot = ~np.isin(bright, B.DEEP2 + [0, 4, 31, FR_L, FR_R])
     m1 = hot & (lvl == 1)
     far[m1] = B.shift(bright, 1)[m1]
     m1b = np.isin(bright, [0, 4, 31, FR_L, FR_R]) & (lvl == 1)
     far[m1b] = np.where(np.isin(bright[m1b], [FR_L, FR_R]), sky[m1b], bright[m1b])
     far[lvl >= 2] = sky[lvl >= 2]
     hor = 236
-    far[hor:, :] = B.ring_phase(np.floor(YY[hor:, :] / 6.0), B.DEEP)
+    far[hor:, :] = B.ring_phase(np.floor(YY[hor:, :] / 6.0), B.DEEP2)
     far[240:242, :] = B.ring_phase(np.floor(XX / 7.0), LINES)[240:242, :]
+    # UIQ2: 장미창 둘레 cyan_1 역광 워시(하늘 링 픽셀에만). 바깥 링은 가늘게 사라진다.
+    skym = np.isin(far, B.DEEP2) & (YY < 236)
+    B.wash(far, skym, 11, B.halo_density(RC[0], RC[1], 60, 165, 0.7, 1.0) * np.clip((126 - YY) / 28.0, 0, 1))
     sc.set("far", far.astype(np.uint8))
-    sc.cycle("deep", "far", B.DEEP, fps=2, dir=1, note="스캔라인 롤(가로 6px 띠가 아래로)")
+    sc.cycle("deep", "far", B.DEEP2, fps=2, dir=1, note="스캔라인 롤(가로 6px 띠가 아래로)")
     sc.cycle("glass", "far", GLASS, fps=1, dir=1, note="스테인드글라스 조각 색 순환(등명도)")
     sc.cycle("lines", "far", LINES, fps=6, dir=1, thin=True, note="가는 네온 링·바닥선")
     sc.extra["wobble"] = None
@@ -179,34 +182,35 @@ def build():
         x, y = int(rng.integers(8, B.W - 8)), int(rng.integers(30, 130))
         if abs(x - CX) < 70 and y < 140 and False:
             continue
-        col = (12, 16, 9, 11, 15)[i % 5]
+        col = (12, 16, 26, 11, 15)[i % 5]
         s_ = int(rng.integers(2, 4))
         for dy_ in range(-s_, s_ + 1):
             wdt = s_ - abs(dy_)
             mid[y + dy_, x - wdt:x + wdt + 1] = col
     mid[240:, :] = T
+    mid = B.remap(mid, {3: 11, 4: 12})                       # UIQ2: 성당 석재를 보라 대신 cyan_1/cyan_2 로
     sc.set("mid", mid.astype(np.uint8))
 
     # ---- near: 원근 바닥 줄 + 파편
     near = B.canvas(T)
     fy = 244
-    floor = np.full((B.H, B.W), 2, dtype=np.uint8)
-    floor[YY >= fy + 54] = 1
+    floor = np.full((B.H, B.W), 1, dtype=np.uint8)
+    floor[YY >= fy + 54] = 0
     vx, vy = CX, 150
     ang = np.arctan2(YY - vy, XX - vx)
     rad = np.hypot(XX - vx, YY - vy)
     for k in range(-12, 13):
         a0 = math.pi / 2 + k * 0.17
         d = np.abs(np.sin(ang - a0)) * rad
-        floor[(d < 0.55) & (YY > fy + 2)] = 3
+        floor[(d < 0.55) & (YY > fy + 2)] = 2
     for k in range(5):
         yk = fy + 6 + int(18 * (1.55 ** k))
-        floor[(np.abs(YY - yk) < 0.5)] = 3
+        floor[(np.abs(YY - yk) < 0.5)] = 2
     near[fy:, :] = floor[fy:, :]
-    near[fy:fy + 2, :] = 4
+    near[fy:fy + 2, :] = 11
     for i in range(24):
         x, y = int(rng.integers(6, B.W - 6)), int(rng.integers(256, 354))
-        col = (11, 15, 7, 19)[i % 4]
+        col = (11, 15, 7, 12)[i % 4]
         near[y:y + 2, x:x + 3] = col
     sc.set("near", near.astype(np.uint8))
     return sc

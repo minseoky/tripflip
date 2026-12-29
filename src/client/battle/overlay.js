@@ -24,6 +24,25 @@ export function createOverlay({ reduceFx }) {
   let wash = null; // 화면 번쩍(1회) { color, t, ticks }
   let speech = null; // 보스 대사 컷인 { name, portrait, text, t, ticks }
   let stripe = null; // D3: 정산 끝 저주 — 화면 하단 보라 줄무늬 { color, t, ticks }
+  // UIQ3: 배너·타이틀 카드·대사는 동시에 1개 — 입장 순서(타이틀 카드 → 대사 → 「전투 시작」 배너)로 줄을 세운다.
+  const stageQ = [];
+  const STAGE_RANK = { intro: 0, say: 1, banner: 2 };
+  const BOSS_CARD_TICKS = 56; // 타이틀 카드 단독 ≈ 0.9초(페이드 포함)
+  let washUsed = false; // 전면 플래시는 전투당 1회(보스 격파)
+  let bigPeak = 0; // 한 프레임에 보인 큰 글씨(lg×2 이상) 최대 개수 — smoke 가 ≤ 1 을 검사한다
+  const isBig = (q) => q.scale >= 2;
+  const stageBusy = () => !!(intro || speech || banner);
+  function stageStart(it) {
+    if (it.kind === 'intro') intro = { name: it.name, sub: it.sub, t: 0, ticks: it.ticks, kind: it.k };
+    else if (it.kind === 'say') speech = { ...it.line, t: 0, ticks: it.ticks };
+    else banner = { text: it.text, color: it.color, tone: it.tone, t: 0, ticks: TURN_BANNER_TICKS + 20 };
+  }
+  function stagePush(it) {
+    if (it.kind === 'banner') { const at = stageQ.findIndex((x) => x.kind === 'banner'); if (at >= 0) stageQ.splice(at, 1); } // 대기 중 배너는 최신 것만
+    if (!stageBusy() && !stageQ.length) { stageStart(it); return; }
+    stageQ.push(it);
+    stageQ.sort((a, b) => STAGE_RANK[a.kind] - STAGE_RANK[b.kind]);
+  }
 
   return {
     update() {
@@ -38,24 +57,37 @@ export function createOverlay({ reduceFx }) {
       if (wash && ++wash.t >= wash.ticks) wash = null;
       if (speech && ++speech.t >= speech.ticks) speech = null;
       if (stripe && ++stripe.t >= stripe.ticks) stripe = null;
+      if (!stageBusy() && stageQ.length) stageStart(stageQ.shift());
+      let big = 0;
+      for (const q of texts) if (isBig(q)) big++;
+      if (big > bigPeak) bigPeak = big;
     },
     get tick() { return tick; },
     /** 큰 글자 팝업: 크기 scale(정수), 색수차(chroma px), 잠깐 튀어 오르며 유지 후 사라짐. */
     bigText(text, x, y, { ticks = 44, scale = 2, color = C.white, chroma = 0, outline = PAL[6], font = 'lg' } = {}) {
+      if (scale >= 2) this.clearBig(); // UIQ3: 큰 글씨는 화면에 1개 — 새 것이 오면 이전 것을 즉시 지운다
       texts.push({ text, x, y, t: 0, ticks, scale, color, chroma: reduceFx() ? 0 : chroma, outline, font });
     },
+    /** 턴 배너만 즉시 걷는다(적 행동 예고 라벨이 뜰 때). */
+    endBanner() { banner = null; for (let i = stageQ.length - 1; i >= 0; i--) if (stageQ[i].kind === 'banner') stageQ.splice(i, 1); },
+    /** 큰 글씨(lg×2 이상)만 즉시 지운다 — 턴 전환·단계 전환에서 부른다. */
+    clearBig() { for (let i = texts.length - 1; i >= 0; i--) if (isBig(texts[i])) texts.splice(i, 1); },
+    get bigCount() { let n = 0; for (const q of texts) if (isBig(q)) n++; return n; },
+    /** 연출 점검용 카운터: 지금·최대 큰 글씨 수, 배너·카드·대사 대기 수. */
+    stats() { return { big: this.bigCount, bigPeak, stage: (intro ? 1 : 0) + (speech ? 1 : 0) + (banner ? 1 : 0), kind: intro ? 'intro' : speech ? 'say' : banner ? 'banner' : null, queued: stageQ.length, wash: washUsed }; },
     /** 하단에서 줄무늬 띠가 올라왔다 사라진다(점멸 없음 — 한 방향 이동 + 페이드). 효과 줄이기: 움직임 없이 옅게 잠깐. */
     stripe(color = PAL[7], ticks = 40) { stripe = { color, t: 0, ticks }; },
     get stripeActive() { return !!stripe; },
-    banner(text, color = C.yellow_3, tone = 'neon') { banner = { text, color, tone, t: 0, ticks: TURN_BANNER_TICKS + 20 }; },
+    banner(text, color = C.yellow_3, tone = 'neon') { stagePush({ kind: 'banner', text, color, tone }); },
     /** kind: 'plain'(기존 띠) | 'boss'(화면 어두워짐 + 타이틀 카드) | 'elite'(붉은 띠 스팅). */
-    intro(name, sub, ticks = 70, kind = 'plain') { intro = { name, sub, t: 0, ticks, kind }; },
+    intro(name, sub, ticks = 70, kind = 'plain') { stagePush({ kind: 'intro', name, sub, ticks: kind === 'boss' ? Math.min(ticks, BOSS_CARD_TICKS) : ticks, k: kind }); },
     /** 보스 대사 컷인(초상화 + 한 줄). 입력은 막지 않고 짧게 떠 있다 — 탭/Esc 는 endSpeech. 효과 줄이기에서도 슬라이드 없이 같은 문구를 보여 준다. */
-    say({ name, portrait, text }, ticks = 150) { speech = { name, portrait, text, t: 0, ticks }; },
+    say({ name, portrait, text }, ticks = 150) { stagePush({ kind: 'say', line: { name, portrait, text }, ticks }); },
     /** 화면 전체 번쩍 1회(점멸 한도: 한 번에 하나, 효과 줄이기에서는 호출하지 않는다). */
-    screenFlash(color = PAL[31], ticks = 8) { if (!reduceFx()) wash = { color, t: 0, ticks }; },
-    get speaking() { return !!speech; },
-    endSpeech() { speech = null; intro = null; },
+    screenFlash(color = PAL[31], ticks = 8) { if (reduceFx() || washUsed) return; washUsed = true; wash = { color, t: 0, ticks }; },
+    get speaking() { return !!speech || stageQ.some((x) => x.kind === 'say'); },
+    /** 입장 연출 건너뛰기: 카드·대사(대기 중 포함)를 걷고, 대기 중 배너는 이어서 뜬다. */
+    endSpeech() { speech = null; intro = null; for (let i = stageQ.length - 1; i >= 0; i--) if (stageQ[i].kind !== 'banner') stageQ.splice(i, 1); },
     tableFlash() { flash = 2; }, // 큐가 update 안에서 불리므로 2 → 화면에는 정확히 1프레임(점멸 한도 §11.1)
     tableBand(until, color = PAL[24]) { bandUntil = until; bandColor = color; },
     bgBoost(until) { boostUntil = Math.max(boostUntil, until); },
@@ -66,8 +98,8 @@ export function createOverlay({ reduceFx }) {
     get melting() { return !!melt && melt.t < melt.ticks; },
     get meltActive() { return !!melt; },
     clearMelt() { melt = null; },
-    clear() { texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; stripe = null; wash = null; },
-    isIdle: () => !texts.length && !banner && !roll && !melt,
+    clear() { stageQ.length = 0; washUsed = false; bigPeak = 0; texts.length = 0; banner = null; flash = 0; roll = null; last = null; melt = null; intro = null; speech = null; stripe = null; wash = null; },
+    isIdle: () => !texts.length && !banner && !roll && !melt && !stageQ.length,
 
     /** 테이블 아래 띠·플래시(점멸 없이 1틱 플래시 한 번만). */
     drawTable(g, t) {
@@ -197,7 +229,7 @@ export function createOverlay({ reduceFx }) {
           g.fillRect(640 - Math.round(640 * inK), 154, Math.round(640 * inK), 2);
           g.globalAlpha = k;
           drawTextScaled(g, intro.name, 320 - (measureText(intro.name, 'lg') >> 1) - off, 130, 1, { font: 'lg', color: C.orange_4, outline: PAL[6] });
-          if (intro.sub) drawText(g, intro.sub, 320, 158, { font: 'sm', align: 'center', color: C.orange_3, outline: PAL[6], maxWidth: 600 }); // TXT3: 정예 입장 대사 1줄
+          // UIQ3: 정예 입장은 타이틀 1장만(부제 삭제 — 글자 덩어리 1개)
           g.globalAlpha = 1;
         } else {
           g.globalAlpha = k;

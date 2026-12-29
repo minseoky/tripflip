@@ -15,7 +15,7 @@ import { createAssets } from './assets.js';
 import { createApi } from './api.js';
 import { createSaveSync, safeStorage } from './savesync.js';
 import { createState } from './state.js';
-import { loadFonts } from './text.js';
+import { loadFonts, setFontMode } from './text.js';
 import { makeCycles, createClock, tickClock } from './palettecycle.js';
 import { stubFactory } from './scenes/stub.js';
 import { createContent } from '../shared/content.js';
@@ -28,12 +28,13 @@ import { bgmPlan } from './bgm_plan.js';
 import { auraTick, auraBeginFrame } from './gfx/aura.js';
 import { setKeywords, setCoinRefs } from './keywords/index.js';
 import { setKeywordShownHook } from './keywords/draw.js';
+const QA_FONTMODE = (/[?&]fontmode=(pixel|clean)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || null; // UIQ5: QA 용 글꼴 덮어쓰기
 const QA_TIPSIZE = (/[?&]tipsize=(normal|large|legacy)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || null;
 import { createDiag, installGlobalHooks, summarizeUa } from './diag.js';
 
 const DATA_FILES = ['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'flavor', 'lore', 'coin_glyphs', 'keywords', 'help'];
 const V2_FILES = ['concepts_schedule', 'coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'achievements', 'constants', 'keywords', 'help', 'tips', 'tuning'];
-const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge'];
+const BG_META = ['bg_title', 'bg_title_loop', 'bg_act1', 'bg_act2', 'bg_act3', 'bg_final', 'bg_map_act1', 'bg_map_act2', 'bg_map_act3', 'bg_map_final', 'bg_booth', 'bg_lounge', 'bg_hub', 'bg_hub_loop', 'bg_act1_boss', 'bg_act2_boss', 'bg_act3_boss', 'bg_act4_boss'];
 
 // 씬 id → [모듈, 팩토리 이름, 한글 이름]. 파일은 전부 존재한다(아직 구현 전인 씬은 stubFactory 스텁 파일).
 // K2·K3·K5 는 자기 씬 파일을 통째로 교체하기만 하면 된다 — 이 표는 바꾸지 않는다.
@@ -210,6 +211,7 @@ export async function start() {
     onSettings: (s) => {
       cycle.reduceFx = !!s.reduceFx;
       setRelicFxReduce(cycle.reduceFx);
+      setFontMode(QA_FONTMODE || s.fontMode); // UIQ5: 본문·긴 설명·수치 글꼴(픽셀/또렷)
       setTipSize(QA_TIPSIZE || s.tipSize); // FX36: 툴팁 글자 크기(보통/크게). ?tipsize=large 는 QA 용 덮어쓰기
       audio.setVolume({ bgm: s.bgm, sfx: s.sfx });
       renderer.setScale(s.scale === 2 || s.scale === 3 || s.scale === 4 ? s.scale : null);

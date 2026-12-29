@@ -1,6 +1,7 @@
 // 렌더러: 640×360 오프스크린 → 화면(정수 배율), 흔들림·플래시·페이드, 스프라이트·9-slice 헬퍼.
 import { computeViewport } from './viewport.js';
 import { LOGICAL_W, LOGICAL_H } from '../shared/constants.js';
+import { setTextLayer, flushTextLayer } from './text.js';
 
 const BUTTON_STATES = { normal: { x: 0, y: 0, w: 24, h: 24 }, hover: { x: 24, y: 0, w: 24, h: 24 }, disabled: { x: 48, y: 0, w: 24, h: 24 }, pressed: { x: 72, y: 0, w: 24, h: 24 } };
 const HP_FRAMES = { bg: { x: 0, y: 0, w: 8, h: 8, slice: 3 }, fill: { x: 8, y: 0, w: 8, h: 8, slice: 2 } };
@@ -17,6 +18,7 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
   const off = mk(LOGICAL_W, LOGICAL_H);
   const g = off.getContext('2d');
   g.imageSmoothingEnabled = false;
+  setTextLayer(g);
   const sctx = canvas.getContext('2d', { alpha: false });
 
   let vp = computeViewport(LOGICAL_W, LOGICAL_H, 1);
@@ -62,6 +64,7 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
       sctx.fillRect(0, 0, vp.canvasW, vp.canvasH);
     }
     sctx.drawImage(off, ox, oy, vp.canvasW, vp.canvasH);
+    flushTextLayer(sctx, vp.canvasW / LOGICAL_W, ox, oy); // UIQ5: 또렷 글꼴(비픽셀)은 화면 해상도로 직접
     if (flashS) {
       sctx.globalAlpha = flashS.left / flashS.total;
       sctx.fillStyle = flashS.color;
@@ -263,7 +266,7 @@ export function createRenderer({ canvas, assets, win = window, doc = document, c
     resize,
     present,
     update,
-    shake(px, frames) { shakeS = { px, left: frames, total: frames, ox: 0, oy: 0 }; },
+    shake(px, frames) { px = Math.min(4, px); frames = Math.min(12, frames); shakeS = { px, left: frames, total: frames, ox: 0, oy: 0 }; }, // UIQ3: 상한 ≤ 4px·12틱(§6.1 T3)
     flash(color, frames) { flashS = { color, left: frames, total: frames }; },
     fadeTo: (color, frames) => fade(color, frames, 0, 1),
     fadeFrom: (color, frames) => fade(color, frames, 1, 0),

@@ -9,6 +9,7 @@ import shapes as S
 from bglib import XX, YY, T
 
 LINES = [13, 17, 27]           # 네온 선·전구(ΔL ≤ 2)
+WINDOW = [11, 29, 22]          # UIQ2: 포트홀 은하 = cyan_1·mauve_1·orange_1(ΔL ≤ 5.5)
 
 
 def awning(far, rng):
@@ -82,9 +83,9 @@ def octo_sign(far, cx, cy):
             far[yi, xi] = LINES[(xi // 4 + yi // 4) % 3]
 
 
-def wallpaper(rng, cx=322):
+def wallpaper(rng, cx=322, ring=None):
     ph = np.floor((XX + 5 * np.sin(YY / 31.0)) / 26.0)
-    return B.ring_phase(ph, B.DEEP)
+    return B.ring_phase(ph, ring or B.DEEP)
 
 
 def booth():
@@ -180,13 +181,13 @@ def booth():
 def lounge():
     sc = B.Scene("lounge", "휴식 실내 — 별창이 있는 방")
     rng = np.random.default_rng(1202)
-    far = wallpaper(rng)
+    far = wallpaper(rng, ring=B.DEEP2)                       # UIQ2: 허브·휴식 벽지 = 인디고 2단(보라 제거)
     # 원형 창(포트홀): 중앙 상단 — 안은 나선 은하(DEEP 흐름은 벽지와 같은 그룹이라 창 안은 정적 MIDH 사용 안 함)
     wx, wy, wr = 108, 134, 58
     d = np.hypot(XX - wx, YY - wy)
     r, th = d, np.arctan2(YY - wy, XX - wx)
     sp = th / (2 * math.pi) * 12.0 + 5.2 * np.log(r + 30.0)
-    far[d < wr] = B.ring_phase(np.floor(sp), [4, 7, 29, 22])[d < wr]      # 어두운 색상환(마젠타·브릭·회보라) 순환 — 창 안
+    far[d < wr] = B.ring_phase(np.floor(sp), WINDOW)[d < wr]      # 어두운 색상환(마젠타·브릭·회보라) 순환 — 창 안
     # 창 안 별
     sm = d < wr - 4
     for i, (x, y) in enumerate(B.star_points(rng, 30, sm, 9)):
@@ -194,7 +195,7 @@ def lounge():
     far[(d >= wr) & (d < wr + 6)] = 26
     far[(d >= wr + 3) & (d < wr + 6)] = 22
     far[(d >= wr + 6) & (d < wr + 8)] = 6
-    far[(d >= wr - 3) & (d < wr) & (XX > wx) & (YY > wy)] = 3
+    far[(d >= wr - 3) & (d < wr) & (XX > wx) & (YY > wy)] = 2
     # 창틀 십자살
     far[(np.abs(XX - wx) < 1.5) & (d < wr)] = 26
     far[(np.abs(YY - wy) < 1.5) & (d < wr)] = 26
@@ -214,28 +215,30 @@ def lounge():
     floor_y = 236
     ell = ((XX - 322) / 250.0) ** 2 + ((YY - 306) / 46.0) ** 2
     rug = np.floor(ell * 7.0)
-    far[floor_y:, :] = B.ring_phase(np.floor((XX + 3 * np.sin(YY / 17.0)) / 26.0), B.DEEP)[floor_y:, :]
+    far[floor_y:, :] = B.ring_phase(np.floor((XX + 3 * np.sin(YY / 17.0)) / 26.0), B.DEEP2)[floor_y:, :]
     rm = (ell <= 1.0) & (YY >= floor_y)
-    far[rm] = B.ring_phase(rug.astype(np.int64), B.DEEP)[rm]
-    far[rm & (ell > 0.93)] = 5
+    far[rm] = B.ring_phase(rug.astype(np.int64), B.DEEP2)[rm]
+    far[rm & (ell > 0.93)] = 29
     far[240:242, :] = B.ring_phase(np.floor(XX / 7.0), LINES)[240:242, :]
     sc.set("far", far.astype(np.uint8))
-    sc.cycle("deep", "far", B.DEEP, fps=2, dir=1, note="벽지·러그 호흡")
-    sc.cycle("window", "far", [4, 7, 29, 22], fps=2, dir=1, note="포트홀 안 은하(어두운 색상환 ΔL ≤ 8)")
+    sc.cycle("deep", "far", B.DEEP2, fps=2, dir=1, note="벽지·러그 호흡")
+    sc.cycle("window", "far", WINDOW, fps=2, dir=1, note="포트홀 안 은하(어두운 색상환 ΔL ≤ 8)")
     sc.cycle("neon", "far", LINES, fps=6, dir=1, thin=True, note="가랜드 별 전구·바닥선")
     sc.extra["wobble"] = None
 
     # ---- mid: 버섯 램프 2 (좌우 가장자리, 낮은 대비)
     mid = B.canvas(T)
-    cm = dict(body=3, shade=2, hi=4, under=1, stem=2, stem_sh=1, spot=7, rim=4)
+    # UIQ2: 버섯 램프 = 왼쪽 lime, 오른쪽 cyan(허브 보조색)
+    cm = dict(body=15, shade=2, hi=16, under=1, stem=2, stem_sh=1, spot=17, rim=16)
+    cm2 = dict(body=11, shade=2, hi=12, under=1, stem=2, stem_sh=1, spot=13, rim=12)
     S.mushroom(mid, 18, 240, 56, 28, 78, 12, cm, drips=[(-18, 12, 4), (10, 16, 4)], spots=[(-14, -10, 4, 2), (8, -14, 4, 2)])
-    S.mushroom(mid, 624, 240, 48, 24, 70, 11, cm, drips=[(-14, 14, 4), (12, 10, 4)], spots=[(-10, -10, 4, 2), (10, -12, 3, 2)], flip=True)
+    S.mushroom(mid, 624, 240, 48, 24, 70, 11, cm2, drips=[(-14, 14, 4), (12, 10, 4)], spots=[(-10, -10, 4, 2), (10, -12, 3, 2)], flip=True)
     mid[240:, :] = T
     sc.set("mid", mid.astype(np.uint8))
 
     # ---- near: 푹신한 쿠션 2개(좌우 하단)
     near = B.canvas(T)
-    for (px, py, rx, ry, c1, c2, c3) in ((70, 346, 70, 24, 8, 7, 9), (574, 348, 66, 22, 19, 4, 20)):
+    for (px, py, rx, ry, c1, c2, c3) in ((70, 346, 70, 24, 29, 6, 30), (574, 348, 66, 22, 11, 2, 12)):
         e = ((XX - px) / rx) ** 2 + ((YY - py) / ry) ** 2
         near[e <= 1.0] = 6
         near[e <= 0.9] = c1

@@ -78,17 +78,18 @@ def st_dexterity():
 
 @st
 def st_weak():
+    """칼 + 아래 화살표: 공격력 ↓. 칼은 강철색(공격 아이콘의 주황 칼과 구분), 화살표는 디버프 주황."""
     c = C12()
-    art = ["....nn....",
-           "....mm....",
-           "....mm....",
-           ".oonnnnmm.",
-           "....vu....",
-           "....vu....",
-           "....vu....",
-           "....vu....",
-           "....uu....",
-           ".....t...."]
+    art = [".vu.......",
+           ".vu...oo..",
+           ".vu...oo..",
+           ".vu...oo..",
+           ".vu...oo..",
+           ".vu..oooo.",
+           "oooo..oo..",
+           ".mn.......",
+           ".mn.......",
+           ".nn......."]
     stamp(c, art)
     return c
 
@@ -112,17 +113,18 @@ def st_frail():
 
 @st
 def st_melt():
+    """녹아내리는 덩어리: 둥근 윗면 + 길이가 다른 물줄기 셋 + 떨어지는 방울."""
     c = C12()
-    art = ["....i.....",
-           "...ih.....",
-           "...ihh....",
-           "..ihhhg...",
-           "..ihhhg...",
-           "..hhhhgg..",
-           "...hhhg...",
-           "..........",
+    art = ["...ihhg...",
+           "..ihhhhg..",
            ".ihhhhhhg.",
-           "..gggggg.."]
+           ".hhhhhhhgg",
+           ".hh.hhh.hg",
+           ".hg.hhg.gg",
+           ".h..hg..g.",
+           ".g..h.....",
+           "....g...i.",
+           ".........."]
     stamp(c, art)
     return c
 
@@ -178,8 +180,11 @@ def st_blessed():
 @st
 def st_jinx():
     c = C12()
-    clover(c, 5.5, 5.5, 2.4, [4, 19, 20, 21])
-    c.fill(line((2, 0), (5, 5)) | line((5, 5), (4, 7)) | line((4, 7), (8, 11)), 0)
+    clover(c, 5.5, 5.0, 2.4, [19, 20, 21, 21])
+    cross = (rect(5, 0, 5, 11) | rect(0, 5, 11, 5)) & (c.a >= 0)
+    c.fill(cross, 0)  # 잎 사이 틈은 가장 어둡게 — 네잎 윤곽이 또렷해진다
+    c.fill(rect(8, 8, 9, 9), -1)  # 오른쪽 아래 잎이 한 입 베어 물린 듯 떨어져 나감(저주)
+    c.fill(line((6, 8), (8, 10)), 20)
     return c
 
 
@@ -198,7 +203,7 @@ def st_glitch():
 def st_hex():
     c = C12()
     hexa = poly([(5.5, 0.5), (10, 3), (10, 8), (5.5, 10.5), (1, 8), (1, 3)])
-    c.shade(hexa, RAMP['vio'], hl=1, sh=1)
+    c.shade(hexa, RAMP['vio'], hl=1, sh=1, lo=1, mid=2, hi=3)
     c.fill(line((3, 3), (8, 8)) | line((8, 3), (3, 8)), 6)
     return c
 
@@ -239,6 +244,24 @@ def st_chill():
         c.fill(line((round(x1), round(y1)), (round(x2), round(y2))), 13)
     c.dot(5, 5, 14); c.dot(6, 5, 14); c.dot(5, 6, 14); c.dot(6, 6, 14)
     c.dots([(3, 2, 14), (8, 2, 14), (3, 9, 14), (8, 9, 14)])
+    return c
+
+
+@st
+def st_ember():
+    """불씨: 낮고 넓은 숯덩이 + 갈라진 틈의 붉은 빛 + 위로 튀는 불티 둘(큰 불꽃 hype 와 실루엣이 다르다)."""
+    c = C12()
+    art = ["....r.....",
+           "..p.....r.",
+           "....o.....",
+           "...onn.o..",
+           "..onrrno..",
+           ".nnnrrnnn.",
+           "nnrnrrnrnn",
+           "nmnnrrnnmn",
+           ".mmmnnmmm.",
+           ".........."]
+    stamp(c, art)
     return c
 
 
@@ -414,20 +437,25 @@ def in_buff():
 def in_debuff():
     c = bg16()
     arrow = poly([(7.5, 13), (12, 8), (9, 8), (9, 2), (6, 2), (6, 8), (3, 8)])
-    c.shade(arrow, RAMP['vio'], hl=1, sh=1, lo=0, mid=2, hi=3)
+    c.shade(arrow, RAMP['vio'], hl=1, sh=1, lo=1, mid=2, hi=3)
     return c
 
 
 @it
 def in_vibe():
     c = bg16()
-    # 소용돌이 눈: 확률 간섭(배드 바이브)
-    eye = poly([(1.5, 7.5), (4.5, 3.5), (7.5, 2.5), (10.5, 3.5), (13.5, 7.5), (10.5, 11.5), (7.5, 12.5), (4.5, 11.5)])
-    c.fill(eye, 31)
-    c.fill(disc(7.5, 7.5, 4), 9)
-    c.fill(arc(7.5, 7.5, 3.2, 2.2, 30, 330), 20)
-    c.fill(arc(7.5, 7.5, 1.6, 0.8, 200, 500), 21)
-    c.dot(7, 7, 6)
+    # 최면 소용돌이: 두 팔 나선(마젠타/연보라) — 눈이 아니라 "어지럽히는 무늬"
+    for arm, col in ((0.0, 9), (math.pi, 20)):
+        t = 0.0
+        while t < 4.6 * math.pi:
+            r = 0.55 + 0.52 * t
+            if r > 6.4:
+                break
+            x = 7.5 + r * math.cos(t + arm)
+            y = 7.5 + r * math.sin(t + arm)
+            c.dot(int(round(x - 0.5)), int(round(y - 0.5)), col)
+            t += 0.12
+    c.dots([(7, 7, 31), (8, 7, 31), (7, 8, 31), (8, 8, 31)])
     return c
 
 
@@ -457,13 +485,16 @@ def in_glitch():
 
 @it
 def in_tilt():
-    return int_from_status('tilt')
+    return int_from_status('ember')
 
 
 @it
 def in_summon():
     c = bg16()
-    plus = rect(6, 2, 9, 13) | rect(2, 6, 13, 9)
+    body = ell(6.0, 9.5, 4.4, 3.8)
+    c.shade(body, RAMP['lim'], hl=1, sh=1, lo=1, mid=2, hi=3)
+    c.dots([(4, 8, 31), (7, 8, 31), (4, 9, 6), (7, 9, 6)])
+    plus = rect(11, 2, 12, 7) | rect(9, 4, 14, 5)
     c.shade(plus, [26, 27, 28, 28], hl=1, sh=1)
     return c
 
@@ -481,8 +512,13 @@ def in_unknown():
 @it
 def in_stun():
     c = bg16()
-    bolt = poly([(9, 1), (3, 8), (7, 8), (5, 14), (12, 6), (8, 6)])
-    c.shade(bolt, RAMP['yel'], hl=1, sh=1, lo=0, mid=2, hi=3)
+    face = disc(7.5, 9.5, 4.8)
+    c.shade(face, RAMP['yel'], hl=1, sh=1, lo=0, mid=2, hi=3)
+    for ex in (5, 9):  # X 눈
+        c.dots([(ex, 8, 6), (ex + 2, 8, 6), (ex + 1, 9, 6), (ex, 10, 6), (ex + 2, 10, 6)])
+    c.fill(rect(6, 12, 9, 12), 6)
+    for x, y in ((3, 3), (8, 2), (13, 3)):
+        c.dots([(x, y - 1, 31), (x - 1, y, 31), (x + 1, y, 31), (x, y + 1, 31), (x, y, 27)])
     return c
 
 
@@ -491,7 +527,7 @@ def in_special():
     c = bg16()
     d = poly([(7.5, 1.5), (13, 7.5), (7.5, 13.5), (2, 7.5)])
     c.shade(d, RAMP['mag'], hl=2, sh=2, mid=2, hi=3)
-    c.fill(sparkle(7.5, 7.5, 2), 31)
+    c.fill(glyph(["##", "##", "##", "..", "##"], 7, 4), 0)
     return c
 
 
@@ -640,7 +676,7 @@ def build_all():
 
 
 ST_ORDER = ['strength', 'dexterity', 'weak', 'vulnerable', 'frail', 'melt', 'spikes', 'regen', 'stun', 'marked',
-            'blessed', 'jinx', 'glitch', 'hex', 'dazed', 'tilt', 'chill', 'hype', 'vision']
+            'blessed', 'jinx', 'glitch', 'hex', 'dazed', 'tilt', 'ember', 'chill', 'hype', 'vision']
 INT_ORDER = ['attack', 'attack_heavy', 'defend', 'buff', 'debuff', 'vibe', 'luck_down', 'jinx', 'hex', 'glitch',
              'tilt', 'summon', 'unknown', 'stun', 'special']
 NODE_ORDER = ['start', 'battle', 'elite', 'event', 'shop', 'rest', 'boss']

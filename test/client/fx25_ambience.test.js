@@ -27,6 +27,9 @@ describe('층 단계', () => {
     assert.equal(ambienceFor({ act: 3, row: 5, rows: 10 }).ridge, 0);
     const skies = [1, 2, 3].map((act) => ambienceFor({ act, row: 1, rows: 10 }).sky.color);
     assert.ok(new Set(skies).size >= 2);
+    // UIQ2: 막마다 4단계 하늘 틴트 전체(색 순서)가 모두 다르다
+    const sig = [1, 2, 3, 4].map((act) => [1, 4, 6, 9].map((row) => ambienceFor({ act, row, rows: 10 }).sky.color).join(','));
+    assert.equal(new Set(sig).size, 4);
   });
 });
 
@@ -44,7 +47,9 @@ describe('엘리트·보스·열기', () => {
     const colors = [0, 1, 2, 3].map((phase) => ambienceFor({ act: 1, row: 10, rows: 10, kind: 'boss', phase }).sky.color);
     assert.equal(new Set(colors).size, 4);
     const b = ambienceFor({ act: 1, row: 10, rows: 10, kind: 'boss' });
-    assert.ok(b.vignette.alpha > ambienceFor({ act: 1, row: 4, rows: 10, kind: 'elite' }).vignette.alpha);
+    // UIQ2: 보스 비네트는 0.8 → 0.55(far 변형 배경이 보스를 말한다), 그래도 일반 전투보다는 짙다
+    assert.equal(b.vignette.alpha, 0.55);
+    assert.ok(b.vignette.alpha > ambienceFor({ act: 1, row: 8, rows: 10 }).vignette.alpha);
   });
   test('열기 ≥ 7 마젠타 틴트, ≥ 9 진동 2px, 효과 줄이기는 정적', () => {
     assert.equal(ambienceFor({ heat: 6 }).heat, null);

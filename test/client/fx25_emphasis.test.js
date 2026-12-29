@@ -11,22 +11,23 @@ import { buildTossTimeline, nextTossStart } from '../../src/client/tosscinema.js
 const toss = (o) => tossTier({ hpPct: 100, heat: 3, ...o });
 
 describe('토스 tier', () => {
-  test('터질 확률 15% 미만 통과 = tier 0~1, 안전 배너 없음', () => {
+  test('터질 확률 25% 미만 통과 = tier 0~1, 안전 배너 없음(UIQ3: 15 → 25)', () => {
     assert.equal(toss({ pBust: 0 }), 0);
     assert.equal(toss({ pBust: 4 }), 0);
     assert.equal(toss({ pBust: 5 }), 1);
-    assert.equal(toss({ pBust: 14 }), 1);
-    assert.equal(safeBanner(14, 1), null);
+    assert.equal(toss({ pBust: 24 }), 1);
+    assert.equal(safeBanner(24, 1), null);
     assert.equal(safeBanner(0, 0), null);
   });
-  test('15~35% 통과 = tier 2(작은 배너), 35% 이상 = 3, 60% 이상 = 4', () => {
-    assert.equal(toss({ pBust: 15 }), 2);
+  test('25~35% 통과 = tier 2(작은 배너), 35% 이상 = 3, 60% 이상 = 4', () => {
+    assert.equal(toss({ pBust: 25 }), 2);
     assert.equal(toss({ pBust: 34 }), 2);
     assert.equal(toss({ pBust: 35 }), 3);
     assert.equal(toss({ pBust: 59 }), 3);
     assert.equal(toss({ pBust: 60 }), 4);
-    assert.deepEqual(safeBanner(15, 2), { scale: 1, ticks: 34, hold: 4 });
-    assert.equal(safeBanner(25, 2).scale, 2);
+    assert.deepEqual(safeBanner(25, 2), { scale: 1, ticks: 34, hold: 4 });
+    assert.equal(safeBanner(34, 2).scale, 1);
+    assert.equal(safeBanner(35, 3).scale, 2);
     assert.equal(safeBanner(40, 3).scale, 2);
     assert.equal(safeBanner(70, 4).scale, 3);
   });
@@ -46,7 +47,7 @@ describe('토스 tier', () => {
     assert.equal(c.safeMaxPct, 10);
     assert.equal(c.nearMaxPct, EMPHASIS.nearMaxPct);
     assert.equal(tossTier({ pBust: 12 }, c), 2);
-    assert.equal(cfgOf(null).safeMaxPct, 15);
+    assert.equal(cfgOf(null).safeMaxPct, 25);
   });
 });
 

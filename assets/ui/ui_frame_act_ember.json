@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_act_ember",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "막 프레임 — 3막 정예 — orange_1·orange_3"
+}

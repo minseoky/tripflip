@@ -113,10 +113,10 @@
   },
   "emphasis": {
     "_note": "FX25 연출 강약 — src/client/battle/v2/emphasis.js EMPHASIS 기본값과 같다(여기서 숫자만 바꿔 조절).",
-    "safeMaxPct": 15,
+    "safeMaxPct": 25,
     "nearMaxPct": 35,
     "extremePct": 60,
-    "bannerBigPct": 25,
+    "bannerBigPct": 35,
     "quietPct": 5,
     "highHeat": 7,
     "bigMult": 220,

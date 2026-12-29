@@ -8,9 +8,9 @@ import { Z } from './zlayers.js';
 export const P = Object.freeze({ P0: 0, P1: 1, P2: 2, P3: 3 });
 
 /** P2 종류와 우선순위(작을수록 먼저). 같은 종류만 한 번에 하나 — 나머지는 대기. */
-export const P2_ORDER = Object.freeze(['tutorial', 'explain', 'cause', 'tooltip', 'hint']);
+export const P2_ORDER = Object.freeze(['tutorial', 'explain', 'stage', 'cause', 'tooltip', 'hint']); // stage = 배너·타이틀 카드·대사(UIQ3: 동시에 1개, 해설 카드 다음)
 /** layerLog 의 id → P2 종류(layer_audit 가 "동시 P2 > 1" 을 셀 때 쓴다). */
-export const P2_LOG_IDS = Object.freeze({ tutorial: 'tutorial', explain: 'explain', tooltip: 'tooltip', cause: 'causeBubble', hint: 'hintLine' });
+export const P2_LOG_IDS = Object.freeze({ tutorial: 'tutorial', explain: 'explain', stage: 'stageCard', tooltip: 'tooltip', cause: 'causeBubble', hint: 'hintLine' });
 const P2_ID_SET = new Set(Object.values(P2_LOG_IDS));
 export const isP2LogId = (id) => P2_ID_SET.has(id);
 

@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_act_magenta",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "막 프레임 — 3막 보스 — 저주 보스 유일한 마젠타 프레임 magenta_1·magenta_3"
+}

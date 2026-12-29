@@ -528,7 +528,9 @@ export function createBattleSceneV2(baseCtx, self = null) {
     const vib = heatVibe(amb, S.tick, S.reduce());
     const cam = { x: vib * 4, y: 0 };
     const bo = { reduceFx: S.reduce(), camera: cam };
-    drawBackground(g, S.style.bg, ctx.cycle.clock, { ...bo, layers: ['far'] });
+    // UIQ2: 보스는 같은 막 far 를 재조명한 변형(bg_actN_boss, far 만). 아직 안 불렀으면 기본 far.
+    const farBg = amb.bg !== amb.baseBg && ctx.assets.status(`${amb.bg}_far`) === 'loaded' ? amb.bg : S.style.bg;
+    drawBackground(g, farBg, ctx.cycle.clock, { ...bo, layers: ['far'] });
     drawRidge(g, amb, S.tick, { reduceFx: S.reduce() });
     drawBackground(g, S.style.bg, ctx.cycle.clock, { ...bo, layers: ['mid', 'near'], dim: 0.12 });
     drawAmbience(g, amb, S.tick, { reduceFx: S.reduce() });
@@ -536,9 +538,9 @@ export function createBattleSceneV2(baseCtx, self = null) {
     g.fillStyle = PAL[1];
     g.fillRect(0, 240, 640, 120);
     g.globalAlpha = 1;
-    g.fillStyle = PAL[3];
+    g.fillStyle = PAL[amb.rim[0]]; // UIQ2: 바닥선 색 = 막 프레임 색(1막은 기존 deep_purple/violet_3 와 같은 계열)
     g.fillRect(0, 240, 640, 1);
-    g.fillStyle = PAL[20];
+    g.fillStyle = PAL[amb.rim[1]];
     g.globalAlpha = 0.5;
     g.fillRect(0, 241, 640, 1);
     g.globalAlpha = 1;

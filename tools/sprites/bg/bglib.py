@@ -26,6 +26,8 @@ DEEP = [1, 2, 3, 6]
 RAINBOW = [9, 24, 26, 16, 12, 20]
 MIDH = [4, 7, 29, 15, 11, 22]
 GLOW = [9, 20, 13, 17]
+# UIQ2: 2~4막·허브·지도의 바탕 링 — 보라(3·6) 없이 인디고 2단만(ΔL 6.0). 막 색은 Bayer 워시·정적 장식이 맡는다.
+DEEP2 = [1, 2]
 
 
 def lstar_of(c):
@@ -95,6 +97,50 @@ def put(layer, mask, color):
     else:
         layer[mask] = color[mask]
     return layer
+
+
+_BAYER4 = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=np.float32) + 0.5) / 16.0
+BAYER = np.tile(_BAYER4, (H // 4, W // 4))
+
+
+def wash(layer, mask, color, density):
+    """UIQ2: Bayer 4×4 디더 워시. density(스칼라 또는 (H,W) 0..1) 가 문턱보다 큰 픽셀만 color 로 칠한다. 인덱스 공간이라 새 색이 없다."""
+    on = mask & (np.asarray(density, dtype=np.float32) > BAYER)
+    layer[on] = color
+    return layer
+
+
+def halo_density(cx, cy, r0, r1, peak=1.0, power=1.0):
+    """r0(안쪽, peak)에서 r1(바깥, 0)로 줄어드는 원형 밀도장."""
+    d = np.hypot(XX - cx, YY - cy)
+    return peak * np.clip((r1 - d) / float(r1 - r0), 0, 1) ** power
+
+
+def remap(arr, table):
+    """인덱스 치환({옛: 새}). 투명(32)은 유지."""
+    lut = np.arange(33, dtype=np.uint8)
+    for a, b in table.items():
+        lut[a] = b
+    return lut[arr]
+
+
+def remap_scene(sc, tables, rings=None):
+    """Scene 의 레이어를 치환하고 사이클 인덱스도 같은 표로 옮긴다(이웃 중복은 합침). tables: {layer: {옛: 새}}, rings: {cycle name: [새 링]}."""
+    for name, tb in tables.items():
+        if name in sc.layers:
+            sc.layers[name] = remap(sc.layers[name], tb)
+    for c in sc.cycles:
+        if rings and c["name"] in rings:
+            c["indices"] = list(rings[c["name"]])
+            continue
+        tb = tables.get(c["layer"], {})
+        out = []
+        for i in c["indices"]:
+            j = tb.get(i, i)
+            if j not in out:
+                out.append(j)
+        c["indices"] = out
+    return sc
 
 
 def polar(cx, cy):

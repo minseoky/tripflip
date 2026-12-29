@@ -2,7 +2,7 @@
 // 씬은 `const ui = createUi(ctx)` 로 만들고 enter 에서 위젯을 추가, update/render/onInput 에 위임한다.
 // 순수 계산(hitRect·sliderValue·listClamp·tabLayout)은 테스트된다. 터치 최소 영역 40px 은 hitRect 가 보장한다.
 import { drawPanel, drawIcon, drawAsset } from './sprites.js';
-import { drawText, measureText, wrapText, C, PAL } from '../text.js';
+import { drawText, measureText, wrapText, clearTextLayer, C, PAL } from '../text.js';
 import { createHoldMachine, placePanel, avoid as setAvoid, noteTipRect } from '../tooltip.js';
 import { isTouchLike } from '../tapgate.js';
 import { withTipLevel } from '../tipstate.js';
@@ -493,6 +493,7 @@ export function createUi(ctx) {
     renderWidgets(g, widgets);
     renderTip(g);
     for (const m of modals) {
+      clearTextLayer(); // UIQ5: 모달 아래의 또렷 글자는 가린다
       g.globalAlpha = 0.72;
       g.fillStyle = PAL[0];
       g.fillRect(0, 0, 640, 360);

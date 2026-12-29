@@ -18,14 +18,16 @@ const kws = JSON.parse(readFileSync(new URL('../../data/v2/keywords.json', impor
 
 describe('정보 위계: P2 중재자', () => {
   test('동시에 이기는 P2 는 1개 — 튜토리얼 > 해설 카드 > 원인 말풍선 > 툴팁 > 힌트', () => {
-    assert.deepEqual([...P2_ORDER], ['tutorial', 'explain', 'cause', 'tooltip', 'hint']);
+    assert.deepEqual([...P2_ORDER], ['tutorial', 'explain', 'stage', 'cause', 'tooltip', 'hint']);
     const a = createP2Arbiter();
     for (const k of P2_ORDER) a.want(k);
     assert.equal(a.winner(), 'tutorial');
-    assert.deepEqual(a.waiting(), ['explain', 'cause', 'tooltip', 'hint']);
+    assert.deepEqual(a.waiting(), ['explain', 'stage', 'cause', 'tooltip', 'hint']);
     a.want('tutorial', false);
     assert.equal(a.winner(), 'explain');
     a.want('explain', false);
+    assert.equal(a.winner(), 'stage'); // UIQ3: 배너·타이틀 카드·대사는 한 종류
+    a.want('stage', false);
     assert.equal(a.winner(), 'cause');
     a.want('cause', false);
     assert.equal(a.winner(), 'tooltip');

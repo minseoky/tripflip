@@ -1,0 +1,11 @@
+{
+ "id": "ui_frame_act_lime",
+ "kind": "ui",
+ "size": [
+  24,
+  24
+ ],
+ "frames": 1,
+ "slice": 8,
+ "desc": "막 프레임 — 1막 보스 — 산성 달 lime_1·lime_3"
+}

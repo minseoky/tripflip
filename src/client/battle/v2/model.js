@@ -23,8 +23,8 @@ export const STATUS_INFO_V2 = Object.freeze({
   ember: { name: '불씨', kind: 'debuff', desc: '다음 턴 열기가 수치만큼 높게 시작해요.' },
 });
 export const STATUS_ORDER_V2 = Object.freeze(['strength', 'spikes', 'blessed', 'weak', 'vulnerable', 'melt', 'jinx', 'ember']);
-/** 상태 키 → 아이콘 에셋 id(불씨는 틸트 아이콘을 쓴다 — 새 그림 없음). */
-export const statusIconV2 = (key) => (key === 'ember' ? 'icon_status_tilt' : `icon_status_${key}`);
+/** 상태 키 → 아이콘 에셋 id. */
+export const statusIconV2 = (key) => `icon_status_${key}`;
 
 /** 턴마다 1씩 줄어드는(= 남은 턴이 곧 수치인) 상태. 힘·가시는 사라지지 않는다. */
 export const TIMED_STATUS_V2 = Object.freeze(['weak', 'vulnerable', 'melt', 'blessed', 'jinx', 'ember']);
