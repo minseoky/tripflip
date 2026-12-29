@@ -1,0 +1,6 @@
+`briefs/FX_common.md` 를 먼저 읽고 따르라(포트 8330, pt `sv1`). **담당 SV1(Sonnet, TDD): 선택 대기(pending) 상태 저장 — "엿보고 되돌리기" 세이브 스컴 차단.** 근거: `docs/PLAN_REVIEW_20261229_part2.md` P2-SV-3(결정 필요 없음). 기획안: *"종료 후 재접속을 반복해 확률적 결과를 다시 결정할 수 없어야 한다. 이미 확정된 보상·이벤트 선택·소비 아이템 상태도 유지."* 질문 금지·자율 결정·커밋 금지. 병렬: STORY0(문구 파일만) — 세이브·엔진·런 상태 파일만 수정, `data/flavor.json`·`story.js` 는 건드리지 않는다.
+## 해야 할 일
+1. P2-SV-3 의 **세이브 스컴 창 2곳**(전투 `choose` 를 여는 코인(`"target":"choose"` 8면)·수동 유물·뒤집기 소모품을 쓴 뒤 새로고침, 그 밖에 문서가 적은 곳)을 `out/plan2/scum.mjs` 로 **재현해 실패 테스트부터** 쓴다(선택 대기 직전 `serializeRun` → 대기 진입(확률 결과 발생) → 저장 안 됨 → `restoreRun` → 다른 결과). 
+2. **pending(선택 대기) 상태를 스냅샷에 포함**해 새로고침 후 같은 선택창이 같은 후보로 복원되게 한다(후보 목록·난수 상태·소비된 아이템·확정된 토스 결과 포함). 저장 시점: "상태를 실질적으로 변경하는 행동이 확정된 순간"(`savesync` 경로 — 서버 블롭 256KB 한도·`validateSave` 스키마·**옛 세이브 호환(pending 없는 세이브는 그대로 통과)**·`rulesVersion` 건드리지 않음). 클라이언트 복원(`resume`·`flow`·`pending.js`·튜토리얼과 충돌 없게).
+3. 전수 테스트: 모든 pending 종류(전투 choose·보상·이벤트 선택·상점·유물 선택·휴식 강화·합성 등)에서 `저장→복원` 결과 동일 + 결정론 드라이런 200 시드 재추첨 0. `resume_audit` 에 pending 상태 추가(모든 pending 종류 × 복원 일치).
+4. 검증: `npm test`·`v2_content_check`·슬롭 린트·`smoke_sw1`·`c1`·`resume_audit`(가능한 환경이면 docker 스모크), 서버 `test/server`. 설명: `docs/playtest/FIXES.md` `## SV1`, `docs/API_CONTRACT_V2.md` 세이브 스키마 절 갱신. 최종 응답 8줄 이내.
