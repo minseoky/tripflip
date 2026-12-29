@@ -33,6 +33,11 @@ STATES = [
     ('rest_done', "await __ua.node('rest', {hp: 20}); const fl = await import('/src/client/runscreens/flow.js'); const tf = __ua.tf(); const rs = fl.runAct(tf.ctx, {type: 'restHeal'}); if (rs) fl.routeRun(tf.ctx, rs.run); await __ua.sleep(700);"),
     ('item_replace', "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"),
 ]
+# SV1: 전투 choose 코인(뒤집기)이 연 선택 대기 — 새로고침해도 같은 선택창(pending)이 같은 후보로 복원돼야 한다
+STATES.append(('battle_choose_pending', "await __ua.node('combat', {}); const tf = __ua.tf(); const R = await import('/src/shared/rules.js'); let run = tf.ctx.state.run; const b = run.battle; const card = b.hand[b.hand.length - 1]; run = {...run, battle: {...b, hand: [...b.hand.slice(0, -1), {...card, id: 'UNC_mirror'}]}}; for (const c of run.battle.hand.map((x) => x.inst)) { const r = R.dispatchRun(tf.ctx.content, run, {type: 'battle', action: {type: 'toss', inst: c}}); if (r.events[0] && r.events[0].t === 'rejected') break; run = r.run; if (run.battle && run.battle.pending) break; } tf.ctx.state.commitRun(run); tf.scenes.go('battle'); await __ua.sleep(900);"))
+# SV1: 이벤트 선택이 pending 을 연 채(선택창이 열린 상태) 새로고침 — PICK_DONE 을 거치지 않는다(이름이 event_ 로 시작하지 않는다)
+for e, c in (('EV_gacha_machine', 0), ('EV_forge_of_faces', 0), ('EV_coin_well', 0), ('EV_mirror_booth', 0), ('EV_pawn_shop', 0)):
+    STATES.append((f'pend_open_{e}_c{c}', f"await __ua.event('{e}', {c}, {{gold: 200}});"))
 for e in EV:
     for c in (0, 1, 2):
         EVOPT = "{gold: 200, relics: ['REL_lucky_antenna']}" if V1 else '{gold: 200}'
@@ -56,7 +61,7 @@ PICK_DONE = """async () => {
 
 SNAP_JS = """() => {
   const tf = window.__tf; const r = tf.ctx.state.run;
-  return { scene: tf.scene(), screen: r ? r.screen : null, pending: r && r.pending ? r.pending.kind : null,
+  return { scene: tf.scene(), screen: r ? r.screen : null, pending: r && r.pending ? r.pending.kind : (r && r.battle && r.battle.pending ? 'battle:' + r.battle.pending.kind : null),
     gold: r ? r.gold : null, items: r ? r.items.join(',') : null, sold: r && r.shop ? JSON.stringify(['coins', 'relics', 'items'].map((k) => r.shop[k].map((c) => (c.sold ? 1 : 0)))) : null,
     labels: tf.widgets().map((w) => w.type + ':' + w.label).sort(),
     ev: r && r.event ? { chosen: r.event.chosen, result: r.event.result, fx: (r.event.fx || []).length } : null };
@@ -113,12 +118,7 @@ def main():
                 after = page.evaluate(SNAP_JS)
                 shotB = crop_sig(page, sid + '_B')
                 diffs = []
-                # 허용: pending 이 열린 상태는 저장되지 않는다(계약 §18.1) → 선택 직전(이벤트 선택 화면·보상 화면)으로 되돌아와야 한다
-                if before['pending'] and not after['pending'] and ok is True:
-                    rolled = (after['screen'] == before['screen'] and (before['screen'] != 'event' or (after['ev'] and after['ev']['chosen'] is None)))
-                    results.append({'state': sid, 'before': before, 'after': after, 'diffs': [] if rolled else ['pending 롤백이 이상함'], 'note': 'pending → 선택 직전 롤백(허용)', 'shots': [shotA, shotB]})
-                    print(('rollback ' if rolled else 'DIFF ') + sid + ' (pending → 선택 직전)', flush=True)
-                    continue
+                # SV1: pending(선택 대기)도 저장된다 → 새로고침 뒤 같은 pending 종류·같은 화면이어야 한다(롤백 허용 없음)
                 if ok is not True:
                     diffs.append(f'복원 실패({ok})')
                 if sid == 'shop_swap_open':  # 교체 선택 창(모달) 위젯은 새로고침 뒤 없어져야 한다 — 창이 열려 있었는지부터 확인하고 비교에서 뺀다
