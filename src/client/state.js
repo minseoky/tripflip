@@ -20,10 +20,9 @@ export function createState({ saveSync, now = () => Date.now(), onSettings = () 
     patchSettings(patch) {
       return state.setSave(setSettings(state.save, patch, now()));
     },
-    /** 진행 중인 런 저장 — pending 이 null 일 때만(계약 §18.1). 저장했으면 true. */
+    /** 진행 중인 런 저장 — 선택 대기(pending)도 그대로 저장한다(SV1: 새로고침으로 엿보고 되돌리기 차단). 저장했으면 true. */
     commitRun(run) {
       state.run = run;
-      if (run && run.pending) return false;
       state.setSave(run ? withRun(state.save, run, now()) : clearRun(state.save, now()));
       return true;
     },

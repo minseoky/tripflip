@@ -143,6 +143,7 @@ export const REMOVED_MODIFIERS = F(['calls', 'callMulPct', 'streakBonus', 'dazed
 export const RUN_STATS = F([
   'floors', 'kills', 'elites', 'bosses', 'actsCleared', 'tosses', 'heads', 'tails', 'jackpots', 'busts', 'bustChecks', 'bustOdds',
   'maxStreak', 'maxHeat', 'allHeads5', 'allTails5', 'merges', 'oneTurnBoss', 'fullHpBoss', 'timeMs',
+  'damageDealt', 'blockGained', 'maxMult', // RS1: 결과 화면 통계(옛 세이브엔 없다 → 0)
   'bossBodyKills', // FX28: 전투 클리어(bosses)와 별개로 보스 본체를 쓰러뜨린 횟수(졌어도 센다)
 ]);
 

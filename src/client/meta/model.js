@@ -218,6 +218,23 @@ export function scoreRows(summary) {
   return SCORE_LABELS.map(([key, label]) => ({ key, label, value: summary.score.parts[key] || 0, note: typeof notes[key] === 'number' ? `×${notes[key]}` : String(notes[key]) }));
 }
 
+/**
+ * RS1: 결과 화면 '자세히' 데이터(순수). nameOf(kind, id) → 이름. 옛 세이브(키 없음)는 빈 목록·0.
+ * uses = 코인별 사용 횟수 상위 top 개(동률은 이름순), usesMore = 나머지 종류 수, pouch = 최종 주머니(코인별 장수, 많은 순).
+ */
+export function resultDetail(summary, nameOf = (k, id) => id, { top = 6 } = {}) {
+  const st = summary.stats || {};
+  const uses = Object.entries(st.coinUses || {}).map(([id, n]) => ({ id, name: nameOf('coin', id), n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ko'));
+  const bag = new Map();
+  for (const id of summary.pouch || []) bag.set(id, (bag.get(id) || 0) + 1);
+  const pouch = [...bag].map(([id, n]) => ({ id, name: nameOf('coin', id), n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ko'));
+  return {
+    useById: st.coinUses || {}, uses: uses.slice(0, top), usesMore: Math.max(0, uses.length - top), pouch,
+    relics: (summary.relics || []).map((id) => nameOf('relic', id)),
+    damage: st.damageDealt || 0, block: st.blockGained || 0,
+  };
+}
+
 /** 결과 스탯 칸: [{ label, value }]. */
 export function resultStatCells(summary) {
   const st = summary.stats;
@@ -226,8 +243,10 @@ export function resultStatCells(summary) {
     return [
       { label: '플레이 시간', value: fmtTime(summary.timeSec) },
       { label: '토스', value: String(st.tosses) },
+      { label: '앞·뒷면', value: `${st.heads}·${st.tails}` },
       { label: '앞면률', value: f2 ? `${Math.round((st.heads * 100) / f2)}%` : '-' },
       { label: '최고 연속', value: String(st.maxStreak) },
+      { label: '최대 배율', value: st.maxMult > 0 ? `×${(st.maxMult / 100).toFixed(2)}` : '-' }, // 옛 세이브·정산 없음 → 표시 안 함
       { label: '터짐', value: String(st.busts) },
       { label: '잭팟', value: String(st.jackpots) },
     ];

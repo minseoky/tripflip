@@ -9,11 +9,13 @@ export function summarizeEvents(events, nameOf = (id) => id) {
   const taken = [];
   const other = [];
   let bust = null;
+  let chk = null; // RS1: 직전 터짐 판정의 확률(v2 bustCheck 만 있다)
   let move = null;
   for (const e of events || []) {
     if (e.t === 'enemyMove') move = { enemy: nameOf(e.instId), move: e.name || null };
     else if (e.t === 'turnStart' && e.side === 'player') move = null;
-    else if (e.t === 'bust') bust = { lost: e.lost, selfDamage: e.selfDamage };
+    else if (e.t === 'bustCheck' && typeof e.pBust === 'number') chk = e.pBust;
+    else if (e.t === 'bust') bust = { lost: e.lost, selfDamage: e.selfDamage, ...(chk !== null ? { pBust: chk } : {}) };
     else if (e.t === 'damage') {
       if (e.target === 'player') {
         if (e.kind === 'attack' || e.kind === 'nonAttack') taken.push({ enemy: move ? move.enemy : null, move: move ? move.move : null, amount: e.amount, blocked: e.blocked, hpLoss: e.hpLoss });

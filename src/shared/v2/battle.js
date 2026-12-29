@@ -29,7 +29,14 @@ const ent = (s, id) => (id === 'player' ? s.player : s.enemies.find((e) => e.ins
 const aliveEnemies = (s) => s.enemies.filter((e) => e.alive);
 const firstAlive = (s) => s.enemies.find((e) => e.alive) ?? null;
 const stat = (e, k) => e.statuses[k] ?? 0;
-const emit = (env, ev) => { env.events.push(ev); };
+// RS1: 런 통계 중 이벤트에서 바로 나오는 것(코인별 사용 횟수·누적 피해·누적 방어)은 이 한 곳에서 집계한다.
+const tally = (st, ev) => {
+  if (ev.t === 'toss') { const u = (st.coinUses ??= {}); u[ev.id] = (u[ev.id] ?? 0) + 1; } // ??= — 옛 저장 전투(키 없음)도 이어진다
+  else if (ev.t === 'damage' && ev.target !== 'player') st.damageDealt = (st.damageDealt ?? 0) + ev.amount;
+  else if (ev.t === 'block' && ev.target === 'player' && ev.delta > 0) st.blockGained = (st.blockGained ?? 0) + ev.delta;
+  else if (ev.t === 'cashoutStart') st.maxMult = Math.max(st.maxMult ?? 0, ev.mult);
+};
+const emit = (env, ev) => { env.events.push(ev); tally(env.s.stats, ev); };
 
 // ═════════════════════════ 환경·문맥 ═════════════════════════
 
@@ -1808,6 +1815,7 @@ export function createBattle(content, setup) {
     stats: {
       tosses: 0, heads: 0, tails: 0, jackpots: 0, busts: 0, bustChecks: 0, bustOdds: 0, maxHeat: 0, maxStreak: 0, cashouts: 0,
       allHeads5: 0, allTails5: 0, cursesFired: 0, cursesHeld: 0, killed: [],
+      coinUses: {}, damageDealt: 0, blockGained: 0, maxMult: 0,
     },
     goldDelta: 0, pouchAdds: [], rewind: null, result: null, x: {},
   };

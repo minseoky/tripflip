@@ -679,3 +679,18 @@ else 없는 조건 면(혜성 T·하우스 열쇠 H·전기 펄스 T·정전기 
 - 검증: `npm test` 4155/0 실패(수정 뒤 `act_text`·`story`·`glossary`·`text_policy`·`real_content` 93/0 재확인), `slop_lint --fail-on error --baseline` **error 0**(warn 78→74; 새 문구의 S34 2건·S22 1건은 바로 고침), `v2_content_check` 오류 0, `smoke_fx46` PC·land 9/9(보스 조합 전수 캡처 `out/fx46/{pc,land}_a*.png` — 쪽지·소개 한 줄 폭 540 안에 들어감), `fx4_shots intro/ending/misc`(PC·mobile) 콘솔 오류 0 `out/fx4/{pc,mobile}_intro_*.png`·`pc_end_*.png`, `tools/smoke_story0.py` 4/4 `out/story0/pc_*.png`(v2 종족 부제·도감 로어 데이터·하우스 전투 진입·허브). 캡처를 Read 로 확인: 인트로 4장면 줄바꿈 정상(mobile 포함), 엔딩 4번째 줄은 2줄로 감김(430 폭 안), 최종막 초대장 한 줄(land 에서도 1줄).
 - 도구: `tools/smoke_story0.py`(v2 캡처), `tools/story0_server.sh`(포트 8340), `tools/story0_subtitle_patch.mjs`(부제 일회용·멱등). `qa2_lib.inject` 는 v1 런을 만들어 전투 컷인 캡처는 v1 대사가 찍힌다(`out/story0/pc_house_cutin_0.png`) — v2 대사는 `story.test.js`·데이터로 확인.
 - **주인님 확인 필요(가장 큰 변화)**: ① 인트로 2장면 "손가락부터 녹았다…거울이 없어서 얼굴은 나중에 알았다"(녹아내림의 수위) ② 엔딩 마지막 두 줄(영수증·도장 미날인 / "토요일 밤은 아직 길다") — 명언 삭제 + 열린 결말 ③ 하우스 첫 대사 "네 운은 내가 관리해. 접수 때부터 쭉."(위협 ↔ 사무 균형) ④ 종족 부제에서 "외계인" 제거(별눈 · 확률 조작형) ⑤ 글림 말버릇 "운은 확률이 아니라 태도야" 존치 여부.
+
+## FX52
+
+**한 줄 결론: 막 전환 때만의 엔진 버그가 아니라 지도 화면의 표시 문제였다(예고 데이터는 늘 실제와 같았다). 막 첫 진입에서 가장 잘 드러난다.**
+
+| 항목 | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| 예고(`node.encounter`) ≠ 실제 전투 적 | 엔진 무결(재현 안 됨) | `tools/fx52_repro.mjs`(1행×3 종족×도즈 2×시드 20×4막×(그대로·복원) 4320건 불일치 0), `test/shared/v2/fx52_telegraph.test.js`(모든 막·모든 전투/정예/보스 노드×(그대로·복원·막 전환 직후 복원), 파티 보스는 구성원 순서까지) | 불일치 0. `restoreRun` 은 맵을 재생성하지 않고 클라이언트도 `generateMap` 을 부르지 않는다 |
+| 지도 오른쪽 패널이 가리키는 노드가 없으면 **첫 번째 길의 상대를 '예시'로** 보여 줌 | 고침 | `src/client/scenes/runmap.js`(`drawRightPanel`), `src/client/runscreens/model.js`(`reachPreview`) | 터치·키보드·소개 직후엔 호버가 없어 패널이 1번 길(예: 신기루 여우)만 보여 줘서 3번 길(유리 딱정벌레)을 누르면 "예고와 다르다"로 보였다. 이제 길마다 "N. 전투 / 상대: …" 를 모두 보여 준다 |
+| 막 소개(300틱) 동안 포인터 이동이 삼켜져, 소개가 끝나도 커서 아래 노드의 호버·툴팁이 안 뜸(다음 막 이후엔 마우스를 움직이니 정상) | 고침 | `src/client/scenes/runmap.js`(`lastPtr`, 소개 종료 시 `hoverId`·`ui` 호버 재동기화, `enter` 에서 `routeKey/routeCache` 초기화) | 막 첫 진입에서만 어긋나 보인 이유. 클릭은 소개 중 차단되어 다른 노드로 새지 않음(확인) |
+| 툴팁 영역(±20 사각형)과 클릭 판정(가장 가까운 노드)이 서로 다른 **선택 가능한** 노드를 가리키는가 | 문제 없음 | `tools/fx52_hit.mjs`(3959 맵×전 좌표) | 0건 |
+| 보스 이름 = 실제 보스, 이벤트 노드 이름 비노출(FX29b) | 확인 | 위 테스트 | 합창단 보스는 파티명 하나로 예고되고 전투엔 구성원 3명이 순서대로 나옴(의도) |
+
+- 재현: `bash tools/fx52_srv.sh start`(8335) → `docker run --rm --network host -v $PWD:/w -w /w lunch-pw:1 python3 tools/smoke_fx52.py http://localhost:8335 pc|touch`. 시드 11 의 1행이 정확히 리뷰어 사례(여우·도마뱀+여우·딱정벌레)다. 캡처 `out/fx52/{pc,touch}_s1*_*.png`.
+- 검증: `npm test` 4167/0 실패, `v2_content_check` 오류 0, `smoke_sw1` 47/47, `smoke_fx52` pc·touch 3/3. 남은 한계: 리뷰어 사례를 원본 환경에서 직접 보지는 못했고(스크린샷 없음) 위 두 표시 원인이 가장 부합하는 설명이다.

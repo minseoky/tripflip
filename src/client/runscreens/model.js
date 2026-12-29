@@ -125,6 +125,18 @@ export function nodeLines(content, node) {
   return lines;
 }
 
+/**
+ * FX52: 가리키는 노드가 없을 때(터치·키보드·막 소개 직후) 오른쪽 패널에 보일 길별 한 줄 요약.
+ * 예전엔 첫 번째 길의 상대만 '예시'로 보여 줘서, 다른 길을 누르면 예고와 다른 적이 나온 것처럼 보였다.
+ * 항목: { id, label, opponent(없으면 null) } — 선택 가능한 노드 순서 그대로.
+ */
+export function reachPreview(content, nodes) {
+  return nodes.map((n) => {
+    const opp = nodeLines(content, n).find((l) => l.startsWith('상대: '));
+    return { id: n.id, label: (NODE_INFO[n.type] || NODE_INFO.combat).label, opponent: opp ? opp.slice(4) : null };
+  });
+}
+
 // ───────── 코인 ─────────
 const SUMMARY_SHEET = { damage: 'fx_num_dmg', block: 'fx_num_block', heal: 'fx_num_heal', luck: 'fx_num_luck' };
 

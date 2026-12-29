@@ -13,7 +13,7 @@ import { installDebugHooks } from '../runscreens/debug.js';
 import { startCoach } from '../tutorial/run_coach.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { ladderModel, drawLadder } from '../runscreens/progress.js';
-import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines, previewRoute } from '../runscreens/model.js';
+import { NODE_INFO, nodeState, nodeIconId, placeMap, edgeList, lineDots, hopPoint, nodeLines, previewRoute, reachPreview } from '../runscreens/model.js';
 
 const MOVE_TICKS = 26;
 const INTRO_TICKS = 300; // 막 전환 문구 2줄 + 하우스 쪽지(탭으로 건너뜀)
@@ -30,6 +30,7 @@ export function createRunMapScene(ctx) {
   let reach = [];
   let move = null;
   let hoverId = null;
+  let lastPtr = null; // FX52: 막 소개(입력 차단) 중 마지막 포인터 위치
   let introT = -1;
   let params = {};
   let listButtons = [];
@@ -289,11 +290,19 @@ export function createRunMapScene(ctx) {
     const r = run();
     drawText(g, r.nodeId ? '다음 길을 골라요' : '출발점을 골라요', 536, 47, { font: 'md', align: 'center', color: C.yellow_3, shadow: true });
     const focus = hoverId && nodeById(hoverId) ? nodeById(hoverId) : null;
-    const n = focus || (reach.length ? nodeById(reach[0]) : null);
-    if (!n) return;
     const py = 66 + Math.max(1, reach.length) * 40 + 8;
     g.fillStyle = C.deep_purple;
     g.fillRect(450, py - 5, 172, 1);
+    if (!focus) {
+      // FX52: 가리키는 노드가 없으면 첫 길만 '예시'로 보이지 않고, 길마다 상대를 모두 보여 준다
+      reachPreview(ctx.content, reach.map(nodeById)).forEach((q, i) => {
+        const y = py + 2 + i * 30;
+        drawText(g, `${i + 1}. ${q.label}`, 452, y, { font: 'md', color: C.yellow_3, shadow: true });
+        if (q.opponent) drawText(g, `상대: ${q.opponent}`, 458, y + 14, { font: 'sm', color: C.white, shadow: true, maxWidth: 164 });
+      });
+      return;
+    }
+    const n = focus;
     const info = NODE_INFO[n.type];
     drawAsset(g, nodeIconId(n.type, 'available'), 452, py + 2, { scale: 1 });
     drawText(g, `${info.label}${focus ? '' : ' (예시)'}`.replace(' (예시)', ''), 474, py + 3, { font: 'md', color: C.yellow_3, shadow: true });
@@ -340,6 +349,9 @@ export function createRunMapScene(ctx) {
       t = 0;
       move = null;
       hoverId = null;
+      lastPtr = null;
+      routeKey = '';
+      routeCache = null;
       listButtons = [];
       if (!guardScreen(ctx, 'map')) return;
       ui = createUi(ctx);
@@ -372,7 +384,15 @@ export function createRunMapScene(ctx) {
       if (coach) coach.update();
       hud.update();
       ui.update();
-      if (introT >= 0) { introT++; if (introT >= INTRO_TICKS) introT = -1; }
+      if (introT >= 0) {
+        introT++;
+        if (introT >= INTRO_TICKS) {
+          introT = -1;
+          // FX52: 소개 동안 삼킨 포인터 위치를 이어받는다(안 그러면 커서가 놓인 노드의 예고가 안 뜨고 다른 길의 예고만 보인다)
+          if (lastPtr && lastPtr.pointerType !== 'touch') { hoverId = nodeAt(lastPtr.x, lastPtr.y); ui.onInput({ ...lastPtr, type: 'pointermove' }); }
+          lastPtr = null;
+        }
+      }
       if (move) { move.t++; if (move.t >= MOVE_TICKS) arrive(); }
       if (!ui) return;
       const w = ui.hovered();
@@ -401,7 +421,7 @@ export function createRunMapScene(ctx) {
     onInput(ev) {
       if (!ui) return;
       if (coach && coach.onInput(ev)) return;
-      if (introT >= 0) { if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) introT = Math.max(introT, INTRO_TICKS - 14); return; }
+      if (introT >= 0) { if (ev.type === 'pointermove' || ev.type === 'pointerdown') lastPtr = ev; if (ev.type === 'pointerup' || (ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' '))) introT = Math.max(introT, INTRO_TICKS - 14); return; }
       if (move) return;
       if (ev.type === 'pointermove') {
         const id = ev.pointerType === 'touch' ? null : nodeAt(ev.x, ev.y);

@@ -10,10 +10,11 @@ import { summarizeRun, createRun } from '../rules.js';
 import { sceneForRunScreen } from '../nav.js';
 import { newSeed } from './speciesselect.js';
 import { settleRun } from '../meta/settle.js';
-import { scoreRows, resultStatCells, countUp, fmtNum, isV2Summary } from '../meta/model.js';
+import { scoreRows, resultStatCells, resultDetail, countUp, fmtNum, isV2Summary } from '../meta/model.js';
 import { drawAchBadge, rainbowAt } from '../meta/draw.js';
 import { buildUnlockCards, cardIcon } from '../meta/unlockcards.js';
 import { drawCausePanel } from './result_cause.js';
+import { drawDetailPanel, pouchCells } from './result_detail.js';
 import { dlog } from '../diag.js';
 import { endingBeats, deathCard, bossesOf, cutsMuted, CUT_END, wrapWords } from '../story.js';
 
@@ -54,6 +55,9 @@ export function createResultScene(ctx) {
   let pendingShow = false; // 엔딩 컷이 끝나면 승리 연출을 시작한다
   let defeatInfo = null; // JA-07: 패배 원인·마지막 3턴 { cause:{headline,detail}, tip, turns:[] }
   let causeView = false; // '패인 보기' 토글
+  let detailView = false; // RS1 '자세히' 토글(점수 패널 자리를 덮는다; 패인 보기와 동시에 못 켠다)
+  let detail = null; // resultDetail(summary)
+  let detailViews = {}; // 주머니 격자용 coinView
   let content = ctx.content; // FX39: 런을 비운 뒤 ctx.content 는 v1 로 바뀐다 → 시작 시점의 콘텐츠를 고정해 쓴다
 
   const victory = () => summary.victory;
@@ -61,10 +65,13 @@ export function createResultScene(ctx) {
   /** 보이는 해금 카드(현재 페이지·이미 등장한 것)에 이름+설명 툴팁(설명 안 키워드는 패널). */
   let tipSig = '';
   function syncCardTips() {
-    const sig = `${page}|${shown}|${cards.length}`;
+    const sig = `${page}|${shown}|${cards.length}|${detailView}`;
     if (sig === tipSig) return;
     tipSig = sig;
     ui.clearTips();
+    if (detailView && detail) {
+      for (const c of pouchCells(detail)) ui.tipRegion(c, [c.coin.name, `주머니에 ${c.coin.n}장 · 토스 ${detail.useById[c.coin.id] || 0}번`], `pouch_${c.coin.id}`);
+    }
     const first = page * CARD.per;
     cards.slice(first, first + CARD.per).forEach((c, k) => {
       if (first + k >= shown || !c.text) return;
@@ -199,6 +206,10 @@ export function createResultScene(ctx) {
       defeatInfo = !victory() && !abandonedRun(summary) ? ctx.state.defeatLog || null : null;
       ctx.state.defeatLog = null;
       causeView = false;
+      detailView = false;
+      detail = resultDetail(summary, (k, id) => { try { return k === 'relic' ? content.getRelic(id).name : content.getCoin(id).name; } catch { return id; } });
+      detailViews = {};
+      for (const c of detail.pouch) { try { detailViews[c.id] = content.coinView({ id: c.id }); } catch { /* 모르는 코인은 칸만 비운다 */ } }
       if (!victory() && !abandonedRun(summary)) death = deathCard(ctx.raw && ctx.raw.flavor, bossesOf(ctx, isV2Summary(summary)), { speciesId: summary.speciesId, act: summary.act, seed: summary.score.total + summary.floors }, memo);
       const beats = victory() && !p.summary && !cutsMuted(ctx) ? endingBeats(ctx.raw && ctx.raw.flavor, { speciesId: summary.speciesId, dose: summary.dose }) : [];
       if (beats.length) {
@@ -212,7 +223,8 @@ export function createResultScene(ctx) {
       ui.button({ x: 12, y: 328, w: 112, h: 28, label: '로비로', hotkey: 'Escape', onClick: () => leave(() => ctx.scenes.go('hub')) });
       btnAgain = ui.button({ x: 132, y: 328, w: 140, h: 28, label: '한 번 더', variant: 'primary', hotkey: 'Enter', onClick: again });
       ui.button({ x: 516, y: 328, w: 112, h: 28, label: '도감 보기', onClick: () => ctx.scenes.push('codex') });
-      if (defeatInfo) ui.button({ x: 280, y: 328, w: 112, h: 28, label: '패인 보기', onClick: () => { causeView = !causeView; ctx.audio.playSfx('sfx_ui_click'); } });
+      if (defeatInfo) ui.button({ x: 280, y: 328, w: 112, h: 28, label: '패인 보기', onClick: () => { causeView = !causeView; detailView = false; ctx.audio.playSfx('sfx_ui_click'); } });
+      if (isV2Summary(summary)) ui.button({ x: 400, y: 328, w: 108, h: 28, label: '자세히', onClick: () => { detailView = !detailView; causeView = false; ctx.audio.playSfx('sfx_ui_click'); } });
     },
     update() {
       if (!summary) return;
@@ -322,14 +334,15 @@ export function createResultScene(ctx) {
         drawText(g, abandonedRun(summary) ? '포기한 런은 기록 제외' : '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
       if (causeView && defeatInfo) drawCausePanel(g, defeatInfo);
+      else if (detailView && detail) drawDetailPanel(g, detail, detailViews);
       // 스탯 띠
       drawPanel(g, 'ui_frame_dark', 12, 240, 616, 32);
       cells.forEach((c, i) => {
-        const x = 12 + 6 + i * 102;
+        const x = 12 + 6 + i * Math.floor(604 / cells.length);
         const a = Math.min(1, Math.max(0, (t - 20 - i * 4) / 10));
         g.globalAlpha = a;
-        drawText(g, c.label, x + 48, 244, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
-        drawText(g, c.value, x + 48, 255, { font: 'md', align: 'center', color: C.white, shadow: true });
+        drawText(g, c.label, x + (Math.floor(604 / cells.length) >> 1), 244, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        drawText(g, c.value, x + (Math.floor(604 / cells.length) >> 1), 255, { font: 'md', align: 'center', color: C.white, shadow: true });
         g.globalAlpha = 1;
       });
       // 해금 띠
@@ -385,6 +398,6 @@ export function createResultScene(ctx) {
     },
     exit() { if (ctx.scenes.depth() <= 1) ctx.tweens.clear(); },
     onResume() { if (pendingShow) { pendingShow = false; startShow(); } },
-    get debug() { return { t, summary, res, cards: cards.length, btnAgain, causeView, defeatInfo, toggleCause: () => { causeView = !causeView; } }; },
+    get debug() { return { t, summary, res, cards: cards.length, btnAgain, causeView, detailView, detail, defeatInfo, toggleCause: () => { causeView = !causeView; detailView = false; }, toggleDetail: () => { detailView = !detailView; causeView = false; } }; },
   };
 }

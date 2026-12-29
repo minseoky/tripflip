@@ -3,7 +3,7 @@
     {
       "id": "SP_glim",
       "name": "글림",
-      "subtitle": "별눈 외계인 · 확률 조작형",
+      "subtitle": "별눈 · 확률 조작형",
       "pitch": "앞면이 잘 나오는 별눈: 축복으로 확률을 올려요",
       "maxHp": 80,
       "relic": "REL_lucky_antenna",
@@ -70,7 +70,7 @@
     {
       "id": "SP_moog",
       "name": "무그",
-      "subtitle": "버섯 외계인 · 탐욕형",
+      "subtitle": "버섯 모자 · 탐욕형",
       "pitch": "조심스러운 버섯: 위험에 강해요",
       "maxHp": 65,
       "relic": "REL_spore_cap",
@@ -140,7 +140,7 @@
     {
       "id": "SP_carapace",
       "name": "카라파스",
-      "subtitle": "갑각 외계인 · 방어·반격형",
+      "subtitle": "갑각 · 방어·반격형",
       "pitch": "단단한 껍질: 막고 되받아쳐요",
       "maxHp": 70,
       "relic": "REL_chitin_plate",
@@ -219,7 +219,7 @@
     {
       "id": "SP_zizi",
       "name": "지지",
-      "subtitle": "전기 뱀장어 외계인 · 연속형",
+      "subtitle": "전기 뱀장어 · 연속형",
       "pitch": "손이 많은 번개: 같은 면을 이어요",
       "maxHp": 70,
       "relic": "REL_eel_coil",
@@ -301,7 +301,7 @@
     {
       "id": "SP_null",
       "name": "눌",
-      "subtitle": "그림자 외계인 · 뒷면 특화",
+      "subtitle": "그림자 · 뒷면 특화",
       "pitch": "뒷면 전문: 어두울수록 강해요",
       "maxHp": 70,
       "relic": "REL_void_pupil",
@@ -387,7 +387,7 @@
     {
       "id": "SP_echo",
       "name": "에코",
-      "subtitle": "쌍둥이 젤리 외계인 · 복제형",
+      "subtitle": "쌍둥이 젤리 · 복제형",
       "pitch": "둘이 되는 젤리: 복제로 판을 채워요",
       "maxHp": 70,
       "relic": "REL_twin_bell",

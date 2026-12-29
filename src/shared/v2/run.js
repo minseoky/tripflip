@@ -136,7 +136,7 @@ export function summarizeRun(content, run) {
   }, content.constants);
   return {
     outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: st.floors,
-    hp: run.hp, maxHp: run.maxHp, gold: run.gold, timeSec, pouchSize: run.pouch.cards.length, relics: [...run.relics], stats, score,
+    hp: run.hp, maxHp: run.maxHp, gold: run.gold, timeSec, pouchSize: run.pouch.cards.length, pouch: run.pouch.cards.map((c) => c.id), relics: [...run.relics], stats, score, // pouch: RS1 결과 화면 '최종 주머니'
   };
 }
 
@@ -168,6 +168,11 @@ function mergeBattleStats(r, b) {
   const st = r.stats;
   for (const k of ['tosses', 'heads', 'tails', 'jackpots', 'busts', 'bustChecks', 'bustOdds', 'allHeads5', 'allTails5']) st[k] += b[k] ?? 0;
   for (const k of ['maxStreak', 'maxHeat']) st[k] = Math.max(st[k], b[k] ?? 0);
+  // RS1: 옛 세이브엔 없는 키 → 0 에서 시작
+  for (const k of ['damageDealt', 'blockGained']) st[k] = (st[k] ?? 0) + (b[k] ?? 0);
+  st.maxMult = Math.max(st.maxMult ?? 0, b.maxMult ?? 0);
+  st.coinUses = { ...(st.coinUses ?? {}) };
+  for (const [id, n] of Object.entries(b.coinUses ?? {})) st.coinUses[id] = (st.coinUses[id] ?? 0) + n;
 }
 
 function endRun(content, st, outcome) {
@@ -888,6 +893,8 @@ export function serializeRun(run) {
   return JSON.stringify(run);
 }
 
+const PENDING_KINDS = ['coinChoice', 'relicChoice', 'itemReplace', 'upgradeFace', 'removeCoin', 'merge', 'transform', 'swapFaces', 'loseRelic'];
+
 const REQUIRED_KEYS = [
   'v', 'rulesVersion', 'seed', 'daily', 'speciesId', 'dose', 'rng', 'act', 'map', 'nodeId', 'visitedNodes', 'hp', 'maxHp', 'gold', 'pouch', 'relics',
   'relicUses', 'items', 'modifiers', 'runMods', 'removals', 'flags', 'seenEvents', 'seenElites', 'unlocks', 'nextCombat', 'screen',
@@ -941,6 +948,11 @@ export function restoreRun(content, data) {
   if ((run.outcome !== null) !== (run.screen === 'over')) throw bad('outcome 과 screen 불일치');
   if (run.battle && run.battle.v !== BATTLE_VERSION) throw bad('battle 버전');
   if (run.screen === 'battle' && run.pending !== null) throw bad('전투 중 pending');
+  if (run.pending !== null) { // SV1: 선택 대기도 저장된다 — 모양이 맞는 것만 받는다(전투 밖에서, 알려진 종류·후보 배열)
+    const p = run.pending;
+    if (!p || typeof p !== 'object' || Array.isArray(p) || !PENDING_KINDS.includes(p.kind) || !Array.isArray(p.rest)) throw bad('pending 모양');
+    if (p.kind === 'coinChoice' ? !Array.isArray(p.coins) : p.kind === 'relicChoice' ? !Array.isArray(p.relics) : p.kind !== 'itemReplace' && !Array.isArray(p.options)) throw bad('pending 후보');
+  }
   const expected = expectedModifiers(content, run);
   const keys = Object.keys(MODIFIER_DEFAULTS);
   if (!run.modifiers || stable(run.modifiers) !== stable(structuredClone(expected)) || !keys.every((k) => k in run.modifiers)) throw bad('modifiers 불일치');

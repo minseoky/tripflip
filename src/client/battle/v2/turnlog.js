@@ -47,6 +47,17 @@ export function turnLine(t) {
   return `${t.turn}턴  ${parts.join(' · ')}`;
 }
 
+// RS1(P2-RS-2): 터짐으로 졌을 때 그 토스의 터질 확률로 "운 나쁜 실패"와 "판단 실패"를 가른다. 임계값은 FIXES RS1 에 기록.
+export const BUST_LUCK_MAX = 25; // %, 이하: 확률적 실패(낮은 확률이 걸렸다)
+export const BUST_RISK_MIN = 40; // %, 이상: 판단 실패(높은 확률인데 한 번 더 던졌다)
+export function bustOddsLine(pBust) {
+  if (typeof pBust !== 'number' || !(pBust > 0)) return null;
+  const pct = Math.round(pBust); // 엔진의 pBust 는 정수 %
+  if (pBust <= BUST_LUCK_MAX) return { kind: 'luck', text: `그 토스는 터질 확률 ${pct}% 였어요. 드물게 걸린 거예요.` };
+  if (pBust >= BUST_RISK_MIN) return { kind: 'risk', text: `터질 확률 ${pct}% 에서 한 번 더 던졌어요.` };
+  return { kind: 'mid', text: `그 토스는 터질 확률 ${pct}% 였어요.` };
+}
+
 /** 패배 원인: 마지막으로 체력을 깎은 사건 { headline, detail }. */
 export function defeatCause(log) {
   const turns = log.turns || [];
@@ -59,7 +70,7 @@ export function defeatCause(log) {
       const why = hit.blocked > 0 ? `방어 ${hit.blocked}로 막고도 ${hit.hpLoss} 들어왔어요.` : '방어가 없었어요.';
       return { headline: `${who}의${mv}에 쓰러졌어요`, detail: `${t.turn}턴 적의 공격 피해 ${hit.amount}. ${why}` };
     }
-    if (t.bust && t.bust.selfDamage > 0) return { headline: '터짐으로 쓰러졌어요', detail: `${t.turn}턴에 코인 ${t.bust.lost}장을 잃고 체력 −${t.bust.selfDamage}.` };
+    if (t.bust && t.bust.selfDamage > 0) return { headline: '터짐으로 쓰러졌어요', detail: `${t.turn}턴에 코인 ${t.bust.lost}장을 잃고 체력 −${t.bust.selfDamage}.`, odds: bustOddsLine(t.bust.pBust) };
     if (t.other.some((x) => x.hpLoss > 0)) return { headline: '상태 피해로 쓰러졌어요', detail: `${t.turn}턴 용해·가시 같은 피해가 쌓였어요.` };
   }
   return { headline: '체력이 바닥났어요', detail: '' };

@@ -38,7 +38,7 @@ test('patchSettings: 저장·적용, 알 수 없는 키는 throw', () => {
   assert.throws(() => state.patchSettings({ nope: 1 }), /BAD_ARG|알 수 없는/);
 });
 
-test('commitRun: pending 이 null 일 때만 세이브에 저장, endRun 은 비움', () => {
+test('commitRun: pending(선택 대기)도 세이브에 저장(SV1), endRun 은 비움', () => {
   const { state, store } = mkState();
   state.loadSave();
   const run = { v: 1, seed: '1', speciesId: 'SP_glim', screen: 'map', pending: null, hp: 10, maxHp: 10 };
@@ -47,8 +47,9 @@ test('commitRun: pending 이 null 일 때만 세이브에 저장, endRun 은 비
   assert.equal(JSON.parse(store.get('tripflip.save')).run.speciesId, 'SP_glim');
   assert.equal(state.savedRun().screen, 'map');
   const pending = { ...run, screen: 'event', pending: { kind: 'coinChoice' } };
-  assert.equal(state.commitRun(pending), false);
-  assert.equal(state.savedRun().screen, 'map'); // 이전 저장 유지
+  assert.equal(state.commitRun(pending), true);
+  assert.equal(state.savedRun().screen, 'event'); // SV1: 선택 창이 열린 상태 그대로 저장
+  assert.equal(state.savedRun().pending.kind, 'coinChoice');
   state.endRun();
   assert.equal(state.run, null);
   assert.equal(state.savedRun(), null);

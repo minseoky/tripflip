@@ -28,7 +28,7 @@ test('v2 요약: 점수 분해 행 = 엔진 parts 와 일치(잭팟·최고 열�
 test('v2 요약: 결과 스탯 칸은 터짐·잭팟 용어, 폐기어 없음', () => {
   const cells = resultStatCells(v2Summary());
   const text = cells.map((c) => c.label).join(' ');
-  assert.equal(cells.length, 6);
+  assert.equal(cells.length, 8); // RS1: 앞·뒷면 개수·최대 배율 추가
   assert.match(text, /터짐/);
   assert.match(text, /잭팟/);
   assert.doesNotMatch(text, /배드 트립|가장자리|콜/);

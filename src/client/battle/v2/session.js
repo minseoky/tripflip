@@ -306,8 +306,7 @@ export function createSessionV2(ctx, params = {}) {
     const r = dispatchRun(content, S.run, { type: 'battle', action });
     if (r.events[0] && r.events[0].t === 'rejected') { S.reject(r.events[0].detail || r.events[0].reason); return null; }
     S.run = r.run;
-    if (r.run.battle && r.run.battle.pending) ctx.state.run = r.run; // 선택 대기 중에는 저장하지 않는다(새로고침하면 선택 전으로)
-    else ctx.state.commitRun(r.run);
+    ctx.state.commitRun(r.run); // SV1: 선택 대기 중에도 저장 — 새로고침해도 같은 선택창(엿보고 되돌리기 차단)
     S.real = r.run.battle || before;
     const bustEv = r.battleEvents.find((e) => e.t === 'bust');
     if (bustEv) { // FX29a: 터짐 결과 패널 데이터 — 토스 직전 판(before)의 정산 예상을 "소실"로
