@@ -112,7 +112,7 @@
       "kind": "starter",
       "species": "SP_zizi",
       "art": "relic_eel_coil",
-      "text": "턴당 뽑기 +1. 연속 2 이상이 될 때마다 무작위 적에게 피해 3. 연속 3 이상이 될 때 뽑기 1(턴당 1회).",
+      "text": "연속 2 이상마다 적에게 피해 3, 3 이상이면 뽑기 1(턴당 1회). 턴당 뽑기 +1.",
       "modifiers": {
         "drawPerTurn": 1
       },
@@ -152,7 +152,7 @@
       "kind": "starter",
       "species": "SP_null",
       "art": "relic_void_pupil",
-      "text": "앞면 확률 −20%p. 뒷면 정산 수치 +3. 턴의 첫 뒷면마다 식히기 1. 정산 직전 판이 전부 뒷면이면 열기 +3.",
+      "text": "뒷면 정산 +3 · 앞면 −20%p. 턴 첫 뒷면은 식히기 1. 전부 뒷면이면 열기 +3.",
       "modifiers": {
         "headsBonus": -20,
         "tailsBonus": 2

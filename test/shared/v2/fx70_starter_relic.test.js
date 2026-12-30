@@ -61,8 +61,8 @@ describe('FX70 ③ 유물 문구가 모든 효과 수치를 말한다', () => {
     SP_glim: ['10%p', '0.3', '축복 1'],
     SP_moog: ['1칸', '체력을 잃지', '열기 5', '체력 1 회복'],
     SP_carapace: ['가시 1', '40%', '방어 2'],
-    SP_zizi: ['뽑기 +1', '연속 2', '피해 3', '연속 3', '뽑기 1'],
-    SP_null: ['20%p', '+3', '식히기 1', '열기 +3'],
+    SP_zizi: ['뽑기 +1', '연속 2', '피해 3', '3 이상', '뽑기 1', '턴당 1회'],
+    SP_null: ['20%p', '+3', '식히기 1', '열기 +3', '첫 뒷면', '전부 뒷면'],
     SP_echo: ['복제', '축복 1'],
   };
   for (const id of SPECIES) {
@@ -73,6 +73,14 @@ describe('FX70 ③ 유물 문구가 모든 효과 수치를 말한다', () => {
       assert.ok(!t.includes('\n'));
     });
   }
+  test('FX71 장황한 두 문구 ≤50자, 종족 특색 낱말이 앞에', () => {
+    const z = C.getRelic('REL_eel_coil').text;
+    const n = C.getRelic('REL_void_pupil').text;
+    assert.ok([...z].length <= 50, `지지 ${[...z].length}자`);
+    assert.ok([...n].length <= 50, `눌 ${[...n].length}자`);
+    assert.ok(z.startsWith('연속'));
+    assert.ok(n.startsWith('뒷면'));
+  });
   test('수정자 수치가 문구에 그대로 나온다(데이터 → 문구 가드)', () => {
     for (const id of SPECIES) {
       const r = C.getRelic(C.getSpecies(id).relic);
