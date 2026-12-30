@@ -40,3 +40,34 @@ export function hpBeatStep(anim, targetHp, targetFrac) {
   const ghost = g >= 1 ? targetFrac : anim.ghost + (targetFrac - anim.ghost) * g;
   return { shown, ghost, done: g >= 1 };
 }
+
+/**
+ * FX72: 적 머리 위 요소(막대·HP 숫자·방어 숫자/방패·의도 칩)의 사각형 모델. stage.js 가 이 값으로 그린다.
+ * 1~2마리 = FX60 배치(HP 막대 오른쪽, 방패+숫자 왼쪽). 3마리(막 폭 48·중심 간격 96)는 HP 숫자를 막대 위 중앙으로 올리고
+ * 방어 숫자만 막대 왼쪽에 두며 칩을 한 줄 위로 올려, 이웃 적 요소와 닿지 않게 한다. legacy=true 면 FX72 이전 3마리 배치(감사 before 용).
+ */
+export const OVERHEAD_TXT_H = 10; // sm 글꼴 줄 높이
+export const OVERHEAD_SCREEN_W = 636;
+export const CHIP_MAX_W_3 = 84; // 3마리 칩 내용 최대 폭(박스 +8 = 92 ≤ 간격 96 − 4)
+export function enemyOverheadLayout({ cx, n, boss = false, by, hpW, blockW = 0, chipW = 0, legacy = false, pitch = 0, nbHpW = hpW }) {
+  const solo = n === 1;
+  const bw = boss && solo ? 96 : n >= 3 ? 48 : 56;
+  const bh = boss && solo ? 6 : 5;
+  const three = n >= 3 && !legacy;
+  const H = OVERHEAD_TXT_H;
+  const hpX0 = three ? cx - (hpW >> 1) : cx + (bw >> 1) + 3;
+  const sx = Math.max(0, hpX0 + hpW - OVERHEAD_SCREEN_W, three ? cx + (bw >> 1) - OVERHEAD_SCREEN_W : 0);
+  const bar = { x: cx - (bw >> 1) - sx, y: by, w: bw, h: bh };
+  const hp = { x: hpX0 - sx, y: three ? by - 2 - H : by - 2, w: hpW, h: H };
+  let block = null;
+  if (blockW > 0) {
+    // 방패 아이콘은 1~2마리일 때만, 2마리는 왼쪽 이웃의 HP 숫자와 4px 이상 떨어질 때만(아니면 숫자만)
+    const icoLeft = cx - (bw >> 1) - 3 - blockW - 17;
+    const ico = n === 1 || (n === 2 && (legacy || !pitch || icoLeft - (cx - pitch + (bw >> 1) + 3 + nbHpW) >= 4));
+    const bx = bar.x - (ico ? 3 : 2) - blockW - (ico ? 17 : 0);
+    block = { x: bx, y: ico ? by - 6 : by - 2, w: blockW + (ico ? 17 : 0), h: ico ? 16 : H, ico, numX: bx + (ico ? 17 : 0) };
+  }
+  const iy = by - (three ? 33 : 26);
+  const chip = chipW > 0 ? { x: cx - (chipW >> 1) - 4, y: iy - 3, w: chipW + 8, h: 22 } : null;
+  return { bw, bh, bar, hp, block, chip, iy, sx };
+}

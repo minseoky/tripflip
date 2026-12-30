@@ -5,7 +5,7 @@ import { drawText, measureText, PAL, C } from '../../text.js';
 import { enemyLayout, PLAYER, PLAYER_HP } from '../../layout.js';
 import { statusListV2, isTimedStatusV2, statusIconV2, intentIconsV2, intentNumberV2, intentWordV2, intentChipParts, foldIntentChip } from './model.js';
 import { fillEllipse } from '../draw.js';
-import { hpFill, blockBand, blockFrac, stepBand, hpBeatStep, HP_GHOST, BLOCK_BAND, BLOCK_CAP } from './hpbar_model.js';
+import { enemyOverheadLayout, CHIP_MAX_W_3, hpFill, blockBand, blockFrac, stepBand, hpBeatStep, HP_GHOST, BLOCK_BAND, BLOCK_CAP } from './hpbar_model.js';
 
 const FLOOR = 236;
 const DEFAULT_BBOX = { x: 8, y: 6, w: 48, h: 52 };
@@ -224,39 +224,35 @@ export function createStage({ ctx, content, species, reduceFx }) {
       const boss = u.def.size === 'boss';
       // 체력 막대(적: 짧고 낮게, 채움 orange_3 · 30% 이하 orange_2 + 굵은 끝 눈금) + 숫자 + 방어도 띠
       const solo = aliveN === 1;
-      const bw = boss && solo ? 96 : aliveN >= 3 ? 48 : 56; // 셋이 나란히 서면(보스 합창단) 이웃 막대와 안 닿게 좁힌다
-      const bh = boss && solo ? 6 : 5;
       const by = ty - (boss ? 14 : 10); // 보스는 모자·뿔 끝과 닿지 않게 4px 더 띄운다
       const frac = e.hp / Math.max(1, e.maxHp);
       const hpTxt = `${Math.max(0, Math.round(u.hpShown))}/${e.maxHp}`;
-      // UIQ7: 오른쪽 끝 적(합창단 셋째 등)은 숫자가 화면 밖으로 잘린다 → 막대·숫자를 넘친 만큼 통째로 왼쪽으로 민다
-      const sx = Math.max(0, cx + (bw >> 1) + 3 + measureText(hpTxt, 'sm') - 636);
+      // FX72: 요소 사각형은 hpbar_model.enemyOverheadLayout 이 정한다(3마리면 HP 숫자를 막대 위 중앙으로, 이웃과 ≥4px). UIQ7 오른쪽 끝 밀기(sx)도 모델 안.
+      const L = enemyOverheadLayout({ cx, n: aliveN, boss, by, hpW: measureText(hpTxt, 'sm'), blockW: e.block > 0 ? measureText(`${e.block}`, 'sm') : 0, pitch: aliveN === 2 ? 120 : 0 });
+      const { bw, bh } = L;
       const fillE = hpFill('enemy', frac);
-      hpBar(g, cx - (bw >> 1) - sx, by, bw, bh, frac, u.hpGhost, PAL[fillE.idx], fillE.danger);
-      blockBandDraw(g, cx - (bw >> 1) - sx, by, bw, bh, u.blockShown, e.block, e.maxHp);
-      if (boss && solo) for (const q of [0.25, 0.5, 0.75]) { g.fillStyle = PAL[0]; g.fillRect(cx - (bw >> 1) - sx + Math.round(bw * q), by, 1, bh); } // 보스 눈금
-      drawText(g, hpTxt, cx + (bw >> 1) + 3 - sx, by - 2, { font: 'sm', color: C.white, outline: PAL[0] });
-      if (e.block > 0) {
-        // FX60: 숫자는 막대 왼쪽 끝에서 2px 띄워 오른쪽 맞춤(두 자리 이상이 막대·방어도 띠를 덮지 않게), 색은 띠와 같은 cyan_3
-        const bnw = measureText(`${e.block}`, 'sm');
-        const ico = aliveN < 3; // 셋이 나란히 서면(48폭) 이웃 체력 숫자와 닿지 않게 방패 아이콘은 빼고 숫자만(색·띠가 방어도임을 말한다)
-        const bx = cx - (bw >> 1) - sx - (ico ? 3 : 2) - bnw - (ico ? 17 : 0);
-        if (ico) drawIcon(g, 'icon_intent_defend', bx, by - 6);
-        drawText(g, `${e.block}`, bx + (ico ? 17 : 0), by - 2, { font: 'sm', color: C.cyan_3, outline: PAL[0] });
+      hpBar(g, L.bar.x, by, bw, bh, frac, u.hpGhost, PAL[fillE.idx], fillE.danger);
+      blockBandDraw(g, L.bar.x, by, bw, bh, u.blockShown, e.block, e.maxHp);
+      if (boss && solo) for (const q of [0.25, 0.5, 0.75]) { g.fillStyle = PAL[0]; g.fillRect(L.bar.x + Math.round(bw * q), by, 1, bh); } // 보스 눈금
+      drawText(g, hpTxt, L.hp.x, L.hp.y, { font: 'sm', color: C.white, outline: PAL[0] });
+      if (L.block) {
+        // FX60: 숫자는 막대 왼쪽 끝에서 띄워 오른쪽 맞춤, 색은 띠와 같은 cyan_3. FX72: 3마리(와 이웃이 가까운 2마리)는 방패 아이콘을 빼고 숫자만
+        if (L.block.ico) drawIcon(g, 'icon_intent_defend', L.block.x, by - 6);
+        drawText(g, `${e.block}`, L.block.numX, by - 2, { font: 'sm', color: C.cyan_3, outline: PAL[0] });
       }
-      hot.push({ x: cx - (bw >> 1) - 2, y: by - 6, w: bw + 4, h: 18, kind: 'enemy', id: e.instId });
+      hot.push({ x: L.bar.x - 2, y: by - 6 - (aliveN >= 3 ? 8 : 0), w: bw + 4, h: 18 + (aliveN >= 3 ? 8 : 0), kind: 'enemy', id: e.instId });
       // 의도(둥근 indigo 바탕 + 아이콘 16 + lg 숫자)
       const view = e.view;
       const move = e.move ? u.def.moves[e.move] : null;
       const chip = intentChipParts(view);
       const bob = Math.round(Math.sin((t + u.actor.x) / 14));
       const pop = u.intentPop < 10 ? [-5, -3, -1, 1, 0, -1, 0, 0, 0, 0][u.intentPop] : 0;
-      const iy = by - 26 + bob + pop;
+      const iy = L.iy + bob + pop; // 3마리는 HP 숫자 줄 위로 올라간다(모델)
       if (view && chip.length) {
         // FX24-5: 복합 행동은 구성요소마다 아이콘+숫자. 상시 표시 — 호버 없이도 모두 보인다
         const solo = chip.length === 1;
         const cellW = (c) => 16 + 3 + measureText(c.num, 'lg');
-        const shown = foldIntentChip(chip, (c) => (c.fold ? measureText(c.num, 'sm') : cellW(c)), 90);
+        const shown = foldIntentChip(chip, (c) => (c.fold ? measureText(c.num, 'sm') : cellW(c)), aliveN >= 3 ? CHIP_MAX_W_3 : 90);
         const cells = shown.map((c) => { if (c.fold) { const fw = measureText(c.num, 'sm'); return { c, word: '', nw: fw, ww: 0, w: fw }; } const word = solo && !WORDLESS.test(c.icon) ? c.word : ''; const nw = measureText(c.num, 'lg'); const ww = word ? measureText(word, 'sm') : 0; return { c, word, nw, ww, w: 16 + (word ? 3 + ww : 0) + 3 + nw }; });
         const tw = cells.reduce((n, c) => n + c.w, 0) + (cells.length - 1) * 8;
         let nx = cx - (tw >> 1);

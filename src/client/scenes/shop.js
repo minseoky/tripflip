@@ -11,6 +11,7 @@ import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect, drawInflowChip } from '../runscreens/cards.js';
 import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
 import { coinNameText } from '../coinname.js';
+import { shopNameLines, shopNameY, SHOP_SLOT, SHOP_PRICE_DY, SHOP_SVC } from './shop_name_model.js';
 import { drawRelicChips } from '../gfx/relicrarity.js';
 import { removeTargets } from '../runscreens/model.js';
 import { curseChipOf, drawCurseChip, chipWidth, synergyLine, curseCounts } from '../gfx/cursechip.js';
@@ -230,8 +231,8 @@ export function createShopScene(ctx) {
   const slotRect = (kind, i) => {
     const sh = shop();
     const off = sh.dealer ? 1 : 0;
-    if (kind === 'dealer') return { x: 183, y: 54, w: 48, h: 84 };
-    if (kind === 'coin') return { x: 172 + (i + off) * 70 + 11, y: 54, w: 48, h: 84 };
+    if (kind === 'dealer') return { x: 183, y: 54, w: 48, h: SHOP_SLOT.h };
+    if (kind === 'coin') return { x: 172 + (i + off) * 70 + 11, y: 54, w: 48, h: SHOP_SLOT.h };
     if (kind === 'relic') return { x: 538, y: 54 + i * 46, w: 90, h: 44 };
     return { x: 170 + i * 154, y: 168, w: 148, h: 34 };
   };
@@ -240,13 +241,13 @@ export function createShopScene(ctx) {
     const sh = shop();
     const off = sh.dealer ? 1 : 0; // 뒷골목 명함: 딜러 진열이 첫 칸, 일반 코인은 한 칸씩 밀린다
     if (sh.dealer) {
-      const rect = { x: 172 + 11, y: 54, w: 48, h: 84 };
+      const rect = { x: 172 + 11, y: 54, w: 48, h: SHOP_SLOT.h };
       ui.add({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, skey: slotKey('dealer', 0), kindOf: 'dealer', i: 0, activate: () => slotClick('dealer', 0, rect),
         render: (g, st) => renderDealer(g, rect, st) });
     }
     sh.coins.forEach((c, i) => {
       stats.coinBuilds++;
-      const rect = { x: 172 + (i + off) * 70 + 11, y: 54, w: 48, h: 84 };
+      const rect = { x: 172 + (i + off) * 70 + 11, y: 54, w: 48, h: SHOP_SLOT.h };
       ui.add({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, skey: slotKey('coin', i), kindOf: 'coin', i, activate: () => slotClick('coin', i, rect),
         render: (g, st) => renderCoin(g, i, rect, st) });
     });
@@ -269,6 +270,13 @@ export function createShopScene(ctx) {
     void rect;
   }
 
+  /** FX72: 코인 이름은 칸 폭 64 안에서 낱말 단위 2줄까지(줄임표 없음). 가격 줄은 1·2줄 모두 같은 높이. */
+  function drawShopName(g, view, rect, color, dim) {
+    const lines = shopNameLines(coinNameText(view));
+    lines.forEach((ln, i) => drawText(g, ln, rect.x + 24, rect.y + shopNameY(i), { font: 'sm', align: 'center', color, shadow: true }));
+    void dim;
+  }
+
   function renderCoin(g, i, rect, st) {
     const c = shop().coins[i];
     const view = ctx.content.coinView({ id: c.id, up: { H: 0, T: 0 }, merged: false });
@@ -276,9 +284,9 @@ export function createShopScene(ctx) {
     const poor = !c.sold && dv > 0.5;
     const hot = (st.hover || sel === slotKey('coin', i)) && !c.sold;
     drawCoinCard(g, { ...view, up: { H: 0, T: 0 } }, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: c.sold, alpha: c.sold ? 1 : 1 - 0.5 * dv, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-    drawCoinName(g, view, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), dim: c.sold || poor, maxWidth: 52 });
+    drawShopName(g, view, rect, c.sold || poor ? C.mauve_1 : rarityColor(view.rarity), c.sold || poor);
     if (c.sold) drawText(g, '품절', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });
-    else drawGold(g, c.price, rect.x + 24 - ((measureText(String(c.price), 'sm') + 14) >> 1), rect.y + 78, { font: 'sm', color: poor ? C.orange_3 : C.yellow_3 });
+    else drawGold(g, c.price, rect.x + 24 - ((measureText(String(c.price), 'sm') + 14) >> 1), rect.y + SHOP_PRICE_DY, { font: 'sm', color: poor ? C.orange_3 : C.yellow_3 });
     drawSlotChip(g, view, rect, c.sold || poor);
     if (!c.sold) drawStratIcons(g, view, rect.x + 24, rect.y + 38, { mark: !!c.mark, tick: t, reduceFx: ctx.cycle.reduceFx, alpha: poor ? 0.5 : 1 }); // 카드의 빈 이름 띠에
   }
@@ -294,9 +302,9 @@ export function createShopScene(ctx) {
     const view = ctx.content.coinView({ id: d.id, up: { H: 0, T: 0 }, merged: false });
     const hot = (st.hover || sel === slotKey('dealer', 0)) && !d.taken;
     drawCoinCard(g, view, rect.x, rect.y, { scale: 1, ...(hot ? spinOpts(t, ctx.cycle.reduceFx) : {}), hover: hot, disabled: d.taken, clock: ctx.cycle.clock, cycles: ctx.cycle.cycles });
-    drawCoinName(g, view, rect.x + 24, rect.y + 67, { font: 'sm', align: 'center', color: d.taken ? C.mauve_1 : rarityColor(view.rarity), dim: d.taken, maxWidth: 52 });
+    drawShopName(g, view, rect, d.taken ? C.mauve_1 : rarityColor(view.rarity), d.taken);
     if (d.taken) drawText(g, '받음', rect.x + 24, rect.y + 24, { font: 'md', align: 'center', color: C.orange_3, shadow: true });
-    else drawText(g, `+${d.bonusGold}`, rect.x + 24, rect.y + 77, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
+    else drawText(g, `+${d.bonusGold}`, rect.x + 24, rect.y + SHOP_PRICE_DY, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
     drawSlotChip(g, view, rect, d.taken);
   }
 
@@ -472,9 +480,9 @@ export function createShopScene(ctx) {
       const bw = three ? 146 : 196;
       const step = three ? 154 : 208;
       const x0 = three ? 172 : 188;
-      svcBtns = SERVICES.map((s, i) => ui.button({ x: x0 + i * step, y: 218, w: bw, h: 34, label: s.label, font: 'sm', onClick: () => openService(s.id) }));
+      svcBtns = SERVICES.map((s, i) => ui.button({ x: x0 + i * step, y: SHOP_SVC.btnY, w: bw, h: SHOP_SVC.btnH, label: s.label, font: 'sm', onClick: () => openService(s.id) }));
       svcBtns.forEach((b, i) => { b.key2 = slotKey('svc', i); });
-      relicBtn = three ? ui.button({ x: x0 + 2 * step, y: 218, w: bw, h: 34, label: `저주 유물 해제 ${shop().removeCurseRelicCost}`, font: 'sm', onClick: openRelicRemoval }) : null;
+      relicBtn = three ? ui.button({ x: x0 + 2 * step, y: SHOP_SVC.btnY, w: bw, h: SHOP_SVC.btnH, label: `저주 유물 해제 ${shop().removeCurseRelicCost}`, font: 'sm', onClick: openRelicRemoval }) : null;
       buyBtn = ui.button({ x: 536, y: 262, w: 96, h: 34, label: '구매', font: 'md', variant: 'primary', hotkey: 'Enter', onClick: buySelected });
       buyBtn.disabled = true;
       ui.button({ x: 536, y: 300, w: 96, h: 40, label: '떠나기', variant: 'primary', hotkey: 'Escape', onClick: () => {
@@ -546,12 +554,12 @@ export function createShopScene(ctx) {
       dimRect(g, 0, 0, 640, 360, 0.25);
       drawDealer(g);
       // 진열대 패널
-      drawPanel(g, 'ui_frame_warm', 164, 34, 366, 114, { alpha: 0.9 });
+      drawPanel(g, 'ui_frame_warm', 164, 34, 366, 118, { alpha: 0.9 });
       drawText(g, '코인', 174, 38, { font: 'sm', color: C.yellow_3, shadow: true });
-      drawPanel(g, 'ui_frame_warm', 534, 34, 98, 114, { alpha: 0.9 });
+      drawPanel(g, 'ui_frame_warm', 534, 34, 98, 118, { alpha: 0.9 });
       drawText(g, '유물', 544, 38, { font: 'sm', color: C.yellow_3, shadow: true });
-      drawPanel(g, 'ui_frame_cool', 164, 152, 468, 54, { alpha: 0.9 });
-      drawText(g, '소모품', 174, 155, { font: 'sm', color: C.cyan_3, shadow: true });
+      drawPanel(g, 'ui_frame_cool', 164, 156, 468, 50, { alpha: 0.9 });
+      drawText(g, '소모품', 174, 158, { font: 'sm', color: C.cyan_3, shadow: true });
       drawPanel(g, 'ui_frame_act_mauve', 164, 208, 468, 50, { alpha: 0.9 });
       drawText(g, '서비스', 174, 210, { font: 'sm', color: C.lime_3, shadow: true });
       drawDetail(g);
