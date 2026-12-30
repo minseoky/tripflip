@@ -9,12 +9,12 @@ export const SHELF_TOP = 1.371;   // room.js 선반 상자(중심 y 1.36, 두께
 // ---- 봉투 더미: 책상 앞쪽 왼 모서리(사람 쪽 +x, 왼쪽 +z). 창 봉투 4장, 붉은 띠, 맨 위 한 장만 윗변이 뜯겨 편지가 삐져나옴 ----
 // 봉투 로컬: u = 긴 변(길이 L), v = 짧은 변(폭 W, +v = 띠가 있는 윗변), y = 위. 윗면을 영역 격자로 나눠 칠한다(데칼 겹침 0 → z-fighting 0).
 export const ENVELOPES = {
-  cx: -1.142, cz: -0.442, yaw: 0.25,          // 더미 중심(월드)·더미 회전(rad, Y)
-  L: 0.19, W: 0.105, T: 0.0014, gap: 0.0002,  // 국내 고지서 창 봉투(≈ 19×10.5 cm), 편지가 든 두께 1.4 mm, 장 사이 0.2 mm
+  cx: -1.165, cz: -0.49, yaw: 0.25,           // 더미 중심(월드)·더미 회전(rad, Y) — 책상 모서리 안쪽 ≥ 5 mm(테스트 고정)
+  L: 0.22, W: 0.11, T: 0.0014, gap: 0.0002,   // DL 창 봉투(22×11 cm — 고지서 표준), 편지가 든 두께 1.4 mm, 장 사이 0.2 mm
   margin: 0.006,
-  band: { w: 0.024, inset: 0.006 },           // 붉은 띠: 윗변에서 6 mm 안쪽, 폭 24 mm(C1 원경 640×360 에서 ≥ 3 내부 px — §4.4 가독)
-  line: { w: 0.004, gap: 0.004 },             // 띠 아래 가는 붉은 줄(공문 봉투 이중 띠)
-  win: { u0: -0.072, u1: 0.018, v0: -0.036, v1: -0.004 },   // 주소 창(반투명 종이색 — 비어 있음)
+  band: { w: 0.032, inset: 0.007 },           // 붉은 띠: 윗변에서 7 mm 안쪽, 폭 32 mm = 봉투 폭의 29 %(전역 135 단계 C2 근경에서 ≥ 3 내부 px, C1 원경은 '붉은 줄 무늬 종이'로 — §4.4)
+  line: { w: 0.005, gap: 0.004 },             // 띠 아래 가는 붉은 줄(공문 봉투 이중 띠)
+  win: { u0: -0.082, u1: 0.020, v0: -0.040, v1: -0.006 },   // 주소 창(반투명 종이색 — 비어 있음)
   sheets: [
     { dx: 0.005, dz: -0.006, yaw: -0.10, col: 0xe4e0d6 },
     { dx: -0.008, dz: 0.005, yaw: 0.08, col: 0xd5cab2 },     // 옅은 크라프트 — 서로 다른 곳에서 온 고지서
@@ -22,7 +22,7 @@ export const ENVELOPES = {
     { dx: -0.002, dz: -0.003, yaw: 0.13, col: 0xe2ded3, torn: true },
   ],
   torn: { cut: 0.0045, teeth: 13, amp: 0.0026 },             // 뜯긴 윗변: 윗변에서 4.5 mm 아래까지 톱니(진폭 2.6 mm)
-  letter: { u0: -0.078, u1: 0.074, out: 0.027, crease: 0.012, lift: 0.004, col: 0xf1efe9, crease_col: 0xd9d6ce, t: 0.0004 },
+  letter: { u0: -0.088, u1: 0.084, out: 0.038, crease: 0.014, lift: 0.008, col: 0xf1efe9, crease_col: 0xd9d6ce, t: 0.0004 },
   colors: { band: 0xe0501e, line: 0x8a2a1a, win: 0xb3bcc2, side: 0xb9b3a6, opening: 0x6f6a60 },   // carpet_red 토큰(§2)
 };
 
@@ -111,13 +111,13 @@ export function envelopeBoxes() {
 // mode 'facedown' = 앞면을 선반에 대고 엎어 둠(뒤판·받침 다리가 위로), 'turned' = 세운 채 뒤로 돌려 둠(뒤판·받침이 방 쪽).
 // 액자 로컬: x = 가로(짧은 변 W), y = 세로(긴 변 H), z = 두께(앞면 −z, 뒤판 +z). 받침 다리는 뒤판 위쪽에 경첩.
 export const PHOTO_FRAME = {
-  mode: 'turned',
-  cx: -1.485, cz: -1.40,       // 선반 위 중심(월드), 선반 x −1.59..−1.35, 책은 z −1.30 부터(room.js)
-  W: 0.13, H: 0.175, D: 0.016, rail: 0.016,      // 4×6 사진 액자 바깥 치수, 몰딩 폭 16 mm
+  mode: 'facedown',            // 콘티 §3 C1 "뒷면 받침이 보이게 엎어 둠" — 받침 다리가 위로 선 실루엣이 135 단계에서도 '엎은 액자'로 읽힘
+  cx: -1.47, cz: -1.358,       // 선반 위 중심(월드), 선반 x −1.59..−1.35 · z −1.5..−0.5, 책은 z −1.21 부터(room.js SHELF_BOOKS_Z0)
+  W: 0.20, H: 0.25, D: 0.02, rail: 0.02,         // A4 사진(8×10") 액자 바깥 치수, 몰딩 폭 20 mm — 4×6 은 C1 원경(135 단계)에서 받침만 2–3 px 로 남아 키움
   back: { inset: 0.003, col: 0x8a7458 },          // 뒤판(갈색 판지) — 몰딩 윗면보다 3 mm 안
-  strut: { w: 0.034, len: 0.118, t: 0.003, hinge: 0.042, open: 58, col: 0x7a654b },   // 받침 다리: 위끝에서 42 mm 경첩, 58° 벌림
+  strut: { w: 0.05, len: 0.17, t: 0.004, hinge: 0.06, open: 58, col: 0x7a654b },      // 받침 다리: 위끝에서 60 mm 경첩, 58° 벌림
   tilt: 14,                    // turned: 뒤로 젖힌 각(도) — 받침 다리 끝과 액자 아래 모서리가 선반에 닿음
-  yaw: -0.18,                  // 선반 위 돌림(rad)
+  yaw: -0.10,                  // 선반 위 돌림(rad)
   colors: { rail: 0x2f2a26, railTop: 0x3d3631, glassEdge: 0x7f8b8f, hinge: 0x55504a },
 };
 
@@ -142,7 +142,7 @@ export function strutMatrix() {
   let open = st.open;
   if (P.mode === 'turned') open = strutOpenTurned();
   return new THREE.Matrix4().makeTranslation(0, P.H / 2 - st.hinge, P.D / 2 - P.back.inset)
-    .multiply(new THREE.Matrix4().makeRotationX(open * D));   // 아래(−y)로 뻗은 다리를 +z(뒤)쪽으로 벌림
+    .multiply(new THREE.Matrix4().makeRotationX(-open * D));   // 아래(−y)로 뻗은 다리를 +z(뒤)쪽으로 벌림: Rx(−o)·(0,−1,0) = (0, −cos o, +sin o)
 }
 
 // turned 모드: 다리 끝이 선반(액자 아래 모서리와 같은 높이)에 닿는 벌림 각을 푼다 — 액자가 실제로 서 있을 수 있는 각
@@ -179,7 +179,7 @@ export function photoFrameMesh(b) {
   b.quad([q[0][0], q[0][1], 0], [q[1][0], q[1][1], 0], [q[2][0], q[2][1], 0], [q[3][0], q[3][1], 0], st.col, 0.02);  // 안쪽 면
   for (let i = 0; i < 4; i++) { const a = q[i], c = q[(i + 1) % 4]; b.quad([a[0], a[1], 0], [a[0], a[1], t], [c[0], c[1], t], [c[0], c[1], 0], 0x5e4e3a, 0.0); }
   b.pop();
-  b.box([0, hh - st.hinge + 0.003, zb + 0.0012], [st.w * 1.15, 0.008, 0.0024], C.hinge, {}, 0.0);
+  b.box([0, hh - st.hinge + 0.003, zb + 0.0012], [st.w * 1.15, 0.008, 0.0024], C.hinge, { back: false }, 0.0);   // 뒤판에 붙은 면은 생략(같은 평면 z-fighting 0)
 }
 
 // 충돌용 OBB(월드): 액자 몸통 + 받침 다리

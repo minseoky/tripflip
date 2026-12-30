@@ -4561,15 +4561,6 @@
           "text": "징크스 2 · 뽑기 2"
         }
       },
-      "jackpotEdit": {
-        "omit": [
-          {
-            "op": "apply",
-            "status": "jinx"
-          }
-        ],
-        "rule": "R3"
-      },
       "art": "coin_nul_inverse_coin",
       "flavor": "이 코인을 처음 던진 날 눌이 조용히 중얼거렸다. “드디어 제대로 가네.”"
     },
@@ -4978,15 +4969,6 @@
           "text": "🔥2 징크스 2 · 피해 7"
         }
       },
-      "jackpotEdit": {
-        "omit": [
-          {
-            "op": "apply",
-            "status": "jinx"
-          }
-        ],
-        "rule": "R3"
-      },
       "art": "coin_nul_black_cat",
       "flavor": "고양이는 눌의 길만 건넌다. 둘 다 그 쪽이 마음에 드는 모양이다."
     },
@@ -5066,15 +5048,6 @@
           ],
           "text": "식히기 3 · 뽑기 2"
         }
-      },
-      "jackpotEdit": {
-        "omit": [
-          {
-            "op": "apply",
-            "status": "jinx"
-          }
-        ],
-        "rule": "R3"
       },
       "art": "coin_nul_hush",
       "flavor": "눌이 손가락을 입에 댄다. 방이 조용해진다."
@@ -5320,14 +5293,7 @@
       },
       "jackpotEdit": {
         "flip": "tails",
-        "omit": [
-          {
-            "face": "H",
-            "op": "apply",
-            "status": "jinx"
-          }
-        ],
-        "rule": "R1+R3"
+        "rule": "R1"
       },
       "art": "coin_nul_puppet",
       "flavor": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다."
@@ -5410,15 +5376,6 @@
           ],
           "text": "🔥2 피해 6+뒷면 수×5"
         }
-      },
-      "jackpotEdit": {
-        "omit": [
-          {
-            "op": "apply",
-            "status": "jinx"
-          }
-        ],
-        "rule": "R3"
       },
       "art": "coin_nul_midnight"
     },

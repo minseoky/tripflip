@@ -5,9 +5,11 @@ import * as THREE from 'three';
 import { evalTrack, handheld, flickerGain } from './timeline.js';
 import { makeGlobals, makeMaterial, linear, GLSL_MELT } from './materials.js';
 import { lofiAt } from './lofi.js';
-import { buildRoom, COL } from './room.js';
+import { buildRoom, COL, PHONE_REFLECT } from './room.js';
+import { buildArrival, counterState, gridPlacement, spriteMatrix, MOOG_SPRITE, CAPFLOOR, COUNTER } from './arrival.js';
+import { buildHeldBag } from './bag_held.js';
 import { buildHand, blendPose, meltDeformJS, meltMaskJS } from './hand.js';
-import { solveHand, handVisible, pinchOffset, restOffset } from './actors.js';
+import { solveHand, handVisible, pinchOffset, restOffset, candyList } from './actors.js';
 import { placeCamera } from './rig.js';
 import { Post } from './post.js';
 
@@ -24,6 +26,19 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
   const objs = buildRoom(G, seed);
+  // INTRO3A: 도착 장면 자산(창구·버섯 갓·무그 스프라이트, 기본 숨김) + 손에 쥔 봉지(구김 메시, 손 로컬 정점 — 매 프레임 손 행렬 H)
+  objs.push(...buildArrival(G, seed));
+  {
+    const hb = buildHeldBag(seed), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(hb.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(hb.col, 3));
+    g.setAttribute('aBagUV', new THREE.Float32BufferAttribute(hb.uv, 2));   // 녹아내림 결합(C5)용 봉지 매개변수
+    // 정점색 비례 자체 발광 0.3: 손 밑 그늘에 매달려도 분홍·시안이 제 색으로 읽히게(콘티 §3 C5 '봉지 색 유지' — 상수 발광은 회보라로 떴다)
+    const m = new THREE.Mesh(g, makeMaterial(G, { side: THREE.DoubleSide, emisVert: 0.3 }));
+    m.name = 'bag_held'; m.userData = { id: 'bag_held', foldable: false };
+    m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false;
+    objs.push(m);
+  }
   const byId = {};
   for (const o of objs) { scene.add(o); byId[o.userData.id] = o; }
 
@@ -79,15 +94,18 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
 
   const post = new Post(renderer, width, height, ss);  // ss: 장면 슈퍼샘플 배율(얇은 형상 반짝임 억제)
   const P = (name, f) => evalTrack(tl.tracks[name], f);
+  // INTRO3A 자산 상태 트랙: 없으면 기본값(schema.md §4.7) — 컷 담당이 트랙을 넣기 전에도 렌더가 그대로
+  const A = (name, f, d) => (tl.tracks[name] ? evalTrack(tl.tracks[name], f) : d);
   const fps = tl.meta.fps;
 
   // ---- 손 상태(순수, actors.js) ----
   // 집기 정렬: align 구간에서는 attach 프레임의 지문 중점이 캔디 정지 위치와 정확히 겹치도록 손목 목표를 평행이동(IK 가 팔을 다시 푼다)
-  const align = tl.candy.align;
-  const alignDelta = pinchOffset(tl, byId[tl.candy.id].userData.rest);
+  // INTRO3A: 캔디 여러 알(tl.candies[], 없으면 tl.candy 한 알) — 알마다 attachFrame 정렬 오프셋, align 구간이 겹치지 않아야 한다
+  const candies = candyList(tl);
+  const alignDeltas = candies.map((c) => pinchOffset(tl, byId[c.id].userData.rest, c.attachFrame));
   const restDelta = Object.fromEntries(tl.hands.map((hd) => [hd.id, restOffset(tl, hd)]));
   function offsetFor(hd, f) {
-    if (hd.id === 'R') return f >= align.range[0] && f <= align.range[1] ? alignDelta : null;
+    if (hd.id === 'R') { const i = candies.findIndex((c) => f >= c.align.range[0] && f <= c.align.range[1]); return i >= 0 ? alignDeltas[i] : null; }
     return restDelta[hd.id];
   }
   const handCache = new Map();   // 같은 프레임 안 재사용(순수 함수라 결과 동일)
@@ -194,6 +212,41 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
     pd.material.userData.local.uColor.value.copy(linear(0x1aa0c8)).lerp(linear(0x34f0ff), smooth(0.4, 1.0, form)).multiplyScalar(0.8);  // 웅덩이는 밝은 시안 고리로 남아 어두운 마커 실루엣을 받친다
     const pgw = P('phone.glow', f);
     byId.phone_screen.material.userData.local.uColor.value.copy(linear(COL.screen)).lerp(linear(0x9cc2e6).multiplyScalar(1.3), pgw);
+    byId.phone_reflect.material.userData.local.uColor.value.copy(linear(PHONE_REFLECT.color)).lerp(linear(0x9cc2e6).multiplyScalar(1.3), pgw);   // 알림 빛이 켜지면 반사 띠가 화면에 묻힘
+    // INTRO3A 창구 변형: 마키가 내려오고(창 유리 빛은 꺼짐) 창구 몸체가 바닥에서 솟는다
+    const cst = counterState(A('counter.lower', f, 0));
+    byId.portal_neon.position.y = cst.marqueeDy;
+    pg.uAlpha.value *= cst.glassK;
+    byId.portal_glass.visible = byId.portal_glass.visible && cst.glassK > 0.0005;
+    byId.counter.visible = cst.visible;
+    byId.counter.scale.set(1, Math.max(cst.bodyScaleY, 1e-4), 1);
+    byId.window_frame.position.y = cst.marqueeDy;   // 창틀이 창구의 흰 테가 됨
+    byId.blinds.scale.set(1, Math.max(cst.blindsScaleY, 1e-4), 1);   // 블라인드는 맨 위 날개를 축으로 말려 올라감
+    byId.blinds.position.y = COUNTER.blindsTop * (1 - cst.blindsScaleY);
+    byId.blinds.visible = cst.blindsScaleY > 0.001;
+    const plug = byId.counter_plug, pu = plug.material.userData.local;
+    pu.uAlpha.value = cst.plugAlpha; plug.visible = cst.plugAlpha > 0.0005;
+    pu.uColor.value.copy(byId.room_shell.material.userData.local.uColor.value);   // 벽 틴트(C7–C8 중성화 등)를 그대로 따름 — 패치가 벽과 다른 색으로 뜨지 않게
+    plug.material.transparent = cst.plugAlpha < 0.999; plug.material.depthWrite = cst.plugAlpha >= 0.999;
+    // 버섯 갓 바닥 + 무그 스프라이트: 직교 카메라에서 활성 격자(post.grid·lofi 내부 해상도 중 거친 쪽)에 정렬
+    const cam = { pos: P('cam.pos', f), target: P('cam.target', f), fov: P('cam.fov', f), roll: P('cam.roll', f) };
+    const lfA = lofiAt(tl, f, width, height), gw0 = P('post.grid', f), gw = gw0 >= 1920 ? width : gw0;
+    const snapH = lfA.iw < gw ? lfA.ih : Math.round(gw * height / width);
+    const cf = A('capfloor.fill', f, 0);
+    byId.capfloor.visible = cf > 0.0005;
+    if (byId.capfloor.visible) {
+      const s = smooth(0, 1, cf);
+      const pc = gridPlacement(cam, CAPFLOOR.c, { texels: 0, footRow: -1, snapH, texelH: tl.meta.logicalGrid[1] });
+      byId.capfloor.position.copy(pc.corner);
+      byId.capfloor.scale.set(Math.max(s, 1e-4), Math.max(s, 1e-4), Math.max(s, 1e-4));
+    }
+    const sp = byId.moog_sprite;
+    sp.visible = A('moog.sprite', f, 0) > 0.5;
+    if (sp.visible) {
+      const pl = gridPlacement(cam, MOOG_SPRITE.anchor, { texels: MOOG_SPRITE.texels, footRow: MOOG_SPRITE.footRow, snapH, texelH: tl.meta.logicalGrid[1] });
+      sp.matrix.copy(spriteMatrix(pl)); sp.matrixWorldNeedsUpdate = true;
+      sp.material.userData.local.uFill.value = A('moog.fill', f, 1);
+    }
 
     // 손
     let hd = null;
@@ -203,22 +256,29 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       if (vis) { const d = handAt(f, h.id).data; setHandGeometry(d, handMeshes[h.id]); if (h.id === 'R') hd = d; }
     }
     const hv = hand.visible;
-    // 캔디
-    const cp = byId[tl.candy.id];
-    const attach = f >= tl.candy.attachFrame;
-    cp.visible = f < tl.candy.hideFrame;
-    if (attach && hv) {
-      const ha = handAt(tl.candy.attachFrame).st.H.clone();
-      const hf = handAt(f).st.H.clone();
-      // handAt 이 이미 정렬(alignOffset)을 반영하므로 행렬끼리 상대 변환
-      const rel = hf.multiply(ha.invert());
-      const restM = new THREE.Matrix4().compose(new THREE.Vector3(...cp.userData.rest), new THREE.Quaternion().setFromEuler(new THREE.Euler(...cp.userData.restRot)), new THREE.Vector3(1, 1, 1));
-      const m = rel.multiply(restM);
-      m.decompose(cp.position, cp.quaternion, cp.scale);
-    } else {
-      cp.position.set(...cp.userData.rest);
-      cp.rotation.set(...cp.userData.restRot);
+    // 캔디(알마다: attachFrame 부터 손에 붙고 hideFrame 부터 숨김)
+    for (const c of candies) {
+      const cp = byId[c.id];
+      const attach = f >= c.attachFrame;
+      cp.visible = f < c.hideFrame;
+      if (attach && hv && cp.visible) {
+        const ha = handAt(c.attachFrame).st.H.clone();
+        const hf = handAt(f).st.H.clone();
+        // handAt 이 이미 정렬(alignOffset)을 반영하므로 행렬끼리 상대 변환
+        const rel = hf.multiply(ha.invert());
+        const restM = new THREE.Matrix4().compose(new THREE.Vector3(...cp.userData.rest), new THREE.Quaternion().setFromEuler(new THREE.Euler(...cp.userData.restRot)), new THREE.Vector3(1, 1, 1));
+        const m = rel.multiply(restM);
+        m.decompose(cp.position, cp.quaternion, cp.scale);
+      } else {
+        cp.position.set(...cp.userData.rest);
+        cp.rotation.set(...cp.userData.restRot);
+      }
     }
+    // INTRO3A 손에 쥔 봉지(bag.held step): 오른손 행렬에 붙이고 책상 위 봉지는 숨긴다
+    const held = A('bag.held', f, 0) > 0.5 && hv;
+    byId.bag_held.visible = held;
+    byId.bag.visible = !held;
+    if (held) { byId.bag_held.matrix.copy(handAt(f).st.H); byId.bag_held.matrixWorldNeedsUpdate = true; }
     // 물방울
     const g = 9.81, dt = 1 / fps;
     tl.drips.forEach((dp, i) => {
@@ -299,7 +359,8 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
   }
 
   // INTRO2 모델 실루엣(정준 시점): 기본 포즈 손을 손등/손바닥 정면에서 — 컷과 무관한 '손 모양' 자체의 실루엣 테스트
-  function renderCanonical(handedness = 'right', view = 'dorsal', poseName = 'present') {
+  // INTRO3A: withBag = 손에 쥔 봉지(hold_bag 판 정의, 손 로컬)를 같은 흰색으로 함께 — '봉지 포함 실루엣' 대조군
+  function renderCanonical(handedness = 'right', view = 'dorsal', poseName = 'present', withBag = false) {
     const s = handedness === 'left' ? -1 : 1;
     const I = new THREE.Matrix4();
     const pose = tl.handPoses.find((p) => p.name === poseName).fingers;
@@ -308,13 +369,14 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
     setHandGeometry(d, m);
     m.frustumCulled = false;
     const sc = new THREE.Scene(); sc.add(m);
+    if (withBag) { const bm = new THREE.Mesh(byId.bag_held.geometry, silMat); bm.frustumCulled = false; sc.add(bm); }
     const cam = new THREE.PerspectiveCamera(30, width / height, 0.01, 5);
     cam.position.set(0, 0.07, view === 'dorsal' ? 0.55 : -0.55); cam.up.set(0, 1, 0); cam.lookAt(0, 0.07, 0);
     G.uMelt.value = 0;
     renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear();
     renderer.render(sc, cam);
     m.geometry.dispose();
-    return { handedness, view };
+    return { handedness, view, withBag };
   }
 
   function renderFrame(n) {
@@ -408,6 +470,8 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
     const roomScene = new THREE.Scene();
     for (const o of objs) {
       if (o.userData.id === 'moog_marker' || o.userData.id === 'puddle') { const c = toStd(o); c.scale.set(1, 1, 1); roomScene.add(c); continue; }
+      if (o.userData.id === 'moog_sprite') continue;   // INTRO3A: 텍스처 스프라이트는 glb 대신 PNG(out/intro3/assets/moog_back_64.png)·moog_back.js 로
+      if (o.userData.id === 'counter' || o.userData.id === 'capfloor') { const c = toStd(o); c.scale.set(1, 1, 1); c.visible = true; roomScene.add(c); continue; }
       roomScene.add(toStd(o));
     }
     const handScene = new THREE.Scene();

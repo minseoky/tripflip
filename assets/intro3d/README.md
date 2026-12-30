@@ -20,6 +20,12 @@
 | `scene/materials.js` | 단일 ShaderMaterial(플랫 셰이딩·녹아내림·접힘·방 왜곡·PCF 그림자·2D 조명) |
 | `scene/post.js` | 블룸·합성(색수차·잔상·분할 톤·ACES)·픽셀화·trip32 양자화 |
 | `scene/prng.js` | mulberry32 시드 PRNG(Math.random 금지) |
+| `scene/clues.js` | INTRO3A 삶의 단서: 독촉 고지서 봉투 더미·뒤집힌 사진 액자(형상·충돌 공용) |
+| `scene/bag_held.js` | INTRO3A 손에 쥔 봉지 구김 메시·OBB·`hold_bag` 포즈 정의 |
+| `scene/candy_pinch.js` | INTRO3A 캔디 b·c 집기 자세(생성: `tools/intro3d/pinch_candy_solve.mjs --write`) |
+| `scene/arrival.js` | INTRO3A 도착 자산: 창구 변형·버섯 갓 바닥·무그 스프라이트 쿼드·격자 정렬 |
+| `scene/moog_back.js` | INTRO3A 무그 뒷모습 64×64(생성: `tools/intro3d/moog_back_gen.py`) |
+| `scene/statics.js` | INTRO3A 정적 충돌 형상·캔디 정지 위치의 정본(가드·풀이·테스트 공용) |
 | `glb/intro_room.glb`, `glb/intro_hand.glb` | GLTFExporter 출력 |
 
 ## 결정성

@@ -42,9 +42,15 @@ varying vec3 vColor;
 varying float vMelt;
 varying float vStrand;
 varying float vViewDist;
+#ifdef USE_SPRITE
+varying vec2 vUv;
+#endif
 
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
+#ifdef USE_SPRITE
+  vUv = uv;
+#endif
   vMelt = 0.0;
   vStrand = aStrand;
   if (uIsHand > 0.5) {
@@ -119,6 +125,7 @@ uniform float uFogDensity;
 uniform float uNeon;
 uniform float uIsHand;
 uniform float uAlpha;
+uniform float uEmisVert;  // INTRO3A: 정점색 비례 자체 발광(색상 유지 — 그늘 속 봉지가 회보라로 뜨지 않게). 0 = 없음
 uniform vec4 uLofiFog;    // INTRO2 lofi ⑥: near, far(m), 세기, -
 uniform vec3 uLofiFogColor;
 uniform vec2 uLofiTex;    // INTRO2 lofi ⑤: 셀 크기(m), 명도 진폭
@@ -127,6 +134,14 @@ varying vec3 vColor;
 varying float vMelt;
 varying float vStrand;
 varying float vViewDist;
+#ifdef USE_SPRITE
+// INTRO3A 스프라이트 쿼드(무그 뒷모습 64×64): 최근접 텍스처, 알파 < 0.5 버림. 채움 = 아래에서 위로 텍셀 행 단위(uFill·rows 행까지 색, 그 위는 실루엣 색)
+varying vec2 vUv;
+uniform sampler2D uMap;
+uniform float uFill;
+uniform float uSpriteRows;
+uniform vec3 uSilColor;
+#endif
 
 float hash3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 
@@ -157,8 +172,15 @@ vec3 neonRamp(float s, float y) {
 }
 
 void main() {
+#ifdef USE_SPRITE
+  vec4 tx = texture(uMap, vUv);
+  if (tx.a < 0.5) discard;
+  float row = floor(vUv.y * uSpriteRows);
+  vec3 albedo = uColor * (row < floor(uFill * uSpriteRows + 0.5) ? tx.rgb : uSilColor);
+#else
   vec3 albedo = uColor * vColor;
-  vec3 emis = uEmissive;
+#endif
+  vec3 emis = uEmissive + albedo * uEmisVert;
   // INTRO2 lofi ⑤: 거친 텍스처 — 월드 고정 셀(물체에 붙음, 필터링 없음)마다 명도 ±amp/2. 손은 제외(움직이는 손에선 무늬가 흘러 보인다)
   if (uLofiTex.y > 0.0 && uIsHand < 0.5 && uUnlit < 0.5) {
     vec3 cl = floor(vWorld / uLofiTex.x + 0.5);
@@ -252,16 +274,23 @@ export function makeMaterial(G, opts = {}) {
     uFoldAngle: { value: 0 },
     uAlpha: { value: 1 },
     uNoSnap: { value: opts.noSnap ? 1 : 0 },
+    uEmisVert: { value: opts.emisVert ?? 0 },
   };
+  // INTRO3A: opts.map(DataTexture) → 스프라이트 경로(USE_SPRITE). 다른 재질의 셰이더 문자열·결과는 그대로
+  const defines = {};
+  if (opts.map) {
+    Object.assign(local, { uMap: { value: opts.map }, uFill: { value: 1 }, uSpriteRows: { value: opts.map.image.height }, uSilColor: { value: linear(opts.silColor ?? 0x0a0812) } });
+    defines.USE_SPRITE = 1;
+  }
   const uniforms = { ...G, ...local };
   const mat = new THREE.ShaderMaterial({
-    uniforms, vertexShader: VERT, fragmentShader: FRAG,
+    uniforms, vertexShader: VERT, fragmentShader: FRAG, defines,
     vertexColors: true, side: opts.side ?? THREE.FrontSide,
     transparent: !!opts.transparent, depthWrite: !opts.transparent,
   });
   const depth = new THREE.ShaderMaterial({
     uniforms, vertexShader: VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide,
-    defines: { SHADOW_PASS: 1 },
+    defines: { SHADOW_PASS: 1, ...defines },
   });
   mat.userData = { local, depth, base: opts };
   return mat;

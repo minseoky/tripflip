@@ -5,7 +5,14 @@ import { Builder, M } from './geom.js';
 import { makeMaterial } from './materials.js';
 import { stream } from './prng.js';
 import { RAMEN, lidPoint, chopAxis } from './props.js';
+import { CANDY_REST } from './statics.js';
+import { ENVELOPES, envelopeMatrix, envelopeSheet, photoFrameMatrix, photoFrameMesh, PHOTO_FRAME } from './clues.js';
 
+export const SHELF_BOOKS_Z0 = -1.21;   // INTRO3A: 책은 선반 −z 끝에서 29 cm 비워 둠(뒤집힌 액자 자리, clues.js PHOTO_FRAME)
+
+// INTRO3A 꺼진 휴대폰 화면 반사 띠(화면 로컬 z: −0.068..0.068, +z = 사람 쪽). skew = x +0.032 쪽이 −z 로 밀린 양(비스듬한 띠).
+// 굵은 띠 하나 + 가는 띠 하나(형광등 관이 유리에 비친 모양). 색 = 꺼진 화면보다 몇 단계 밝은 남회색
+export const PHONE_REFLECT = { bands: [{ z0: 0.010, z1: 0.034, color: 0x2a3340 }, { z0: 0.042, z1: 0.047, color: 0x1e2530 }], skew: 0.07, color: 0x2a3340 };
 export const ROOM = { x0: -1.6, x1: 1.6, z0: -2.0, z1: 2.0, h: 2.4 };
 export const DESK = { x0: -1.6, x1: -1.02, z0: -1.65, z1: -0.35, top: 0.74, th: 0.03 };
 export const COL = {
@@ -217,7 +224,7 @@ export function buildRoom(G, seed) {
     // 선반(벽)
     b.box([d.x0 + 0.13, 1.36, cz], [0.24, 0.022, 1.0], COL.wood);
     const rb = R('books');
-    let z = cz - 0.46;
+    let z = SHELF_BOOKS_Z0;
     while (z < cz + 0.2) {
       const w = 0.03 + rb() * 0.03, hh = 0.16 + rb() * 0.08;
       b.box([d.x0 + 0.12, 1.371 + hh / 2, z + w / 2], [0.17, hh, w], COL.books[Math.floor(rb() * COL.books.length)], {}, 0.05);
@@ -371,6 +378,19 @@ export function buildRoom(G, seed) {
     add(mesh(G, b, {}, 'receipts', { foldable: true, center: [cx, top + 0.01, cz] }));
   }
   {
+    // INTRO3A 삶의 단서 ①: 독촉 고지서 봉투 더미(DL 창 봉투 4장, 붉은 띠, 맨 위 한 장만 뜯겨 편지가 삐져나옴, 글자 0) — 형상 정의 clues.js
+    // 장 사이 0.2 mm·편지 두께 0.4 mm 의 얇은 겹면이라 정점 스냅 제외(noSnap: INTRO2B §13 한계 ② — 얇은 겹면은 noSnap)
+    const b = new Builder(R('envelopes'), 0.0);
+    for (let k = 0; k < ENVELOPES.sheets.length; k++) { b.push(envelopeMatrix(k)); envelopeSheet(b, k); b.pop(); }
+    add(mesh(G, b, { noSnap: true }, 'envelopes', { foldable: true, center: [ENVELOPES.cx, top + 0.004, ENVELOPES.cz] }));
+  }
+  {
+    // INTRO3A 삶의 단서 ②: 뒤집힌 사진 액자(선반 −z 끝, 앞면을 선반에 대고 엎음 — 뒤판·받침 다리만 보임, 사진·얼굴 0) — clues.js
+    const b = new Builder(R('photo_frame'), 0.0);
+    b.push(photoFrameMatrix()); photoFrameMesh(b); b.pop();
+    add(mesh(G, b, {}, 'photo_frame', { foldable: true, center: [PHOTO_FRAME.cx, 1.40, PHOTO_FRAME.cz] }));
+  }
+  {
     // 휴대폰(화면 위)
     const b = new Builder(R('phone'), 0.0);
     const cx = -1.4, cz = -1.08;
@@ -383,6 +403,17 @@ export function buildRoom(G, seed) {
     s.quad([-0.032, 0, 0.068], [0.032, 0, 0.068], [0.032, 0, -0.068], [-0.032, 0, -0.068], 0xffffff);
     s.pop().pop();
     add(mesh(G, s, { unlit: true, color: COL.screen, noSnap: true }, 'phone_screen', { foldable: true, center: [cx, top, cz], foldWith: 'phone' }));
+    // INTRO3A 꺼진 화면의 반사(콘티 §3 C1·C2 ③ "화면 꺼짐, 반사만"): 글자·아이콘 0, 천장 형광등이 비스듬히 비친 띠 하나.
+    // 화면 위 0.5 mm 의 평행사변형(무조명, 스냅 제외). 알림 빛(phone.glow)이 켜지면 main.js 가 화면과 같은 색으로 맞춰 띠가 사라진다.
+    const rf = new Builder(R('phone_reflect'), 0.0);
+    rf.push(M.t(cx, top + 0.0113, cz)).push(M.ry(0.32));
+    const B = PHONE_REFLECT;
+    for (const bd of B.bands) {
+      const k = new THREE.Color(bd.color).r / new THREE.Color(B.color).r;   // 띠별 밝기 = 정점색 배율(재질 uColor = B.color)
+      rf.quad([-0.032, 0, bd.z1], [0.032, 0, bd.z1 - B.skew], [0.032, 0, bd.z0 - B.skew], [-0.032, 0, bd.z0], new THREE.Color(k, k, k).getHex());
+    }
+    rf.pop().pop();
+    add(mesh(G, rf, { unlit: true, color: B.color, noSnap: true }, 'phone_reflect', { foldable: true, center: [cx, top, cz], foldWith: 'phone' }));
   }
   {
     // 「트립 캔디」 봉지 — 반쯤 열린 파우치(위쪽 톱니 찢김), 앞면에 코인-눈 도안(글자 없음)
@@ -434,10 +465,11 @@ export function buildRoom(G, seed) {
   }
 
   // 캔디 3알(봉지 밖 2, 봉지 입구 1) — 저폴리 보석. 하나(candy_pick)는 손이 집는다.
+  // 위치 정본 = statics.js CANDY_REST(충돌 가드·집기 풀이와 공유). INTRO3A: candy_c 는 봉지 입구 밖 책상(집을 수 있는 자리)
   const candies = [
-    { id: 'candy_pick', pos: [-1.205, top + 0.0085, -1.035], col: COL.candyA, rot: 0.3 },
-    { id: 'candy_b', pos: [-1.165, top + 0.0085, -1.1], col: COL.candyM, rot: 1.1 },
-    { id: 'candy_c', pos: [-1.29, top + 0.026, -1.205], col: COL.candyC, rot: 2.0 },
+    { id: 'candy_pick', pos: CANDY_REST.candy_pick.slice(), col: COL.candyA, rot: 0.3 },
+    { id: 'candy_b', pos: CANDY_REST.candy_b.slice(), col: COL.candyM, rot: 1.1 },
+    { id: 'candy_c', pos: CANDY_REST.candy_c.slice(), col: COL.candyC, rot: 2.0 },
   ];
   for (const c of candies) {
     const g = new THREE.IcosahedronGeometry(0.0095, 0);

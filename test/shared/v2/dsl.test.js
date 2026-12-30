@@ -193,11 +193,12 @@ describe('Rules v2 · dsl(효과 DSL)', () => {
       assert.equal(checks.length, 1, '판정은 거울 코인의 토스 1회뿐');
       assert.equal(checks[0].inst, mirror);
     });
-    test('flip: J → H', () => {
+    test('flip: J 는 뒤집히지 않는다(FX77 면 잠금)', () => {
       let s = startV2(V, C, { pouch: makePouchV2(['RAR_wild', 'UNC_mirror', 'BAS_jab', 'BAS_jab', 'BAS_jab']) });
       s = tossAs(V, C, s, s.hand.find((c) => c.id === 'RAR_wild').inst, 'J').state;
-      const { state } = tossAs(V, C, s, s.hand.find((c) => c.id === 'UNC_mirror').inst, 'H');
-      assert.equal(state.table[0].face, 'H');
+      const { state, events } = tossAs(V, C, s, s.hand.find((c) => c.id === 'UNC_mirror').inst, 'H');
+      assert.equal(state.table[0].face, 'J');
+      assert.equal(events.filter((e) => e.t === 'flip').length, 0);
     });
     test('flip prev 대상 없음 → fizzle noTarget', () => {
       const s = startV2(V, C, { pouch: makePouchV2(Array(5).fill('UNC_mirror')) });

@@ -154,7 +154,7 @@ describe('FX76 jackpotEdit — 엔진 지원', () => {
     s = arrangeHand(s, ['BAS_jab', 'UNC_fx76_test']);
     s = tossAs(V, CC, s, 'k1', 'T').state;
     let r = tossAs(V, CC, s, 'k2', 'J');
-    assert.deepEqual(r.state.pending?.options, ['k1', 'k2'], '고르기 후보는 판 전체');
+    assert.deepEqual(r.state.pending?.options, ['k1'], '고르기 후보는 판 전체에서 잭팟 코인(FX77 면 잠금)을 뺀 것');
     r = V.dispatch(CC, r.state, { type: 'choose', skip: true });
     assert.ok(r.events.some((e) => e.t === 'fizzle' && e.op === 'flip' && e.reason === 'face'), '잭팟인 자기 자신은 뒤집지 않는다');
     assert.equal(r.state.table.find((c) => c.inst === 'k2').face, 'J');

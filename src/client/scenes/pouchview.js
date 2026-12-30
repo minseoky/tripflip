@@ -7,15 +7,14 @@ import { josaQ, josa } from '../josa.js';
 import { coinNameText } from '../coinname.js';
 import { dimScreen } from './common.js';
 import { drawPanel } from '../gfx/sprites.js';
-import { drawCoin, drawCoinTip } from '../gfx/coins.js';
+import { drawCoin, drawCoinTip, jackpotRowText } from '../gfx/coins.js';
 import { avoidRects } from '../tooltip.js';
-import { diffParts } from '../coininfo.js';
+import { diffParts, shopCoinPanel } from '../coininfo.js';
 import { toneRuns } from '../gfx/facetone.js';
 import { drawNumber } from '../gfx/sprites.js';
-import { drawText, measureText, C, PAL } from '../text.js';
+import { drawText, measureText, clampText, C, PAL } from '../text.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
 import { tagLabel } from '../tags.js';
-import { coinSubline } from '../gfx/coinfaces.js';
 import { drawStratRow, drawShareBar, drawTagIcon, drawJobStar } from '../gfx/stratchip.js';
 import { stratChips, topShares, directionLine, stratName } from '../strat.js';
 import { tagShare, dominantTag } from '../../shared/v2/jobbias.js';
@@ -31,13 +30,14 @@ import {
 const COLS = 10;
 const CELL_W = 56;
 const CELL_H = 60;
-const GRID = { x: 24, y: 94, w: 592, h: 204 };
+const GRID = { x: 24, y: 94, w: 592, h: 188 }; // FX77: 하단 카드에 확률 줄을 얹느라 카드가 10px 올라가 격자(3줄 = 180)를 짧게
 /** UIQ7: 고르기 모드(spec)에서는 격자를 짧게 하고 그 아래 오른쪽에 미리보기 패널(PREVIEW_Y)을 둔다 — 코인이 많아도 패널이 칸을 덮지 않는다(SV2 인계). */
 const GRID_SPEC_H = 120;
 const PREVIEW_Y = 224;
 const PREVIEW_Y_TALL = 220;
 // VER2: 하단 정보창(24..364)의 앞/뒤 면 줄 — 뒤 열(x 216)이 maxWidth 150 이라 글이 오른쪽 테두리(안쪽 ≈360)를 넘었다.
-export const INFO_PANEL = Object.freeze({ x: 24, y: 300, w: 340, h: 48 });
+// FX77: 이름 줄 아래에 앞·뒤·잭팟 확률 줄(상점 하단 패널과 같은 shopCoinPanel)과 ★ 잭팟 줄 자리를 더해 카드가 위로 10px·아래로 4px 커졌다.
+export const INFO_PANEL = Object.freeze({ x: 24, y: 290, w: 340, h: 62 });
 export const INFO_FACE_COLS = Object.freeze({ H: { labelX: 34, textX: 50, w: 148 }, T: { labelX: 200, textX: 216, w: 142 } });
 const RARITIES = [['all', '희귀도: 전체'], ['basic', '희귀도: 기본'], ['common', '희귀도: 일반'], ['uncommon', '희귀도: 고급'], ['rare', '희귀도: 희귀'], ['curse', '희귀도: 저주']];
 /** VER1: 색 토막을 낱말(공백) 단위로 폭 w 안에 이어 붙여 줄로 나눈다 → 줄마다 [{...토막, text, x}]. maxLines 를 넘기면 마지막 줄 끝에 …. */
@@ -251,29 +251,33 @@ export function createPouchViewScene(ctx) {
     const e = inst ? entryOf(inst) : null;
     if (!e) {
       const msg = spec ? (spec.sub || '대상을 눌러 골라요') : '코인을 누르면 자세히 볼 수 있어요';
-      drawText(g, msg, 34, 318, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 320 });
+      drawText(g, msg, 34, 312, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 320 });
       return;
     }
     const v = e.view;
-    drawCoinName(g, v, 34, 304, { font: 'md', color: rarityColor(v.rarity) });
+    drawCoinName(g, v, 34, 294, { font: 'md', color: rarityColor(v.rarity) });
     const chip = curseChipOf(v);
     const r0 = run();
     const bs = r0 && r0.screen === 'battle' && r0.battle ? r0.battle : null;
     const syn = synergyLine(v, bs ? curseCounts(ctx.content, bs) : { curses: curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: r0 ? r0.pouch.cards : [] }).curses });
     let chx = 34 + coinNameWidth(v, 'md') + 6;
-    if (chip) { drawCurseChip(g, chip, chx, 305, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
-    drawStratRow(g, v, chx, 304, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
-    drawText(g, syn ? syn.text : coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 306, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
+    if (chip) { drawCurseChip(g, chip, chx, 295, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
+    drawStratRow(g, v, chx, 294, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
+    const panel = shopCoinPanel(v, { rarity: rarityLabel(v.rarity) }); // FX77: 확률(앞·뒤·잭팟)은 독립 줄로, 부제는 희귀도·유형만
+    drawText(g, panel.oddsText, 34, 307, { font: 'sm', color: C.mauve_2, shadow: true });
+    drawText(g, syn ? syn.text : panel.sub, 356, 296, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
     for (const f of ['H', 'T']) {
       const fv = v.faces[f];
       const col = INFO_FACE_COLS[f];
-      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''}`, col.labelX, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
-      drawKeywordText(g, fv ? fv.text : '', col.textX, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: col.w, maxLines: 2 }); // FX45: 아래 줄 상자(46px)에 2줄까지, 넘치면 …(전체는 툴팁·자세히)
+      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''}`, col.labelX, 318, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
+      drawKeywordText(g, fv ? fv.text : '', col.textX, 318, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: col.w, maxLines: 2 }); // FX45: 아래 줄 상자(46px)에 2줄까지, 넘치면 …(전체는 툴팁·자세히)
     }
+    const jrow = jackpotRowText(v); // FX77: 잭팟이 앞+뒤 그대로가 아닌 코인만 ★ 잭팟 줄(한 줄 말줄임 — 전체는 툴팁·자세히에 있다. 하단 카드는 높이가 고정이라 줄바꿈하지 않는다)
+    if (jrow) drawText(g, clampText(jrow, 326, 'sm', 1), 34, 339, { font: 'sm', color: C.yellow_4, shadow: true });
     // 키워드 패널은 버튼을 덮지 않는 자리에만 그린다: 확정 버튼(A/B)이 있으면 생략, '자세히'(C)만 있으면 그 오른쪽
     if ((btnA && !btnA.hidden) || (btnB && !btnB.hidden)) return;
     const atX = btnC && !btnC.hidden ? 444 : 370;
-    drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: atX, y: 302, w: 620 - atX, maxH: 50 } });
+    drawKeywordPanel(g, keywordsFor(['H', 'T'].map((f) => v.faces[f] && v.faces[f].text)), null, null, { detail: false, at: { x: atX, y: 292, w: 620 - atX, maxH: 58 } });
   }
 
   /** 강화 후보 면별 {face, ok, from, to, parts}: 후보가 아닌 면(이미 강화됨 등)은 ok=false. */

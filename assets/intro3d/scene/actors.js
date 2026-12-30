@@ -40,12 +40,13 @@ export function solveHand(tl, hd, f, off = null, withMesh = true) {
 }
 
 // 집기 정렬(오른손 R): attachFrame 의 지문 중점이 캔디 정지 위치와 겹치도록 손목 목표에 더할 오프셋
-export function pinchOffset(tl, candyRest) {
+// INTRO3A: attachFrame 인자(캔디 여러 알 — tl.candies[]). 생략하면 tl.candy.attachFrame(INTRO2 그대로)
+export function pinchOffset(tl, candyRest, attachFrame = tl.candy.attachFrame) {
   const hd = tl.hands.find((h) => h.id === 'R');
   // 손목을 옮기면 IK 로 팔 자세가 조금 바뀌므로 고정점 반복(6회면 0.01 mm 아래로 수렴)
   const off = new THREE.Vector3();
   for (let k = 0; k < 6; k++) {
-    const st = solveHand(tl, hd, tl.candy.attachFrame, off);
+    const st = solveHand(tl, hd, attachFrame, off);
     off.add(new THREE.Vector3(...candyRest).sub(st.data.pinchPad));
   }
   return off;
@@ -65,5 +66,8 @@ export function restOffset(tl, hd) {
   }
   return off;
 }
+
+// INTRO3A: 캔디 목록 — tl.candies[](C3 세 알) 가 있으면 그것, 없으면 INTRO2 의 tl.candy 한 알
+export function candyList(tl) { return tl.candies || [tl.candy]; }
 
 export { sideSign };

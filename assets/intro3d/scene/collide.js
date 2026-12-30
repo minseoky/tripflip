@@ -106,7 +106,8 @@ export function ramenShapes(deskTop) {
   for (let i = 0; i < cuts.length - 1; i++) {
     const u0 = cuts[i], u1 = cuts[i + 1], v0 = vh(u0), v1 = vh(u1);
     const q = [P(u0, -v0), P(u0, v0), P(u1, v1), P(u1, -v1)];
-    tris.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]);
+    // INTRO3A: 넓이 0 삼각형(가장자리 u = ±R 에서 v = 0 으로 모이는 칸)은 뺀다 — closestOnTri 가 0/0 = NaN 을 내 침투가 조용히 NaN(비교 false)이 되던 잠재 결함
+    for (const t of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) if (t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])).lengthSq() > 1e-16) tris.push(t);
   }
   const lid = { name: 'lid', sd: (p) => sdSheet(p, tris, L.t / 2), tris };
   const chops = RAMEN.chop.sticks.map((st, i) => {

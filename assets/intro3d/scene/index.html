@@ -25,11 +25,24 @@ if (q.has('lofi')) tl.lofi.default = +q.get('lofi');
 // INTRO2B: ?gh=216 → lofi.global.height 덮어쓰기(전역 저해상도 단계 렌더). 정본 값은 timeline.json lofi.global
 if (q.has('gh')) tl.lofi.global = { ...(tl.lofi.global || { aa: false, snapPx: 1, snapMinGrid: 640, bits: 0, dither: true }), height: +q.get('gh') };
 if (q.has('gsnap')) tl.lofi.global = { ...tl.lofi.global, snapPx: +q.get('gsnap') };
+// INTRO3A: ?patch=/out/intro3/assets/views/x.json → 자산 정지 렌더용 timeline 덮어쓰기(tracks 는 이름별 교체, 나머지 최상위 키는 얕은 병합,
+// hidden[] = 숨길 물체 id). 정본 timeline.json 은 건드리지 않는다(tools/intro3d/asset_stills.py)
+let patchHidden = [];
+if (q.has('patch')) {
+  const pt = await (await fetch(q.get('patch'))).json();
+  for (const [k, v] of Object.entries(pt)) {
+    if (k === 'tracks') Object.assign(tl.tracks, v);
+    else if (k === 'hidden') patchHidden = v;
+    else if (k === 'lofi') tl.lofi = { ...tl.lofi, ...v, global: { ...tl.lofi.global, ...(v.global || {}) } };
+    else tl[k] = v;
+  }
+}
 const canvas = document.getElementById('c');
 canvas.width = width; canvas.height = height;
 canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
 try {
   window.intro = createIntro(canvas, tl, { width, height, ss });
+  for (const id of patchHidden) window.intro.debug.hidden.add(id);
   window.introTimeline = tl;
   window.introReady = true;
 } catch (e) {

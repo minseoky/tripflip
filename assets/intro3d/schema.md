@@ -1,5 +1,6 @@
 # INTRO1·INTRO2 씬 데이터 스키마 (timeline.json · glb · 셰이더)
 
+> INTRO3A(2026-12-31) 변경: 새 자산(봉투 더미·뒤집힌 액자·쥔 봉지·캔디 b/c 집기·창구·버섯 갓·무그 뒷모습 스프라이트·꺼진 휴대폰 반사) §4.7, 자산 상태 트랙(없으면 기본값), `candies[]`, `silhouetteCanonicalExtra`, 스프라이트 셰이더(§5.8), `lofi.global.height` 기본 135(§5.6.1).
 > INTRO2(2026-12-30) 변경: 팔·손 리그(§4.2–4.3 전면 교체), 좌우 손(`hands[]`), 집기 정렬 IK(§4.4), 컵라면 형상·충돌 가드(§4.6), 「칠라스 아트 풍」 lofi(§2·§5.6–5.7), 지표 재정의(§8).
 
 이 문서만 보고 Godot 4 / Unity(URP) 에서 같은 컷을 실시간으로 재구성할 수 있게 쓴다. 정본 구현: `scene/*.js`(three.js r188). 파이썬 참조 구현: `tools/intro3d/timeline_eval.py`(두 구현의 카메라 위치 차는 `frame_metrics` ⑤ 가 매 렌더 검사).
@@ -33,12 +34,14 @@
 | `melt.delays` | {finger: 0..1} | 손가락별 녹기 시작 지연(§5.2) |
 | `drips[]` | {finger, frame, grow, color} | 물방울: frame-grow 부터 손끝에서 맺히고 frame 에 떨어져 자유낙하(g = 9.81 m/s²) |
 | `candy` | {id, attachFrame, hideFrame, align.range} | 집기: §4.4 |
+| `candies[]` | 같은 형식의 배열 | INTRO3A: 캔디 여러 알(C3 세 알). 있으면 `candy` 대신 이것(main.js·collision_check 가 `candyList(tl)`). align 구간은 서로 겹치지 않게 |
 | `fold[]` | {id, delay, span, angle} | 물건이 카드로 접힘: §5.3 |
 | `audioCues[]` | {name, frame} | **이름만**. 오디오는 영상에 굽지 않는다 |
 | `hands[]` | {id, handedness, prefix, melt, restOn?, role} | INTRO2 손 정의. `R`(right, 트랙 접두 `hand.`, 녹음) · `L`(left, `handL.`, 녹지 않음, `restOn` = 책상에 얹기: 손·충돌 캡슐 최저점 = y + gap). 좌우는 `handedness` 하나로만 결정 — `SCENARIO.md` §0 |
 | `shots[].hands[]` | {hand, from?, until?, palmX, thumb, dorsalToCamera, armFrom} | 샷별 화면 좌우 정의(시나리오 기계 검사 블록과 같아야 함, 렌더 카메라 투영으로 매 프레임 검사) |
 | `silhouetteChecks[]` / `silhouetteCanonical` | {hand, frames, expect, expectMax?} / {pose, expect} | 손 실루엣 테스트 대상(§8 ⑩) |
-| `lofi` | {default, steps[], bits[], snapPx, grainMax, scanMax, fog, tex, global} | 「칠라스 아트 풍」 저화질 상수(§5.6). **`default` 한 줄이 취향 조정 지점**. `global` = INTRO2B 전역 저해상도(§5.6.1, height 0 = 끔) |
+| `silhouetteCanonicalExtra[]` | {pose, view, bag, expect, expectMax?, why} | INTRO3A 정준 시점 대조군(오른손, 포즈별, `bag` = 쥔 봉지 포함 흰색). 렌더 `silhouette_render.sh` → `canonx_<pose>_<view>_<bag|nobag>_0000.png` |
+| `lofi` | {default, steps[], bits[], snapPx, grainMax, scanMax, fog, tex, global} | 「칠라스 아트 풍」 저화질 상수(§5.6). **`default` 한 줄이 취향 조정 지점**. `global` = INTRO2B 전역 저해상도(§5.6.1). **INTRO3 기본 height 135**(3단계, 주인님 확정 2026-12-31), INTRO2 재현은 `render.sh --gh 0` |
 | `tracks{}` | 이름 → {interp, keys} | §3 |
 
 ## 3. 트랙 평가(모든 엔진에서 같은 식)
@@ -128,6 +131,23 @@ INTRO1 의 `hand.fwd`·`hand.dorsal`·`hand.arm`(서로 독립된 월드 벡터 
 - 검사(렌더 전, 450프레임 전수, 월드): 침투 = 캡슐 축 위 표본(0.5 mm) max(r − SDF). SDF: 상자(책상·휴대폰 OBB·봉지 OBB·영수증·침대), 회전체(컵 단면 다각형), 얇은 판(뚜껑 중간면까지 거리 − t/2), 구(캔디), 반공간(바닥·벽). 캡슐: 젓가락 2(테이퍼), 손가락 마디 14 + 손바닥 3(양손), 전완 피부·소매·위팔. 쌍: 젓가락 ↔ 컵·뚜껑·책상·서로·손 전부, 손·팔 ↔ 모든 물체·젓가락·캔디, 집은 캔디 ↔ 엄지·검지(접촉), 같은 손 다른 손가락끼리(피부 눌림 감안 1.0 mm), 양손끼리, 놓인 캔디 ↔ 책상, 물방울 ↔ 바닥·책상·침대(바닥에 닿으면 숨김). 위반 = 침투 > **0.5 mm**.
 - 접힘(S3 fold)·방 왜곡은 물체별 뷰 공간 가역 변환이다 — 컵·뚜껑·젓가락은 한 메시(`ramen`)라 같은 변환을 받아 상대 침투가 새로 생기지 않는다(가역 사상은 교차 여부를 보존). 서로 다른 물체가 접힘으로 겹쳐 보이는 것은 의도된 환각이라 재지 않는다.
 
+### 4.7 INTRO3A 새 자산(콘티 §3·§4.1 W1) — 형상 정의 하나를 메시·충돌·테스트가 같이 씀
+| 자산(id) | 모듈 | 형상·배치 | 접힘(fold)·스냅 | 충돌 | 상태 트랙 |
+|---|---|---|---|---|---|
+| 봉투 더미 `envelopes` | `clues.js` ENVELOPES | DL 창 봉투(22×11 cm, 두께 1.4 mm) 4장, 장 사이 0.2 mm, 더미 중심 (−1.165, 0.74, −0.49) yaw 0.25. 윗면을 영역 격자(종이·붉은 띠 32 mm·가는 줄 5 mm·주소 창)로 잘라 칠함 — 데칼 겹면 0. 맨 위 장만 윗변 톱니(뜯김) + 세 번 접은 빈 편지가 38 mm 삐져나옴(끝 8 mm 들림). 글자·숫자·상표 0 | fold `envelopes`(delay 0.11, span 0.4, −20°) · **noSnap**(얇은 겹면) | OBB 5(장 4 + 편지) `envelopeBoxes()` | 없음(항상 보임) |
+| 뒤집힌 사진 액자 `photo_frame` | `clues.js` PHOTO_FRAME | A4(8×10") 액자 20×25×2 cm, 선반 −z 끝(중심 (−1.47, 1.371, −1.358), yaw −0.10)에 **앞면을 대고 엎음** — 뒤판(갈색)·받침 다리(17 cm, 58° 벌림 → 끝이 선반 위 15 cm)만 보임. 사진·얼굴 0. 책은 z −1.21 부터(room.js `SHELF_BOOKS_Z0`) | fold `photo_frame`(0.3, 0.6, 15°) · 스냅 유지(경첩 뒷면 생략으로 같은 평면 0) | OBB 2(몸통·받침) `photoFrameBoxes()` | 없음 |
+| 쥔 봉지 `bag_held` | `bag_held.js` BAG_HOLD | 구김 메시 316 tri(앞뒤 면 6×10 칸 + 솔기 + 코인-눈 도안), 손 로컬 정점(매 프레임 손 행렬 H). 윗변 뭉치(판 grip 25×17×3 mm)를 **엄지 물갈퀴**(엄지 근위 마디 ↔ 검지 중수골 요측)에 끼우고, 목이 요측으로 나와 몸통이 손바닥 쪽 + 요측 밖 35°(`droopDir`)로 처짐. 크기 10.4×11.8 cm(책상 위 봉지 11×15 cm 의 구겨진 판). 정점색 비례 자체 발광 0.3(`emisVert`) | 접힘 없음(손에 있음) | OBB 3(grip·neck·body, 메시는 OBB 안 — 테스트) `heldBagBoxes()`; grip ↔ `contactCaps`(thumb1·thumb0·palm) 0.3 mm 접촉 허용 | `bag.held` step(1 = 오른손이 쥠, 책상 위 `bag` 숨김) |
+| `hold_bag` 포즈 | timeline `handPoses` | 네 손가락 펴짐(present 근처), 엄지 [0.9, 11.1, 1.6, 4.9] — `hold_bag_solve.mjs` 풀이(엄지·손바닥 ↔ 판 0.14/0.16 mm, 다른 손가락 ≥ 8.9 mm, 손등 투영 엄지–검지 틈 9.5 mm·엄지 끝 x −59 mm) | — | — | `hand.pose` 인덱스 7 |
+| 캔디 b·c 집기 `pinch_b`·`pinch_c` | `candy_pinch.js`(생성) | attach 프레임의 손목 목표·어깨·pole·회내·굴곡·편위 + 포즈. 어깨·pole 은 앰버 집기(S2 f158)와 같은 몸 자세. `pinch_candy_solve.mjs`(INTRO2 pinch_world_solve 규약): 엄지·검지 말단 ↔ 캔디 0.09–0.17 mm, 장애물(책상·봉지·남은 캔디·휴대폰·영수증·봉투) 여유 ≥ 0.35 mm, 손목 타원 ≤ 0.15, 관절 위반 0 | — | — | `hand.pose` 인덱스 8·9, 키는 C3 담당이 |
+| 캔디 위치 | `statics.js` CANDY_REST | **시안(candy_c)을 봉지 위 (−1.29, +0.026, −1.205) → 봉지 입구 밖 책상 (−1.186, 0.7485, −1.338)** 로 옮김(옛 자리는 책상 위 봉지 OBB 안 — 집기 풀이 불가). room.js 가 이 값을 읽음 | 기존 fold | 구 r 8.5 mm | — |
+| 창구 `counter` + 벽 패치 `counter_plug` | `arrival.js` COUNTER | 아래 판(붉은 #8a2a1a, 1.4 m × 0.42 m, 깊이 16.5 cm) + 놋쇠 줄·세로 홈 3 · 턱(놋쇠, 6 cm 앞으로) · 창 안쪽 어둠(#120a2a = 게임 바탕) · 유리(#1d1446) + 왼쪽 칸 반달 구멍 · 번호표 함(붉은 상자 12×17×10 cm, 뽑는 구멍 + 흰 번호표 + 단추, 글자 0). `counter.lower` t: 마키(portal_neon)·창틀(window_frame) y −0.62·s(t)(창틀 = 창구의 흰 테), 블라인드 맨 위 날개 축으로 말려 올라감, 창 유리 빛 × (1−s), 몸체 y 스케일 smooth(0.15,1,t)(바닥에서 솟음), 패치 알파 smooth(0.55,1,t)(내려간 창틀 위 창 구멍을 메움, 색 = 벽 재질 uColor 를 따름) | 접힘 없음 | OBB 3(판·턱·함) `counterBoxes()`(`staticShapes({withCounter})`) | `counter.lower` 0..1 |
+| 버섯 갓 바닥 `capfloor` | `arrival.js` CAPFLOOR | 낮은 돔(반지름 0.62, 높이 5 cm, 16각 × 고리 4) + 테 밑 띠 + 앰버 점 7(돔 위 1.5 mm 6각). 중심 = 무그 마커 자리 (0, 0.003, −0.6). 색 = floor_cap 토큰 | 접힘 없음 · **noSnap**(점 겹면) | — | `capfloor.fill` 0..1(xyz 스케일 smooth) — 직교 카메라에서 중심을 활성 격자에 정렬 |
+| 무그 뒷모습 `moog_sprite` | `moog_back.js`(생성) + `arrival.js` | 64×64 스프라이트(`moog_back_gen.py` — 정면 species_moog 의 비율·팔레트로 부품을 64 격자에 직접 그림, 얼굴·넥타이·포자 없음, trip32 7색, 보라 점 2.1 %). 쿼드 = 단위 평면 [0,1]², 행렬 = `spriteMatrix(gridPlacement(…))` 매 프레임: **텍셀 1 = 게임 격자(logicalGrid 360 행) 1칸**(1080p 3 px), 왼쪽 아래 모서리를 **활성 격자**(post.grid·lofi 내부 해상도 중 거친 쪽; 135 단계면 135 행) 칸 경계에 스냅, 발바닥 행(59) 아래변 = 앵커(갓 꼭대기 (0, 0.053, −0.6)). 무조명·noSnap·최근접 DataTexture(sRGB) | 접힘 없음 | — | `moog.sprite` step(표시) · `moog.fill` 0..1(텍셀 행 단위 아래→위 색, 위는 실루엣 #0a0812) |
+| 꺼진 휴대폰 반사 `phone_reflect` | `room.js` PHONE_REFLECT | 화면 위 0.5 mm 비스듬한 띠 2(굵은 24 mm + 가는 5 mm, skew 7 cm), 무조명 #2a3340/#1e2530. `phone.glow` 가 켜지면 화면과 같은 색으로 맞춰 사라짐. 글자·아이콘 0 | fold `phone` 과 같이(foldWith) · noSnap | 휴대폰 OBB 그대로 | `phone.glow`(기존) |
+- 자산 상태 트랙은 **없으면 기본값**(`bag.held` 0, `counter.lower` 0, `capfloor.fill` 0, `moog.sprite` 0, `moog.fill` 1) — main.js `A(name, f, d)`. 컷 담당(INTRO3B C4: `bag.held`, INTRO3C C8: 나머지)이 트랙을 넣는다. 트랙 이름에 컷 접두를 붙이지 않은 것은 자산 상태라서(어느 컷에서 바꿔도 같은 의미) — 키는 각 담당 컷 구간에만 둔다.
+- 정적 충돌 형상의 정본은 `scene/statics.js`(`staticShapes`, `pinchScene`) — collision_check·집기 풀이·테스트가 같이 씀. 쥔 봉지는 `bag.held` 동안 OBB(손가락 대 TOL, 판 대 contactCaps 0.3 mm)와 메시 정점(대 정적 형상)을 잰다.
+- 면 수(스파이크 소품 밀도 비교): 컵라면 472 · 책상 위 봉지 206 · 영수증 32 · **봉투 더미 570(4장)** · **액자 74** · 쥔 봉지 316 · 창구 ≤ 200 · 갓 ≤ 200(테스트 상한).
+
 ### 4.5 방·연출
 | 트랙 | 뜻 |
 |---|---|
@@ -193,8 +213,8 @@ x  += wobble·far·sin(-z·2.1 + frame·0.071);  y += wobble·far·0.6·sin(-z·
 - 램프 구간의 계단(내부 해상도·색 깊이)은 `intendedSteps` 의 `lofi_res_up_1`(238, 360→540·6bit)·`lofi_res_up_2`(245, 540→출력·양자화 끔)로 이름이 있다. 연속 성분(그레인·스캔라인·안개·텍스처)은 v 에 비례해 매끈하게 줄고, 같은 1 s 동안 색수차가 0.7 → 2.2(→ 300 에 6)로 오른다.
 - 비교: v = 0 / 0.3(960×540·6bit) / 0.55(640×360·5bit) / 0.8(480×270·5bit, 그레인·안개 더 강함) — `out/intro2/look_compare_*.png`.
 
-### 5.6.1 전역 저해상도 `lofi.global`(INTRO2B, 기본 끔)
-`lofi.global = {height, aa, snapPx, snapMinGrid, bits, dither}`. **height 0 = 끔**(기존 렌더 바이트 그대로). height > 0(출력 높이의 약수 — 1080p 에서 360·270·216·180·135 …)이면 **전 프레임**(램프다운·환각 왜곡·S4 평면화 포함)이:
+### 5.6.1 전역 저해상도 `lofi.global`(INTRO2B; INTRO3 기본 135)
+`lofi.global = {height, aa, snapPx, snapMinGrid, bits, dither}`. **height 0 = 끔**(INTRO2 렌더 바이트 그대로 — `render.sh --gh 0`). **INTRO3 정본 기본값 135**(240×135 ×8, 주인님 확정 2026-12-31). height > 0(출력 높이의 약수 — 1080p 에서 360·270·216·180·135 …)이면 **전 프레임**(램프다운·환각 왜곡·S4 평면화 포함)이:
 | 성분 | 식 |
 |---|---|
 | 내부 해상도 | iw×ih = round(height·W/H)×height, k = H/height. 프레임별 lofi 단계(§5.6 ①)가 더 낮으면 그쪽(더 거친 쪽 우선) |
@@ -205,6 +225,11 @@ x  += wobble·far·sin(-z·2.1 + frame·0.071);  y += wobble·far·0.6·sin(-z·
 | S4 격자 | `post.grid` 가 내부 폭보다 고우면 격자 = 내부 픽셀(팔레트 Bayer 가 내부 픽셀을 쪼개지 않게), 더 거칠면 S4 격자 그대로 |
 | 그 밖 | 그레인·스캔라인·안개·거친 텍스처는 §5.6 그대로 v 를 따라 램프(녹음 뒤 0). 색수차·렌즈 휨은 같은 파라미터(1080 기준 px)를 내부 해상도 위에서 Nearest 로 |
 렌더 덮어쓰기: `render.sh --gh 216`(하니스 `?gh=216`, 스냅 시험 `--gsnap`). 손·젓가락 가드(관절·충돌·실루엣)는 지오메트리·트랙만 읽어 이 옵션과 무관.
+
+### 5.8 스프라이트·정점색 발광(INTRO3A, `materials.js`)
+- `makeMaterial({ map })` → define `USE_SPRITE`: 정점 셰이더가 `uv` 를 넘기고, 조각 셰이더가 `texture(uMap, vUv)` 알파 < 0.5 를 버림. 채움: row = floor(v·rows), row < floor(uFill·rows + 0.5) 이면 텍스처 색, 아니면 `uSilColor`. 다른 재질의 셰이더 경로는 그대로(define 없음).
+- `uEmisVert`(기본 0): 자체 발광 += 알베도 × uEmisVert — 색상을 유지하는 발광(상수 `uEmissive` 는 색을 한쪽으로 끈다). 쥔 봉지 0.3.
+- 격자 정렬(`arrival.js gridPlacement`, 직교 기준): hy = ‖target − pos‖·tan(fov/2), 텍셀 칸 = 2hy/texelH, 스냅 칸 = 2hy/snapH, 시선면 좌표 (u, v) = ((A−T)·right, (A−T)·up), 왼쪽 아래 = (u − size/2, v − (texels−1−footRow)·텍셀 칸)을 스냅 칸 배수로 반올림(snapH 홀수면 반 칸 이동). Godot/Unity: 직교 카메라 기준 같은 식, 텍스처 필터 Nearest·밉맵 없음.
 
 ## 6. scene 상수
 `light.pos` (0, 2.3, -0.4), 색 #f2ebc6, nominal 2.4, att 0.3 · 환경 sky #4a5566 / ground #2a2824 × 0.55 · 채움 dir (0.15,0.35,-1) #4a6a9a × 0.5 · 안개 #161c25 · 포털 빛 #ffb35a · 팔레트 trip32(`scene/post.js` TRIP32, `tools/uiq0_palette.mjs` 와 동일 32색).

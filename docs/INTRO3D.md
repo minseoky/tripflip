@@ -1,6 +1,7 @@
 # INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크 → INTRO2 2차 수정)
 
 > 상태: INTRO2 2차 수정 완료(2026-12-30) — 손 모양·손목·젓가락 관통 수정, 손 좌우 시나리오(`assets/intro3d/SCENARIO.md`), 녹기 전 「칠라스 아트 풍」 저화질. 변경 요약·가정·수치는 **§12**. 게임 코드·데이터 변경 없음, 커밋 없음.
+> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0`.
 > INTRO1 원래 상태: 15초 시연 컷 「녹아내림 → 평면화」.
 > 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
 
@@ -217,3 +218,75 @@ python3 tools/intro3d/collect_final.py r5                                       
 - **가정**: S4 격자(640)보다 global 이 거칠면 global 우선(팔레트 Bayer 도 내부 픽셀 단위), 같거나 고우면 S4 그대로. v3 135 는 판독 가능(손·컵라면·캔디·봉지 식별)으로 판단해 높이 조정 없음. 원본 S1·S2 는 이미 INTRO2 lofi 640×360 이라 v1 과 가깝고, 차이는 v1 이 녹은 뒤·S4 까지 이어진다는 점.
 - **검증**: 단위 테스트 31/31(신규 4), 결정성 global 135 표본 6프레임·끔 2프레임 역순·새 프로세스 바이트 동일, 전 프레임 전역 튐 0, 정지 구간 윤곽 변화 0 %, 느린 손떨림에서 뒤집히는 덩어리 두께 = 내부 픽셀(3·5·8 px).
 - **도구**: `tools/intro3d/intro2b_{stills.sh,render_all.sh,encode.sh,probe_all.sh,compare.py,pops.py,probe.py}`. 웹 배포에서 문제면 `lofi.grainMax` 를 낮춘다(디더·해상도·스냅은 시간 불변 또는 카메라 이동 때만 변하므로 영향이 작다 — 미측정).
+
+## 14. INTRO3A — 새 자산(콘티 §4.1 W1, 2026-12-31)
+산출: `assets/intro3d/scene/{clues,bag_held,candy_pinch,arrival,moog_back,statics}.js`(신규·완성), `room.js`·`main.js`·`materials.js`·`actors.js`·`collide.js`·`index.html` 연결, `timeline.json`(handPoses `hold_bag`·`pinch_b`·`pinch_c`, fold `envelopes`·`photo_frame`, `silhouetteCanonicalExtra`, `lofi.global.height` 135), `schema.md §4.7·§5.8`, 정지 렌더 `out/intro3/assets/*.png`(자산마다 3면 + 135 룩 1장, 시트 `sheet_*.png`, 보라 표 `purple_table.md`·`metrics.json`). 단위 테스트 `tools/intro3d/test/assets3a.test.mjs`. 커밋 없음.
+
+### 14.1 자산 요약(상세 표: `schema.md §4.7`)
+| 자산 | 결과 |
+|---|---|
+| ① 봉투 더미 | DL 창 봉투 4장(붉은 띠 32 mm = 폭 29 %, 가는 줄, 빈 주소 창), 맨 위 한 장만 윗변 톱니 + 빈 편지 38 mm. 글자 0. 데칼 겹면 없이 윗면을 영역 격자로 칠함, noSnap, OBB 5, fold |
+| ② 뒤집힌 액자 | A4 액자를 선반 −z 끝에 엎음, 받침 다리(17 cm)가 위로 선 실루엣. 사진·얼굴 0. OBB 2, fold. 책 시작을 z −1.21 로 당김 |
+| ③ 쥔 봉지 + `hold_bag` | 구김 메시 316 tri + OBB 3, 엄지 물갈퀴 쥐기(아래 가정 4), `bag.held` 트랙으로 손 행렬에 붙고 책상 봉지는 숨김 |
+| ④ 캔디 b·c 집기 | `pinch_candy_solve.mjs` → `candy_pinch.js`(포즈 + attach 손목 목표·어깨·pole·회내·굴곡·편위), timeline 포즈 등록, `candies[]` 지원(main·collision_check) |
+| ⑤ 무그 뒷모습 + 쿼드 | `moog_back_gen.py` → 64×64(trip32 7색), DataTexture 최근접 쿼드, 게임 격자 텍셀 + 활성 격자 스냅, `moog.fill` 아래→위 채움 |
+| ⑥ 버섯 갓 바닥 | 낮은 돔 + 앰버 점, floor_cap 토큰, `capfloor.fill`, noSnap |
+| ⑦ 창구 변형 | 마키·창틀 하강(창틀 = 창구 흰 테), 블라인드 말림, 판·턱·창 안쪽 어둠·유리 + 반달 구멍·번호표 함(글자 0), 벽 패치, `counter.lower` |
+| ⑧ 꺼진 휴대폰 | 이미 있음(화면 + `phone.glow`) — 확인 후 **반사 띠만 추가**(비스듬한 띠 2, 알림 빛이 켜지면 묻힘) |
+| (선택 B) 촉수·번호표 비트 | 만들지 않음(D3 = A) |
+
+### 14.2 가정(자율 결정)
+1. **룩 확정 반영**: `lofi.global.height` 를 135 로 켬(브리프 첫 지시). INTRO2 영상 재현은 `render.sh --gh 0`. `lofi.test.mjs` 의 프레임별 단계 검사 5개는 `--gh 0` 사본(tl0)으로 돌게 바꾸고, 기본값 135(전 프레임 240×135)를 새로 고정.
+2. **액자 = 엎어 둠**(콘티 §3 문구 "뒷면 받침이 보이게 엎어 둠"). 이전 시도의 '세워서 뒤로 돌림'은 C1 시점에서 거의 옆면만 보여 버림. 4×6 은 135 단계 C1 원경에서 받침이 2–3 px 라 **A4(8×10")** 로 키움 — 원경에서는 여전히 받침 다리 세로 획 하나(내부 ≈ 5 px)만 남는다(말하지 않고 보이는 수위, W2 가독 검사가 판정).
+3. **봉투 띠 굵기**: 콘티의 "640×360 에서 ≥ 3 px" 기준은 135 단계 C1 원경(봉투 전체가 내부 3 px 남짓)에서는 불가능 — 띠를 폭의 29 % 로 키워 C2 근경(135)에서 확실히 읽히게 하고, C1 원경은 '붉은 줄 무늬 종이 더미'로 읽히는 것을 하한으로 삼음. 뜯긴 윗변·편지는 근경 정지에서만 보이는 약한 단서.
+4. **봉지 쥐는 법 = 엄지 물갈퀴**. 이전 풀이(엄지 지문으로 누름, 몸통 수직 처짐)는 1인칭에서 봉지가 손바닥 밑에 숨고 엄지가 손등 실루엣에서 사라졌다(정지 렌더로 확인). 판을 엄지 근위 마디 ↔ 검지 중수골 요측에 끼우고 몸통을 손바닥 쪽 + 요측 밖 35° 로 처지게 다시 풀었다 → 엄지 끝이 요측 밖 59 mm, 손등 투영 엄지–검지 틈 9.5 mm(봉지 없이 실루엣 5). **봉지 포함 실루엣 5 의 실측 의미는 "네 손가락 + (엄지∪봉지)"** — 엄지가 봉지 윗변을 쥐므로 손등 투영에서 겹친다(timeline `why` 에 명기). 콘티 표현("엄지와 무지구 사이")과는 쥐는 지점이 물갈퀴 쪽으로 조금 옮겨졌다.
+5. **봉지 크기·색**: 책상 위 봉지(11×15 cm)와 같은 물건으로 읽히게 쥔 봉지를 10.4×11.8 cm 로 키우고, 손 밑 그늘에서 분홍이 회보라로 뜨던 것을 정점색 비례 발광(`uEmisVert` 0.3, 새 유니폼 — 다른 재질은 0)으로 바꿈.
+6. **시안 캔디(candy_c) 이동**: 옛 자리(봉지 윗면, y +2.6 cm)는 책상 위 봉지 충돌 OBB 안이라 어떤 집기도 봉지를 뚫었다(풀이 침투 3.95 mm). 봉지 입구 밖 책상 (−1.186, −1.338) 으로 옮김 — '봉지 입구에서 쏟아진 한 알' 의미 유지. 캔디 위치 정본을 `statics.js CANDY_REST` 로 모으고 room.js 가 읽는다. 스파이크 S1 구도에서 시안 한 알 위치만 바뀐다.
+7. **캔디 b·c 집기 = attach 프레임 자세만**. 어깨·pole 은 앰버(S2 f158)와 같은 몸 자세로 고정하고 손목 목표를 풀었다(정렬 잔차는 출력 반올림 몫 0.16 mm — 런타임 pinchOffset 이 맞춤). 손이 다가오고 빠지는 궤적·점프컷 키는 C3 담당(INTRO3B).
+8. **무그 뒷모습**: 정면을 고쳐 쓰는 1차 시도(얼굴 픽셀 지우기)는 눈·넥타이 흔적이 얼룩으로 남아 폐기, 정면의 비율·팔레트로 부품(갓 돔 + 테 밑면·뒤통수·몸·팔·다리)을 64 격자에 직접 그리는 생성기로 바꿈. 빛은 왼쪽 위(정면의 반대), 갓은 반대쪽으로 기움. 정면의 떠 있는 보라 포자는 뺌(뒷모습 실루엣 단순화·보라 감소), 갓의 보라 점(정면과 같은 색)은 유지 — 스프라이트 안 보라 2.1 %.
+9. **스프라이트 격자**: 텍셀 1 = 게임 논리 격자 1칸(640×360 의 1 px, 1080p 3 px)으로 2D 게임의 무그와 같은 화면 크기. 위치는 그 프레임의 **활성 격자**(post.grid 와 lofi 내부 해상도 중 거친 쪽)에 스냅. **135 단계에서는 활성 격자가 240×135 라 64 텍셀이 내부 24 px 로 점 샘플링된다**(`arrival_look_c8.png` — 갓·몸 형태는 남지만 거침). → 결정 필요(아래 14.5).
+10. **창구**: 창틀을 마키와 같이 내려 창구의 흰 테로 쓰고(가운데 살 = 두 칸 창, 반달 구멍은 왼쪽 칸), 블라인드는 말려 올라가게, 내려간 창틀 위 창 구멍은 벽 패치가 페이드로 메움(패치 색은 벽 재질 uColor 를 매 프레임 따름 — C7–C8 벽 틴트 중성화와 자동으로 맞음). 판 깊이 16.5 cm 는 내려간 창턱(창 벽 +16 cm)을 감싸기 위한 값.
+11. **자산 상태 트랙 이름**(`bag.held`·`counter.lower`·`capfloor.fill`·`moog.sprite`·`moog.fill`)에는 컷 접두를 붙이지 않았다 — 자산 상태(어느 컷에서 바꿔도 같은 의미)라서. 트랙이 없으면 기본값(전부 숨김·안 쥠)이라 정본 timeline 에는 키를 넣지 않았고, 키는 각 컷 담당이 자기 구간에 넣는다.
+12. **보라 지표**: 양자화 전 사실적 방 장면을 trip32 최근접으로 분류하면 어두운 갈색·회색이 PAL6(#2b0f3a)·PAL5 로 붙어 보라+마젠타 24–98 %(의미 없음). 판정은 지각 보라(색상 255–330°) — 단 **trip32 바탕 계열(PAL 0–2) 픽셀을 뺀 값**(C8 창구 안쪽·양옆 어둠은 설계상 게임 바탕 #120a2a 라 색상만 보면 보라). INTRO3C 의 C7–C8 지각 보라 가드도 같은 제외가 필요할 것(제안 — `frame_metrics.py` 는 수정하지 않음).
+13. **잠재 결함 수정**: `collide.js ramenShapes` 뚜껑 판에서 넓이 0 삼각형(u = ±R 칸)이 `closestOnTri` 0/0 = NaN 을 내 침투가 NaN(비교 false → 위반을 놓침)이 될 수 있었다 → 넓이 0 삼각형 제외. 기존 가드 결과 불변(스파이크 450 f 위반 0).
+
+### 14.3 정량 가드(최종)
+| 항목 | 값 |
+|---|---|
+| 단위 테스트 | 42/42(기존 31 + 새 11: 봉투 2·액자·봉지·캔디 b/c·캔디 위치·스프라이트·격자 정렬·창구·갓·방 통합) |
+| 충돌(스파이크 450 f, 새 정적 형상 포함) | 위반 0 |
+| 충돌(변형 `guard/bag_hold.json` f210–225: S3 히어로 손 = hold_bag + bag.held) | 위반 0 — 판 ↔ 엄지 근위 0.135 mm·손바닥 0.158 mm(허용 0.3), 다른 손가락 ≥ 8.9 mm |
+| 충돌(변형 `guard/pinch_bc.json`: b·c 집기 자세, candies[] 세 알) | 위반 0 — 지문 접촉 b 0.16/0.09 mm · c 0.14/0.15 mm, 다른 마디 ≥ 5 mm |
+| 관절(같은 두 변형, rig_check) | 위반 0(b·c 손목 굴곡 −4.4–1.3°·편위 −2.9–2.5°·회내 46°·팔꿈치 61–74°) |
+| 실루엣 | 18/18(기존 14 + 대조군 4: hold_bag 봉지 포함 5·없이 5, pinch_b 2·pinch_c 1 — 기대 ≤ 3) |
+| 결정성 | 스파이크 f60·215·449(960×540) 역순·새 프로세스 바이트 동일, 패치 뷰(스프라이트·쥔 봉지) 새 프로세스 재렌더 동일 |
+| 보라(지각, 바탕 제외) | 방 자산 정지 0–3.9 %, C8 자산만(`isolate_arrival`) 1.9 %(trip32 2.8 %), C8 전체(스파이크 S4 벽 포함) 7.1 %, 창구 근접 3D 뷰 12.1 %(스파이크 마키의 마젠타 네온관이 화면을 채움 — neon_cmy 허용 색) |
+| 면 수 | 봉투 더미 570(4장) · 액자 74 · 쥔 봉지 316 · 창구 ≤ 200 · 갓 ≤ 200 · 스프라이트 2 (스파이크 컵라면 472 · 봉지 206) |
+
+### 14.4 남은 한계
+- 135 단계 원경 가독: 액자는 받침 세로 획, 봉투는 붉은 줄 무늬 덩어리 수준(C1). 근경(C2)에서 띠·창·편지가 읽힌다. W2 가독 검사가 최종 판정.
+- 책상 봉지 → 쥔 봉지는 `bag.held` step 으로 바뀌는 즉시 교체(형상이 다름) — C4 담당이 손이 봉지를 덮는 프레임이나 움직임 블러 구간에 놓아야 튐이 안 보인다. 봉지 녹아내림 결합(C5)용으로 정점 속성 `aBagUV`(봉지 매개변수 u·v)만 넣었고 aAxis·aLow 결합은 C5 담당.
+- 1인칭 히어로 자리(스파이크 f212–215 카메라)에서는 처진 봉지 아래쪽이 화면 아래로 나간다(`bag_held_a_pov.png`) — 손을 조금 더 들거나 시선을 낮추면 보인다(`bag_held_look_pov_down.png`). C4 카메라·손목 키는 INTRO3B.
+- 창구 근접 시 번호표 함·반달 구멍은 C8 직교 원경(640 격자)에서 각각 몇 px — 실루엣 수준.
+- C8 전체 장면의 보라는 스파이크 S4 의 라벤더 벽·바닥 색 몫(자산 몫 1.9 %) — 벽 틴트 중성화는 INTRO3C.
+
+### 14.5 결정 필요(INTRO3C·주인님)
+- **C8 의 격자**: 콘티는 C7 끝에 게임 격자 640×360·trip32 로 수렴해 2D 카드와 이어지는 그림인데, 확정 룩(전역 135)은 C8 까지 240×135 로 덮어 무그 64×64 가 내부 24 px 로 뭉개지고 2D 카드(640×360)와 해상도가 이어지지 않는다. 안: (a) C7 의 픽셀 단계(1158·1182·1206·1230)에 맞춰 global 을 135 → 360 으로 올려 C8 을 게임 격자로 끝냄(이음 우선, 스프라이트 1:1) (b) 끝까지 135(룩 일관, 스프라이트 거침). 자산은 두 경우 모두 동작(활성 격자 자동 스냅) — `arrival_a_c8_640.png`(a) · `arrival_look_c8.png`(b) 비교.
+
+### 14.6 재현
+```bash
+node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs        # 42/42
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/hold_bag_solve.mjs 15000 4     # hold_bag 풀이 → bag_held.js BAG_HOLD
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/hold_bag_check.mjs             # 현재 BAG_HOLD 재측정
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/pinch_candy_solve.mjs 4000 --write   # → candy_pinch.js
+python3 tools/intro3d/intro3a_timeline_patch.py                                              # handPoses·fold·대조군 등록(멱등)
+python3 tools/intro3d/moog_back_gen.py                                                       # → moog_back.js + out/intro3/assets/moog_back_{64,x8}.png
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/intro3a_guard_variants.mjs     # → out/intro3/assets/guard/{bag_hold,pinch_bc}.json
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/collision_check.mjs --timeline out/intro3/assets/guard/bag_hold.json --frames 210-225 --out out/intro3/assets/guard/collision_bag_hold.json
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/collision_check.mjs --timeline out/intro3/assets/guard/pinch_bc.json --frames 0-19 --out out/intro3/assets/guard/collision_pinch_bc.json
+bash tools/intro3d/silhouette_render.sh out/intro3/assets/sil && python3 tools/intro3d/silhouette.py --dir out/intro3/assets/sil --out out/intro3/assets/silhouette.json
+bash tools/intro3d/asset_stills.sh                     # 자산 정지(패치 = out/intro3/assets/views/*.json, 정본 timeline 불변)
+python3 tools/intro3d/asset_sheets.py > out/intro3/assets/purple_table.md   # 시트 + 보라 표
+bash tools/intro3d/render.sh --frames 0 --glb          # glb 재생성(새 소품 포함, 스프라이트는 PNG)
+```
+진단 도구: `intro3a_view_probe.mjs`(카메라 겨냥), `purple_mask.py`(보라 픽셀 위치), `hold_probe.mjs`(손 로컬 캡슐).

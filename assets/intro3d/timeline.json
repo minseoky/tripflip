@@ -88,7 +88,10 @@
     {"name": "hold", "fingers": {"index": [64.7, 27.7, 13.3, -3], "middle": [38, 48, 22, 1], "ring": [44, 54, 26, 6], "pinky": [50, 60, 30, 12], "thumb": [35.1, 12.5, 4, 0.1]}},
     {"name": "present", "fingers": {"index": [5, 7, 4, -12], "middle": [4, 6, 3, -2], "ring": [6, 8, 4, 9], "pinky": [9, 11, 6, 19], "thumb": [24, -12, 6, 5]}},
     {"name": "limp", "fingers": {"index": [20, 18, 10, -6], "middle": [22, 20, 10, -1], "ring": [26, 24, 12, 5], "pinky": [30, 28, 14, 11], "thumb": [30, 8, 14, 10]}},
-    {"name": "rest_flat", "fingers": {"index": [10, 14, 7, -12], "middle": [12, 16, 8, -2], "ring": [14, 18, 9, 9], "pinky": [16, 20, 10, 19], "thumb": [6, 6, 12, 10]}}
+    {"name": "rest_flat", "fingers": {"index": [10, 14, 7, -12], "middle": [12, 16, 8, -2], "ring": [14, 18, 9, 9], "pinky": [16, 20, 10, 19], "thumb": [6, 6, 12, 10]}},
+    {"name": "hold_bag", "fingers": {"index": [6, 8, 4, -12], "middle": [5, 7, 3, -2], "ring": [7, 9, 4, 9], "pinky": [10, 12, 6, 19], "thumb": [0.9, 11.1, 1.6, 4.9]}, "note": "INTRO3A 봉지 쥐기(C4–C5): 엄지 지문 ↔ 검지 MCP 요측 손바닥으로 봉지 윗변 뭉치를 누름, 네 손가락은 편 채(실루엣 5) — 정본 bag_held.js BAG_HOLD.pose"},
+    {"name": "pinch_b", "fingers": {"index": [65.5, 29.3, 10.6, -3], "middle": [77.8, 87.6, 45.3, 2], "ring": [84.9, 99.1, 51, 6], "pinky": [88, 104.7, 56.6, 10], "thumb": [36, 5.5, 11.9, 0]}, "note": "INTRO3A 2알째 마젠타 집기(C3) — 정본 candy_pinch.js"},
+    {"name": "pinch_c", "fingers": {"index": [71.2, 19.9, 9.9, -3], "middle": [83.2, 93.8, 48.4, 2], "ring": [88, 106, 54.5, 6], "pinky": [88, 108, 60.5, 10], "thumb": [36, 12, 0, 6.9]}, "note": "INTRO3A 3알째 시안 집기(C3) — 정본 candy_pinch.js"}
   ],
   "handRestPose": 4,
   "melt": { "delays": { "thumb": 0.18, "index": 0.0, "middle": 0.05, "ring": 0.09, "pinky": 0.03, "palm": 0.35 } },
@@ -108,6 +111,12 @@
     { "hand": "R", "frames": [165, 175], "expect": 0, "expectMax": 2, "why": "대조군: 집은 주먹 — 손가락이 말려 있으니 5 로 세면 검출기가 잘못된 것" }
   ],
   "silhouetteCanonical": { "pose": "present", "expect": 5, "note": "모델 자체: 양손 × 손등/손바닥 정면(30° 원근, 0.55 m) — 컷 구도와 무관한 손 모양 실루엣" },
+  "silhouetteCanonicalExtra": [
+    {"pose": "hold_bag", "view": "dorsal", "bag": true, "expect": 5, "why": "INTRO3A 봉지를 쥔 손(봉지 포함 흰색, 콘티 §4.3 '봉지 포함 실루엣 5'). 실측: 네 손가락 + (엄지∪봉지) 한 덩어리 — 엄지가 봉지 윗변을 물갈퀴에 끼우므로 손등 투영에서 겹침. 엄지 단독 판독은 아래 nobag 항목이 맡음"},
+    {"pose": "hold_bag", "view": "dorsal", "bag": false, "expect": 5, "why": "INTRO3A 같은 포즈, 봉지 없이"},
+    {"pose": "pinch_b", "view": "dorsal", "bag": false, "expect": 0, "expectMax": 3, "why": "INTRO3A 대조군: 집기 포즈 — 손가락이 말려 5 로 세면 검출기 오류"},
+    {"pose": "pinch_c", "view": "dorsal", "bag": false, "expect": 0, "expectMax": 3, "why": "INTRO3A 대조군"}
+  ],
   "candy": { "id": "candy_pick", "attachFrame": 158, "hideFrame": 210, "align": { "range": [120, 209] } },
   "fold": [
     { "id": "chair", "delay": 0.0, "span": 0.4, "angle": 50 },
@@ -121,7 +130,9 @@
     { "id": "clock", "delay": 0.3, "span": 0.4, "angle": 0 },
     { "id": "desk", "delay": 0.28, "span": 0.85, "angle": 0 },
     { "id": "blinds", "delay": 0.4, "span": 0.4, "angle": 0 },
-    { "id": "bed", "delay": 0.32, "span": 0.85, "angle": 0 }
+    { "id": "bed", "delay": 0.32, "span": 0.85, "angle": 0 },
+    {"id": "envelopes", "delay": 0.11, "span": 0.4, "angle": -20, "note": "INTRO3A 봉투 더미(책상 앞 왼 모서리)"},
+    {"id": "photo_frame", "delay": 0.3, "span": 0.6, "angle": 15, "note": "INTRO3A 뒤집힌 액자(선반 −z 끝)"}
   ],
   "audioCues": [
     { "name": "amb_room_hum", "frame": 0 },

@@ -655,7 +655,8 @@ function coinTargets(env, spec, ctx) {
     if (!c || selfIdx < 0 || (spec === 'prev' && selfIdx - 1 < 0)) return { fizzle: 'noTarget' };
     return { list: [c] };
   }
-  if (spec === 'choose') return { choose: table.map((c) => c.inst) };
+  // FX77: 잭팟 코인은 뒤집히지 않으므로 고르기 후보에서 뺀다
+  if (spec === 'choose') return { choose: table.filter((c) => c.face !== 'J').map((c) => c.inst) };
   let list = table;
   if (spec === 'allTails') list = table.filter((c) => c.face === 'T');
   else if (spec === 'allHeads') list = table.filter((c) => c.face === 'H');
@@ -713,9 +714,11 @@ function opFlip(env, ef, ctx) {
   }
 }
 
-// 면 뒤집기(H↔T, J→H). 열기·heatAdded 는 다시 계산하지 않는다(V17). 새 면의 instant 발동, 연속 재기록.
+// 면 뒤집기(H↔T; J 는 그대로). 열기·heatAdded 는 다시 계산하지 않는다(V17). 새 면의 instant 발동, 연속 재기록.
+// FX77: 잭팟(J) 코인은 면이 잠긴다 — 어떤 뒤집기도 바꾸지 못하고 이벤트도 내지 않는다(아무 일도 없음).
 function flipCoin(env, c, allowChoice) {
   if (env.coinDepth >= env.K.MAX_TRIGGER_DEPTH) return;
+  if (c.face === 'J') return;
   const from = c.face;
   c.face = from === 'H' ? 'T' : 'H';
   emit(env, { t: 'flip', inst: c.inst, from, to: c.face });
