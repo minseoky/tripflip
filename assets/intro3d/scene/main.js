@@ -3,9 +3,12 @@
 // (잔상도 n-3·n-6 을 다시 그려 만든다).
 import * as THREE from 'three';
 import { evalTrack, handheld, flickerGain } from './timeline.js';
-import { makeGlobals, makeMaterial, linear } from './materials.js';
+import { makeGlobals, makeMaterial, linear, GLSL_MELT } from './materials.js';
+import { lofiAt } from './lofi.js';
 import { buildRoom, COL } from './room.js';
-import { buildHand, handMatrix, blendPose, meltDeformJS, meltMaskJS } from './hand.js';
+import { buildHand, blendPose, meltDeformJS, meltMaskJS } from './hand.js';
+import { solveHand, handVisible, pinchOffset, restOffset } from './actors.js';
+import { placeCamera } from './rig.js';
 import { Post } from './post.js';
 
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -24,12 +27,17 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
   const byId = {};
   for (const o of objs) { scene.add(o); byId[o.userData.id] = o; }
 
-  // 손 메시(매 프레임 속성 교체)
-  const handMat = makeMaterial(G, { color: 0xffffff, isHand: true, side: THREE.DoubleSide });
-  const hand = new THREE.Mesh(new THREE.BufferGeometry(), handMat);
-  hand.frustumCulled = false;
-  hand.name = 'hand';
-  scene.add(hand);
+  // 손 메시(손마다 하나, 매 프레임 속성 교체). R = 오른손(녹는 손), L = 왼손(받치는 손, 녹지 않음 — uMelt 무시)
+  const handMeshes = {};
+  for (const hd of tl.hands) {
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), makeMaterial(G, { color: 0xffffff, isHand: true, side: THREE.DoubleSide }));
+    m.frustumCulled = false;
+    m.name = hd.id === 'R' ? 'hand' : 'hand_' + hd.id;
+    m.userData.hd = hd;
+    scene.add(m);
+    handMeshes[hd.id] = m;
+  }
+  const hand = handMeshes.R;
 
   // 물방울(손끝에서 맺혀 떨어짐)
   const drops = tl.drips.map((d, i) => {
@@ -73,36 +81,28 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
   const P = (name, f) => evalTrack(tl.tracks[name], f);
   const fps = tl.meta.fps;
 
-  // ---- 손 상태(순수) ----
-  function handState(f) {
-    let wrist = P('hand.wrist', f).slice();
-    const tr = handheld(tl.handTremor, f, fps), te = P('hand.tremor', f);
-    wrist = [wrist[0] + (tr.x || 0) * te, wrist[1] + (tr.y || 0) * te, wrist[2] + (tr.z || 0) * te];
-    const H = handMatrix(wrist, P('hand.fwd', f), P('hand.dorsal', f));
-    const pose = blendPose(tl.handPoses.map((p) => p.fingers), P('hand.pose', f));
-    return { H, pose, delays: tl.melt.delays, armDir: P('hand.arm', f) };
-  }
-  // 집기 정렬: align 구간에서는 attach 프레임의 집는 점이 캔디 위치와 정확히 겹치도록 손목을 평행이동
+  // ---- 손 상태(순수, actors.js) ----
+  // 집기 정렬: align 구간에서는 attach 프레임의 지문 중점이 캔디 정지 위치와 정확히 겹치도록 손목 목표를 평행이동(IK 가 팔을 다시 푼다)
   const align = tl.candy.align;
-  let alignDelta = null;
-  function alignOffset(f) {
-    if (f < align.range[0] || f > align.range[1]) return null;
-    if (!alignDelta) {
-      const st = handState(tl.candy.attachFrame);
-      const hd = buildHand(st, seed);
-      const rest = byId[tl.candy.id].userData.rest;
-      alignDelta = new THREE.Vector3(rest[0], rest[1], rest[2]).sub(hd.pinchPad);
-    }
-    return alignDelta;
+  const alignDelta = pinchOffset(tl, byId[tl.candy.id].userData.rest);
+  const restDelta = Object.fromEntries(tl.hands.map((hd) => [hd.id, restOffset(tl, hd)]));
+  function offsetFor(hd, f) {
+    if (hd.id === 'R') return f >= align.range[0] && f <= align.range[1] ? alignDelta : null;
+    return restDelta[hd.id];
   }
-  function handAt(f) {
-    const st = handState(f);
-    const d = alignOffset(f);
-    if (d) { st.H = st.H.clone(); st.H.elements[12] += d.x; st.H.elements[13] += d.y; st.H.elements[14] += d.z; }
-    return { st, data: buildHand(st, seed) };
+  const handCache = new Map();   // 같은 프레임 안 재사용(순수 함수라 결과 동일)
+  function handAt(f, id = 'R') {
+    const key = id + ':' + f;
+    if (!handCache.has(key)) {
+      if (handCache.size > 64) handCache.clear();
+      const hd = tl.hands.find((h) => h.id === id);
+      const s = solveHand(tl, hd, f, offsetFor(hd, f));
+      handCache.set(key, { st: { H: s.fr.H }, data: s.data, solve: s });
+    }
+    return handCache.get(key);
   }
 
-  function setHandGeometry(data) {
+  function setHandGeometry(data, hand) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(data.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(data.col, 3));
@@ -119,27 +119,8 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
   // ghost: 잔상 렌더 — 형광등 flicker 이득을 빼서 깜빡임이 3·6프레임 뒤 메아리로 번지지 않게(r5 결함: 318)
   function apply(f, ghost = false) {
     // 카메라
-    const pos = P('cam.pos', f), tgt = P('cam.target', f), fov = P('cam.fov', f), roll = P('cam.roll', f), ortho = P('cam.ortho', f);
-    const hh = handheld(tl.handheld, f, fps), he = P('cam.shake', f);
-    camera.position.set(pos[0] + (hh.x || 0) * he, pos[1] + (hh.y || 0) * he, pos[2] + (hh.z || 0) * he);
-    camera.up.set(0, 1, 0);
-    camera.lookAt(tgt[0], tgt[1], tgt[2]);
     const D = Math.PI / 180;
-    camera.rotateY((hh.yaw || 0) * he * D);
-    camera.rotateX((hh.pitch || 0) * he * D);
-    camera.rotateZ((roll + (hh.roll || 0) * he) * D);
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    if (ortho > 0) {
-      const dist = Math.hypot(tgt[0] - pos[0], tgt[1] - pos[1], tgt[2] - pos[2]);
-      const hy = dist * Math.tan(fov * D / 2), hx = hy * width / height;
-      const O = new THREE.Matrix4().makeOrthographic(-hx, hx, hy, -hy, 0.05, 30);
-      const Pm = camera.projectionMatrix.clone();
-      for (let i = 0; i < 16; i++) Pm.elements[i] = Pm.elements[i] * (1 - ortho) + O.elements[i] * ortho;
-      camera.projectionMatrix.copy(Pm);
-      camera.projectionMatrixInverse.copy(Pm).invert();
-    }
+    placeCamera(camera, P, handheld(tl.handheld, f, fps), f, width, height);
     // 조명·안개·셰이딩
     const gain = ghost ? 1 : flickerGain(tl, f);
     const li = P('light.intensity', f) * gain;
@@ -154,6 +135,12 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
     G.uFlatLight.value = P('light.flat', f);
     G.uShadowK.value = P('light.shadowK', f);
     G.uFlatGain.value = P('light.flatGain', f);
+    // INTRO2 lofi(정점 스냅·안개·거친 텍스처) — 잔상 렌더(반해상도 RT)에선 스냅 끔
+    const lf = lofiAt(tl, f, width, height);
+    if (lf.snap && !ghost) G.uSnap.value.set(lf.snap[0], lf.snap[1]); else G.uSnap.value.set(0, 0);
+    G.uLofiFog.value.set(tl.lofi.fog.near, tl.lofi.fog.far, lf.fogK, 0);
+    G.uLofiFogColor.value.copy(linear(tl.lofi.fog.color));
+    G.uLofiTex.value.set(tl.lofi.tex.cell, lf.texK);
     // 천장(+형광등 갓·관)은 S4 에서 사라진다(직교 투영에서 카메라와 장면 사이를 가리므로)
     const ca = P('ceiling.alpha', f);
     byId.chair.visible = P('chair.visible', f) > 0.5;
@@ -209,10 +196,13 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
     byId.phone_screen.material.userData.local.uColor.value.copy(linear(COL.screen)).lerp(linear(0x9cc2e6).multiplyScalar(1.3), pgw);
 
     // 손
-    const hv = P('hand.visible', f) > 0.5;
-    hand.visible = hv;
     let hd = null;
-    if (hv) { hd = handAt(f).data; setHandGeometry(hd); }
+    for (const h of tl.hands) {
+      const vis = handVisible(tl, h, f);
+      handMeshes[h.id].visible = vis;
+      if (vis) { const d = handAt(f, h.id).data; setHandGeometry(d, handMeshes[h.id]); if (h.id === 'R') hd = d; }
+    }
+    const hv = hand.visible;
     // 캔디
     const cp = byId[tl.candy.id];
     const attach = f >= tl.candy.attachFrame;
@@ -243,7 +233,7 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       const s = f < dp.frame ? smooth(0, 1, (f - (dp.frame - grow)) / grow) : 1;
       const vy = age > 0 ? g * age : 0;
       const y = p[1] - 0.008 * s - (age > 0 ? 0.5 * g * age * age : 0);
-      m.visible = y > -1.0;
+      m.visible = y > 0.0062;   // 바닥에 닿으면 숨김(INTRO2: 바닥 관통 방지 — collision_check ⑤ 와 같은 식)
       m.position.set(p[0], y, p[2]);
       m.scale.set(s * 0.9, s * (1.0 + Math.min(vy * 0.35, 0.8)), s * 0.9);
       const u = m.material.userData.local;
@@ -262,7 +252,7 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
     G.uShadowOn.value = 0;
     // 투명 메시(포털·웅덩이)·무조명 메시(광원 관·바깥)·천장은 그림자를 드리우지 않는다
     for (const [o, m] of saved) if (m.transparent || m.userData.base.unlit || m.userData.base.noShadow) { tr.push([o, o.visible]); o.visible = false; }
-    if (debugShadowHidden.has('hand')) { tr.push([hand, hand.visible]); hand.visible = false; }
+    if (debugShadowHidden.has('hand')) for (const h of Object.values(handMeshes)) { tr.push([h, h.visible]); h.visible = false; }
     renderer.clear();
     renderer.render(scene, lightCam);
     for (const [o, v] of tr) o.visible = v;
@@ -278,16 +268,63 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       ghost: P('post.ghost', f), vignette: P('post.vignette', f), split: P('post.split', f), hue: P('post.hue', f),
       bloom: P('post.bloom', f), bloomThresh: tl.post.bloomThresh, contrast: P('post.contrast', f), tint: P('post.tint', f),
       gridW: P('post.grid', f), palMix: P('post.palMix', f), dither: P('post.dither', f),
+      lofi: lofiAt(tl, f, width, height), frame: f,
     };
+  }
+
+  // INTRO2 실루엣 테스트용: 손(손목 앞, 팔·소매 제외)만 흰색, 나머지 검정 — 녹아내림 변형은 같은 식. 포스트 없음.
+  const silMat = new THREE.ShaderMaterial({
+    uniforms: { uMelt: G.uMelt, uDripLen: G.uDripLen },
+    vertexShader: `${GLSL_MELT}
+attribute float aTip; attribute vec3 aAxis; attribute float aStrand; attribute float aLow; attribute float aDelay;
+varying float vTip;
+void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.xyz, aAxis, aTip, aStrand, aLow, aDelay); vTip = aTip; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying float vTip; void main() { if (vTip < -1.5) discard; gl_FragColor = vec4(1.0); }`,
+    side: THREE.DoubleSide,
+  });
+  function renderSilhouette(n, id = 'R') {
+    apply(n);
+    const saved = [];
+    scene.traverse((o) => { if (o.isMesh) saved.push([o, o.visible, o.material]); });
+    for (const [o] of saved) o.visible = false;
+    const hm = handMeshes[id];
+    hm.visible = handVisible(tl, tl.hands.find((h) => h.id === id), n);
+    hm.material = silMat;
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear();
+    renderer.render(scene, camera);
+    for (const [o, v, m] of saved) { o.visible = v; o.material = m; }
+    return { frame: n, visible: hm.visible };
+  }
+
+  // INTRO2 모델 실루엣(정준 시점): 기본 포즈 손을 손등/손바닥 정면에서 — 컷과 무관한 '손 모양' 자체의 실루엣 테스트
+  function renderCanonical(handedness = 'right', view = 'dorsal', poseName = 'present') {
+    const s = handedness === 'left' ? -1 : 1;
+    const I = new THREE.Matrix4();
+    const pose = tl.handPoses.find((p) => p.name === poseName).fingers;
+    const d = buildHand({ H: I, A: I, pose, delays: tl.melt.delays, s }, seed);
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), silMat);
+    setHandGeometry(d, m);
+    m.frustumCulled = false;
+    const sc = new THREE.Scene(); sc.add(m);
+    const cam = new THREE.PerspectiveCamera(30, width / height, 0.01, 5);
+    cam.position.set(0, 0.07, view === 'dorsal' ? 0.55 : -0.55); cam.up.set(0, 1, 0); cam.lookAt(0, 0.07, 0);
+    G.uMelt.value = 0;
+    renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear();
+    renderer.render(sc, cam);
+    m.geometry.dispose();
+    return { handedness, view };
   }
 
   function renderFrame(n) {
     const pp = postParams(n);
+    const set = post.setFor(pp.lofi);
     const useGhost = pp.ghost > 0.001;
     if (useGhost) {
       const [o1, o2] = tl.post.ghostOffsets;
-      apply(Math.max(n - o1, 0), true); renderScene(post.g1);
-      apply(Math.max(n - o2, 0), true); renderScene(post.g2);
+      apply(Math.max(n - o1, 0), true); renderScene(set.g1 || post.g1);
+      apply(Math.max(n - o2, 0), true); renderScene(set.g2 || post.g2);
     }
     apply(n);
     // 디버그 숨김(probe_culprit 전용) — 렌더 뒤 원래 가시성으로 복원
@@ -296,7 +333,7 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       const list = byId[id] ? [byId[id]] : id === 'hand' ? [hand] : id === 'drops' ? drops : [];
       for (const o of list) { dbgSaved.push([o, o.visible]); o.visible = false; }
     }
-    renderScene(post.main);
+    renderScene(set.main);
     for (const [o, v] of dbgSaved) o.visible = v;
     post.run(pp, useGhost);
     return { frame: n };
@@ -322,7 +359,7 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       const Q = [def[t], def[t + 1], def[t + 2]];
       for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
         const l0 = len(P0[a], P0[b]), l1 = len(Q[a], Q[b]);
-        if (l0 > 1e-6) maxRatio = Math.max(maxRatio, l1 / l0);
+        if (l0 > 0.002) maxRatio = Math.max(maxRatio, l1 / l0);   // INTRO2: 2 mm 미만 변(손끝 부채꼴·마디 주름)은 비율이 의미 없이 폭주 — 절대 길이는 maxEdge 로 본다
         maxEdge = Math.max(maxEdge, l1);
       }
       // 가는 조각(넓이/둘레² < 0.004, 정삼각형은 0.048) — 플랫 셰이딩 반짝임 위험 지표
@@ -374,22 +411,28 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       roomScene.add(toStd(o));
     }
     const handScene = new THREE.Scene();
-    const rest = buildHand({ H: new THREE.Matrix4(), armDir: null, pose: blendPose(tl.handPoses.map((p) => p.fingers), tl.handRestPose), delays: tl.melt.delays }, seed);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(rest.pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(rest.col, 3));
-    g.setAttribute('_tip', new THREE.Float32BufferAttribute(rest.tip, 1));
-    g.setAttribute('_strand', new THREE.Float32BufferAttribute(rest.strand, 1));
-    g.setAttribute('_delay', new THREE.Float32BufferAttribute(rest.delay, 1));
-    const hm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 }));
-    hm.name = 'hand_rest';
-    handScene.add(hm);
+    // 기본 포즈 오른손·왼손(손목 곧게, 손 로컬 = 월드, 팔은 전완 피부까지) — 왼손은 handedness 로 생성(미러 변환 없음)
+    for (const hdef of tl.hands) {
+      const s = hdef.handedness === 'left' ? -1 : 1;
+      const I = new THREE.Matrix4();
+      const rest = buildHand({ H: I, A: I, pose: blendPose(tl.handPoses.map((p) => p.fingers), tl.handRestPose), delays: tl.melt.delays, s }, seed);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(rest.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(rest.col, 3));
+      g.setAttribute('_tip', new THREE.Float32BufferAttribute(rest.tip, 1));
+      g.setAttribute('_strand', new THREE.Float32BufferAttribute(rest.strand, 1));
+      g.setAttribute('_delay', new THREE.Float32BufferAttribute(rest.delay, 1));
+      const hm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 }));
+      hm.name = 'hand_rest_' + hdef.handedness;
+      hm.position.x = s * 0.07;
+      handScene.add(hm);
+    }
     const bin = async (sc) => new Uint8Array(await exp.parseAsync(sc, { binary: true }));
     const b2s = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
     return { room: b2s(await bin(roomScene)), hand: b2s(await bin(handScene)) };
   }
 
-  return { renderFrame, audit, auditRange, cameraAt, exportGLB, debug: { byId, hand, drops, scene, hidden: debugHidden, shadowHidden: debugShadowHidden,
+  return { renderFrame, renderSilhouette, renderCanonical, audit, auditRange, cameraAt, exportGLB, debug: { byId, hand, drops, scene, hidden: debugHidden, shadowHidden: debugShadowHidden,
     rayInfo: (n, px, py) => {
       apply(n);
       const rc = new THREE.Raycaster();

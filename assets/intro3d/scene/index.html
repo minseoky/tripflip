@@ -20,6 +20,11 @@ import { createIntro } from './main.js';
 const q = new URLSearchParams(location.search);
 const width = +(q.get('w') || 1920), height = +(q.get('h') || 1080), ss = +(q.get('ss') || 1.5);
 const tl = await (await fetch('../timeline.json')).json();
+// INTRO2: ?lofi=0.3 → lofi 기본값 덮어쓰기(룩 비교 시트용). 정본 값은 timeline.json lofi.default
+if (q.has('lofi')) tl.lofi.default = +q.get('lofi');
+// INTRO2B: ?gh=216 → lofi.global.height 덮어쓰기(전역 저해상도 단계 렌더). 정본 값은 timeline.json lofi.global
+if (q.has('gh')) tl.lofi.global = { ...(tl.lofi.global || { aa: false, snapPx: 1, snapMinGrid: 640, bits: 0, dither: true }), height: +q.get('gh') };
+if (q.has('gsnap')) tl.lofi.global = { ...tl.lofi.global, snapPx: +q.get('gsnap') };
 const canvas = document.getElementById('c');
 canvas.width = width; canvas.height = height;
 canvas.style.width = width + 'px'; canvas.style.height = height + 'px';

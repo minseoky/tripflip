@@ -112,11 +112,11 @@ describe('코인 풀 v2 — 종족·시작 주머니', () => {
     }
   });
 
-  test('시작 주머니: 10장, 공통은 네온 잽·껍질 방패뿐(행운 페니 없음), 나머지는 자기 종족 코인', () => {
+  test('시작 주머니(START1): 8장, 공통은 네온 잽·껍질 방패뿐(행운 페니 없음), 나머지는 자기 종족 코인 1개', () => {
     assert.equal(SPECIES.length, 6);
     for (const s of SPECIES) {
       const total = s.pouch.reduce((a, p) => a + p.count, 0);
-      assert.equal(total, 10, `${s.id} 합 ${total}`);
+      assert.equal(total, 8, `${s.id} 합 ${total}`);
       for (const p of s.pouch) {
         const c = byId.get(p.id);
         assert.ok(c, `${s.id} 주머니의 ${p.id} 가 없다`);
@@ -125,16 +125,14 @@ describe('코인 풀 v2 — 종족·시작 주머니', () => {
         else assert.equal(c.species, s.id, `${s.id} 에 남의 종족 코인 ${p.id}`);
         assert.ok(c.rarity === 'basic' || c.rarity === 'common', `${s.id} 시작 ${p.id} 등급 ${c.rarity}`);
       }
-      assert.equal(s.pouch.filter((p) => p.id === 'BAS_jab').reduce((a, p) => a + p.count, 0), 2);
-      assert.equal(s.pouch.filter((p) => p.id === 'BAS_shell').reduce((a, p) => a + p.count, 0), 2);
-      assert.equal(s.pouch.filter((p) => byId.get(p.id).species === s.id).reduce((a, p) => a + p.count, 0), 6);
+      assert.equal(s.pouch.filter((p) => p.id === 'BAS_jab').reduce((a, p) => a + p.count, 0), 4);
+      assert.equal(s.pouch.filter((p) => p.id === 'BAS_shell').reduce((a, p) => a + p.count, 0), 3);
+      assert.equal(s.pouch.filter((p) => byId.get(p.id).species === s.id).reduce((a, p) => a + p.count, 0), 1);
     }
   });
 
-  test('species.json 의 pouch = job_spec.pouches(F6 교체 3건 반영; 나머지는 F4 spec 과 같다)', () => {
+  test('species.json 의 pouch = job_spec.pouches(START1 이 정본을 새 주머니로 갱신)', () => {
     for (const s of SPECIES) assert.deepEqual(s.pouch, JOB_SPEC.pouches[s.id], s.id);
-    const changed = JOB_SPEC.pouchChanges.map((c) => c.species);
-    for (const s of SPECIES) if (!changed.includes(s.id)) assert.deepEqual(s.pouch, SPEC.pouches[s.id], s.id);
   });
 
   test('tuning.json patch 대상이 실제 존재한다', () => {

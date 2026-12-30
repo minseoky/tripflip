@@ -158,8 +158,9 @@ export function buildHand(params, seed) {
     // 손끝 부채꼴(손끝 꼭짓점 속성은 하나 — 다르면 녹을 때 갈라진다)
     const last = R[R.length - 1];
     const tp = posOf(tipM), tc = last[0].c;
-    const tipLow = Math.max(0.5 - 0.5 * tp.clone().sub(tc).normalize().dot(up), 0.6);
-    const sTip = Math.max(...strands);
+    // 손끝 꼭짓점 속성 = 마지막 링 평균(INTRO2 r2: 최댓값·low ≥ 0.6 으로 두면 녹을 때 꼭짓점만 20 cm 더 처져 바늘처럼 늘어남, 변 늘어남 93×)
+    const tipLow = last.reduce((a, v) => a + v.low, 0) / last.length;
+    const sTip = strands.reduce((a, v) => a + v, 0) / strands.length;
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
       const c = colFace(hexAt(R.length - 1, i));
@@ -283,7 +284,7 @@ export function buildHand(params, seed) {
       const onF = (d, rx, rz) => frameAxis(fa, W.clone().sub(fa.clone().multiplyScalar(d)), rx, rz);
       const onU = (d, rx, rz) => frameAxis(ud, E.clone().sub(ud.clone().multiplyScalar(d)), rx, rz);
       const bis = fa.clone().add(ud).normalize();
-      const sl = [onF(0.062, 0.031, 0.027), onF(0.070, 0.041, 0.037), onF(0.110, 0.044, 0.039), onF(0.185, 0.046, 0.041),
+      const sl = [onF(0.040, 0.031, 0.025), onF(0.047, 0.040, 0.035), onF(0.100, 0.044, 0.039), onF(0.185, 0.046, 0.041),
         frameAxis(bis, E.clone().add(fa.clone().multiplyScalar(0.012)), 0.050, 0.045),
         onU(0.045, 0.051, 0.047), onU(Math.max(ul - 0.07, 0.08), 0.056, 0.050)];
       tube(sl, null, 1, (k) => (k === 0 ? CUFF : SLEEVE), null, 9, attr);

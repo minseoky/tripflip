@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Builder, M } from './geom.js';
 import { makeMaterial } from './materials.js';
 import { stream } from './prng.js';
+import { RAMEN, lidPoint, chopAxis } from './props.js';
 
 export const ROOM = { x0: -1.6, x1: 1.6, z0: -2.0, z1: 2.0, h: 2.4 };
 export const DESK = { x0: -1.6, x1: -1.02, z0: -1.65, z1: -0.35, top: 0.74, th: 0.03 };
@@ -297,20 +298,52 @@ export function buildRoom(G, seed) {
   // ---- 책상 위 물건 ----
   const top = DESK.top;
   {
-    // 컵라면(빈 컵, 뚜껑 반쯤 젖힘, 젓가락)
+    // 컵라면(빈 컵, 말린 테, 반쯤 벗겨 젖힌 뚜껑, 열린 쪽 테에 걸쳐 둔 나무젓가락) — 형상 정의는 props.js(충돌 검사와 공유)
     const b = new Builder(R('ramen'), 0.03);
-    const cx = -1.36, cz = -0.62;
+    const { cx, cz } = RAMEN;
     b.push(M.t(cx, top, cz));
-    b.lathe([[0.042, 0], [0.047, 0.035], [0.05, 0.07], [0.054, 0.105]], 10, COL.cup, { capTop: false, colors: [COL.cup, COL.cupBand, COL.cup] });
-    b.lathe([[0.050, 0.098], [0.047, 0.098]], 10, 0x8a7a68, { capTop: true, capBottom: false });
-    // 젖힌 뚜껑 조각
-    b.push(M.t(-0.02, 0.106, 0)).push(M.rz(1.15));
-    b.lathe([[0.052, 0], [0.052, 0.003]], 10, COL.foil, { phase: 0.2 });
-    b.pop().pop();
-    b.push(M.t(0, 0.11, 0)).push(M.ry(0.5)).push(M.rz(-0.06));
-    b.box([0, 0, -0.008], [0.21, 0.006, 0.006], COL.chop);
-    b.box([0, 0.002, 0.008], [0.21, 0.006, 0.006], COL.chop);
-    b.pop().pop().pop();
+    b.lathe(RAMEN.outer, 12, COL.cup, { capTop: false, colors: [COL.cup, COL.cupBand, COL.cup] });
+    b.lathe(RAMEN.lip, 12, COL.cup, { capTop: false, capBottom: false });
+    // 안쪽 벽은 바깥을 향한 면이 안쪽(r 감소 → 법선 반전)이 되도록 위→아래 순서, 바닥은 국물 자국 색
+    b.lathe(RAMEN.inner, 12, 0x7a6a58, { capTop: false, capBottom: true });
+    // 뚜껑: u 띠로 잘라 lidPoint 로 접고(붙은 쪽 들뜸·날개 2단), 윗면·아랫면·가장자리를 만든다(두께 0.6 mm)
+    {
+      const L = RAMEN.lid, cuts = [];
+      for (let u = -L.R; u < L.crease - 0.0185; u += 0.0095) cuts.push(u);
+      for (let u = L.crease - 0.018; u < L.crease - 1e-6; u += 0.003) cuts.push(u);
+      cuts.push(L.crease);
+      let acc = L.crease;
+      for (const seg of L.flap) {
+        const end = Math.min(acc + seg.len, L.R);
+        const n = Math.max(1, Math.round((end - acc) / 0.008));
+        for (let k = 1; k <= n; k++) cuts.push(acc + (end - acc) * k / n);
+        acc = end;
+        if (acc >= L.R - 1e-6) break;
+      }
+      const vh = (u) => Math.sqrt(Math.max(L.R * L.R - u * u, 0));
+      const P = (u, v, s) => lidPoint(u, v, s);
+      for (let i = 0; i < cuts.length - 1; i++) {
+        const u0 = cuts[i], u1 = cuts[i + 1], v0 = vh(u0), v1 = vh(u1);
+        b.quad(P(u0, -v0, 1), P(u0, v0, 1), P(u1, v1, 1), P(u1, -v1, 1), COL.white, 0.02);   // 윗면(인쇄 면)
+        b.quad(P(u0, -v0, -1), P(u1, -v1, -1), P(u1, v1, -1), P(u0, v0, -1), COL.foil, 0.02);  // 아랫면(은박)
+        for (const sg of [-1, 1]) b.quad(P(u0, sg * v0, -1), P(u1, sg * v1, -1), P(u1, sg * v1, 1), P(u0, sg * v0, 1), COL.foil, 0.0);  // 가장자리
+      }
+    }
+    // 나무젓가락 한 쌍: 6각 테이퍼 기둥, 아랫면이 평평하게(테에 면으로 얹힘), 끝면은 조금 어둡게
+    for (const st of RAMEN.chop.sticks) {
+      const ax = chopAxis(st);
+      const A = new THREE.Vector3(...ax.a), B = new THREE.Vector3(...ax.b);
+      const d = B.clone().sub(A).normalize();
+      const upv = new THREE.Vector3(0, 1, 0).sub(d.clone().multiplyScalar(d.y)).normalize();
+      const side = new THREE.Vector3().crossVectors(d, upv);
+      const ring = (c, r) => Array.from({ length: 6 }, (_, k) => {
+        const a = k * Math.PI / 3;
+        return c.clone().add(side.clone().multiplyScalar(Math.cos(a) * r)).add(upv.clone().multiplyScalar(Math.sin(a) * r)).toArray();
+      });
+      const ra = ring(A, ax.rA), rb = ring(B, ax.rB);
+      for (let k = 0; k < 6; k++) { const j = (k + 1) % 6; b.quad(ra[k], ra[j], rb[j], rb[k], COL.chop, 0.04); }
+      for (let k = 1; k < 5; k++) { b.tri(ra[0], ra[k + 1], ra[k], 0xa98d64, 0); b.tri(rb[0], rb[k], rb[k + 1], 0xa98d64, 0); }
+    }
     b.pop();
     add(mesh(G, b, {}, 'ramen', { foldable: true, center: [cx, top + 0.06, cz] }));
   }
@@ -344,12 +377,12 @@ export function buildRoom(G, seed) {
     b.push(M.t(cx, top + 0.005, cz)).push(M.ry(0.32));
     b.box([0, 0, 0], [0.072, 0.009, 0.15], COL.phone);
     b.pop().pop();
-    add(mesh(G, b, {}, 'phone', { foldable: true, center: [cx, top, cz] }));
+    add(mesh(G, b, { noSnap: true }, 'phone', { foldable: true, center: [cx, top, cz] }));   // 화면(데칼)과 같은 기준으로 — 둘 다 스냅 제외
     const s = new Builder(R('screen'), 0.0);
-    s.push(M.t(cx, top + 0.0098, cz)).push(M.ry(0.32));
+    s.push(M.t(cx, top + 0.0108, cz)).push(M.ry(0.32));   // INTRO2: 휴대폰 윗면(top+0.0095) 위 1.3 mm(0.3 mm 는 lofi 정점 스냅에서 z-fighting)
     s.quad([-0.032, 0, 0.068], [0.032, 0, 0.068], [0.032, 0, -0.068], [-0.032, 0, -0.068], 0xffffff);
     s.pop().pop();
-    add(mesh(G, s, { unlit: true, color: COL.screen }, 'phone_screen', { foldable: true, center: [cx, top, cz], foldWith: 'phone' }));
+    add(mesh(G, s, { unlit: true, color: COL.screen, noSnap: true }, 'phone_screen', { foldable: true, center: [cx, top, cz], foldWith: 'phone' }));
   }
   {
     // 「트립 캔디」 봉지 — 반쯤 열린 파우치(위쪽 톱니 찢김), 앞면에 코인-눈 도안(글자 없음)

@@ -370,7 +370,8 @@ export function validateContent(raw) {
         const p = prefixOf(e.id);
         if (p !== 'BAS' && !own.includes(p)) E('POUCH_COIN', 'species', id, `pouch[${k}].id`, '주머니 코인은 BAS_ 또는 자기 종족 접두');
       });
-      if (total !== 10) E('POUCH_SIZE', 'species', id, 'pouch', `주머니 합 ${total} ≠ 10`);
+      // START1: v2 데이터는 8(잽4·방패3·특화1, 테스트가 못 박음). v1 에서 메모리 이전한 콘텐츠는 옛 10 이라 8~10 을 받는다.
+      if (total < 8 || total > 10) E('POUCH_SIZE', 'species', id, 'pouch', `주머니 합 ${total} ∉ 8~10`);
     }
     if (stratAware && (!Array.isArray(s.jobClasses) || s.jobClasses.length !== 2)) E('JOB_CLASSES', 'species', id, 'jobClasses', 'jobClasses 는 정확히 2개 {tag,name,line,feel}');
     else if (stratAware) {

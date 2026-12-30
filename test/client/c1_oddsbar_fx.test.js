@@ -238,10 +238,11 @@ describe('원인 표시(cause)', () => {
     assert.equal(causeLabel({ kind: 'ember' }), '← 불씨');
   });
   test('실전 이벤트: 모든 열기 상승에 원인이 붙는다', () => {
-    const { content: c, run: r0 } = battleRun({ seed: 5 });
-    let run = r0;
     let total = 0;
     let withCause = 0;
+    for (const seed of [5, 6, 7, 8]) { // START1: 시작 주머니가 작아져 한 시드만으로는 열기 상승이 적을 수 있다
+    const { content: c, run: r0 } = battleRun({ seed });
+    let run = r0;
     for (let k = 0; k < 30 && run.screen === 'battle'; k++) {
       const b = run.battle;
       const toss = V2.legalActions(c, b).filter((a) => a.type === 'toss');
@@ -252,6 +253,7 @@ describe('원인 표시(cause)', () => {
       const m = attributeCausesV2(r.battleEvents, c, { coinIdx: idx });
       for (const e of r.battleEvents) if (e.t === 'heat' && e.cause !== 'bust') { total++; if (m.has(e)) withCause++; }
       run = r.run;
+    }
     }
     assert.ok(total > 3);
     assert.equal(withCause, total);

@@ -97,19 +97,18 @@ describe('FX70 ③ 유물 문구가 모든 효과 수치를 말한다', () => {
   });
 });
 
-// 통합 전 로그와 줄 단위로 같은지 — 트리거 출처 id 는 종족 → 시작 유물로 맞춰 비교한다(snapshot 도구 norm).
-describe('FX70 ④ 같은 시드 전투 이벤트 로그 동등(6종족 × 10시드)', () => {
-  test('해시 일치', async () => {
+// START1: 시작 주머니가 10→8 로 바뀌어 통합 전 로그 스냅샷과의 줄 단위 동등은 더 성립하지 않는다(FX70 당시 동등은 입증 끝).
+// 대신 같은 시드·같은 정책이면 로그가 같다(결정론)와 6종족이 모두 끝까지 플레이된다는 것만 남긴다.
+describe('FX70 ④ 같은 시드 전투 로그 결정론(6종족 × 10시드, START1 주머니)', () => {
+  test('두 번 돌려도 해시가 같다', async () => {
     const { playBattleLogs } = await import('../../../tools/fx70_snapshot_lib.mjs');
-    const now = playBattleLogs(C);
+    const a = playBattleLogs(C);
+    const b = playBattleLogs(C);
     for (const id of SPECIES) {
-      for (const [i, row] of BEFORE.logs[id].entries()) {
-        const got = now[id][i];
-        assert.equal(got.outcome, row.outcome, `${id} seed ${row.seed} 결과`);
-        assert.equal(got.hp, row.hp, `${id} seed ${row.seed} 체력`);
-        assert.equal(got.n, row.n, `${id} seed ${row.seed} 이벤트 수`);
-        assert.equal(got.sortedHash, row.sortedHash, `${id} seed ${row.seed} 이벤트(순서 무시)`);
-        assert.equal(got.hash, row.hash, `${id} seed ${row.seed} 이벤트 순서`);
+      assert.equal(a[id].length, 10, id);
+      for (const [i, row] of a[id].entries()) {
+        assert.equal(row.hash, b[id][i].hash, `${id} #${i}`);
+        assert.ok(row.n > 0, `${id} #${i}`);
       }
     }
   });

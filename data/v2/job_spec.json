@@ -3713,204 +3713,84 @@
     "SP_glim": [
       {
         "id": "BAS_jab",
-        "count": 2
+        "count": 4
       },
       {
         "id": "BAS_shell",
-        "count": 2
+        "count": 3
       },
       {
         "id": "GLM_star_chart",
-        "count": 1
-      },
-      {
-        "id": "GLM_fortune_dart",
-        "count": 1
-      },
-      {
-        "id": "GLM_oracle_eye",
-        "count": 1
-      },
-      {
-        "id": "GLM_side_glance",
-        "count": 1
-      },
-      {
-        "id": "GLM_sunspot",
-        "count": 1
-      },
-      {
-        "id": "GLM_rewrite",
         "count": 1
       }
     ],
     "SP_moog": [
       {
         "id": "BAS_jab",
-        "count": 2
+        "count": 4
       },
       {
         "id": "BAS_shell",
-        "count": 2
-      },
-      {
-        "id": "MOG_spore_bomb",
-        "count": 1
-      },
-      {
-        "id": "MOG_mushroom_drum",
-        "count": 1
-      },
-      {
-        "id": "MOG_chill_spore",
-        "count": 1
-      },
-      {
-        "id": "MOG_coal_glove",
-        "count": 1
+        "count": 3
       },
       {
         "id": "MOG_ember_cap",
-        "count": 1
-      },
-      {
-        "id": "MOG_slow_burn",
         "count": 1
       }
     ],
     "SP_carapace": [
       {
         "id": "BAS_jab",
-        "count": 2
+        "count": 4
       },
       {
         "id": "BAS_shell",
-        "count": 2
+        "count": 3
       },
       {
         "id": "CAR_shell_slam",
-        "count": 1
-      },
-      {
-        "id": "CAR_spike_curl",
-        "count": 1
-      },
-      {
-        "id": "CAR_tide_pool",
-        "count": 1
-      },
-      {
-        "id": "CAR_claw",
-        "count": 1
-      },
-      {
-        "id": "CAR_molting",
-        "count": 1
-      },
-      {
-        "id": "CAR_shell_toss",
         "count": 1
       }
     ],
     "SP_zizi": [
       {
         "id": "BAS_jab",
-        "count": 2
+        "count": 4
       },
       {
         "id": "BAS_shell",
-        "count": 2
+        "count": 3
       },
       {
         "id": "ZIZ_spark_chain",
-        "count": 1
-      },
-      {
-        "id": "ZIZ_eel_tail",
-        "count": 1
-      },
-      {
-        "id": "ZIZ_pulse",
-        "count": 1
-      },
-      {
-        "id": "ZIZ_current",
-        "count": 1
-      },
-      {
-        "id": "ZIZ_static",
-        "count": 1
-      },
-      {
-        "id": "ZIZ_tail_whip",
         "count": 1
       }
     ],
     "SP_null": [
       {
         "id": "BAS_jab",
-        "count": 2
+        "count": 4
       },
       {
         "id": "BAS_shell",
-        "count": 2
+        "count": 3
       },
       {
         "id": "NUL_shade_blade",
-        "count": 1
-      },
-      {
-        "id": "NUL_inverse_coin",
-        "count": 1
-      },
-      {
-        "id": "NUL_void_drum",
-        "count": 1
-      },
-      {
-        "id": "NUL_shadow_haggle",
-        "count": 1
-      },
-      {
-        "id": "NUL_moth",
-        "count": 1
-      },
-      {
-        "id": "NUL_lights_out",
         "count": 1
       }
     ],
     "SP_echo": [
       {
         "id": "BAS_jab",
-        "count": 2
+        "count": 4
       },
       {
         "id": "BAS_shell",
-        "count": 2
+        "count": 3
       },
       {
         "id": "ECH_twin_coin",
-        "count": 1
-      },
-      {
-        "id": "ECH_jelly_wall",
-        "count": 1
-      },
-      {
-        "id": "ECH_echo_bell",
-        "count": 1
-      },
-      {
-        "id": "ECH_resonator",
-        "count": 1
-      },
-      {
-        "id": "ECH_chorus",
-        "count": 1
-      },
-      {
-        "id": "ECH_jelly_drop",
         "count": 1
       }
     ]
@@ -3919,87 +3799,54 @@
     "SP_glim": {
       "classCoins": {
         "streak": [
-          "별자리표",
-          "운세 다트",
-          "미리보기 눈알",
-          "흑점"
+          "별자리표"
         ],
-        "jackpot": [
-          "곁눈질"
-        ]
+        "jackpot": []
       },
-      "attackCoins": 5
+      "attackCoins": 4
     },
     "SP_moog": {
       "classCoins": {
         "heat": [
-          "포자 폭탄",
-          "버섯 북",
-          "진정 포자",
-          "불씨 갓",
-          "느린 불"
+          "불씨 갓"
         ],
-        "curse": [
-          "숯 장갑"
-        ]
+        "curse": []
       },
-      "attackCoins": 6
+      "attackCoins": 5
     },
     "SP_carapace": {
       "classCoins": {
         "block": [
-          "껍질 박치기",
-          "가시 말기",
-          "조수 웅덩이",
-          "등껍질 투척"
+          "껍질 박치기"
         ],
-        "status": [
-          "집게"
-        ]
+        "status": []
       },
       "attackCoins": 5
     },
     "SP_zizi": {
       "classCoins": {
         "streak": [
-          "스파크 사슬",
-          "전기 펄스",
-          "꼬리 채찍"
+          "스파크 사슬"
         ],
-        "draw": [
-          "뱀장어 꼬리",
-          "정전기"
-        ]
+        "draw": []
       },
-      "attackCoins": 6
+      "attackCoins": 5
     },
     "SP_null": {
       "classCoins": {
         "tails": [
-          "그림자 칼날",
-          "역행 코인",
-          "먹통 북",
-          "그림자 나방",
-          "소등"
+          "그림자 칼날"
         ],
-        "curse": [
-          "그림자 흥정"
-        ]
+        "curse": []
       },
-      "attackCoins": 6
+      "attackCoins": 5
     },
     "SP_echo": {
       "classCoins": {
         "clone": [
-          "쌍둥이 코인",
-          "메아리 종",
-          "울림통",
-          "합창",
-          "젤리 방울"
+          "쌍둥이 코인"
         ],
-        "block": [
-          "젤리 벽"
-        ]
+        "block": []
       },
       "attackCoins": 5
     }

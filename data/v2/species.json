@@ -10,34 +10,14 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 2
+          "count": 4
         },
         {
           "id": "BAS_shell",
-          "count": 2
+          "count": 3
         },
         {
           "id": "GLM_star_chart",
-          "count": 1
-        },
-        {
-          "id": "GLM_fortune_dart",
-          "count": 1
-        },
-        {
-          "id": "GLM_oracle_eye",
-          "count": 1
-        },
-        {
-          "id": "GLM_side_glance",
-          "count": 1
-        },
-        {
-          "id": "GLM_sunspot",
-          "count": 1
-        },
-        {
-          "id": "GLM_rewrite",
           "count": 1
         }
       ],
@@ -47,7 +27,7 @@
       "desc": "앞면이 잘 나오고, 정산 배수가 더 붙는다",
       "flavor": "글림은 코인이 떠 있는 동안 눈을 깜빡이지 않는다. 착지하면 한꺼번에 세 번 깜빡인다.",
       "lines": [
-        "운은 확률이 아니라 태도야.",
+        "확률? 그건 장부에 적힌 거고. 난 코인한테 말을 해.",
         "앞면. 아니, 잠깐. 앞면.",
         "별이 그렇게 말했어. 별이 틀린 건 지난주랑 그 전주뿐이야."
       ],
@@ -67,41 +47,21 @@
     {
       "id": "SP_moog",
       "name": "무그",
-      "subtitle": "버섯 모자 · 탐욕형",
+      "subtitle": "버섯 모자 · 안전형",
       "pitch": "조심스러운 버섯: 위험에 강해요",
       "maxHp": 65,
       "relic": "REL_spore_cap",
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 2
+          "count": 4
         },
         {
           "id": "BAS_shell",
-          "count": 2
-        },
-        {
-          "id": "MOG_spore_bomb",
-          "count": 1
-        },
-        {
-          "id": "MOG_mushroom_drum",
-          "count": 1
-        },
-        {
-          "id": "MOG_chill_spore",
-          "count": 1
-        },
-        {
-          "id": "MOG_coal_glove",
-          "count": 1
+          "count": 3
         },
         {
           "id": "MOG_ember_cap",
-          "count": 1
-        },
-        {
-          "id": "MOG_slow_burn",
           "count": 1
         }
       ],
@@ -133,41 +93,21 @@
     {
       "id": "SP_carapace",
       "name": "카라파스",
-      "subtitle": "갑각 · 방어·반격형",
+      "subtitle": "갑각 · 반격형",
       "pitch": "단단한 껍질: 막고 되받아쳐요",
       "maxHp": 70,
       "relic": "REL_chitin_plate",
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 2
+          "count": 4
         },
         {
           "id": "BAS_shell",
-          "count": 2
+          "count": 3
         },
         {
           "id": "CAR_shell_slam",
-          "count": 1
-        },
-        {
-          "id": "CAR_spike_curl",
-          "count": 1
-        },
-        {
-          "id": "CAR_tide_pool",
-          "count": 1
-        },
-        {
-          "id": "CAR_claw",
-          "count": 1
-        },
-        {
-          "id": "CAR_molting",
-          "count": 1
-        },
-        {
-          "id": "CAR_shell_toss",
           "count": 1
         }
       ],
@@ -203,34 +143,14 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 2
+          "count": 4
         },
         {
           "id": "BAS_shell",
-          "count": 2
+          "count": 3
         },
         {
           "id": "ZIZ_spark_chain",
-          "count": 1
-        },
-        {
-          "id": "ZIZ_eel_tail",
-          "count": 1
-        },
-        {
-          "id": "ZIZ_pulse",
-          "count": 1
-        },
-        {
-          "id": "ZIZ_current",
-          "count": 1
-        },
-        {
-          "id": "ZIZ_static",
-          "count": 1
-        },
-        {
-          "id": "ZIZ_tail_whip",
           "count": 1
         }
       ],
@@ -260,41 +180,21 @@
     {
       "id": "SP_null",
       "name": "눌",
-      "subtitle": "그림자 · 뒷면 특화",
+      "subtitle": "그림자 · 뒷면형",
       "pitch": "뒷면 전문: 어두울수록 강해요",
       "maxHp": 70,
       "relic": "REL_void_pupil",
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 2
+          "count": 4
         },
         {
           "id": "BAS_shell",
-          "count": 2
+          "count": 3
         },
         {
           "id": "NUL_shade_blade",
-          "count": 1
-        },
-        {
-          "id": "NUL_inverse_coin",
-          "count": 1
-        },
-        {
-          "id": "NUL_void_drum",
-          "count": 1
-        },
-        {
-          "id": "NUL_shadow_haggle",
-          "count": 1
-        },
-        {
-          "id": "NUL_moth",
-          "count": 1
-        },
-        {
-          "id": "NUL_lights_out",
           "count": 1
         }
       ],
@@ -334,34 +234,14 @@
       "pouch": [
         {
           "id": "BAS_jab",
-          "count": 2
+          "count": 4
         },
         {
           "id": "BAS_shell",
-          "count": 2
+          "count": 3
         },
         {
           "id": "ECH_twin_coin",
-          "count": 1
-        },
-        {
-          "id": "ECH_jelly_wall",
-          "count": 1
-        },
-        {
-          "id": "ECH_echo_bell",
-          "count": 1
-        },
-        {
-          "id": "ECH_resonator",
-          "count": 1
-        },
-        {
-          "id": "ECH_chorus",
-          "count": 1
-        },
-        {
-          "id": "ECH_jelly_drop",
           "count": 1
         }
       ],

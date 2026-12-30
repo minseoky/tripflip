@@ -90,12 +90,12 @@ const COINS = [
 const SPECIES = [
   {
     id: 'SP_glim', name: '글림', subtitle: '시험', maxHp: 70, relic: 'REL_lucky_antenna',
-    pouch: [{ id: 'BAS_jab', count: 4 }, { id: 'BAS_shell', count: 3 }, { id: 'BAS_penny', count: 1 }, { id: 'GLM_star', count: 2 }],
+    pouch: [{ id: 'BAS_jab', count: 3 }, { id: 'BAS_shell', count: 3 }, { id: 'BAS_penny', count: 1 }, { id: 'GLM_star', count: 1 }],
     modifiers: { headsBonus: 10 }, unlock: {}, sprite: 'species_glim', portrait: 'portrait_glim', desc: '앞면이 잘 나온다',
   },
   {
     id: 'SP_moog', name: '무그', subtitle: '시험', maxHp: 65, relic: 'REL_spore_cap',
-    pouch: [{ id: 'BAS_jab', count: 5 }, { id: 'BAS_shell', count: 4 }, { id: 'MOG_spore', count: 1 }],
+    pouch: [{ id: 'BAS_jab', count: 4 }, { id: 'BAS_shell', count: 3 }, { id: 'MOG_spore', count: 1 }],
     modifiers: { safeHeat: 1, bustDamagePct: 0 }, unlock: {}, sprite: 'species_moog', portrait: 'portrait_moog', desc: '터져도 아프지 않다',
   },
 ];

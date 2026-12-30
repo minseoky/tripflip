@@ -73,7 +73,7 @@ test('폴백: 옛 세이브(직전 보스 없음)·모르는 ID 는 막 공통 �
     for (const bossId of [undefined, null, 'BOSS_unknown']) {
       const r = actIntroLines(flavor, a, { bossId });
       assert.equal(r.bossLine, '');
-      assert.ok(r.lines.length >= 2, a);
+      assert.ok(r.lines.length >= (a === 'ACT_1' ? 1 : 2), a); // ACT_1 은 SLOP4 로 인트로와 겹치는 첫 줄을 뺐다
     }
     assert.deepEqual(mentioned(actIntroLines(flavor, a).lines.join(' ')), [], a);
   }

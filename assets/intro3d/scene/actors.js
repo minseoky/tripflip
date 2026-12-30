@@ -42,17 +42,28 @@ export function solveHand(tl, hd, f, off = null, withMesh = true) {
 // 집기 정렬(오른손 R): attachFrame 의 지문 중점이 캔디 정지 위치와 겹치도록 손목 목표에 더할 오프셋
 export function pinchOffset(tl, candyRest) {
   const hd = tl.hands.find((h) => h.id === 'R');
-  const st = solveHand(tl, hd, tl.candy.attachFrame);
-  return new THREE.Vector3(...candyRest).sub(st.data.pinchPad);
+  // 손목을 옮기면 IK 로 팔 자세가 조금 바뀌므로 고정점 반복(6회면 0.01 mm 아래로 수렴)
+  const off = new THREE.Vector3();
+  for (let k = 0; k < 6; k++) {
+    const st = solveHand(tl, hd, tl.candy.attachFrame, off);
+    off.add(new THREE.Vector3(...candyRest).sub(st.data.pinchPad));
+  }
+  return off;
 }
 
 // 왼손처럼 책상에 놓인 손: 손(팔 제외) 정점 최저점이 restOn.y + gap 에 오도록 하는 y 오프셋(시작 프레임에서 한 번)
 export function restOffset(tl, hd) {
   if (!hd.restOn) return null;
-  const st = solveHand(tl, hd, hd.restOn.frame);
-  let minY = Infinity;
-  for (let i = 0; i < st.data.tip.length; i++) if (st.data.tip[i] > -1.5) minY = Math.min(minY, st.data.pos[3 * i + 1]);
-  return new THREE.Vector3(0, hd.restOn.y + (hd.restOn.gap ?? 0.0002) - minY, 0);
+  const off = new THREE.Vector3();
+  for (let k = 0; k < 6; k++) {
+    const st = solveHand(tl, hd, hd.restOn.frame, off);
+    let minY = Infinity;
+    for (let i = 0; i < st.data.tip.length; i++) if (st.data.tip[i] > -1.5) minY = Math.min(minY, st.data.pos[3 * i + 1]);
+    // 충돌 캡슐(collision_check 와 같은 모델)의 아랫면도 책상 위에 — 메시와 캡슐 중 낮은 쪽 기준(보수적)
+    for (const c of st.caps()) minY = Math.min(minY, Math.min(c.a.y, c.b.y) - c.r);
+    off.y += hd.restOn.y + (hd.restOn.gap ?? 0.0002) - minY;
+  }
+  return off;
 }
 
 export { sideSign };

@@ -1,4 +1,4 @@
-// 종족 선택: 카드 6(전신 idle) · 선택 종족의 시작 주머니 10코인(툴팁) · 시작 유물(종족 효과 전부 — FX70) · 도즈 · 출발.
+// 종족 선택: 카드 6(전신 idle) · 선택 종족의 시작 주머니 8코인(툴팁) · 시작 유물(종족 효과 전부 — FX70) · 도즈 · 출발.
 import { createBackdrop, META_BG } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { avoidRects } from '../tooltip.js';
@@ -221,7 +221,7 @@ export function createSpeciesSelectScene(ctx) {
       }
       // 주머니
       const sh = SH();
-      drawKeywordText(g, '시작 주머니 · 코인 10 (가리키거나 길게 누르면 앞/뒷면)', 184, 228 + sh, { maxWidth: 440, font: 'sm', color: C.mauve_2, shadow: true });
+      drawKeywordText(g, '시작 주머니 · 코인 8 (가리키거나 길게 누르면 앞/뒷면)', 184, 228 + sh, { maxWidth: 440, font: 'sm', color: C.mauve_2, shadow: true });
       coinViews.forEach((v, k) => {
         const hovering = hoverCoin === k;
         const bob = hovering ? -2 : 0;

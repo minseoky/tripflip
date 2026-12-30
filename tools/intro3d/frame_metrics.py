@@ -1,11 +1,20 @@
-"""INTRO1 자동 품질 지표(호스트 python3 + numpy + PIL). 매 렌더 후 실행.
+"""INTRO1/INTRO2 자동 품질 지표(호스트 python3 + numpy + PIL). 매 렌더 후 실행.
 
-usage: nice -n 19 python3 tools/intro3d/frame_metrics.py --frames out/intro1/frames --tag r1 \
-          [--hub out/uiq4/after_hub_idle_1280x720.png] [--camera out/intro1/camera_path.json] [--audit out/intro1/deform_audit.json]
-출력: out/intro1/metrics_<tag>.csv(프레임별) · out/intro1/metrics_<tag>.json(요약·위반 목록)
+usage: nice -n 19 python3 tools/intro3d/frame_metrics.py --frames out/intro2/frames --tag r1 [--outdir out/intro2]
+          [--hub out/uiq4/after_hub_idle_1280x720.png] [--camera ...camera_path.json] [--audit ...deform_audit.json]
+          [--rig out/intro2/rig_check.json] [--collision out/intro2/collision.json] [--silhouette out/intro2/silhouette.json]
+출력: <outdir>/metrics_<tag>.csv(프레임별) · <outdir>/metrics_<tag>.json(요약·위반 목록)
 지표: ① 휘도 Δ ② 프레임 차(MAD)·정지 구간 떨림·홀드 동일성 ③ 에지 고주파 진동(타일별 2차 차분) ④ 그라디언트 밴딩
-      ⑤ 카메라 경로 속도·가속 연속성(타임라인 직접, JS 경로와 교차 검증) ⑥ 변형 감사(NaN·늘어남·가는 조각) ⑦ 컷 프레임 정합
-      + 보라/마젠타 비율(trip32 최근접) · 팔레트 일치율 · 마지막 프레임↔게임 첫 장면 SSIM/히스토그램 거리
+      ⑤ 카메라 경로 속도·가속 연속성 ⑥ 변형 감사 ⑦ 컷 프레임 정합
+      + 보라/마젠타 비율 · 팔레트 일치율 · 마지막 프레임↔게임 첫 장면
+INTRO2(「칠라스 아트 풍」 lofi) 재정의 — 의도된 디더·그레인·정점 스냅 지터는 위반이 아니다:
+  ②③ lofi>0 인 프레임(또는 그 이웃)은 Bayer 주기(내부 4 px = 출력 4k px)로 박스 평균한 휘도에서 잰다(디더·그레인 제거 → 남는 것은
+     의도 외 불연속: 튐·깜빡임). ④ 같은 평균 영상에서. 정지 구간 상한은 그레인 잔여 이론값으로 T_STATIC_LOFI.
+  ⑧ 잡음 예산: 고주파 잔차(원본 − 박스 평균)의 평평한 타일 표준편차 ≤ 1.5×예측 + 1.0. 예측 = √(Δ²/12 + (grain·255)²/12 + 스캔라인²),
+     Δ = 255/(2^bits−1). lofi=0 프레임은 ≤ 0.8(8bit 해시 디더뿐 — 설명되지 않는 잡음 0).
+  ⑨ 윤곽 흔들림(정점 스냅 지터): 내부 해상도 영상(최근접 확대의 칸 가운데 표본)에서 40×40 타일마다 프레임 쌍의 정수 이동량을 SAD 로 찾고,
+     n−1→n→n+1 에서 방향이 뒤집히는(왕복) 타일의 이동량 ≥ 2 내부 px 이면 위반(브리프: 정지 프레임에서 윤곽이 2px 이상 흔들리지 않게).
+  ⑩ 렌더 전 가드: 관절각(rig_check.json)·충돌(collision.json)·손 실루엣(silhouette.json) 위반 수를 합계에 더한다.
 """
 import argparse, csv, json, math, os, sys
 import numpy as np
@@ -19,16 +28,20 @@ TRIP32 = ['#05030f', '#120a2a', '#1d1446', '#2a1f6b', '#3b2d8f', '#4a1a5c', '#2b
 PAL = np.array([[int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)] for h in TRIP32], dtype=np.float32)
 BG, PURPLE, MAGENTA = {0, 1, 2}, {3, 4, 6, 19, 20, 21}, {5, 7, 8, 9, 10}
 
-# 임계값(근거는 docs/INTRO3D.md §지표)
+# 임계값(근거는 docs/INTRO3D.md §5·§12)
 T_LUM = 2.0        # ① 평균 휘도 Δ(0..255)
 T_MAD_POP = 2.5    # ② MAD 가 이웃 중앙값의 몇 배면 튐
 T_MAD_MIN = 1.2    # ② 튐 판정 최소 MAD
 T_STATIC = 0.05    # ② 정지 구간 MAD 상한
+T_STATIC_LOFI = 0.25   # ② lofi 정지 구간: 그레인 잔여(박스 평균 뒤 σ≈0.1)의 MAD 기대 ≈0.11 → 여유 2배
 T_OSC = 0.12       # ③ 타일 고주파 왕복 변화/평균
 T_BAND = 0.5       # ④ 얕은 그라디언트에서 2레벨 이상 단차 비율 상한
-T_ACC = 1e-6       # ⑤ 가속 좌우 극한 차(m/frame², h=1e-3 수치 미분 잡음 ~1e-8 의 100배)
-T_STRETCH = 60.0   # ⑥ 변 늘어남 비 상한(녹기 전 대비)
-T_AXIS = 0.08      # ⑥ 정점–링 중심 거리 상한(m) — 넘으면 떠 있는 조각
+T_ACC = 1e-6       # ⑤ 가속 좌우 극한 차
+T_STRETCH = 60.0   # ⑥ 변 늘어남 비 상한
+T_AXIS = 0.08      # ⑥ 정점–링 중심 거리 상한(m)
+T_NOISE_K, T_NOISE_C, T_NOISE_CLEAN = 1.5, 1.0, 0.8   # ⑧
+T_WOBBLE = 2       # ⑨ 왕복 이동량(내부 px) 이 이 값 이상이면 위반
+LOFI_BOX = 12      # ②③④⑧ lofi 박스(출력 px) — 1080p·×3 에서 Bayer 4×4 주기. 4K(×6)면 24 로 자동
 
 
 def luma(a):
@@ -56,8 +69,7 @@ def tile_hf(y2, gx=16, gy=9):
 
 
 def banding(g, ts=120):
-    """밴딩 = 얕은 그라디언트(평균 경사 < 0.6 레벨/px, 범위 ≥ 6)에서 0 아닌 이웃 차의 절반 넘게가 2레벨 이상 건너뜀.
-    (8비트 양자화된 매끈한 그라디언트는 1레벨 단차만 생긴다. 가파른 부드러운 경계는 경사 조건으로 제외)"""
+    """밴딩 = 얕은 그라디언트(평균 경사 < 0.6 레벨/px, 범위 ≥ 6)에서 0 아닌 이웃 차의 절반 넘게가 2레벨 이상 건너뜀."""
     worst, count = 0.0, 0
     H, W = g.shape
     for y in range(0, H - ts + 1, ts):
@@ -90,62 +102,176 @@ def ssim(a, b, k=7):
     return float(m.mean())
 
 
+def lofi_at(tl, f, out_h):
+    """scene/lofi.js lofiAt 의 파이썬 판(지표용 필드만)."""
+    L = tl.get('lofi')
+    r = {'lofi': 0.0, 'k': 1, 'ih': out_h, 'levels': 0, 'grain': 0.0, 'scan': 0.0}
+    if not L or 'lofi.env' not in tl['tracks']:
+        return r
+    v = min(max(L['default'] * eval_track(tl['tracks']['lofi.env'], f), 0.0), 1.0)
+    r['lofi'] = v
+    if v <= 1e-4:
+        return r
+    st = next((s for s in L['steps'] if v >= s['min'] - 1e-9), None)
+    if st and out_h % st['height'] == 0:
+        r['ih'] = st['height']; r['k'] = out_h // st['height']
+    b = next((s for s in L['bits'] if v >= s['min'] - 1e-9), None)
+    if b:
+        r['levels'] = (1 << b['bits']) - 1
+    r['grain'] = L['grainMax'] * v
+    r['scan'] = L['scanMax'] * v if r['k'] > 1 else 0.0
+    return r
+
+
+def noise_stats(y, lf, box):
+    """⑧ 평평한 타일(박스 평균 경사 작음)에서 고주파 잔차 표준편차의 중앙값과 그 타일의 예측값."""
+    lo = box_down(y, box)
+    up = np.repeat(np.repeat(lo, box, 0), box, 1)
+    h, w = up.shape
+    res = y[:h, :w] - up
+    ts = box * 5
+    vals, preds = [], []
+    gy, gx = np.abs(np.diff(lo, axis=0)), np.abs(np.diff(lo, axis=1))
+    for ty in range(0, lo.shape[0] - 5, 5):
+        for tx in range(0, lo.shape[1] - 5, 5):
+            if gy[ty:ty + 4, tx:tx + 5].max() > 3 or gx[ty:ty + 5, tx:tx + 4].max() > 3:
+                continue
+            t = res[ty * box:ty * box + ts, tx * box:tx * box + ts]
+            m = float(up[ty * box:ty * box + ts, tx * box:tx * box + ts].mean())
+            if m < 6 or m > 245:      # 바닥(검정)·포화 근처는 양자화 오차가 잘려 예측이 안 맞는다
+                continue
+            vals.append(float(t.std()))
+            dq = 255.0 / lf['levels'] if lf['levels'] else 0.0
+            k = lf['k']
+            scan_std = lf['scan'] * m * math.sqrt((1.0 / k) * (1 - 1.0 / k)) if k > 1 else 0.0
+            preds.append(math.sqrt(dq * dq / 12 + (lf['grain'] * 255) ** 2 / 12 + scan_std ** 2))
+    if not vals:
+        return None, None, 0
+    i = int(np.argsort(vals)[len(vals) // 2])
+    return vals[i], preds[i], len(vals)
+
+
+def internal_luma(y, k):
+    """최근접 확대된 칸의 가운데 표본 = 내부 해상도 영상, 그 위에 4×4 이동 평균(Bayer 주기)을 걸어 화면 고정 디더·그레인을 지운다
+    (디더는 화면에 붙어 있어 그대로 두면 '이동 0' 이 잘못 맞는다 — r1 검토에서 확인). 이동 평균이라 1 px 이동 정밀도는 그대로."""
+    o = k // 2
+    z = y[o::k, o::k]
+    c = np.pad(z, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    return (c[4:, 4:] - c[:-4, 4:] - c[4:, :-4] + c[:-4, :-4]) / 16.0
+
+
+def tile_shifts(a, b, ts=40, rng=3):
+    """a→b 정수 이동량(타일별, 질감 있는 타일만). 반환 dict[(ty,tx)] = (dy,dx)."""
+    H, W = a.shape
+    out = {}
+    pad = rng
+    for ty in range(pad, H - ts - pad, ts):
+        for tx in range(pad, W - ts - pad, ts):
+            A = a[ty:ty + ts, tx:tx + ts]
+            if A.std() < 6:
+                continue
+            sads = {}
+            for dy in range(-rng, rng + 1):
+                for dx in range(-rng, rng + 1):
+                    B = b[ty + dy:ty + dy + ts, tx + dx:tx + dx + ts]
+                    sads[(dy, dx)] = float(np.abs(A - B).mean())
+            bd = min(sads, key=lambda k: (sads[k], abs(k[0]) + abs(k[1])))
+            best = sads[bd]
+            # 유일성: 최적에서 2칸 넘게 떨어진 이동 중 가장 좋은 것보다 분명히 나아야(블라인드 날개 같은 주기 무늬는 이동을 확정할 수 없어 뺀다)
+            far = [v for k, v in sads.items() if max(abs(k[0] - bd[0]), abs(k[1] - bd[1])) >= 2]
+            if far and best > 0.7 * min(far):
+                continue
+            z = sads[(0, 0)]
+            out[(ty, tx)] = bd if best < 0.85 * z else (0, 0)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--frames', default='out/intro1/frames')
+    ap.add_argument('--frames', default='out/intro2/frames')
     ap.add_argument('--tag', default='latest')
+    ap.add_argument('--outdir', default='out/intro2')
     ap.add_argument('--hub', default='out/uiq4/after_hub_idle_1280x720.png')
-    ap.add_argument('--camera', default='out/intro1/camera_path.json')
-    ap.add_argument('--audit', default='out/intro1/deform_audit.json')
-    ap.add_argument('--range', default='out/intro1/deform_range.json')
+    ap.add_argument('--camera', default='out/intro2/camera_path.json')
+    ap.add_argument('--audit', default='out/intro2/deform_audit.json')
+    ap.add_argument('--range', default='out/intro2/deform_range.json')
+    ap.add_argument('--rig', default='out/intro2/rig_check.json')
+    ap.add_argument('--collision', default='out/intro2/collision.json')
+    ap.add_argument('--silhouette', default='out/intro2/silhouette.json')
     ap.add_argument('--timeline', default='assets/intro3d/timeline.json')
     a = ap.parse_args()
+    od = os.path.join(ROOT, a.outdir)
     tl = json.load(open(os.path.join(ROOT, a.timeline)))
     N = tl['meta']['frames']
     cuts = cut_frames(tl)
-    shot_start = {s['start']: s for s in tl['shots']}
     flick = set()
     for ev in tl['flicker']:
         for f in ev['frames']:
             flick.add(f)
-        flick.add(max(ev['frames']) + 1)  # 복귀 프레임
-        flick.add(max(ev['frames']) + 2)  # 복귀 둘째 프레임(이득이 2단으로 돌아옴)
+        flick.add(max(ev['frames']) + 1)
+        flick.add(max(ev['frames']) + 2)
     steps = {s['frame'] for s in tl['intendedSteps']}
     excused = set(cuts) | flick | steps
-    post_q = min(steps)  # 이후는 의도된 포스터화
+    post_q = min(s['frame'] for s in tl['intendedSteps'] if not s['name'].startswith('lofi_'))  # 이후는 의도된 포스터화
 
     def shot_of(n):
         for s in tl['shots']:
             if s['start'] <= n <= s['end']:
                 return s['id']
 
-    rows, prev, prev_hist, hfs = [], None, None, []
+    rows, prev, prev_hist = [], None, None
+    hf_c, hf_l, yd_c, yd_l = [], [], [], []
     pm_by_shot = {}
+    lfs, internals = [], {}
+    noise_rows = []
+    out_h = None
     for n in range(N):
         fp = os.path.join(ROOT, a.frames, f'f_{n:04d}.png')
         im = np.asarray(Image.open(fp).convert('RGB'))
+        out_h = im.shape[0]
+        box = LOFI_BOX * out_h // 1080
+        lf = lofi_at(tl, n, out_h)
+        lfs.append(lf)
         y = luma(im.astype(np.float32))
-        yd = box_down(y, 4)
+        yd_c.append(box_down(y, 4)); yd_l.append(box_down(y, box))
+        hf_c.append(tile_hf(box_down(y, 2))); hf_l.append(tile_hf(box_down(y, box)))   # Bayer 한 주기(내부 4 px) 박스 — 디더·그레인을 지운 뒤 고주파
+        if lf['k'] > 1:
+            internals[n] = internal_luma(y, lf['k'])
         hist = np.histogram(y, bins=32, range=(0, 256))[0].astype(np.float64)
         hist /= hist.sum()
         L = float(y.mean())
-        r = {'frame': n, 'shot': shot_of(n), 'L': round(L, 3)}
+        r = {'frame': n, 'shot': shot_of(n), 'L': round(L, 3), 'lofi': round(lf['lofi'], 4), 'k': lf['k']}
         if prev is not None:
+            lofi_pair = lf['lofi'] > 0 or lfs[n - 1]['lofi'] > 0
+            A, B = (yd_l if lofi_pair else yd_c)[n], (yd_l if lofi_pair else yd_c)[n - 1]
             r['dL'] = round(L - prev['L'], 3)
-            r['mad'] = round(float(np.abs(yd - prev['yd']).mean()), 4)
+            r['mad'] = round(float(np.abs(A - B).mean()), 4)
+            r['mad_raw'] = round(float(np.abs(yd_c[n] - yd_c[n - 1]).mean()), 4)
             r['chi2'] = round(float(((hist - prev_hist) ** 2 / (hist + prev_hist + 1e-9)).sum() / 2), 4)
         else:
-            r['dL'], r['mad'], r['chi2'] = 0.0, 0.0, 0.0
-        hfs.append(tile_hf(box_down(y, 2)))
-        bw, bc = banding(im[..., 1]) if n < post_q else (0.0, 0)
+            r['dL'], r['mad'], r['mad_raw'], r['chi2'] = 0.0, 0.0, 0.0, 0.0
+        if n < post_q:
+            g = im[..., 1].astype(np.float32)
+            bw, bc = banding(np.round(box_down(g, box)).astype(np.uint8), ts=30) if lf['lofi'] > 0 else banding(im[..., 1])
+        else:
+            bw, bc = 0.0, 0
         r['band_worst'], r['band_tiles'] = round(bw, 3), bc
+        # ⑧ 잡음 예산
+        ns, npred, nt = noise_stats(y, lf, box)
+        r['noise'] = None if ns is None else round(ns, 3)
+        r['noise_pred'] = None if npred is None else round(npred, 3)
+        if ns is not None:
+            lim = (T_NOISE_K * npred + T_NOISE_C) if lf['lofi'] > 0 else T_NOISE_CLEAN
+            r['noise_ok'] = ns <= lim
+            noise_rows.append((n, ns, npred, lim, nt))
+        else:
+            r['noise_ok'] = True
         cnt, exact = classify(im)
         tot = cnt.sum(); bg = sum(cnt[i] for i in BG)
         pm = sum(cnt[i] for i in PURPLE | MAGENTA)
         r['pm_nobg'] = round(float(pm / max(tot - bg, 1)), 4)
         r['purple_nobg'] = round(float(sum(cnt[i] for i in PURPLE) / max(tot - bg, 1)), 4)
         r['pal_exact'] = round(exact, 4)
-        # 지각 기준 보라: HSV 색상 255–330°, 채도 > 0.25, 명도 > 0.12 인 픽셀 / 명도 > 0.12 픽셀(trip32 최근접은 청회색도 보라로 분류해 과대평가)
         hs = im[::4, ::4].reshape(-1, 3).astype(np.float32) / 255
         mx, mn = hs.max(1), hs.min(1)
         sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
@@ -157,29 +283,54 @@ def main():
         pm_by_shot.setdefault(r['shot'] + '_hue', []).append(r['purple_hue'])
         pm_by_shot.setdefault(r['shot'], []).append(r['pm_nobg'])
         rows.append(r)
-        prev, prev_hist = {'L': L, 'yd': yd}, hist
+        prev, prev_hist = {'L': L}, hist
         if n == N - 2:
             last2 = im.copy()
         if n == N - 1:
             last = im.copy()
-    hfs = np.array(hfs)
+    hf_c, hf_l = np.array(hf_c), np.array(hf_l)
     for n in range(N):
         if 0 < n < N - 1:
-            # 진동 = 타일 고주파 에너지가 n-1→n→n+1 에서 부호를 바꿔 오갈 때의 작은 쪽 변화량(내용 이동처럼 한 방향 변화는 0)
+            use_l = any(lfs[k]['lofi'] > 0 for k in (n - 1, n, n + 1))
+            hfs = hf_l if use_l else hf_c
             d0, d1 = hfs[n] - hfs[n - 1], hfs[n + 1] - hfs[n]
             flip = (d0 * d1) < 0
             amp = np.where(flip, np.minimum(np.abs(d0), np.abs(d1)), 0.0) / (hfs[n - 1:n + 2].mean(0) + 1.0)
             rows[n]['osc'] = round(float(amp.max()), 4)
         else:
             rows[n]['osc'] = 0.0
+    # ⑨ 윤곽 흔들림(내부 해상도, 같은 k 가 이어지는 구간)
+    shifts = {}
+    for n in range(1, N):
+        if n in internals and (n - 1) in internals and internals[n].shape == internals[n - 1].shape and n not in cuts and n not in flick and (n - 1) not in flick:
+            shifts[n] = tile_shifts(internals[n - 1], internals[n])
+    wob_bad, wob_rev1, wob_tiles = [], 0, 0
+    for n in range(1, N - 1):
+        if n in shifts and (n + 1) in shifts:
+            amp_max = 0
+            for key, d0 in shifts[n].items():
+                d1 = shifts[n + 1].get(key)
+                if d1 is None:
+                    continue
+                wob_tiles += 1
+                if d0[0] * d1[0] + d0[1] * d1[1] < 0:
+                    amp = min(max(abs(d0[0]), abs(d0[1])), max(abs(d1[0]), abs(d1[1])))
+                    amp_max = max(amp_max, amp)
+                    if amp == 1:
+                        wob_rev1 += 1
+            rows[n]['wobble'] = amp_max
+            if amp_max >= T_WOBBLE:
+                wob_bad.append(n)
+        else:
+            rows[n].setdefault('wobble', None)
+    rows[0].setdefault('wobble', None); rows[-1].setdefault('wobble', None)
 
     # ① 휘도
     lum_all = [r['frame'] for r in rows if abs(r['dL']) > T_LUM]
-    # 이름 있는 의도 변화 구간: 그 안에서 dL 부호가 한 방향(단조)일 때만 ① 예외 — 왕복(깜빡임)은 여전히 위반
     monotone_ok = set()
     for ch in tl.get('intendedChanges', []):
         a0, a1 = ch['frames']
-        ds = [rows[f]['dL'] for f in range(a0, a1 + 1)]
+        ds = [rows[f]['dL'] for f in range(a0, a1 + 1) if f not in excused]
         if all(d <= 0.05 for d in ds) or all(d >= -0.05 for d in ds):
             monotone_ok |= set(range(a0, a1 + 1))
     lum_bad = [f for f in lum_all if f not in excused and f not in monotone_ok]
@@ -200,7 +351,7 @@ def main():
         shake = eval_track(tl['tracks']['cam.shake'], n) != 0 or eval_track(tl['tracks']['hand.tremor'], n) != 0 and eval_track(tl['tracks']['hand.visible'], n) > 0.5
         if same and not shake and n not in flick and n not in steps and n not in cuts:
             static.append(n)
-    static_bad = [n for n in static if mads[n] > T_STATIC]
+    static_bad = [n for n in static if mads[n] > (T_STATIC_LOFI if lfs[n]['lofi'] > 0 else T_STATIC)]
     hold = tl['holdFrames']
     hold_same = bool(np.array_equal(last2, last)) if hold == [N - 2, N - 1] else None
     # ③ 고주파 진동
@@ -208,10 +359,15 @@ def main():
     for e in excused:
         near |= {e - 1, e, e + 1}
     osc_all = [r['frame'] for r in rows if r['osc'] > T_OSC]
-    osc_bad = [f for f in osc_all if f not in near]
+    # lofi 구간(이웃 포함)은 정점 스냅의 1 px 계단 이동이 의도라 ③ 대신 ⑨(윤곽 왕복 px)로 판정 — ③ 값은 참고로만 남긴다
+    lofi_near = {f for f in range(N) if any(0 <= k < N and lfs[k]['lofi'] > 0 for k in (f - 1, f, f + 1))}
+    osc_lofi_info = [f for f in osc_all if f in lofi_near and f not in near]
+    osc_bad = [f for f in osc_all if f not in near and f not in lofi_near]
     # ④ 밴딩
     band_bad = [r['frame'] for r in rows if r['band_tiles'] > 0]
-    # ⑤ 카메라 연속성(타임라인 직접)
+    # ⑧ 잡음 예산
+    noise_bad = [r['frame'] for r in rows if not r['noise_ok']]
+    # ⑤ 카메라 연속성
     def cam_vec(f):
         c = camera(tl, f)
         return np.array(c['pos'] + c['target'] + [c['fov'] / 100.0] + [x / 100.0 for x in c['rot']] + [c['ortho']])
@@ -229,7 +385,6 @@ def main():
         al, ar = (p0 - 2 * pm1 + pm2) / h ** 2, (pp2 - 2 * pp1 + p0) / h ** 2
         dj = float(np.abs(ar - al).max())
         if dj > T_ACC:
-            # h 를 1/10 로 줄여 다시 잰다: 가속 불연속이면 그대로, 저크 불연속(C2 유지)이면 h 에 비례해 줄어든다
             g = h / 10
             q0, qm1, qm2, qp1, qp2 = cam_vec(f), cam_vec(f - g), cam_vec(f - 2 * g), cam_vec(f + g), cam_vec(f + 2 * g)
             dj2 = float(np.abs((qp2 - 2 * qp1 + q0) / g ** 2 - (q0 - 2 * qm1 + qm2) / g ** 2).max())
@@ -239,8 +394,6 @@ def main():
         worst_acc = max(worst_acc, dj)
         if float(np.abs(vr - vl).max()) > 1e-5:
             vel_jumps.append(f)
-    # 수치 미분 잡음 기준: h=1e-3 에서 C2 함수의 좌우 극한 차는 O(h·jerk) ≈ 1e-8 — 카메라 가속 자체가 ~1e-4 라 1e-6 이면 불연속을 놓치지 않는다
-    # ⑤b 넘침: qh 트랙이 이웃 두 키 값 범위를 벗어나는지(0.1 프레임 간격 표본)
     overshoot = []
     for name, tr in tl['tracks'].items():
         if tr.get('interp', 'qh') != 'qh':
@@ -283,15 +436,30 @@ def main():
         }
     rng = json.load(open(os.path.join(ROOT, a.range))) if os.path.exists(os.path.join(ROOT, a.range)) else None
     # ⑦ 컷 검출
-    detected = [r['frame'] for r in rows if r['mad'] > 12 and r['chi2'] > 0.05 and r['frame'] not in (flick | steps)]
+    detected = [r['frame'] for r in rows if r['mad_raw'] > 12 and r['chi2'] > 0.05 and r['frame'] not in (flick | steps)]
     expected = [s['start'] for s in tl['shots'] if s['cutIn'] and s['start'] > 0]
-    # 이음 평가: 마지막 프레임 vs 게임 첫 장면(허브 캡처 640×360 → ×3 최근접)
+    # ⑩ 렌더 전 가드
+    def load(p):
+        fp = os.path.join(ROOT, p)
+        return json.load(open(fp)) if os.path.exists(fp) else None
+    rig, col, sil = load(a.rig), load(a.collision), load(a.silhouette)
+    guards = {
+        'joint_violations': None if rig is None else rig['violations'],
+        'joint_violation_frames': None if rig is None else rig['violation_frames'],
+        'joint_summary': None if rig is None else rig['summary'],
+        'collision_violations': None if col is None else col['violations'],
+        'collision_violation_frames': None if col is None else col['violation_frames'],
+        'chopsticks_max_mm': None if col is None else {k: v['mm'] for k, v in col.get('chopsticks', {}).items() if k.startswith('chopstick')},
+        'silhouette_checked': None if sil is None else sil['checked'],
+        'silhouette_failed': None if sil is None else sil['failed'],
+    }
+    # 이음 평가
     seam = None
     hubp = os.path.join(ROOT, a.hub)
     if os.path.exists(hubp):
         hub = Image.open(hubp).convert('RGB').resize((640, 360), Image.NEAREST)
         lst = Image.fromarray(last).resize((640, 360), Image.BOX)
-        hub_up = np.asarray(hub.resize((1920, 1080), Image.NEAREST))
+        hub_up = np.asarray(hub.resize((last.shape[1], last.shape[0]), Image.NEAREST))
         ya, yb = luma(np.asarray(lst).astype(np.float32)), luma(np.asarray(hub).astype(np.float32))
         ch, _ = classify(np.asarray(hub), 1)
         cl, _ = classify(np.asarray(lst), 1)
@@ -301,38 +469,49 @@ def main():
         seam = {
             'hub': a.hub,
             'ssim_luma_640': round(ssim(ya, yb), 4),
-            'ssim_luma_1080_up': round(ssim(luma(last.astype(np.float32)), luma(hub_up.astype(np.float32))), 4),
+            'ssim_luma_full_up': round(ssim(luma(last.astype(np.float32)), luma(hub_up.astype(np.float32))), 4),
             'trip32_hist_L1_half': round(float(np.abs(ph - pl).sum() / 2), 4),
-            'trip32_bhattacharyya': round(float(-math.log(max(np.sqrt(ph * pl).sum(), 1e-9))), 4),
             'luma_hist_L1_half': round(float(np.abs(hh - hl).sum() / 2), 4),
             'mean_luma_last_vs_hub': [round(float(ya.mean()), 2), round(float(yb.mean()), 2)],
         }
-        Image.fromarray(np.concatenate([np.asarray(Image.fromarray(last).resize((960, 540), Image.BOX)), np.asarray(hub.resize((960, 540), Image.NEAREST))], 1)).save(os.path.join(ROOT, f'out/intro1/seam_{a.tag}.png'))
+    lofi_frames = [r['frame'] for r in rows if r['lofi'] > 0]
+    nz = [x for x in noise_rows if lfs[x[0]]['lofi'] > 0]
     summary = {
         'tag': a.tag, 'frames': N, 'cuts_timeline': cuts, 'excused_frames': sorted(excused),
+        'lofi': {'frames': [min(lofi_frames), max(lofi_frames)] if lofi_frames else None, 'default': tl.get('lofi', {}).get('default'),
+                 'step_frames': sorted(s['frame'] for s in tl['intendedSteps'] if s['name'].startswith('lofi_')),
+                 'grain_frame_mean_std_levels_theory': round(float(tl['lofi']['grainMax'] * tl['lofi']['default'] * 255 / math.sqrt(12) / math.sqrt(640 * 360)), 4) if tl.get('lofi') else None},
         '1_luma_delta': {'threshold': T_LUM, 'over': lum_all, 'unexcused': lum_bad, 'intended_monotone': sorted(monotone_ok), 'max_abs_unexcused': max([abs(rows[f]['dL']) for f in lum_bad], default=0)},
-        '2_mad': {'pop_all': pop_all, 'pop_unexcused': pop_bad, 'static_frames': len(static), 'static_jitter': static_bad, 'hold_frames_identical': hold_same},
-        '3_hf_oscillation': {'threshold': T_OSC, 'over': osc_all, 'unexcused': osc_bad, 'max': max(r['osc'] for r in rows)},
+        '2_mad': {'pop_all': pop_all, 'pop_unexcused': pop_bad, 'static_frames': len(static), 'static_jitter': static_bad, 'hold_frames_identical': hold_same, 'lofi_box_px': LOFI_BOX * out_h // 1080},
+        '3_hf_oscillation': {'threshold': T_OSC, 'over': osc_all, 'unexcused': osc_bad, 'lofi_informational_judged_by_9': osc_lofi_info, 'max': max(r['osc'] for r in rows)},
         '4_banding': {'frames_with_banded_tiles': band_bad, 'checked_until': post_q - 1},
         '5_camera': {'accel_jumps': acc_jumps, 'vel_jumps': vel_jumps, 'track_overshoot': overshoot, 'worst_accel_lr_diff': worst_acc, 'js_vs_py_max_pos_diff_m': cam_js},
-        '6_deform': {'audit': audit, 'range_sweep': rng},
+        '6_deform': {'audit': audit, 'range_sweep_rows': None if rng is None else len(rng), 'range_sweep_nan': None if rng is None else sum(x['nan'] for x in rng), 'range_sweep_max_stretch': None if rng is None else max(x['maxRatio'] for x in rng)},
         '7_cuts': {'expected': expected, 'detected': detected, 'match': detected == expected},
+        '8_noise_budget': {'violations': noise_bad, 'lofi_noise_measured_median': round(float(np.median([x[1] for x in nz])), 3) if nz else None,
+                           'lofi_noise_pred_median': round(float(np.median([x[2] for x in nz])), 3) if nz else None,
+                           'clean_noise_max': round(max([x[1] for x in noise_rows if lfs[x[0]]['lofi'] == 0], default=0), 3)},
+        '9_wobble': {'threshold_internal_px': T_WOBBLE, 'violations': wob_bad, 'tiles_compared': wob_tiles, 'reversals_1px': wob_rev1,
+                     'max': max([r['wobble'] for r in rows if r.get('wobble') is not None], default=0)},
+        '10_guards': guards,
         'purple_magenta_nobg': {k: {'mean': round(float(np.mean(v)), 4), 'max': round(float(np.max(v)), 4)} for k, v in pm_by_shot.items()},
         'final_frame': {'pm_nobg': rows[-1]['pm_nobg'], 'purple_nobg': rows[-1]['purple_nobg'], 'purple_hue': rows[-1]['purple_hue'], 'pal_exact': rows[-1]['pal_exact']},
         'seam': seam,
     }
+    g = guards
     viol = len(lum_bad) + len(pop_bad) + len(static_bad) + len(osc_bad) + len(band_bad) + len(acc_jumps) + len(vel_jumps) + len(overshoot) \
         + (0 if summary['7_cuts']['match'] else 1) + (0 if hold_same in (True, None) else 1) \
-        + ((audit['nan'] + len(audit['stretch_over_limit']) + len(audit['stray_vertex_frames'])) if audit else 0)
+        + ((audit['nan'] + len(audit['stretch_over_limit']) + len(audit['stray_vertex_frames'])) if audit else 0) \
+        + len(noise_bad) + len(wob_bad) + (g['joint_violations'] or 0) + (g['collision_violations'] or 0) + (g['silhouette_failed'] or 0)
     summary['violations_total'] = viol
-    with open(os.path.join(ROOT, f'out/intro1/metrics_{a.tag}.json'), 'w') as f:
+    with open(os.path.join(od, f'metrics_{a.tag}.json'), 'w') as f:
         json.dump(summary, f, indent=1)
-    keys = ['frame', 'shot', 'L', 'dL', 'mad', 'chi2', 'osc', 'band_worst', 'band_tiles', 'pm_nobg', 'purple_nobg', 'purple_hue', 'pal_exact']
-    with open(os.path.join(ROOT, f'out/intro1/metrics_{a.tag}.csv'), 'w', newline='') as f:
+    keys = ['frame', 'shot', 'lofi', 'k', 'L', 'dL', 'mad', 'mad_raw', 'chi2', 'osc', 'wobble', 'noise', 'noise_pred', 'band_worst', 'band_tiles', 'pm_nobg', 'purple_nobg', 'purple_hue', 'pal_exact']
+    with open(os.path.join(od, f'metrics_{a.tag}.csv'), 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=keys); w.writeheader()
         for r in rows:
             w.writerow({k: r.get(k) for k in keys})
-    print(json.dumps({k: v for k, v in summary.items() if k not in ('excused_frames',)}, indent=1, ensure_ascii=False)[:6000])
+    print(json.dumps({k: v for k, v in summary.items() if k not in ('excused_frames',)}, indent=1, ensure_ascii=False)[:7000])
 
 
 if __name__ == '__main__':

@@ -96,6 +96,8 @@ uniform vec2 uGrid;       // 논리 격자(예 640×360). uRes 와 같으면 픽
 uniform float uPalMix;    // 0..1 팔레트 양자화 혼합
 uniform float uDither;    // Bayer 진폭(0..1, 팔레트 간격 비율)
 uniform vec3 uPal[32];
+uniform float uK;         // INTRO2 lofi: 내부 픽셀 하나의 출력 px 크기(정수, 1 = 끔)
+uniform float uScan;      // INTRO2 lofi ④: 스캔라인(내부 픽셀 행의 마지막 출력 행을 어둡게, 시간 불변)
 varying vec2 vUv;
 
 float bayer4(vec2 p) {
@@ -146,7 +148,42 @@ void main() {
     c = mix(c, bc, uPalMix);
   }
   // 고정(시간 불변) 미세 디더: 8비트 밴딩 완화, 칸 좌표 기준이라 프레임마다 같다
-  if (uPalMix < 0.999) c += (hash(cell) - 0.5) / 255.0;
+  if (uPalMix < 0.999 && uK < 1.5) c += (hash(cell) - 0.5) / 255.0;
+  if (uScan > 0.0 && uK > 1.5) {
+    float row = mod(floor(frag.y), uK);
+    c *= 1.0 - uScan * step(uK - 1.5, row);   // 내부 픽셀 행마다 출력 1행(GL 아래 원점 기준 맨 위 행)
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+// INTRO2 lofi ③④: 내부 해상도에서 ordered dither(Bayer 4×4, 내부 픽셀 고정) + 색 깊이 양자화 + 그레인(프레임 시드 해시, 결정적)
+const LOFI = /* glsl */`
+uniform sampler2D tSrc;
+uniform vec2 uRes;      // 내부 해상도
+uniform float uLevels;  // 2^bits - 1 (31 = 5bit)
+uniform float uQuant;   // 0..1 양자화 혼합
+uniform float uGrain;   // 그레인 진폭(0..1 색 단위, ±/2)
+uniform float uFrame;
+uniform float uDith;    // INTRO2B: 1 = Bayer 디더, 0 = 반올림
+varying vec2 vUv;
+float bayer4(vec2 p) {
+  int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0));
+  int b[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+  return (float(b[x + y * 4]) + 0.5) / 16.0;
+}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 cell = floor(vUv * uRes);
+  vec3 c = texture2D(tSrc, (cell + 0.5) / uRes).rgb;
+  if (uGrain > 0.0) {
+    // 픽셀마다 독립·평균 0(화면 평균 휘도는 거의 그대로 → 형광등 flicker 와 섞이지 않는다). 흑백 그레인(색 얼룩 없음)
+    vec2 o = vec2(mod(uFrame * 37.0, 997.0), mod(uFrame * 91.0, 983.0));
+    c += (hash(cell + o) - 0.5) * uGrain;
+  }
+  if (uQuant > 0.0) {
+    vec3 q = floor(clamp(c, 0.0, 1.0) * uLevels + mix(0.5, bayer4(cell), uDith)) / uLevels;
+    c = mix(c, q, uQuant);
+  }
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -183,8 +220,35 @@ export class Post {
     const pal = TRIP32.map((h) => new THREE.Vector3(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255));
     this.mPixel = sm(PIXEL, {
       tSrc: { value: null }, uRes: { value: new THREE.Vector2(width, height) }, uGrid: { value: new THREE.Vector2(width, height) },
-      uPalMix: { value: 0 }, uDither: { value: 0 }, uPal: { value: pal },
+      uPalMix: { value: 0 }, uDither: { value: 0 }, uPal: { value: pal }, uK: { value: 1 }, uScan: { value: 0 },
     });
+    this.mLofi = sm(LOFI, { tSrc: { value: null }, uRes: { value: new THREE.Vector2(width, height) }, uLevels: { value: 31 }, uQuant: { value: 0 }, uGrain: { value: 0 }, uFrame: { value: 0 }, uDith: { value: 1 } });
+    this.ss = ss;
+    this.sets = { 1: { main: this.main, comp: this.comp, lo: null, iw: width, ih: height } };
+  }
+  // INTRO2 lofi ①: 내부 해상도 k 의 렌더 타깃 묶음(장면 RT = 내부×2 슈퍼샘플·MSAA4, 합성·lofi RT = 내부 해상도, lofi RT 는 최근접 확대)
+  setFor(lf) {
+    if (lf.k === 1) {
+      if (!this.sets.full_lo) this.sets.full_lo = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+      return { ...this.sets[1], lo: this.sets.full_lo };
+    }
+    // INTRO2B lofi.global(aa false): 장면 RT = 내부 해상도 그대로·MSAA 0·최근접 → 점 샘플링(에일리어싱된 윤곽이 카메라와 함께 크롤)
+    const noAA = lf.global && !lf.aa;
+    const key = `${lf.iw}x${lf.ih}${noAA ? 'n' : ''}`;
+    if (!this.sets[key]) {
+      const sl = noAA ? 1 : 2;
+      const flt = noAA ? THREE.NearestFilter : THREE.LinearFilter;
+      this.sets[key] = {
+        main: new THREE.WebGLRenderTarget(lf.iw * sl, lf.ih * sl, { type: THREE.HalfFloatType, samples: noAA ? 0 : 4, minFilter: flt, magFilter: flt }),
+        comp: new THREE.WebGLRenderTarget(lf.iw, lf.ih, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }),
+        lo: new THREE.WebGLRenderTarget(lf.iw, lf.ih, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }),
+        iw: lf.iw, ih: lf.ih,
+        // 무 AA 판은 잔상도 내부 해상도·최근접(반해상도 쌍선형 잔상이 윤곽을 부드럽게 되살리지 않게)
+        ...(noAA ? { g1: new THREE.WebGLRenderTarget(lf.iw, lf.ih, { type: THREE.HalfFloatType, minFilter: flt, magFilter: flt }),
+                     g2: new THREE.WebGLRenderTarget(lf.iw, lf.ih, { type: THREE.HalfFloatType, minFilter: flt, magFilter: flt }) } : {}),
+      };
+    }
+    return this.sets[key];
   }
   pass(mat, target) {
     this.quad.material = mat;
@@ -194,26 +258,42 @@ export class Post {
   // p: {exposure, sat, ca, lens, ghost, vignette, split, hue, bloom, bloomThresh, contrast, tint[3], gridW, palMix, dither}
   run(p, useGhost) {
     const u = this.mComp.uniforms;
+    const lf = p.lofi || { k: 1, lofi: 0 };
+    const set = this.setFor(lf);
+    const main = set.main;
     // 블룸
-    this.mBright.uniforms.tSrc.value = this.main.texture;
+    this.mBright.uniforms.tSrc.value = main.texture;
     this.mBright.uniforms.uThresh.value = p.bloomThresh;
     this.pass(this.mBright, this.b1a);
     const blur = (src, dst, dx, dy) => { this.mBlur.uniforms.tSrc.value = src.texture; this.mBlur.uniforms.uDir.value.set(dx / src.width, dy / src.height); this.pass(this.mBlur, dst); };
     blur(this.b1a, this.b1b, 1, 0); blur(this.b1b, this.b1a, 0, 1);
     blur(this.b1a, this.b2a, 1, 0); blur(this.b2a, this.b2b, 0, 1);
     blur(this.b2b, this.b2a, 1, 0); blur(this.b2a, this.b2b, 0, 1);
-    u.tMain.value = this.main.texture;
-    u.tG1.value = this.g1.texture; u.tG2.value = this.g2.texture;
+    u.tMain.value = main.texture;
+    u.uRes.value.set(set.iw, set.ih);
+    u.tG1.value = (set.g1 || this.g1).texture; u.tG2.value = (set.g2 || this.g2).texture;
     u.tB1.value = this.b1a.texture; u.tB2.value = this.b2b.texture;
     u.uExposure.value = p.exposure; u.uSat.value = p.sat;     u.uLens.value = p.lens; u.uGhost.value = useGhost ? p.ghost : 0; u.uVignette.value = p.vignette;
     u.uSplit.value = p.split; u.uHue.value = p.hue; u.uBloom.value = p.bloom; u.uContrast.value = p.contrast;
     u.uTint.value.set(p.tint[0], p.tint[1], p.tint[2]);
     u.uCA.value = p.ca;
-    this.pass(this.mComp, this.comp);
+    this.pass(this.mComp, set.comp);
+    let src = set.comp;
+    if (lf.lofi > 1e-4 || (lf.global && lf.quant > 0)) {
+      const l = this.mLofi.uniforms;
+      l.tSrc.value = set.comp.texture; l.uRes.value.set(set.iw, set.ih);
+      l.uLevels.value = lf.levels || 31; l.uQuant.value = lf.quant; l.uGrain.value = lf.grain; l.uFrame.value = p.frame;
+      l.uDith.value = lf.dither ?? 1;
+      this.pass(this.mLofi, set.lo);
+      src = set.lo;
+    }
     const x = this.mPixel.uniforms;
-    x.tSrc.value = this.comp.texture;
+    x.tSrc.value = src.texture;
+    x.uK.value = lf.k; x.uScan.value = lf.scan || 0;
     x.uGrid.value.set(p.gridW, p.gridW * this.h / this.w);
     if (p.gridW >= 1920) x.uGrid.value.set(this.w, this.h);
+    // INTRO2B: 전역 내부 해상도가 S4 격자보다 거칠면 격자 = 내부 픽셀(팔레트 Bayer 가 내부 픽셀 안을 쪼개지 않게). 더 고우면 S4 격자 그대로
+    if (lf.global && x.uGrid.value.x > set.iw) x.uGrid.value.set(set.iw, set.ih);
     x.uPalMix.value = p.palMix; x.uDither.value = p.dither;
     this.pass(this.mPixel, null);
   }

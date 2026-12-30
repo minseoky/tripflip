@@ -29,6 +29,8 @@ uniform float uFold;      // 이 물체의 접힘 0..1
 uniform vec3 uFoldCenter; // 월드
 uniform float uFoldAngle; // rad
 uniform float uIsHand;
+uniform vec2 uSnap;       // INTRO2 lofi: 정점 스냅 격자(내부 px). 0 = 끔
+uniform float uNoSnap;    // INTRO2: 얇은 데칼(휴대폰 화면)은 스냅 제외 — 스냅이 거의 같은 평면 두 면의 보간 깊이를 따로 기울여 z-fighting(r3 S1 50–104)
 ${GLSL_MELT}
 attribute float aTip;
 attribute vec3 aAxis;
@@ -82,6 +84,14 @@ void main() {
 #endif
   vViewDist = length(mv.xyz);
   gl_Position = projectionMatrix * mv;
+#ifndef SHADOW_PASS
+  // INTRO2 lofi ②: 정점 스냅(PS1 식) — 화면 좌표를 내부 픽셀 격자 모서리에 붙인다(카메라가 서 있으면 지터 0, 움직이면 1 px 단위로 튐). 결정적.
+  if (uSnap.x > 0.0 && uNoSnap < 0.5 && gl_Position.w > 1e-4) {
+    vec2 px = (gl_Position.xy / gl_Position.w * 0.5 + 0.5) * uSnap;
+    px = floor(px + 0.5);
+    gl_Position.xy = (px / uSnap * 2.0 - 1.0) * gl_Position.w;
+  }
+#endif
 }
 `;
 
@@ -109,11 +119,16 @@ uniform float uFogDensity;
 uniform float uNeon;
 uniform float uIsHand;
 uniform float uAlpha;
+uniform vec4 uLofiFog;    // INTRO2 lofi ⑥: near, far(m), 세기, -
+uniform vec3 uLofiFogColor;
+uniform vec2 uLofiTex;    // INTRO2 lofi ⑤: 셀 크기(m), 명도 진폭
 varying vec3 vWorld;
 varying vec3 vColor;
 varying float vMelt;
 varying float vStrand;
 varying float vViewDist;
+
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 
 // 하드웨어 비교 샘플러(쌍선형 PCF) 3×3 = 텍셀 36개 가중 평균. 노멀 오프셋으로 여드름 제거, 화면 고정 무작위 없음(시간 잡음 0).
 float shadowAt(vec3 N) {
@@ -144,6 +159,11 @@ vec3 neonRamp(float s, float y) {
 void main() {
   vec3 albedo = uColor * vColor;
   vec3 emis = uEmissive;
+  // INTRO2 lofi ⑤: 거친 텍스처 — 월드 고정 셀(물체에 붙음, 필터링 없음)마다 명도 ±amp/2. 손은 제외(움직이는 손에선 무늬가 흘러 보인다)
+  if (uLofiTex.y > 0.0 && uIsHand < 0.5 && uUnlit < 0.5) {
+    vec3 cl = floor(vWorld / uLofiTex.x + 0.5);
+    albedo *= 1.0 + (hash3(cl) - 0.5) * uLofiTex.y;
+  }
   if (uIsHand > 0.5) {
     float k = smoothstep(0.08, 0.85, vMelt) * uNeon;
     vec3 n = neonRamp(vStrand, vWorld.y);
@@ -168,9 +188,13 @@ void main() {
     float fill = max(dot(N, uFillDir), 0.0) * (1.0 - uFlatLight);
     vec3 amb = mix(uAmbGround, uAmbSky, 0.5 + 0.5 * N.y);
     col = albedo * (amb + uLightColor * diff + uFillColor * fill) + emis;
+    // INTRO2: 피부 감싸기 빛(산란 근사) — 말린 손가락 안쪽이 그림자에서 검푸른 장갑처럼 보이던 것(r1 156–191)을 막는다
+    if (uIsHand > 0.5) col += albedo * uLightColor * 0.035 * (1.0 - uFlatLight);
   }
   float fog = 1.0 - exp(-uFogDensity * vViewDist);
   col = mix(col, uFogColor, fog);
+  // INTRO2 lofi ⑥: 선형 거리 안개(PS1 식) — 방 구석·먼 벽이 어둡게 가라앉는다
+  if (uLofiFog.z > 0.0) col = mix(col, uLofiFogColor, smoothstep(uLofiFog.x, uLofiFog.y, vViewDist) * uLofiFog.z);
   gl_FragColor = vec4(col, uAlpha);
 }
 `;
@@ -204,6 +228,10 @@ export function makeGlobals() {
     uFogColor: { value: new THREE.Vector3() },
     uFogDensity: { value: 0.0 },
     uNeon: { value: 0 },
+    uSnap: { value: new THREE.Vector2(0, 0) },
+    uLofiFog: { value: new THREE.Vector4(0, 1, 0, 0) },
+    uLofiFogColor: { value: new THREE.Vector3() },
+    uLofiTex: { value: new THREE.Vector2(1, 0) },
   };
 }
 
@@ -223,6 +251,7 @@ export function makeMaterial(G, opts = {}) {
     uFoldCenter: { value: new THREE.Vector3() },
     uFoldAngle: { value: 0 },
     uAlpha: { value: 1 },
+    uNoSnap: { value: opts.noSnap ? 1 : 0 },
   };
   const uniforms = { ...G, ...local };
   const mat = new THREE.ShaderMaterial({

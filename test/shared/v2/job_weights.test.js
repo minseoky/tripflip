@@ -274,13 +274,13 @@ describe('D4 · 데이터 스키마(strat·job·jobClass·직업군)', () => {
     const per = C.listSpecies().map((s) => job.filter((c) => c.species === s.id).length);
     assert.ok(Math.max(...per) - Math.min(...per) <= 1, String(per));
   });
-  test('시작 주머니는 spec pouches 와 같고(10장) 직업군 2개가 모두 보이며 공격 코인 ≥ 5', () => {
+  test('시작 주머니는 spec pouches 와 같고(8장, START1) 특화 코인이 직업군 중 하나를 보이며 공격 코인 ≥ 4', () => {
     for (const sp of C.listSpecies()) {
       assert.deepEqual(sp.pouch, spec.pouches[sp.id], sp.id);
       const cards = sp.pouch.flatMap((e) => Array(e.count).fill(e.id));
-      assert.equal(cards.length, 10);
-      for (const jc of sp.jobClasses) assert.ok(cards.some((id) => C.getCoin(id).job && C.getCoin(id).strat[0] === jc.tag), `${sp.id} ${jc.tag}`);
-      assert.ok(cards.filter((id) => ['H', 'T'].some((f) => hasAttack(C.getCoin(id).faces[f].instant) || hasAttack(C.getCoin(id).faces[f].payout))).length >= 5, sp.id);
+      assert.equal(cards.length, 8);
+      assert.ok(sp.jobClasses.some((jc) => cards.some((id) => C.getCoin(id).job && C.getCoin(id).strat[0] === jc.tag)), `${sp.id} 직업군 노출 없음`);
+      assert.ok(cards.filter((id) => ['H', 'T'].some((f) => hasAttack(C.getCoin(id).faces[f].instant) || hasAttack(C.getCoin(id).faces[f].payout))).length >= 4, sp.id);
     }
   });
   test('신규 직업 코인 9종: 전부 직업·면 문구 24자 이하', () => {

@@ -77,6 +77,10 @@ def cmd_sheets(a):
     for s in TL['shots'][1:]:
         b = s['start']
         sets.append((f'cut{b}', list(range(b - 12, b + 13))))
+    # INTRO2: lofi 램프(녹기 시작 ±) 매 프레임
+    lr = next((c for c in TL.get('intendedChanges', []) if c['name'] == 'lofi_ramp'), None)
+    if lr:
+        sets.append(('lofi', list(range(lr['frames'][0] - 4, lr['frames'][1] + 5))))
     s3 = next(s for s in TL['shots'] if s['id'].startswith('S3'))
     sets.append(('s3', list(range(s3['start'], s3['end'] + 1, 2))))
     s4 = next(s for s in TL['shots'] if s['id'].startswith('S4'))
@@ -123,6 +127,78 @@ def cmd_strip(a, frames):
     sheet.save(a.out); print(a.out)
 
 
+def cmd_handsheet(a):
+    """INTRO2 손·젓가락 매 프레임 확대 시트(3×4, 프레임 번호). 12프레임 묶음마다 상자(rig_check.json 의 손/손가락/컵라면 상자)를
+    합집합으로 고정해 같은 창에서 움직임을 본다. 배율 2–4(창이 크면 900 px 폭에 맞춰 낮추고 제목에 적는다)."""
+    rig = json.load(open(a.rig))
+    byf = {r['f']: r for r in rig['frames']}
+    lo, hi = map(int, a.range.split('-'))
+    frames = []
+    for f in range(lo, hi + 1):
+        r = byf.get(f)
+        if not r:
+            continue
+        if a.kind == 'ramen':
+            b = r.get('ramen_box')
+        else:
+            h = r['hands'].get(a.hand)
+            b = h and (h['fingers_box'] if a.kind == 'fingers' else h['box'])
+        if b:
+            frames.append((f, b))
+    os.makedirs(a.out, exist_ok=True)
+    made = []
+    for k in range(0, len(frames), 12):
+        chunk = frames[k:k + 12]
+        x0 = min(b[0] for _, b in chunk); y0 = min(b[1] for _, b in chunk)
+        x1 = max(b[2] for _, b in chunk); y1 = max(b[3] for _, b in chunk)
+        mx, my = (x1 - x0) * 0.12 + 8, (y1 - y0) * 0.12 + 8
+        x0, y0, x1, y1 = int(max(x0 - mx, 0)), int(max(y0 - my, 0)), int(min(x1 + mx, 1920)), int(min(y1 + my, 1080))
+        w, h = max(x1 - x0, 16), max(y1 - y0, 16)
+        sc = max(2.0, min(4.0, 560 / w))
+        if w * sc > 900:
+            sc = 900 / w
+        cw, ch = int(w * sc), int(h * sc)
+        W, H = 3 * cw + 16, 4 * ch + 20 + 34
+        sheet = Image.new('RGB', (W, H), (40, 40, 40))
+        dr = ImageDraw.Draw(sheet)
+        dr.text((6, 6), f'{a.name} {a.hand if a.kind != "ramen" else ""} {chunk[0][0]}-{chunk[-1][0]} box {x0},{y0},{w}x{h} x{sc:.2f} (nearest)', fill=(230, 230, 230), font=font(18))
+        for i, (f, _) in enumerate(chunk):
+            im = load(a.frames, f)
+            if im is None:
+                continue
+            c = im.crop((x0, y0, x0 + w, y0 + h)).resize((cw, ch), Image.NEAREST)
+            label(c, f'{f}', 20)
+            sheet.paste(c, (4 + (i % 3) * (cw + 4), 34 + (i // 3) * (ch + 4)))
+        p = os.path.join(a.out, f'{a.name}_{chunk[0][0]:04d}.png')
+        sheet.save(p); made.append(p)
+    print('\n'.join(made))
+
+
+def cmd_lookcmp(a):
+    """INTRO2 룩 비교: --dir 안 v<값>_f_NNNN.png 를 행 = 프레임, 열 = lofi 값으로. --box 로 일부만(최근접 확대)."""
+    vals = a.values.split(',')
+    fr = [int(x) for x in a.list.split(',')]
+    cells = []
+    for f in fr:
+        row = []
+        for v in vals:
+            im = Image.open(os.path.join(a.frames, f'v{v}_f_{f:04d}.png')).convert('RGB')
+            im = box_of(a, im)
+            sc = a.scale
+            im = im.resize((int(im.width * sc), int(im.height * sc)), Image.NEAREST if sc >= 1 else Image.LANCZOS)
+            label(im, f'f{f} lofi {v}', 22)
+            row.append(im)
+        cells.append(row)
+    cw, ch = cells[0][0].size
+    W, H = len(vals) * (cw + 4) + 4, len(fr) * (ch + 4) + 38
+    sheet = Image.new('RGB', (W, H), (40, 40, 40))
+    ImageDraw.Draw(sheet).text((6, 8), a.title or 'lofi look compare', fill=(230, 230, 230), font=font(20))
+    for r, row in enumerate(cells):
+        for c, im in enumerate(row):
+            sheet.paste(im, (4 + c * (cw + 4), 34 + r * (ch + 4)))
+    sheet.save(a.out); print(a.out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd')
@@ -133,7 +209,18 @@ def main():
     ap.add_argument('--scale', type=float, default=1)
     ap.add_argument('--list')
     ap.add_argument('--timeline')
+    ap.add_argument('--rig', default='out/intro2/rig_check.json')
+    ap.add_argument('--hand', default='R')
+    ap.add_argument('--range')
+    ap.add_argument('--kind', default='hand')
+    ap.add_argument('--name', default='hand')
+    ap.add_argument('--values')
+    ap.add_argument('--title')
     a = ap.parse_args()
+    if a.cmd == 'handsheet':
+        return cmd_handsheet(a)
+    if a.cmd == 'lookcmp':
+        return cmd_lookcmp(a)
     if a.cmd == 'sheets':
         cmd_sheets(a)
     elif a.cmd == 'crop':

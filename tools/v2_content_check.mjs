@@ -182,7 +182,7 @@ export async function main() {
     const byCoin = new Map(L('coins').map((c) => [c.id, c]));
     for (const sp of L('species')) {
       const total = (sp.pouch || []).reduce((a, p) => a + p.count, 0);
-      if (total !== 10) err(sp.id, `시작 주머니 합 ${total} ≠ 10`);
+      if (total !== 8) err(sp.id, `시작 주머니 합 ${total} ≠ 8`); // START1: 잽4·방패3·특화1
       for (const p of sp.pouch || []) {
         const c = byCoin.get(p.id);
         if (!c) { err(sp.id, `시작 주머니 코인 ${p.id} 없음`); continue; }

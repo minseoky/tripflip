@@ -1,6 +1,7 @@
-# INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크)
+# INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크 → INTRO2 2차 수정)
 
-> 상태: 스파이크 완료(2026-12-30). 15초 시연 컷 「녹아내림 → 평면화」. 게임 코드·데이터 변경 없음, 커밋 없음.
+> 상태: INTRO2 2차 수정 완료(2026-12-30) — 손 모양·손목·젓가락 관통 수정, 손 좌우 시나리오(`assets/intro3d/SCENARIO.md`), 녹기 전 「칠라스 아트 풍」 저화질. 변경 요약·가정·수치는 **§12**. 게임 코드·데이터 변경 없음, 커밋 없음.
+> INTRO1 원래 상태: 15초 시연 컷 「녹아내림 → 평면화」.
 > 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
 
 ## 1. 왜 이 방식인가
@@ -24,6 +25,23 @@ tools/intro3d/
   probe_*.py · osc_where.py · pw.sh   결함 추적 도구(물체별 기여·그림자 전용 숨김·레이캐스트·진동 타일)
   vendor/         three 0.188.0 고정(npm, MIT LICENSE.three.txt). 저장소 package.json 과 무관
 out/intro1/       영상·4K 정지·시트·지표·검토 기록(review_round_N.md)
+```
+INTRO2 추가(§12):
+```
+assets/intro3d/
+  SCENARIO.md     샷별 연기 지시서·손 좌우 정의(기계 검사 블록 = timeline shots[].hands)
+  scene/rig.js    해부 상수·관절 한계·2관절 IK·전완 회내·손목 FK·각도 재측정·카메라 배치
+  scene/actors.js 손 상태(트랙 → 행렬·포즈·메시·충돌 캡슐), 집기 정렬·책상 얹기 오프셋
+  scene/props.js  컵라면·뚜껑·젓가락 형상 정의(메시·충돌 공용)
+  scene/collide.js SDF·캡슐 침투
+  scene/lofi.js   lofi 강도 → 단계·성분
+tools/intro3d/
+  test/*.test.mjs        node 단위 테스트 26(해부·좌우·관절·충돌·lofi). node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs
+  rig_check.mjs · collision_check.mjs · silhouette_render.sh + silhouette.py   렌더 전 가드 3종
+  review_round.sh        회차 산출(가드 → 지표 → 개요·전환·손·젓가락 시트)
+  look_compare.sh        lofi 0/0.3/0.55/0.8 비교 시트
+  pose_solve.mjs · pinch_world_solve.mjs · lefthand_search.mjs · rig_probe.mjs · frame_probe.mjs · stretch_probe.mjs · thumb_probe.mjs · scenario_facts.py · lofi_steps.mjs · before_probe.mjs · defect_crops.sh   조정·진단 도구
+out/intro2/       영상·4K 정지·시트·지표·검토 기록·defects_before.md
 ```
 
 ## 3. 재현
@@ -116,3 +134,75 @@ bash tools/intro3d/render.sh --frames 0 --glb                 # glb 재생성
 | 6 | 도착: 직원이 대수롭지 않게 접수(2D 게임 쪽 연출) | 6–8 s | 게임 코드(이 파이프라인 밖) | (게임 쪽) |
 | 공통 | 5회차 프레임 검토·지표 루프, 4K 판, 사운드 큐 타이밍 확정 | | 회차당 전체 렌더 ≈ 1 시간 | 1.5 |
 합계 ≈ **6–7 에이전트 일 + 주인님 검토 2회**(콘티·러프 영상, 최종). 사운드 디자인·BGM 은 별도(오디오 큐 이름은 timeline 에 있음). 리스크: 손·팔 클로즈업 확대 시 6각 단면 가독(8각으로 올릴 여지), 공유 호스트 렌더 시간 변동.
+
+## 12. INTRO2 — 2차 수정(2026-12-30): 손 형태·손목·젓가락, 손 좌우, 「칠라스 아트 풍」 저화질
+주인님 피드백(원문): *"손 모양이 부자연스러운 문제, 손목이 이상한 방향으로 꺾인 문제, 젓가락이 컵라면 뚜껑을 관통하는 문제 수정해 줘. 손이 왼손인지 오른손인지 시나리오에서 명확하게 정의하고 진행해. 그리고 손이 녹기 전까지는 깨끗한 그래픽이 아니라 칠라트 아트 같은 특유의 저화질 지크가 포함됐으면 좋겠어. 너무 심하게 말고."*
+산출물·수치: `out/intro2/report.md`. 수정 전 결함 기록: `out/intro2/defects_before.md`. 회차 기록: `out/intro2/review_round_1..5.md`.
+
+### 12.1 가정(자율 결정 — 질문 없이 정한 해석)
+- 「칠라트 아트」 = **Chilla's Art**(일본 인디 호러 스튜디오) 특유의 PS1 풍 저화질·저폴리 룩. 「저화질 지크」 = **저화질 + 지터**(정점 스냅 흔들림)로 읽었다.
+- "너무 심하게 말고" = 정지 한 장으로도 손·방·사물이 읽힘. 기준: 내부 해상도는 게임 논리 해상도와 같은 **640×360**(1080p 에서 ×3), 5 bit 디더, 정점 스냅 1 내부 px, 그레인 ±0.8 %, 스캔라인 5 %, 안개 0.62. 더 거친 270p(lofi 0.8)·덜 거친 540p(0.3)를 비교 시트로 제시.
+- 주인공 = **오른손잡이**. 오른손 R = 젓가락·캔디를 쥐는 손(S1 젓가락도 R 이 놓은 방향 — 손잡이 끝이 사람 오른쪽), 왼손 L = 책상을 짚는 받치는 손(S2 화면 안, S3·S4 화면 밖).
+- 「오른손 손바닥을 내려다본 시점에서 엄지는 왼쪽」 = 손바닥이 아래인(손등이 위인) 오른손을 위에서 본 시점. 손바닥 자체를 마주 보면 엄지는 오른쪽 — 두 경우 모두 테스트(`SCENARIO.md` §0).
+- "손 메시를 좌우 미러링하지 않고" = 음수 스케일(미러 행렬)로 왼손을 만들지 말 것. 같은 해부 상수를 척측 좌표 u 로 정의해 x = s·u 로 놓는다(det +1·감김 바깥 테스트).
+- S2 카메라를 INTRO1 의 "오른쪽 어깨 옆"에서 **왼쪽 어깨 너머**로 바꿨다: 오른손 척측에서는 집는 엄지·검지·캔디가 손등 뒤로 숨어(r1 검토) "집는 동작의 접촉점"을 보여 줄 수 없었다. 오른쪽 어깨는 화면 오른쪽 밖(몸통 모델이 없으므로).
+- 손 실루엣 테스트는 **손을 보여 주는 프레임**(S3 히어로·S2 왼손) + **정준 시점 모델 실루엣**(양손 × 손등/손바닥) + 대조군(주먹)으로 정의했다. 손을 옆(요측)에서 보는 S2 오른손 뻗기는 해부상 손가락이 한 줄로 겹쳐 보이는 게 맞아 5개 기대값을 걸지 않는다.
+
+### 12.2 결함 3건 — 원인 → 수정 → 정량 가드
+| 결함 | 원인(수정 전) | 수정 | 가드(최종) |
+|---|---|---|---|
+| 손 모양 | 손바닥 = 납작 8각 판, 엄지 = 손목에서 바로 나온 6각 막대(무지구 없음), MCP 일직선, 손목 잘록함 없음 | `rig.js ANAT`(손 길이 0.186, 손바닥/중지 0.96, 너비/길이 0.452, 검지<중지>약지>소지, MCP 아치), 8각 타원 손가락(너클·지문 살·손톱), 12점 손바닥 단면(무지구·소지구), 엄지 중수골은 무지구 살에 묻힘 + 대립 회내 결합, 엄지–검지 물갈퀴, 손목 slerp 링. 집기는 엄지·검지 지문이 캔디에 0.15–0.3 mm 로 닿게 수치 풀이 | `anatomy.test.mjs` 7개, 실루엣 14/14(히어로 8·대조군 2·정준 4) |
+| 손목 꺾임 | 손 방향(`hand.fwd/dorsal`)과 팔 방향(`hand.arm`)이 독립 월드 벡터 → 척측 편위 최대 73.5°, 264 손 프레임 중 254 위반 | 어깨 → 2관절 IK → 전완 회내 → 손목 굴곡·편위 FK(트랙이 관절각 자체), 가동 범위·타원 원뿔·도달·팔꿈치·화면 손목 각 검사 | `rig_check.mjs` 450프레임 × 양손 위반 **0**(R 굴곡 0–18°·편위 −5–4°·회내 −40–62°·팔꿈치 54–114°, 화면 손목 각 최대 18.5°), `limits.test.mjs` |
+| 젓가락 관통 | 뚜껑 원판을 컵 중심 근처에서 66° 세웠고 젓가락이 그 평면을 가로지름(침투 4.39 mm), 테에도 1.33 mm | 뚜껑 = 테에 붙은 절반 + 접힌 선(들뜸 1.6 mm)에서 뒤로 젖힌 2단 날개(두께 0.6 mm), 젓가락 = 6각 테이퍼 두 짝을 열린 쪽 테 위에 얹음(두 접점에서 아랫면 = 테 윗면). 메시·충돌이 같은 `props.js` | `collision_check.mjs` 450프레임 침투 > 0.5 mm **0**(젓가락–테 0.00 mm 접촉, 젓가락–뚜껑 −22 mm), `collide.test.mjs`(옛 배치 회귀 검출 포함) |
+
+### 12.3 손 좌우(요약 — 정본 `assets/intro3d/SCENARIO.md`)
+| 샷 | 오른손 R | 왼손 L |
+|---|---|---|
+| S1 | 화면 밖(젓가락 = R 이 놓은 흔적) | 화면 밖 |
+| S2(왼쪽 어깨 너머) | 팔이 화면 오른쪽에서, 손 x 0.45–0.80. 120–130 엄지 화면 왼쪽 → 131–175 아래(캔디 집기 158) → 176–199 손바닥 뒤집기 → 200–209 엄지 오른쪽(손바닥이 카메라 쪽) | 화면 왼쪽 아래 구석, 손등 위, 엄지 화면 오른쪽, 정지 |
+| S3(1인칭) | 화면 오른쪽(x 0.55–0.75), 팔 오른쪽 아래, 손등 위, 엄지 화면 아래 | 화면 밖 |
+`handedness.test.mjs` 가 시나리오 블록 = timeline, 렌더 카메라 투영(매 프레임) = 정의, 메시 엄지 측·det·감김을 검사한다.
+
+### 12.4 lofi 파라미터와 조정법
+- 강도 한 줄: `assets/intro3d/timeline.json` → `"lofi": { "default": 0.55, … }`. 0.3(960×540·6bit, 은은함) / 0.55(640×360·5bit, 기본) / 0.8(480×270·5bit, 거칠고 어두움). 바꾼 뒤 `bash tools/intro3d/render.sh --frames 0-449 --audit --camera` → `encode.sh`.
+- 미리 보기만: `bash tools/intro3d/look_compare.sh 100,165` → `out/intro2/look_compare_full.png`·`_crop.png`(같은 프레임 4값 나란히).
+- 녹기 시작(226)부터 30프레임 동안 0 으로 램프(`tracks['lofi.env']`), 그 사이 238(360→540)·245(540→원래) 두 단계 + 그레인·스캔라인·안개·텍스처가 매끈히 사라지고 색수차가 오른다. 식은 `schema.md §5.6`(Godot/Unity 이식용).
+- 선택 근거: 0.3 은 1차와 차이가 작아 "깨끗한 그래픽"과 구별이 약하고, 0.8 은 270p 에서 S2 손가락 폭이 내부 3–4 px 로 줄어 손가락 사이 틈이 1 px 이하·안개가 책상 끝을 삼킨다. 0.55 는 손가락 5–7 px·틈 2 px 이상으로 실루엣이 유지되면서 벽 셀·디더·스캔라인이 분명히 보인다.
+
+### 12.5 지표 재정의(룩에 맞게)
+의도된 디더·그레인·스냅 지터는 위반이 아니다. ②③④ 는 Bayer 한 주기(출력 12 px) 박스 평균 영상에서, ③ 은 lofi 구간에서 ⑨(윤곽 왕복 ≥ 2 내부 px = 위반)로 대체, ⑧ 잡음 예산(평평한 타일 고주파 잔차 ≤ 1.5×예측 + 1, 예측 = √(Δ²/12 + (grain·255)²/12 + 스캔라인²); lofi 0 구간 ≤ 0.8), ⑩ 렌더 전 가드 3종 합산. 정의는 `frame_metrics.py` 상단·`schema.md §8`.
+
+### 12.6 견적 변동(§11 대비)
+| 항목 | INTRO1 | INTRO2 이후 |
+|---|---|---|
+| 렌더(1080p) | 2.03 s/프레임 | lofi 구간 0.44–0.51 s(내부 640×360×2), 그 밖 ~1.9 s → 이 컷 평균 1.14 s. 60 s 인트로는 lofi 비중에 따라 35–60 분 |
+| 손 포즈 1종당 | 수작업 벡터 | 관절각 트랙 + 가드(관절·충돌)가 즉시 위반 보고 → 포즈 1종 ≈ 0.1 일(집기류는 `pinch_world_solve.mjs` 로 풀이) |
+| 견적 | 6–7 에이전트 일 | **5.5–6.5 에이전트 일**: 리그·가드·lofi 가 생겨 손 클로즈업 샷 공수 −1 일, 대신 양손·소품 접촉(봉지 찢기·캔디 세 알) 충돌 모델 추가 +0.5 일 |
+| 영상 용량(60 s) | webm 15 MB · mp4 38 MB | webm ≈ 39 MB · mp4 ≈ 119 MB(그레인 — §12.8) |
+| 위험 | 6각 단면 가독 | 해결(8각 타원). 남은 위험: 몸통 모델 없음 — 어깨 너머 구도에서 어깨가 화면에 들어오면 팔이 허공에서 끝남(카메라를 어깨 밖에 두는 제약), lofi 에서 얇은 데칼은 스냅 제외 표시(`noSnap`) 필요 |
+
+### 12.7 재현(INTRO2)
+```bash
+node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs   # 단위 테스트 27(해부·좌우·관절·충돌·lofi)
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/rig_check.mjs            # 관절 가드 → out/intro2/rig_check.json
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/collision_check.mjs      # 충돌 가드 → out/intro2/collision.json
+bash tools/intro3d/render.sh --frames 0-449 --audit --camera                         # → out/intro2/frames
+bash tools/intro3d/silhouette_render.sh && python3 tools/intro3d/silhouette.py         # 실루엣 가드
+bash tools/intro3d/review_round.sh r5                                                 # 가드 + 지표 + 시트(review/r5)
+python3 tools/intro3d/osc_reference.py list --metrics out/intro2/metrics_r5.json > out/intro2/ref.txt
+bash tools/intro3d/render.sh --frames @out/intro2/ref.txt --ss 3 --out out/intro2/frames_ref && python3 tools/intro3d/osc_reference.py judge --metrics out/intro2/metrics_r5.json --test out/intro2/frames --ref out/intro2/frames_ref
+bash tools/intro3d/finalize_intro2.sh                                                 # 룩 비교·인코딩(+640×360 저화질)·영상 확인·4K 정지
+python3 tools/intro3d/collect_final.py r5                                             # contact_sheets·metrics_final
+```
+
+### 12.8 결과(최종 = 5회차)
+| 항목 | 값 |
+|---|---|
+| 영상 | mp4 29.7 MB · webm 9.8 MB · 저화질 640×360 webm 0.79 MB(15 s). 60 s 환산 mp4 ≈ 119 MB · webm ≈ 39 MB · 저화질 ≈ 3.2 MB |
+| 렌더 | 1.14 s/프레임(단독; lofi 구간 0.44–0.84, 그 밖 ~1.9), 4K 2.8 s/프레임, VP9 133 s · H.264 36 s |
+| 가드 | 관절 0 · 충돌 0 · 실루엣 14/14 · 좌우 테스트 27/27 |
+| 결정성 | 최종 코드 표본 14프레임 역순·새 프로세스 바이트 동일. 450프레임 전수 재검증(최종 코드, `render.sh --frames 0-449 --verify --out out/intro2/verify_full`)은 호스트 부하(load ~24)로 이 기록 시점에 아직 진행 중 — 끝나면 `out/intro2/determinism_full.json` 에 결과가 남는다(프레임 PNG 는 해시 비교에 쓰이지 않아 미리 삭제). 4회차 전수 검증은 역순 450/450 동일, 새 프로세스 단계만 컵 소스 수정 뒤 실행되어 컵이 보이는 프레임이 달랐다(코드가 바뀐 것 — 컵이 안 보이는 210–279 는 동일). |
+| 지표 | ①②④⑤⑦⑧⑨ 0, ③ 기준본 판정 후 0, ⑥ 최대 56.5 |
+| 영상 충실도 | SSIM Y mp4 0.984 · webm 0.965(디더·그레인 — INTRO1 0.996·0.980) |
+| 보라 | 마지막 프레임 trip32 5.2 %, 팔레트 일치 100 % |
+- 용량: 프레임마다 바뀌는 그레인이 프레임 간 압축을 깨 INTRO1 대비 mp4 3.1배·webm 2.6배. 웹 배포에서 문제면 `lofi.grainMax` 를 낮춘다(디더·해상도·스냅은 시간 불변 또는 카메라 이동 때만 변하므로 영향이 작다 — 미측정).

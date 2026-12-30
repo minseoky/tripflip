@@ -345,7 +345,7 @@
       "id": "REL_croupier_badge", "name": "크루피에 배지", "kind": "boss", "art": "relic_croupier_badge",
       "text": "적 공격 피해 −2(최소 1). 상점 가격 +20%.",
       "modifiers": { "damageTakenFlat": 2, "shopDiscountPct": -20 },
-      "flavor": "직원 배지. 직원은 덜 맞는다. 직원 할인은 없다. 오히려 비싸다."
+      "flavor": "직원 배지. 직원은 덜 맞는다. 직원 할인은 없다."
     },
 
     {

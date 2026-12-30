@@ -1110,9 +1110,54 @@ STORY0 확인 5건 중 판정이 ✎ 인 4건(④ 부제 3·⑤ 글림 말버릇
 | ui_audit | 649건 검사 위반 0 (15분 한도로 중단, exit 124 — 일부 해상도 미완) |
 | tooltip_audit | 86건 위반 0 (15분 한도로 중단, exit 124 — 일부 해상도 미완) |
 | layer_audit | 72상태 위반 0 |
+| resume_audit | 47상태 중 불일치 0(1건은 동적 import 일시 실패 — `--only shop_after_buy` 재실행 일치). 15분 한도로 전 상태는 못 돌았다 |
+| ui_audit --quick | 264상태 위반 0, 부하(공유 호스트)로 끝까지는 못 돌아 중단 |
+| tooltip_audit | 부하로 15분 한도 내 완주 못함(미검증) |
 | resume_audit | 47상태 불일치 0 |
 | 슬롭 린트 `--baseline --fail-on error` | error 0 (허용 26) |
 | v2_content_check | 오류 0, 면 24자 초과 0 |
 | 캡처(Read 로 확인) | `out/slop3/` 허브·인트로 1장면·엔딩 마지막 컷·상점(844×390)·2막 전환 쪽지 + 전체 `out/uiq4/slop3_*.png` — 줄바꿈·잘림 없음, 부제 삭제된 막 화면도 정상 |
 | npm test | 4711 중 4706 통과·실패 0(나머지 5 는 todo) |
 못 한 것: ui_audit·tooltip_audit 은 부하(다른 에이전트 공유 호스트)로 15분 한도 안에 전 해상도를 못 돌았다. 돈 범위는 위반 0.
+
+## SLOP4
+주인님이 승인한 서사 문구 수정 적용(2026-12-30 밤, 포트 8372). 승인 범위 ①②③만 — ④ 세계관 4건(R0732·R0710·R0711·R0122)은 미승인이라 건드리지 않았다. 도구: `tools/slop4/edits.json`(정본)→`apply.mjs`(멱등, 옛 문구가 없으면 건너뜀; `before` 키는 보존, `data/v2/*`·`flavor`·`lore`·`text_diet*`·`slop_baseline` 전수), 가드 `test/tools/slop4_retired.test.js`.
+
+| # | 위치 | 원문 | 새 문구 |
+|---|---|---|---|
+| X02 | `v2/species.json SP_moog.subtitle` | 버섯 모자 · 탐욕형 | 버섯 모자 · 안전형 |
+| X03 | `SP_carapace.subtitle` | 갑각 · 방어·반격형 | 갑각 · 반격형 |
+| X05 | `SP_null.subtitle` | 그림자 · 뒷면 특화 | 그림자 · 뒷면형 (`slop_baseline.json` S22 항목 text 도 동기화) |
+| R0257 | `SP_glim.lines[0]` | 운은 확률이 아니라 태도야. | 확률? 그건 장부에 적힌 거고. 난 코인한테 말을 해. |
+| R0257 변형 | `flavor.json tips` | …콜과 함께 쓰면 확률이 태도가 된다. | …콜과 함께 쓰면 보고 걸 수 있다. |
+| R0627 | `flavor.json actIntro.ACT_1.lines[0]` | 트립 캔디 세 알째였다. 깨어 보니 버섯 갓 위다. … | (줄 삭제 — 인트로 1·2장면이 이미 말함) |
+| R0653 | `flavor.json ending.victory.lines[1]` | “이럴 리 없어. 항상 이기는데.” “오늘까지는.” | (줄 삭제 — 보스 처치 대사가 같은 말) |
+
+- 모순 재확인: 무그 소개 "조심스러운 버섯: 위험에 강해요"·포자 갓(터져도 체력 유지)과 '안전형' 일치, 카라파스 "막고 되받아쳐요"와 '반격형' 일치.
+- "태도" 전수 grep: v2 데이터·flavor·lore 에는 슬로건 잔존 0. 남은 것은 ① 규칙 정의 예시(`slop_rules.json`·`SLOP_RULES.md`·`VOICE.md`, 추상 명사 목록) ② 린트 테스트 픽스처 ③ `text_diet.json` `before`/옛 기록 ④ **v1 동결 파일** `data/species.json`(`?rules=1` 에서만 보임, 손대지 않음). GDD §톤의 인용만 새 문구로 고쳤다. GDD 종족 표(v1 시절 '외계인·탐욕 배수형' 열)는 설계 기록이라 유지.
+- 줄 삭제 영향: `actIntro.ACT_1.lines` 2→1(막 소개 화면이 `lines.slice(0,2)` 로 읽어 인덱스 의존 없음, 보스 줄은 `byBoss` 라 그대로). `act_text.test.js` 폴백 단언을 ACT_1 만 ≥1 로 완화(다른 막 ≥2 유지, 전환 조합 테스트는 2~4막 소개라 영향 없음). 엔딩 `victory.lines` 5→4(`story.test` 3~5줄 범위 안, 컷 비트는 배열 순회라 인덱스 어긋남 없음 — 캡처로 확인).
+- S46 `until_today` 상한 1: "오늘까지는." 은 이제 `lore.json bosses.BOSS_the_house` 한 곳뿐(가드 테스트가 1건 고정). 린트 S44 9→8·S46 7→6.
+- 옛 문구 잔존 0: 가드 테스트가 7건 전부 데이터 파일 전수(`before` 제외)에서 없음을 확인. 옛 부제 패치 스크립트(`tools/story0_subtitle_patch.mjs`)의 매핑 값도 새 문구로 맞춰 재실행해도 되살아나지 않는다.
+
+| 검증 | 결과 |
+|---|---|
+| npm test | 4721 중 4716 통과·실패 0 |
+| v2_content_check | 오류 0 |
+| 슬롭 린트 `--fail-on error --baseline` | error 0(허용 26, stale 0) |
+| smoke_sw1 | 47/47 |
+| smoke_c1 · t1 · fx41(PC·터치) | 통과(t1 27/27, fx41 25/25·30/30) |
+| layer_audit | 72상태 위반 0 |
+| resume_audit | 47상태 중 불일치 0(1건은 동적 import 일시 실패 — `--only shop_after_buy` 재실행 일치). 15분 한도로 전 상태는 못 돌았다 |
+| ui_audit --quick | 264상태 위반 0, 부하(공유 호스트)로 끝까지는 못 돌아 중단 |
+| tooltip_audit | 부하로 15분 한도 내 완주 못함(미검증) |
+| 캡처(Read 확인) | `out/slop4/` pc_·land_ `species_*`·`codex_*`·`intro_*`(마지막 = 1막 소개)·`ending_*` — 부제 새 문구, 1막 소개가 "환각 세계 셋을…" 부터, 엔딩 컷 첫 줄 뒤 바로 "코인 하나가…", 줄바꿈·잘림 없음 (`tools/smoke_slop4.py`) |
+
+## SLOP5
+주인님 승인 2건 적용(포트 8374). `tools/slop5_edits.mjs` 가 `tools/slop4/edits.json` 에 추가 → `slop4/apply.mjs`(v1 `relics.json` 은 코드 리터럴 치환), 가드 `slop4_retired.test.js` 확장.
+
+| # | 위치 | 원문 | 새 문구 |
+|---|---|---|---|
+| R0122 | `REL_croupier_badge.flavor` | …직원 할인은 없다. 오히려 비싸다. | …직원 할인은 없다. (실제 가격 +20%(`shopDiscountPct -20`)는 효과 text 에 이미 명시 — 규칙과 어긋남 없음, 수치 불변) |
+| R0732 | `lore.bosses.BOSS_the_house`(+text_diet 사본) | …규정상 하우스는 항상 이긴다. 오늘까지는. | …규정상 하우스는 항상 이긴다. |
+
+S46 `until_today` 는 상한 0 으로 유지(게임 전체에서 "오늘까지는" 제거). R0710·R0711 은 손대지 않음.
