@@ -4,6 +4,7 @@
 //   R2 식히기: 앞면의 열기 올림·열기 비례 피해와 부딪히는 뒷면의 식히기를 뺀다(잭팟은 원래 열기를 올리지 않는다).
 //   R3 대가: 잭팟은 대가를 치르지 않는다 — 징크스·체력 −·자기 약화/취약·불씨(저주)·저주 추가·손 코인 소멸을 뺀다.
 //   R4 셈 보정: 자기 면을 세는 수치(뒷면 수)가 잭팟에서 빠져 모자라면 잭팟 전용 피해를 더한다.
+//   FX77 눌 예외: 눌(NUL_*) 코인의 징크스는 R3 대가가 아니라 이득(뒷면 전략) — 잭팟에서도 징크스가 걸린다(역행 코인·검은 고양이·쉿·자정·그림자 외상 탭·꼭두각시 6종 복구).
 // why = 감사 표의 한 줄 이유(최악 상황).
 const JINX = { op: 'apply', status: 'jinx' };
 const R1 = (why, extra = {}) => ({ edit: { flip: 'tails', ...extra, rule: extra.rule ?? 'R1' }, why });
@@ -22,7 +23,7 @@ export const DECISIONS = Object.freeze({
   COM_paper_crane: R1('직전 잭팟 코인을 앞면으로 뒤집어 뒷면 단독보다 나쁨'),
   NUL_shadow_mirror: R1('직전 잭팟 코인을 앞면으로 뒤집어 앞면 단독보다 나쁨'),
   NUL_umbra: { edit: { omit: [{ face: 'H', op: 'flip', target: 'allHeads' }], rule: 'R1' }, why: '앞면 전부 뒤집기가 직전 앞면 코인을 깎아 뒷면 단독보다 나쁨' },
-  NUL_puppet: R1('직전 잭팟 코인 뒤집기 + 징크스 — 뒷면 단독보다 13 나쁨(강화)', { omit: [{ face: 'H', ...JINX }], rule: 'R1+R3' }),
+  NUL_puppet: R1('직전 잭팟 코인 뒤집기 — 뒷면 단독보다 나쁨(FX77: 징크스는 눌 예외로 유지)'),
   CUR_mimic_mold: R1('저주: 복제 뒤 직전 코인 뒤집기 + 징크스', { omit: [{ face: 'T', ...JINX }], rule: 'R1+R3' }),
   // ── R2 식히기 ──
   MOG_ember_cap: R2('뒷면 식히기가 먼저 돌아 앞면의 열기 비례 피해가 줄어듦(강화, 열기 6)'),
@@ -31,12 +32,8 @@ export const DECISIONS = Object.freeze({
   MOG_slow_burn: R2('열기 +1 ↔ 식히기 1 상쇄'),
   MOG_puffball: R2('열기 +1 ↔ 식히기 2 상쇄'),
   MOG_compost: R2('열기 +1 ↔ 식히기 1 상쇄'),
-  // ── R3 대가 ──
-  NUL_inverse_coin: R3([JINX], '징크스가 두 번 붙어 뒷면 단독보다 나쁨'),
-  NUL_black_cat: R3([JINX], '징크스 2+1 이 붙어 뒷면 단독보다 나쁨'),
-  NUL_hush: R3([JINX], '앞면 징크스가 붙어 뒷면 단독보다 나쁨'),
-  NUL_midnight: R3([JINX], '앞면 징크스 3 이 붙어 뒷면 단독보다 나쁨'),
-  NUL_shadow_tab: R3([{ face: 'H', ...JINX }, { face: 'H', op: 'addCoin' }], '앞면의 징크스 2·저주 추가가 붙어 뒷면 단독보다 8 나쁨'),
+  // ── R3 대가 ── (FX77: 눌 코인은 징크스를 빼지 않는다 — 역행 코인·검은 고양이·쉿·자정은 표에서 삭제)
+  NUL_shadow_tab: R3([{ face: 'H', op: 'addCoin' }], '앞면의 저주 추가가 붙어 뒷면 단독보다 나쁨(FX77: 징크스는 눌 예외로 유지)'),
   MOG_coal_bed: R3([{ face: 'H', op: 'addCoin' }], '앞면의 저주 추가(뜨거운 숯)가 붙어 뒷면 단독보다 나쁨'),
   MOG_coal_glove: R3([{ face: 'H', op: 'addCoin' }], '앞면의 저주 추가(뜨거운 숯)가 붙어 뒷면 단독보다 나쁨'),
   ECH_mold_twin: R3([{ face: 'H', op: 'addCoin' }], '앞면의 저주 추가(따라쟁이 곰팡이)가 붙어 뒷면 단독보다 나쁨'),

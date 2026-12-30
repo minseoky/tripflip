@@ -79,6 +79,13 @@ ASSETS = {
         ('c_fillhalf', 449, {}, {'tracks': {**ARR, **const(moog__fill=0.5, capfloor__fill=0.6, counter__lower=0.5)}, 'hidden': ['moog_marker', 'puddle']}),
         ('look_c8', 449, {}, {'tracks': ARR, 'hidden': ['moog_marker', 'puddle'], 'look': True}),
     ],
+    # 보라 비율 분리 측정용: 새 자산(창구·패치·갓·스프라이트 + 창구 틀이 된 창틀)만 남기고 방·스파이크 마키는 숨김
+    'isolate_arrival': [
+        ('a_c8_assets_only', 449, {}, {'tracks': ARR, 'hidden': ['room_shell', 'wall_back', 'ceiling', 'outside', 'blinds', 'portal_neon', 'carpet', 'portal_glass',
+                                                                  'lamp_housing', 'lamp_tube', 'desk', 'chair', 'bed', 'laundry', 'clock', 'ramen', 'envelopes', 'photo_frame',
+                                                                  'receipts', 'phone', 'phone_screen', 'phone_reflect', 'bag', 'candy_pick', 'candy_b', 'candy_c',
+                                                                  'moog_marker', 'puddle', 'hand', 'drops']}),
+    ],
     'phone': [
         ('a_top', 120, cam([-1.30, 0.98, -0.98], PHONE, 30), {}),
         ('b_glance', 120, cam([-1.12, 0.84, -0.92], PHONE, 30), {}),

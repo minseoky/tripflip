@@ -3,6 +3,7 @@
 cd /home/agent/work/tripflip
 until [ -f .done/INTRO3A_new_assets ]; do sleep 45; done
 run() { MAXT=$1 bash tools/run_agents.sh $2 $3 >/dev/null 2>&1; }
+run 200 sonnet FX78_face_heat_text_mismatch
 run 200 sonnet FX77_jackpot_lock_null_jinx_pouch_odds
 run 300 opus INTRO3B_c1_c4_acting
 run 250 opus INTRO3C_c7_c8_flatten_arrive

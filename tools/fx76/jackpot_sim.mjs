@@ -54,6 +54,9 @@ export function simContent({ rawEdit = null } = {}) {
 }
 
 /** 이벤트 목록 → 가치(가중치 합)와 내역. */
+// FX77: 눌(NUL_*) 코인의 징크스는 대가가 아니라 이득(뒷면 전략에서 징크스는 뒷면을 부른다 — 주인님 판단). auditCoin 이 코인마다 잠시 바꾼다.
+const NUL_JINX_WEIGHT = 2;
+let jinxWeight = null;
 export function valueOf(events, curseIds) {
   const cut = events.findIndex((e) => e.t === 'turnEnd' && e.side === 'player');
   const evs = cut < 0 ? events : events.slice(0, cut);
@@ -86,7 +89,8 @@ export function valueOf(events, curseIds) {
   }
   let v = 0;
   for (const [k, n] of Object.entries(parts)) {
-    if (k.startsWith('p.')) v += (WEIGHTS.player[k.slice(2)] ?? 0) * n;
+    if (k === 'p.jinx' && jinxWeight !== null) v += jinxWeight * n;
+    else if (k.startsWith('p.')) v += (WEIGHTS.player[k.slice(2)] ?? 0) * n;
     else if (k.startsWith('e.')) v += (WEIGHTS.enemy[k.slice(2)] ?? 0) * n;
     else if (k === 'enemyHeal') v -= n;
     else v += (WEIGHTS[k] ?? 0) * n;
@@ -108,7 +112,11 @@ export const scenarioKey = (sc) => `${sc.prev ? `${sc.prev.id === 'BAS_jab' ? '�
 function finish(env, s, events, depth = 0) {
   const { V: VV, C } = env;
   if (s.pending) {
-    const acts = depth < 6 ? [...s.pending.options.map((_, index) => ({ type: 'choose', index })), { type: 'choose', skip: true }] : [{ type: 'choose', skip: true }];
+    // FX77: 자기 자신 뒤집기는 한 번까지만 센다 — 점멸 코인류가 자기를 번갈아 뒤집어 뽑기를 깊이 한도까지 쌓는 연쇄는 잭팟(면 잠금)이 못 따라 하는 버그성 이득이라 기준에서 뺀다.
+    const src = s.pending.kind === 'flip' ? s.pending.source?.inst : null;
+    const selfFlips = src ? events.filter((e) => e.t === 'flip' && e.inst === src).length : 0;
+    const idxs = s.pending.options.map((o, index) => index).filter((index) => !(src && selfFlips >= 1 && s.pending.options[index] === src));
+    const acts = depth < 6 ? [...idxs.map((index) => ({ type: 'choose', index })), { type: 'choose', skip: true }] : [{ type: 'choose', skip: true }];
     let best = null;
     for (const a of acts) {
       const r = VV.dispatch(C, structuredClone(s), a);
@@ -193,12 +201,14 @@ export const UP_COMBOS = Object.freeze([{ H: 0, T: 0 }, { H: 1, T: 0 }, { H: 0, 
 /** 코인 하나의 상황별 H·T·J 가치와 최악 차이. */
 export function auditCoin(env, id, { up = { H: 0, T: 0 }, full = true } = {}) {
   const rows = [];
+  jinxWeight = id.startsWith('NUL_') ? NUL_JINX_WEIGHT : null;
   for (const sc of scenarios({ full })) {
     const H = runFace(env, id, 'H', sc, up);
     const T = runFace(env, id, 'T', sc, up);
     const J = runFace(env, id, 'J', sc, up);
     rows.push({ sc, key: scenarioKey(sc), H: H.v, T: T.v, J: J.v, gap: Math.round((J.v - Math.max(H.v, T.v)) * 100) / 100, parts: { H: H.parts, T: T.parts, J: J.parts }, harms: harmsOf(J) });
   }
+  jinxWeight = null;
   const worst = rows.reduce((a, b) => (b.gap < a.gap ? b : a), rows[0]);
   return { id, rows, worst };
 }
