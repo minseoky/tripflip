@@ -189,7 +189,14 @@ function toUnits(para) {
     if (noBreakRe && isCjk(ch) && (i === 0 || !isLetterCh(cs[i - 1]))) {
       noBreakRe.lastIndex = 0;
       const m = noBreakRe.exec(cs.slice(i, i + 12).join(''));
-      if (m) { word += m[0]; i += chars(m[0]).length - 1; continue; } // 뒤에 붙는 ×2 같은 기호까지 같은 덩어리
+      if (m) {
+        word += m[0]; // 뒤에 붙는 ×2 같은 기호까지 같은 덩어리
+        i += chars(m[0]).length - 1;
+        // VER2: 키워드 바로 뒤 조사·어미("복제+해요", "열기+가")도 같은 낱말 — 한 글자씩 떼어 내면 "복제해/요." 로 쪼개진다
+        let n = chars(m[0]).length;
+        while (i + 1 < cs.length && HANGUL.test(cs[i + 1]) && HANGUL.test(cs[i]) && n < WORD_MAX) { word += cs[i + 1]; i++; n++; }
+        continue;
+      }
     }
     if (HANGUL.test(ch) && (i === 0 || !HANGUL.test(cs[i - 1]))) {
       let e = i;

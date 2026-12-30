@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "name": "INTRO1 spike — 녹아내림 → 평면화",
+    "version": 1,
+    "fps": 30,
+    "frames": 450,
+    "width": 1920,
+    "height": 1080,
+    "seed": 20261230,
+    "units": "meters, degrees(cam.fov/roll, fold angle, hand pose), frames",
+    "coords": "right-handed, +Y up, camera looks -Z (three.js/glTF). Room floor center = origin, window wall z=-2.0",
+    "logicalGrid": [640, 360]
+  },
+  "shots": [
+    { "id": "S1_room", "start": 0, "end": 119, "cutIn": true, "intent": "토요일 밤 원룸, 책상으로 느린 푸시인" },
+    { "id": "S2_hand", "start": 120, "end": 209, "cutIn": true, "intent": "어깨 너머 — 손이 캔디를 집어 입 쪽으로" },
+    { "id": "S3_melt", "start": 210, "end": 359, "cutIn": true, "intent": "환각: 방이 늘어나고 비틀림, 손끝부터 녹아내림, 물건이 카드로 접힘" },
+    { "id": "S4_flatten", "start": 360, "end": 449, "cutIn": false, "intent": "깊이→0(직교), 셰이딩·해상도 단계 축소, 640×360 + trip32 로 수렴" }
+  ],
+  "safeArea": { "note": "21:9 크롭 = 세로 128..951(1920×823). 핵심 요소는 이 안", "rect1080": [0, 128, 1920, 951] },
+  "holdFrames": [448, 449],
+  "scene": {
+    "light": { "pos": [0.0, 2.3, -0.4], "color": "#f2ebc6", "nominal": 2.4, "att": 0.3 },
+    "ambient": { "sky": "#4a5566", "ground": "#2a2824", "k": 0.55 },
+    "fill": { "dir": [0.15, 0.35, -1.0], "color": "#4a6a9a", "k": 0.5 },
+    "fog": { "color": "#161c25" },
+    "portalColor": "#ffb35a"
+  },
+  "post": { "bloomThresh": 1.3, "ghostOffsets": [3, 6] },
+  "flicker": [
+    { "name": "tube_flicker_a", "shot": "S1_room", "frames": [31, 32], "gain": [0.84, 0.93] },
+    { "name": "tube_flicker_b", "shot": "S1_room", "frames": [77], "gain": [0.9] },
+    { "name": "tube_flicker_c", "shot": "S1_room", "frames": [101, 102, 103], "gain": [0.92, 0.8, 0.94] },
+    { "name": "tube_flicker_d", "shot": "S2_hand", "frames": [166], "gain": [0.88] },
+    { "name": "tube_flicker_e", "shot": "S3_melt", "frames": [228, 229], "gain": [0.72, 0.86] },
+    { "name": "tube_flicker_f", "shot": "S3_melt", "frames": [271], "gain": [0.78] },
+    { "name": "tube_flicker_g", "shot": "S3_melt", "frames": [312, 313], "gain": [0.7, 0.84] },
+    { "name": "tube_flicker_h", "shot": "S3_melt", "frames": [341], "gain": [0.82] }
+  ],
+  "intendedSteps": [
+    { "name": "pixel_step_1", "frame": 384, "grid": 1600, "shadeSteps": 8 },
+    { "name": "pixel_step_2", "frame": 396, "grid": 1280, "shadeSteps": 6 },
+    { "name": "pixel_step_3", "frame": 408, "grid": 960, "shadeSteps": 4 },
+    { "name": "pixel_step_4", "frame": 420, "grid": 640, "shadeSteps": 3 }
+  ],
+  "handheld": [
+    { "axis": "x", "amp": 0.0045, "hz": 0.31, "phase": 0.42 },
+    { "axis": "x", "amp": 0.0018, "hz": 0.87, "phase": 2.71 },
+    { "axis": "y", "amp": 0.0035, "hz": 0.23, "phase": 1.93 },
+    { "axis": "y", "amp": 0.0014, "hz": 0.71, "phase": 4.08 },
+    { "axis": "z", "amp": 0.0025, "hz": 0.17, "phase": 5.12 },
+    { "axis": "yaw", "amp": 0.32, "hz": 0.19, "phase": 3.3 },
+    { "axis": "pitch", "amp": 0.26, "hz": 0.27, "phase": 0.9 },
+    { "axis": "pitch", "amp": 0.1, "hz": 0.63, "phase": 2.2 },
+    { "axis": "roll", "amp": 0.35, "hz": 0.13, "phase": 1.1 }
+  ],
+  "handTremor": [
+    { "axis": "x", "amp": 0.0016, "hz": 0.53, "phase": 0.2 },
+    { "axis": "y", "amp": 0.0014, "hz": 0.41, "phase": 1.7 },
+    { "axis": "z", "amp": 0.0012, "hz": 0.67, "phase": 3.9 }
+  ],
+  "handPoses": [
+    {"name": "relaxed", "fingers": {"index": [16, 26, 12, -4], "middle": [19, 29, 14, 0], "ring": [23, 33, 16, 4], "pinky": [27, 37, 18, 9], "thumb": [42, -55, 14, 10, 10]}},
+    {"name": "reach_open", "fingers": {"index": [8, 10, 6, -7], "middle": [11, 13, 7, -1], "ring": [16, 20, 10, 5], "pinky": [22, 26, 12, 11], "thumb": [62, -58, 20, 2, 4]}},
+    {"name": "pinch", "fingers": {"index": [40, 46, 20, -2], "middle": [48, 62, 30, 2], "ring": [57, 72, 36, 6], "pinky": [64, 78, 40, 11], "thumb": [36, -78, 40, 22, 16]}},
+    {"name": "present", "fingers": {"index": [6, 6, 3, -10], "middle": [4, 5, 3, -2], "ring": [6, 7, 4, 7], "pinky": [10, 10, 5, 16], "thumb": [58, -48, 10, 4, 4]}},
+    {"name": "limp", "fingers": {"index": [24, 20, 12, -6], "middle": [22, 18, 10, -1], "ring": [26, 22, 12, 5], "pinky": [30, 26, 14, 12], "thumb": [48, -52, 18, 12, 10]}}
+  ],
+  "handRestPose": 3,
+  "melt": { "delays": { "thumb": 0.18, "index": 0.0, "middle": 0.05, "ring": 0.09, "pinky": 0.03, "palm": 0.35 } },
+  "drips": [
+    { "finger": "index", "frame": 276, "grow": 12, "color": "#34d8f0" },
+    { "finger": "pinky", "frame": 290, "grow": 12, "color": "#ffb040" },
+    { "finger": "middle", "frame": 303, "grow": 12, "color": "#e0459a" },
+    { "finger": "index", "frame": 316, "grow": 12, "color": "#ffb040" },
+    { "finger": "ring", "frame": 325, "grow": 12, "color": "#34d8f0" },
+    { "finger": "middle", "frame": 336, "grow": 12, "color": "#34d8f0" },
+    { "finger": "thumb", "frame": 344, "grow": 12, "color": "#e0459a" },
+    { "finger": "pinky", "frame": 351, "grow": 12, "color": "#e0459a" }
+  ],
+  "candy": { "id": "candy_pick", "attachFrame": 158, "hideFrame": 210, "align": { "range": [120, 209] } },
+  "fold": [
+    { "id": "chair", "delay": 0.0, "span": 0.4, "angle": 50 },
+    { "id": "ramen", "delay": 0.05, "span": 0.4, "angle": -30 },
+    { "id": "receipts", "delay": 0.1, "span": 0.4, "angle": 25 },
+    { "id": "candy_b", "delay": 0.12, "span": 0.4, "angle": 40 },
+    { "id": "phone", "delay": 0.15, "span": 0.4, "angle": -35 },
+    { "id": "candy_c", "delay": 0.18, "span": 0.4, "angle": -40 },
+    { "id": "bag", "delay": 0.2, "span": 0.4, "angle": 30 },
+    { "id": "laundry", "delay": 0.25, "span": 0.4, "angle": 20 },
+    { "id": "clock", "delay": 0.3, "span": 0.4, "angle": 0 },
+    { "id": "desk", "delay": 0.35, "span": 0.45, "angle": 0 },
+    { "id": "blinds", "delay": 0.4, "span": 0.4, "angle": 0 },
+    { "id": "bed", "delay": 0.45, "span": 0.45, "angle": 0 }
+  ],
+  "audioCues": [
+    { "name": "amb_room_hum", "frame": 0 },
+    { "name": "tube_tick", "frame": 31 },
+    { "name": "phone_buzz", "frame": 50 },
+    { "name": "tube_tick", "frame": 101 },
+    { "name": "cut_hand", "frame": 120 },
+    { "name": "bag_rustle", "frame": 138 },
+    { "name": "candy_pick", "frame": 158 },
+    { "name": "candy_mouth", "frame": 205 },
+    { "name": "melt_drone_in", "frame": 210 },
+    { "name": "tube_tick", "frame": 228 },
+    { "name": "drip", "frame": 276 },
+    { "name": "drip", "frame": 303 },
+    { "name": "drip", "frame": 336 },
+    { "name": "flatten_whoosh", "frame": 360 },
+    { "name": "pixel_step", "frame": 384 },
+    { "name": "pixel_step", "frame": 396 },
+    { "name": "pixel_step", "frame": 408 },
+    { "name": "pixel_step", "frame": 420 },
+    { "name": "lobby_sting", "frame": 440 }
+  ],
+  "tracks": {
+    "cam.pos": { "interp": "qh", "keys": [
+      [0, [0.6, 1.52, 1.05]], [60, [0.18, 1.52, 0.36]], [119, [-0.22, 1.58, -0.18]], [120, [-0.86, 1.07, -1.44], {"cut": true}], [209, [-0.86, 1.08, -1.46]], [210, [-0.08, 1.24, 0.14], {"cut": true}], [300, [-0.05, 1.25, 0.3]], [360, [0.0, 1.3, 0.7]], [395, [0.0, 1.95, 1.25]], [426, [0.0, 2.39, 1.56]] ] },
+    "cam.target": { "interp": "qh", "keys": [
+      [0, [-1.22, 0.84, -1.02]], [119, [-1.3, 0.74, -1.0]], [120, [-1.2, 0.76, -1.06], {"cut": true}], [165, [-1.15, 0.84, -1.1]], [209, [-1.02, 1.0, -1.22]], [210, [-0.05, 0.9, -1.6], {"cut": true}], [300, [0.0, 0.97, -1.8]], [360, [0.0, 1.05, -2.0]], [395, [0.0, 0.85, -2.0]], [426, [0.0, 0.571, -2.0]] ] },
+    "cam.fov": { "interp": "qh", "keys": [
+      [0, 50], [119, 44],
+      [120, 46, { "cut": true }], [209, 44],
+      [210, 58, { "cut": true }], [250, 62], [300, 82], [345, 74], [360, 62], [395, 52], [426, 43.3] ] },
+    "cam.roll": { "interp": "qh", "keys": [
+      [0, 0], [119, 0], [120, 0, { "cut": true }], [209, 0],
+      [210, 0, { "cut": true }], [262, -4], [312, 6], [352, -2], [390, 0] ] },
+    "cam.ortho": { "interp": "qh", "keys": [[0, 0], [368, 0], [420, 1], [449, 1]] },
+    "cam.shake": { "interp": "qh", "keys": [
+      [0, 0], [119, 0], [120, 1, { "cut": true }], [209, 1], [210, 0.6, { "cut": true }], [340, 0.6], [384, 0] ] },
+
+    "hand.visible": { "interp": "step", "keys": [[0, 0], [120, 1], [384, 0]] },
+    "hand.wrist": { "interp": "qh", "keys": [
+      [120, [-0.96, 0.84, -1.3]], [148, [-1.05, 0.82, -1.1]], [158, [-1.06, 0.815, -1.09], {"stop": true}], [176, [-1.04, 0.9, -1.16]], [209, [-1.0, 0.9, -1.27]], [210, [-0.08, 1.1, -0.02], {"cut": true}], [300, [-0.075, 1.09, -0.03]], [345, [-0.07, 1.04, -0.06]], [383, [-0.06, 0.72, -0.12]] ] },
+    "hand.fwd": { "interp": "qh", "keys": [
+      [120, [-0.85, -0.3, 0.3]], [150, [-0.7, -0.65, 0.25]], [176, [-0.5, 0.3, 0.2]], [209, [0.1, 0.9, -0.3]], [210, [0.06, 0.1, -1.0], {"cut": true}], [383, [0.06, 0.0, -1.0]] ] },
+    "hand.arm": { "interp": "qh", "keys": [
+      [120, [0.25, -0.15, -0.95]], [150, [0.2, -0.17, -0.97]], [176, [0.2, -0.3, -0.93]], [209, [0.1, -0.85, -0.5]], [210, [0.1, -0.35, 0.93], {"cut": true}], [383, [0.1, -0.4, 0.9]] ] },
+    "chair.visible": { "interp": "step", "keys": [[0, 1], [120, 0]] },
+    "hand.dorsal": { "interp": "qh", "keys": [
+      [120, [0.15, 1.0, 0.25]], [150, [0.25, 0.8, 0.1]], [176, [-0.2, 0.4, 0.8]], [209, [-0.6, -0.3, 0.7]], [210, [-0.15, 1.0, 0.12], {"cut": true}], [383, [-0.15, 1.0, 0.12]] ] },
+    "hand.pose": { "interp": "qh", "keys": [
+      [120, 0.4], [140, 1.0], [150, 1.0], [158, 2.0], [209, 2.0],
+      [210, 3.0, { "cut": true }], [300, 3.3], [360, 4.0] ] },
+    "hand.tremor": { "interp": "qh", "keys": [[120, 0.3], [209, 0.3], [210, 0.6, { "cut": true }], [383, 0.8]] },
+    "hand.melt": { "interp": "qh", "keys": [[0, 0], [226, 0], [262, 0.16], [300, 0.48], [340, 0.84], [366, 1.0]] },
+    "hand.dripLen": { "interp": "qh", "keys": [[0, 0.06], [226, 0.06], [300, 0.15], [366, 0.26]] },
+    "hand.neon": { "interp": "qh", "keys": [[0, 0], [240, 0], [300, 0.6], [350, 1.0]] },
+
+    "room.stretchZ": { "interp": "qh", "keys": [[0, 0], [236, 0], [300, 0.55], [345, 0.8], [372, 0.5], [420, 0]] },
+    "room.stretchY": { "interp": "qh", "keys": [[0, 0], [240, 0], [310, 0.18], [350, 0.25], [404, 0]] },
+    "room.twist": { "interp": "qh", "keys": [[0, 0], [245, 0], [300, 0.09], [330, -0.05], [362, 0.03], [410, 0]] },
+    "room.wobble": { "interp": "qh", "keys": [[0, 0], [250, 0], [310, 0.025], [360, 0.02], [410, 0]] },
+    "fold.amount": { "interp": "qh", "keys": [[0, 0], [255, 0], [352, 1.2], [449, 1.2]] },
+    "portal.glow": { "interp": "qh", "keys": [[0, 0], [262, 0], [320, 0.35], [360, 0.7], [400, 1.0], [449, 1.0]] },
+    "marker.form": { "interp": "qh", "keys": [[0, 0], [396, 0], [440, 1.0], [449, 1.0]] },
+    "carpet.extend": { "interp": "qh", "keys": [[0, 0], [372, 0], [420, 1.0], [449, 1.0]] },
+    "ceiling.alpha": { "interp": "qh", "keys": [[0, 1], [376, 1], [400, 0], [449, 0]] },
+    "phone.glow": { "interp": "qh", "keys": [[0, 0], [48, 0], [56, 1], [92, 1], [104, 0]] },
+
+    "light.intensity": { "interp": "qh", "keys": [[0, 2.4], [260, 2.4], [330, 2.0], [380, 1.5], [420, 1.3]] },
+    "light.flat": { "interp": "qh", "keys": [[0, 0], [372, 0], [416, 1.0], [449, 1.0]] },
+    "light.shadowK": { "interp": "qh", "keys": [[0, 0.75], [372, 0.75], [410, 0.0], [449, 0.0]] },
+    "light.flatGain": { "interp": "qh", "keys": [[0, 0.6], [449, 0.6]] },
+    "fog.density": { "interp": "qh", "keys": [[0, 0.07], [260, 0.07], [330, 0.1], [420, 0.0]] },
+    "shade.steps": { "interp": "step", "keys": [[0, 32], [384, 8], [396, 6], [408, 4], [420, 3]] },
+
+    "post.grid": { "interp": "step", "keys": [[0, 1920], [384, 1600], [396, 1280], [408, 960], [420, 640]] },
+    "post.palMix": { "interp": "qh", "keys": [[0, 0], [384, 0], [420, 1.0], [449, 1.0]] },
+    "post.dither": { "interp": "qh", "keys": [[0, 0], [400, 0], [420, 0.3], [449, 0.3]] },
+    "post.exposure": { "interp": "qh", "keys": [[0, 1.0], [260, 1.0], [330, 1.1], [420, 1.15]] },
+    "post.sat": { "interp": "qh", "keys": [
+      [0, 0.45], [119, 0.45], [120, 0.5, { "cut": true }], [209, 0.5],
+      [210, 0.55, { "cut": true }], [250, 0.6], [300, 1.1], [350, 1.45], [400, 1.3], [449, 1.25] ] },
+    "post.tint": { "interp": "qh", "keys": [[0, [0.92, 0.98, 1.07]], [250, [0.92, 0.98, 1.07]], [320, [1.0, 1.0, 1.0]]] },
+    "post.ca": { "interp": "qh", "keys": [[0, 0.6], [250, 1.0], [300, 6.0], [350, 9.0], [390, 4.0], [420, 0.0]] },
+    "post.lens": { "interp": "qh", "keys": [[0, 0.0], [250, 0.0], [310, 0.12], [350, 0.18], [400, 0.05], [420, 0.0]] },
+    "post.ghost": { "interp": "qh", "keys": [[0, 0], [255, 0], [300, 0.6], [345, 0.85], [385, 0.3], [410, 0]] },
+    "post.vignette": { "interp": "qh", "keys": [[0, 0.55], [300, 0.7], [400, 0.4], [420, 0.25]] },
+    "post.split": { "interp": "qh", "keys": [[0, 0], [260, 0], [320, 0.5], [360, 0.7], [410, 0.4], [449, 0.4]] },
+    "post.hue": { "interp": "qh", "keys": [[0, 0], [270, 0], [330, 0.25], [362, -0.15], [410, 0]] },
+    "post.bloom": { "interp": "qh", "keys": [[0, 0.35], [260, 0.35], [360, 0.6], [420, 0.4]] },
+    "post.contrast": { "interp": "qh", "keys": [[0, 1.0], [360, 1.0], [420, 1.1]] }
+  }
+}

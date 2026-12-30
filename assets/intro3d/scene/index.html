@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- INTRO1 렌더 하니스. 저장소 루트를 웹 루트로 본다(render_frames.py 가 가상 호스트로 연결, 포트 없음).
+     쿼리: ?w=1920&h=1080  → window.intro 가 준비되면 window.introReady = true -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>INTRO1 render harness</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/tools/intro3d/vendor/node_modules/three/build/three.module.js",
+  "three/addons/": "/tools/intro3d/vendor/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { createIntro } from './main.js';
+const q = new URLSearchParams(location.search);
+const width = +(q.get('w') || 1920), height = +(q.get('h') || 1080);
+const tl = await (await fetch('../timeline.json')).json();
+const canvas = document.getElementById('c');
+canvas.width = width; canvas.height = height;
+canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+try {
+  window.intro = createIntro(canvas, tl, { width, height });
+  window.introTimeline = tl;
+  window.introReady = true;
+} catch (e) {
+  window.introError = String(e && e.stack || e);
+}
+</script>
+</body>
+</html>

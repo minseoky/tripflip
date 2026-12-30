@@ -36,6 +36,9 @@ const GRID = { x: 24, y: 94, w: 592, h: 204 };
 const GRID_SPEC_H = 120;
 const PREVIEW_Y = 224;
 const PREVIEW_Y_TALL = 220;
+// VER2: 하단 정보창(24..364)의 앞/뒤 면 줄 — 뒤 열(x 216)이 maxWidth 150 이라 글이 오른쪽 테두리(안쪽 ≈360)를 넘었다.
+export const INFO_PANEL = Object.freeze({ x: 24, y: 300, w: 340, h: 48 });
+export const INFO_FACE_COLS = Object.freeze({ H: { labelX: 34, textX: 50, w: 148 }, T: { labelX: 200, textX: 216, w: 142 } });
 const RARITIES = [['all', '희귀도: 전체'], ['basic', '희귀도: 기본'], ['common', '희귀도: 일반'], ['uncommon', '희귀도: 고급'], ['rare', '희귀도: 희귀'], ['curse', '희귀도: 저주']];
 /** VER1: 색 토막을 낱말(공백) 단위로 폭 w 안에 이어 붙여 줄로 나눈다 → 줄마다 [{...토막, text, x}]. maxLines 를 넘기면 마지막 줄 끝에 …. */
 export function flowRuns(runs, w, maxLines) {
@@ -243,7 +246,7 @@ export function createPouchViewScene(ctx) {
   }
 
   function infoPanel(g) {
-    drawPanel(g, 'ui_frame_dark', 24, 300, 340, 48); // FX45: 면 2줄이 테두리에 닿지 않게 줄을 3px 올림
+    drawPanel(g, 'ui_frame_dark', INFO_PANEL.x, INFO_PANEL.y, INFO_PANEL.w, INFO_PANEL.h); // FX45: 면 2줄이 테두리에 닿지 않게 줄을 3px 올림
     const inst = mouse.inst || selB || selA || focusInst; // 호버가 없으면 고른 코인 요약을 고정 칸에 계속 보여 준다(툴팁에 의존하지 않는다)
     const e = inst ? entryOf(inst) : null;
     if (!e) {
@@ -261,12 +264,11 @@ export function createPouchViewScene(ctx) {
     if (chip) { drawCurseChip(g, chip, chx, 305, { drawText, measure: measureText }); chx += chipWidth(measureText, chip) + 6; }
     drawStratRow(g, v, chx, 304, { align: 'left', maxW: 350 - chx - 80, tick: t, reduceFx: ctx.cycle.reduceFx });
     drawText(g, syn ? syn.text : coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true }), 356, 306, { font: 'sm', color: syn ? (syn.active ? C.lime_3 : C.mauve_2) : C.mauve_2, align: 'right', shadow: true });
-    let sx = 34;
     for (const f of ['H', 'T']) {
       const fv = v.faces[f];
-      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''}`, sx, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
-      drawKeywordText(g, fv ? fv.text : '', sx + 16, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: 150, maxLines: 2 }); // FX45: 아래 줄 상자(46px)에 2줄까지, 넘치면 …(전체는 툴팁·자세히)
-      sx += 166;
+      const col = INFO_FACE_COLS[f];
+      drawText(g, `${f === 'H' ? '앞' : '뒤'}${fv && fv.up ? '▲' : ''}`, col.labelX, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true });
+      drawKeywordText(g, fv ? fv.text : '', col.textX, 319, { font: 'sm', color: f === 'H' ? C.orange_3 : C.cyan_3, shadow: true, maxWidth: col.w, maxLines: 2 }); // FX45: 아래 줄 상자(46px)에 2줄까지, 넘치면 …(전체는 툴팁·자세히)
     }
     // 키워드 패널은 버튼을 덮지 않는 자리에만 그린다: 확정 버튼(A/B)이 있으면 생략, '자세히'(C)만 있으면 그 오른쪽
     if ((btnA && !btnA.hidden) || (btnB && !btnB.hidden)) return;

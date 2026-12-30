@@ -62,6 +62,8 @@ def go(s):
     print('widgets', [w['l'] for w in s.widgets() if w['l']][:20])
     for _ in range(3):  # 첫 코인 카드를 눌러 고르고 앞면 강화
         s.click(110, 120, 0.4)
+        if MODE == 'touch':  # 주머니 고르기(강화)는 터치에서 두 번 눌러야 선택(첫 탭은 미리보기) — VER2: 한 번만 누르고 비활성 버튼을 눌러 실패하던 하네스 결함
+            s.click(110, 120, 0.4)
         if s.wclick('앞면 강화', 0.9):
             break
     st = run_state(s)

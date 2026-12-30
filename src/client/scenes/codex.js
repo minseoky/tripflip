@@ -19,7 +19,7 @@ import { STRAT_META, stratName } from '../strat.js';
 import { STRAT_TAGS } from '../../shared/v2/constants.js';
 import { tipW } from '../gfx/tipfont.js';
 import { panelModel } from '../keywords/layout.js';
-import { detailLayout, createScroll, thumbRect, hintFlags, HINT_H } from './codex_panel.js';
+import { detailLayout, createScroll, thumbRect, hintFlags, HINT_H, SEARCH_BOX } from './codex_panel.js';
 
 const GRID = { x: 12, y: 92, w: 388, h: 258 };
 const DET = { x: 408, y: 92, w: 220, h: 258 };
@@ -332,7 +332,7 @@ export function createCodexScene(ctx) {
       ui.button({ x: 556, y: 8, w: 72, h: 24, label: '닫기', font: 'md', hotkey: 'Escape', onClick: () => { ctx.audio.playSfx('sfx_ui_cancel'); ctx.scenes.pop(); } });
       ui.tabs({ x: 12, y: 38, items: CODEX_TABS.map((c) => ({ id: c.id, label: c.label })), active: Math.max(0, CODEX_TABS.findIndex((c) => c.id === tab)), onChange: setTab });
       seenW = ui.tabs({ x: 396, y: 68, items: [{ id: 'all', label: '전체' }, { id: 'found', label: '발견' }, { id: 'missing', label: '미발견' }], active: 0, font: 'sm', h: 18, onChange: (id) => { seen = id; refresh(false); } });
-      ui.add({ type: 'search', x: 366, y: 38, w: 150, h: 22, label: '검색', silent: false, render() {}, activate: askSearch });
+      ui.add({ type: 'search', x: SEARCH_BOX.x, y: SEARCH_BOX.y, w: SEARCH_BOX.w, h: SEARCH_BOX.h, label: '검색', silent: false, render() {}, activate: askSearch });
       listW = ui.list({ x: GRID.x, y: GRID.y, w: GRID.w, h: GRID.h, rowH: 42, items: [], renderRow, onSelect: () => {} });
       listW.activate = (x, y) => {
         const e = cellAt(x, y);
@@ -395,9 +395,11 @@ export function createCodexScene(ctx) {
         drawText(g, `${cc.pct}%`, 488, 19, { font: 'sm', color: C.yellow_3, shadow: true });
       }
       // 검색 상자
-      drawPanel(g, 'ui_frame_dark', 366, 38, 150, 22, { slice: 5 });
-      drawText(g, query ? query : '이름 검색…  (/)', 374, 44, { font: 'sm', color: query ? C.white : C.mauve_1, shadow: true, maxWidth: 134 });
-      if (query && ((t >> 4) & 1) === 0) drawText(g, '|', 374 + Math.min(134, measureText(query, 'sm')), 44, { font: 'sm', color: C.yellow_3 });
+      drawPanel(g, 'ui_frame_dark', SEARCH_BOX.x, SEARCH_BOX.y, SEARCH_BOX.w, SEARCH_BOX.h, { slice: 5 });
+      const sx = SEARCH_BOX.x + 8;
+      const sw = SEARCH_BOX.w - 16;
+      drawText(g, query ? query : '이름 검색…  (/)', sx, 44, { font: 'sm', color: query ? C.white : C.mauve_1, shadow: true, maxWidth: sw });
+      if (query && ((t >> 4) & 1) === 0) drawText(g, '|', sx + Math.min(sw, measureText(query, 'sm')), 44, { font: 'sm', color: C.yellow_3 });
       drawText(g, `${filtered.length}개`, 628, 46, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
       if (tab !== 'achievements') drawDetail(g);
       achHover = null;

@@ -66,10 +66,21 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     });
   }
 
+  /** VER2: 같은 항목으로 다시 열리면(보상 화면 refresh 가 유물 수령 때 두 번 불린다) 등장 연출·호버·진행 중 연출을 되감지 않는다. */
+  const keyOf = (es) => { try { return JSON.stringify(es); } catch { return null; } };
+  let openKey = null;
+
   function open(o) {
+    const key = keyOf(o.entries);
+    const same = state.active && key !== null && key === openKey;
+    openKey = key;
     opts = o;
     entries = o.entries;
     build();
+    if (same) {
+      if (skipBtn) { skipBtn.hidden = !o.skippable; skipBtn.label = o.skipLabel || '건너뛰기'; }
+      return;
+    }
     state.active = true;
     ct.clear();
     anim = null;
@@ -82,6 +93,7 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
 
   function close() {
     state.active = false;
+    openKey = null;
     ct.clear();
     entries = [];
     views = [];
@@ -382,5 +394,5 @@ export function createPicker(ctx, ui, rect0, { layout = 'cols', rowH = 64, onFly
     }
   }
 
-  return { open, close, update, render, renderFlyTop(g) { if (anim && anim.card) renderFly(g); }, renderTip, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get busy() { return !!anim; }, cellRects };
+  return { open, close, update, render, renderFlyTop(g) { if (anim && anim.card) renderFly(g); }, renderTip, onInput, addSkipButton, setRect(rc) { Object.assign(rect, rc); }, get active() { return state.active; }, get enterTicks() { return enterT; }, get busy() { return !!anim; }, cellRects };
 }
