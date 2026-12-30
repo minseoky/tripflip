@@ -10,3 +10,7 @@ done
 for h in right left; do for v in dorsal palmar; do
   bash tools/intro3d/render.sh --out "$OUT" --timing '' --frames 0 --silhouette "canon:$h:$v:present" --prefix "canon_${h}_${v}_" | tail -1
 done; done
+# INTRO3A 대조군(silhouetteCanonicalExtra): 오른손 포즈별(봉지 포함 여부) — 파일 canonx_<pose>_<view>_<bag|nobag>_0000.png
+python3 tools/intro3d/sil_extra_list.py | while read -r pose view bag; do
+  bash tools/intro3d/render.sh --out "$OUT" --timing '' --frames 0 --silhouette "canon:right:$view:$pose:$bag" --prefix "canonx_${pose}_${view}_${bag}_" | tail -1
+done

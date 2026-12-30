@@ -135,6 +135,17 @@ def main():
                 rows.append(r)
                 if not r['pass']:
                     fails.append({'hand': h, 'view': v, 'fingers': r['fingers'], 'expect': cn['expect']})
+    for e in tl.get('silhouetteCanonicalExtra', []):
+        tag = f"{e['pose']}_{e['view']}_{'bag' if e.get('bag') else 'nobag'}"
+        p = os.path.join(ROOT, a.dir, f'canonx_{tag}_0000.png')
+        if not os.path.exists(p):
+            fails.append({'canon': tag, 'why': 'missing'}); continue
+        r = analyze(p, os.path.join(ROOT, a.dir, f'canonx_dbg_{tag}.png'))
+        ok = r['fingers'] >= e['expect'] and r['fingers'] <= e.get('expectMax', 99)
+        r.update({'hand': 'right', 'view': tag, 'frame': None, 'expect': e['expect'], 'expectMax': e.get('expectMax'), 'pass': ok})
+        rows.append(r)
+        if not ok:
+            fails.append({'canon': tag, 'fingers': r['fingers'], 'expect': e['expect'], 'expectMax': e.get('expectMax')})
     res = {'checked': len(rows), 'failed': len(fails), 'fails': fails, 'rows': rows}
     json.dump(res, open(os.path.join(ROOT, a.out), 'w'), indent=1)
     print(json.dumps({'checked': len(rows), 'failed': len(fails), 'fails': fails, 'counts': [(r['hand'], r['frame'] if r['frame'] is not None else r.get('view'), r['fingers']) for r in rows]}))

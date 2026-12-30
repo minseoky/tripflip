@@ -68,8 +68,8 @@ SIL = """async ([n, id]) => {
   return { url: document.getElementById('c').toDataURL('image/png'), render: 0, encode: 0 };
 }"""
 
-CANON = """async ([h, v, p]) => {
-  window.intro.renderCanonical(h, v, p);
+CANON = """async ([h, v, p, bag]) => {
+  window.intro.renderCanonical(h, v, p, !!bag);
   return { url: document.getElementById('c').toDataURL('image/png'), render: 0, encode: 0 };
 }"""
 
@@ -134,8 +134,8 @@ def main():
         for n in frames:
             t = time.time()
             if a.silhouette and a.silhouette.startswith('canon:'):
-                _, hnd, view, pose = a.silhouette.split(':')   # canon:right:dorsal:present (프레임 번호는 파일 이름만)
-                r = pg.evaluate(CANON, [hnd, view, pose])
+                _, hnd, view, pose, *rest = a.silhouette.split(':')   # canon:right:dorsal:present[:bag] (프레임 번호는 파일 이름만)
+                r = pg.evaluate(CANON, [hnd, view, pose, bool(rest and rest[0] == 'bag')])
             else:
                 r = pg.evaluate(SIL if a.silhouette else GRAB, [n, a.silhouette] if a.silhouette else n)
             png = base64.b64decode(r['url'].split(',', 1)[1])
