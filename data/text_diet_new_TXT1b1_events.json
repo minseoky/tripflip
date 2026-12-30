@@ -435,7 +435,7 @@
     },
     {
      "label": "들여다본다 (변화 없음)",
-     "resultText": "들여다본다. 바닥에서 ‘퐁’ 소리만 난다."
+     "resultText": "물에 네 얼굴이 비친다. 바닥의 코인은 그대로다."
     }
    ]
   },
@@ -1440,7 +1440,7 @@
  "data/v2/events.json#EV_coin_well.choices[2].resultText": {
   "action": "rewrite",
   "before": "수면에 비친 네 얼굴이 하우스를 이긴 사람처럼 웃고 있다. 물결이 한 번 지나가자 평소 얼굴로 돌아온다.",
-  "after": "들여다본다. 바닥에서 ‘퐁’ 소리만 난다.",
+  "after": "물에 네 얼굴이 비친다. 바닥의 코인은 그대로다.",
   "pattern": [
    "S29",
    "keyword"

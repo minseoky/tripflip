@@ -34,7 +34,10 @@ bash tools/intro3d/render.sh --frames 100,250 --verify        # 결정성: 역�
 nice -n 19 python3 tools/intro3d/frame_metrics.py --frames out/intro1/frames --tag final
 python3 tools/intro3d/review_sheets.py sheets --frames out/intro1/frames --out out/intro1/review/final
 bash tools/intro3d/encode.sh out/intro1/frames out/intro1/intro_spike_1080p30
-bash tools/intro3d/render.sh --frames 60,90,118 --w 3840 --h 2160 --ss 1 --out out/intro1/stills4k --prefix k4_   # 4K 정지
+bash tools/intro3d/render.sh --frames 10,60,115,130,176,205,230,300,350,380,410,449 --w 3840 --h 2160 --ss 1 --out out/intro1/stills4k --prefix k4_   # 4K 정지(샷마다 3장)
+python3 tools/intro3d/osc_reference.py list --metrics out/intro1/metrics_final.json > out/intro1/ref.txt   # ③ 후보 기준본
+bash tools/intro3d/render.sh --frames @out/intro1/ref.txt --ss 3 --out out/intro1/frames_ref && python3 tools/intro3d/osc_reference.py judge --metrics out/intro1/metrics_final.json
+bash tools/intro3d/probe_video.sh out/intro1/intro_spike_1080p30.mp4   # 스트림·SSIM 확인
 bash tools/intro3d/render.sh --frames 0 --glb                 # glb 재생성
 ```
 포트를 열지 않는다(Playwright `page.route` 가 `http://intro3d.local/` 을 저장소 파일에 연결).
@@ -61,7 +64,7 @@ bash tools/intro3d/render.sh --frames 0 --glb                 # glb 재생성
 - 지표 정의와 임계: `frame_metrics.py` 상단. ① ΔL>2.0(0..255), ② MAD 가 이웃 중앙값 2.5배·1.2 초과 = 튐, 정지 구간 MAD ≤ 0.05, 홀드 바이트 동일, ③ 16×9 타일 라플라시안 에너지가 n-1→n→n+1 에서 부호를 바꿔 왕복하는 크기/평균 > 0.12, ④ 얕은 그라디언트에서 2레벨 이상 단차 비율 > 0.5, ⑤ 타임라인 직접 계산 가속 좌우 극한 차(h=1e-3, 의심 시 1e-4 재측정), 속도 좌우 차, 트랙 넘침, JS↔파이썬 카메라 차, ⑥ NaN·변 늘어남 ≤ 60·정점–링 중심 ≤ 0.08 m(떠 있는 조각)·파라미터 범위 시험, ⑦ MAD>12 & 히스토그램 χ²>0.05 로 검출한 컷 = 타임라인 컷. 의도된 flicker(프레임 +2 복귀)·단계·컷은 예외 목록으로 이름과 함께 처리.
 
 ## 6. 결과
-(§9 표 참조 — 최종 회차 수치)
+최종 회차에서 지표 ①②④⑤⑥⑦ 위반 0, ③ 후보는 3배 슈퍼샘플 기준본(`tools/intro3d/osc_reference.py`) 판정으로 에일리어싱 결함 0, 결정성(역순·새 프로세스) 바이트 동일, 육안 결함 0. 상세: `out/intro1/report.md`, `out/intro1/review_round_1..5.md`. 회차별 위반 합계: r1 292 → r2 135 → r3 61 → r4 56 → 최종 0(③ 판정 후).
 
 ## 7. 스팀 이식 가이드
 ### 7.1 시나리오 A — 영상 재생(권장 1안)
@@ -82,7 +85,16 @@ bash tools/intro3d/render.sh --frames 0 --glb                 # glb 재생성
 - 저화질 대체본: 540p VP9 CRF 34(`INTRO3D_LOWQ=1 encode.sh`), `navigator.connection.saveData` 또는 모바일 세로에서 선택. `<source>` 순서 webm → mp4.
 
 ## 9. 수치(최종 회차)
-(최종 렌더 후 기입)
+| 항목 | 15 s 시연 | 60 s 인트로 환산 |
+|---|---|---|
+| 렌더 1080p(ss 1.5) | 2.03 s/프레임 · 914 s | 1800 프레임 ≈ 61 분 |
+| 렌더 4K(ss 1.0) | 5.32 s/프레임 | ≈ 2.7 시간 |
+| webm VP9 CRF24 | 3.79 MB | ≈ 15 MB |
+| mp4 H.264 CRF16 | 9.52 MB | ≈ 38 MB |
+| 저화질 540p webm | 0.95 MB | ≈ 3.8 MB |
+| 인코딩 | VP9 104 s · H.264 31 s | ×4 |
+| 영상 충실도(SSIM Y vs PNG) | mp4 0.996 · webm 0.980 | |
+(도커 `--cpus=3`, nice 19, 공유 호스트 부하 4–6. 프레임 PNG 1.5 MB/장은 인코딩 뒤 삭제.)
 
 ## 10. 알려진 한계
 - SwiftShader: MSAA 최대 4 → 장면을 1.5배 슈퍼샘플(프레임당 시간 약 1.5–2배). 4K 는 ss 1.0 으로 렌더(이미 충분한 표본). 정점 텍스처·컴퓨트 없음(필요 없었음), 셰이더는 GLSL ES 3.00 범위.
@@ -91,5 +103,16 @@ bash tools/intro3d/render.sh --frames 0 --glb                 # glb 재생성
 - 마지막 프레임 ↔ 게임 첫 장면: 실제 첫 장면(카지노 로비)이 아직 없어 허브 캡처와 비교 — SSIM 이 낮은 것은 내용이 다르기 때문(이음 가능성은 팔레트·휘도 분포로 판단).
 - 음향·자막 없음(설계 의도).
 
-## 11. 다음 단계 견적
-(최종 렌더 후 기입)
+## 11. 다음 단계 견적(전체 인트로)
+기존 인트로 4장면 8줄(`runstart.js` CUT_INTRO)을 영상 1편(약 45–60 s)으로 — 대사는 오버레이.
+
+| 샷 | 내용 | 길이 | 새로 만들 것 | 공수(에이전트 일) |
+|---|---|---|---|---|
+| 1 | 토요일 밤 원룸 도입(휴대폰 알림, 시계) | 6–8 s | 방 재사용, 휴대폰 화면 UI 블록 애니 | 0.5 |
+| 2 | 봉지를 뜯고 캔디 세 알(한 알씩, 색 셋) | 8–10 s | 손 포즈 3종·봉지 찢김 변형 | 1.0 |
+| 3 | 녹아내림 본편(손 → 팔, 방 왜곡) | 8–10 s | 팔 녹음 확장(aTip 팔 구간), 물방울 늘림 | 1.0 |
+| 4 | 낙하/통로(방이 카드로 접혀 터널) | 6–8 s | 접힘 연쇄·카메라 레일 | 1.0 |
+| 5 | 평면화 → 카지노 입구(이 스파이크 확장) | 5–6 s | 실제 게임 첫 장면과 픽셀 이음(마지막 2프레임 = 게임 캔버스) | 0.5 |
+| 6 | 도착: 직원이 대수롭지 않게 접수(2D 게임 쪽 연출) | 6–8 s | 게임 코드(이 파이프라인 밖) | (게임 쪽) |
+| 공통 | 5회차 프레임 검토·지표 루프, 4K 판, 사운드 큐 타이밍 확정 | | 회차당 전체 렌더 ≈ 1 시간 | 1.5 |
+합계 ≈ **6–7 에이전트 일 + 주인님 검토 2회**(콘티·러프 영상, 최종). 사운드 디자인·BGM 은 별도(오디오 큐 이름은 timeline 에 있음). 리스크: 손·팔 클로즈업 확대 시 6각 단면 가독(8각으로 올릴 여지), 공유 호스트 렌더 시간 변동.

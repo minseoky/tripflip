@@ -13,7 +13,7 @@ export const ENEMIES = [
   E('data/v2/enemies.json#EN_neon_tadpole.flavor', 'delete', null, ['portable'], '"셋이 모이면 뭐라도 된다"는 조합 규칙의 비유일 뿐 올챙이 고유 정보 없음', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '셋이 모이면 뭐라도 된다고 믿는다. 아직 뭐가 되진 못했다.' }),
   E('data/v2/enemies.json#EN_lantern_jelly.flavor', 'delete', null, ['name-repeat', 'anthropo'], 'S07 이름 되풀이("등불처럼 빛나는 해파리") + S29 처럼. 남는 문장이 의인화뿐', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '등불처럼 빛나는 해파리. 본인은 조명 담당이라 생각한다.' }),
   E('data/v2/enemies.json#EN_kaleido_moth.flavor', 'rewrite', '날개 무늬를 오래 보면 터질 확률이 몇이었는지 헷갈린다.', ['punchline', 'S24'], 'TXT1a after 둘째 문장(관객 소문)이 35자 초과·일화 꼬리. 첫 문장만', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '날개 무늬를 오래 보고 있으면 터질 확률이 몇이었는지 헷갈린다. ‘한 번만 더’를 외치는 관객이 는 건 이 나방 탓이라는 얘기가 있다.' }),
-  E('data/v2/enemies.json#EN_pixel_monk.flavor', 'rewrite', '깨진 픽셀로 짠 가사를 입은 수도승.', ['rule-dup'], '"두 턴 동안 팔에 힘이 안 들어간다" = 약화 2(mechanic). 외형 한 줄만', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '깨진 픽셀로 짠 가사를 입은 수도승. 설교를 듣고 나면 두 턴 동안 팔에 힘이 안 들어간다.' }),
+  E('data/v2/enemies.json#EN_pixel_monk.flavor', 'delete', null, ['rule-dup', 'SLOP3-C15'], '"두 턴 동안 팔에 힘이 안 들어간다" = 약화 2(mechanic). 외형 한 줄만', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '깨진 픽셀로 짠 가사를 입은 수도승. 설교를 듣고 나면 두 턴 동안 팔에 힘이 안 들어간다.' }),
   E('data/v2/enemies.json#EN_stained_ghost.flavor', 'trim', '깨진 스테인드글라스 사이에 끼어 사는 유령.', ['rule-dup'], '"두 장씩 뒤집어 눕힌다" = 징크스 2(mechanic·vibe)', 'flavor:enemy', { supersedes: 'TXT1a keep', manual: [M('S07', 'pass', '첫 문장은 이름·효과 밖의 새 정보(유리 사이에 산다). 둘째 문장만 효과 되풀이라 자른다')] }),
   E('data/v2/enemies.json#EN_scanline_snake.flavor', 'rewrite', '브라운관 주사선이 뱀이 됐다.', ['rule-dup'], '"세 번 물고… 타들어 간다" = 5×3 + 용해 4(mechanic)', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '브라운관 주사선이 뱀이 됐다. 세 번 물고 가면 물린 자리가 턴마다 타들어 간다.' }),
   E('data/v2/enemies.json#EN_bell_golem.flavor', 'rewrite', '성당 종탑이 걸어 나왔다.', ['portable'], '"귀를 막아도 체력은 깎인다"는 어느 공격에나 붙는 말', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '성당 종탑이 걸어 나왔다. 귀를 막아도 체력은 깎인다.' }),
@@ -131,7 +131,7 @@ export const FLAVOR = [
   E('data/flavor.json#ending.epilogues.dose_10.lines[2]', 'delete', null, ['dead', 'image-repeat'], '미표시 + 의자 이미지 4회째', 'flavor:narr'),
   // 사망 카드
   E('data/flavor.json#deathLines.byAct.ACT_1[0]', 'rewrite', '네가 서 있던 자리에 포자가 내려앉아 벌써 이름표를 달았다.', ['S15', 'S24'], '키워드 3종(버섯·달·포자)·둘째 문장 37자 → 포자 한 줄', 'flavor:narr'),
-  E('data/flavor.json#deathLines.byAct.ACT_2[0]', 'trim', '모래가 발자국을 지운다. 거울에는 아직 네가 비친다.', ['S09', 'punchline'], '"둘 중 하나는 가짜다" — TXT1a 가 actIntro.ACT_2 에서 걷어낸 같은 꼬리', 'flavor:narr', { manual: [M('S05', 'violation', '셋째 문장을 빼도 장면이 선다')] }),
+  E('data/flavor.json#deathLines.byAct.ACT_2[0]', 'delete', null, ['S09', 'punchline', 'SLOP3-C7'], '"둘 중 하나는 가짜다" — TXT1a 가 actIntro.ACT_2 에서 걷어낸 같은 꼬리', 'flavor:narr', { manual: [M('S05', 'violation', '셋째 문장을 빼도 장면이 선다')] }),
   E('data/flavor.json#deathLines.byAct.ACT_2[1]', 'trim', '신기루 상인이 네 주머니의 코인을 하나씩 센다. 반값에 쳐 준다는데 그 값도 신기루다.', ['S24'], '둘째 문장 37자', 'flavor:narr'),
   E('data/flavor.json#deathLines.byAct.ACT_3[1]', 'trim', '스캔라인이 네 위를 천천히 지나간다. 지나간 줄마다 네 기록이 한 줄씩 사라진다.', ['S24', 'punchline'], '"저장 버튼은 처음부터 없었다" 꼬리·둘째 문장 40자', 'flavor:narr'),
   E('data/flavor.json#deathLines.byAct.ACT_4[2]', 'delete', null, ['image-repeat'], '의자 이미지가 intro·ACT_4[0]·하우스 scene·dose_10 에 이미 있다(VOICE §2 한 이미지 2회)', 'flavor:narr', { manual: [M('S05', 'pass', '이미지는 이어지지만 반복 한도로 삭제')] }),
@@ -143,7 +143,7 @@ export const FLAVOR = [
   E('data/flavor.json#loreTips[2]', 'rewrite', '배드 바이브는 하우스가 고용한 직원이다.', ['exist-declare', 'abstract'], '"퇴근 시간을 아무도 모른다"(S32 예시 문구) → 사실(막마다 적 구성이 바뀜)', 'flavor:lore'),
   E('data/flavor.json#loreTips[4]', 'delete', null, ['slogan-dup'], 'lore.species.SP_echo·speciesVictory.SP_echo 와 같은 사실 3회째', 'flavor:lore', { manual: [M('S01', 'pass', '사실이지만 중복이라 삭제')] }),
   // 막 제목(acts.json 과 짝)
-  E('data/v2/acts.json#ACT_4.subtitle', 'rewrite', '검은 벨벳과 네온 룰렛', ['S15', 'S29', 'S30'], '"별을 칩처럼 쌓은 테이블" — 키워드 2종·직유·3단 나열. actIntro.ACT_4.lines[0](TXT1a keep)과 중복', 'flavor:act'),
+  E('data/v2/acts.json#ACT_4.subtitle', 'delete', null, ['S15', 'S29', 'S30', 'SLOP3-C15'], '"별을 칩처럼 쌓은 테이블" — 키워드 2종·직유·3단 나열. actIntro.ACT_4.lines[0](TXT1a keep)과 중복', 'flavor:act'),
 ];
 
 export const SPECIES = [

@@ -24,6 +24,7 @@
 | `post` | {bloomThresh, ghostOffsets} | 블룸 임계(선형 HDR), 잔상 오프셋 프레임 [3, 6] |
 | `flicker[]` | {name, shot, frames[], gain[]} | **의도된** 형광등 깜빡임. 그 프레임의 광원 세기 × gain. 지표 ①②③ 예외(프레임과 복귀 +1·+2) |
 | `intendedSteps[]` | {name, frame, grid, shadeSteps} | 의도된 단계 변화(픽셀 격자·셰이딩 단계). 지표 예외 |
+| `intendedChanges[]` | {name, frames:[a,b], note} | 의도된 연속 변화(예 `side_walls_unfold`: 옆벽이 모서리로 접히며 어둠이 드러남). 지표 ① 은 구간 안 휘도 변화가 한 방향일 때만 예외 |
 | `handheld[]` / `handTremor[]` | {axis, amp, hz, phase} | 결정적 손떨림 = Σ amp·sin(2π·hz·f/30 + phase). axis: x,y,z(m) / yaw,pitch,roll(도). **위상이 숫자로 고정** → PRNG 재현 불필요 |
 | `handPoses[]` | {name, fingers{index,middle,ring,pinky:[mcp,pip,dip,spread], thumb:[z,roll,flex0,mcp,ip]}} | 손 포즈 라이브러리(도). `hand.pose` 트랙이 실수 인덱스로 이웃 둘을 선형 혼합 |
 | `handRestPose` | 정수 | glb 내보내기용 기본 포즈 인덱스 |
@@ -88,7 +89,7 @@
 | `portal.glow` | 카지노 마키(네온·전구·엠블럼) 알파·밝기, 창 유리 빛 |
 | `carpet.extend` | 붉은 카펫이 벽에서 앞으로 펼쳐짐(z 스케일) |
 | `marker.form` | 0→0.35 웅덩이(시안→어두운 남색) 퍼짐, 0.3→1 무그 실루엣 마커가 섬(y 스케일) |
-| `ceiling.alpha` | 천장·형광등·바깥 풍경 페이드(직교에서 카메라와 장면 사이를 가리므로 S4 에서 0) |
+| `ceiling.alpha` | 천장·형광등·바깥 풍경·**뒷벽**(z +2) 페이드 — 27° 내려다보는 직교에서는 카메라 위·뒤·아래 면이 near 평면 앞에 들어와 화면을 가리므로 S4 에서 0 |
 | `chair.visible` (step) | 의자(S1 에서만) |
 | `phone.glow` | 휴대폰 화면 알림 빛(글자 없음) |
 | `light.intensity` | 형광등 세기(× flicker gain) |
@@ -125,9 +126,9 @@ x  += wobble·far·sin(-z·2.1 + frame·0.071);  y += wobble·far·0.6·sin(-z·
 ```
 
 ### 5.5 조명·포스트
-- 확산: 점광원(형광등) N·L/(1+att·d²) × mix(1-shadowK, 1, 그림자) / 채움광(창 방향 평행광) / 반구 환경(위·아래 색). `light.flat` 로 0.45+0.55·max(N·flatDir,0) 의 2D 조명과 혼합. `shade.steps<32` 이면 floor(x·steps·1.6+0.5)/(steps·1.6) 양자화.
+- 확산: 점광원(형광등) N·L/(1+att·d²) × mix(1-shadowK, 1, 그림자) / 채움광(창 방향 평행광, ×(1-flat)) / 반구 환경(위·아래 색). 2D 조명 diffF = flatGain·(0.3+0.7·max(N·flatDir,0)), flatDir = normalize(-0.5, 0.2, 0.65). `shade.steps<32` 이면 **diffF 만** floor(diffF/flatGain·steps+0.5)/steps·flatGain 로 양자화(점광원 감쇠는 양자화하지 않음 — 움직이는 등치선 방지). 최종 확산 = mix(점광원, diffF, `light.flat`).
 - 그림자: 광원 위치에서 아래를 보는 원근(140°, 1:1, near 0.3, far 8) 깊이 2048², 비교 샘플러 3×3(간격 1.6 텍셀), 노멀 오프셋 0.004+0.004·d, 상수 편향 0.0004(NDC).
-- 포스트 순서: 장면 HDR(MSAA 4) → 블룸(1/4·1/8 가우스 5탭 2회) → 합성[배럴 휨 uv·(1+lens·r²) → 색수차(R·B 를 반경 방향 ±ca/1080·(0.25+1.6r²)) → 잔상: c·(1-0.32g) + g·(n-3 장면·(0.30,0.95,1.05)·0.36 + n-6 장면·(1.10,0.62,0.20)·0.30) → +블룸 → 노출·틴트 → 채도 → 분할 톤(어두움 시안·중간 마젠타·밝음 앰버, ×split·0.55) → 색상 회전 → ACES 근사 → 대비 pow → 비네트] → 픽셀화·팔레트.
+- 포스트 순서: 장면 HDR(MSAA 4, 출력의 ss=1.5 배 해상도 — 합성에서 출력 1px 안 ±¼px 4점 평균으로 축소; 4K 는 ss 1.0) → 블룸(1/4·1/8 가우스 5탭 2회) → 합성[배럴 휨 uv·(1+lens·r²) → 색수차(R·B 를 반경 방향 ±ca/1080·(0.25+1.6r²)) → 잔상(과거 장면은 형광등 flicker 이득 없이 다시 그림): c·(1-0.32g) + g·(n-3 장면·(0.30,0.95,1.05)·0.36 + n-6 장면·(1.10,0.62,0.20)·0.30) → +블룸 → 노출·틴트 → 채도 → 분할 톤(어두움 시안·중간 마젠타·밝음 앰버, ×split·0.55) → 색상 회전 → ACES 근사 → 대비 pow → 비네트] → 픽셀화·팔레트.
 - 픽셀화: 논리 격자 W=`post.grid`(1920 이상이면 없음), 칸마다 4×4 표본 박스 평균(칸 크기는 실수 허용). 팔레트: OKLab 가중 거리(1, 0.8, 0.8) 최근접 trip32, 4×4 Bayer(칸 좌표 고정) 진폭 `post.dither`·0.09, `post.palMix` 로 혼합. palMix<1 이면 칸 고정 해시 ±0.5/255 디더(시간 불변).
 - **시간 잡음 없음**: 모든 디더·해시는 화면 칸 좌표 고정, 그레인 없음 → 의도하지 않은 flicker 0 의 전제.
 

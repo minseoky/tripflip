@@ -21,6 +21,8 @@ ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-
 
 
 def parse_frames(spec):
+    if spec.startswith('@'):  # @파일: 쉼표 목록이 든 파일(예: osc_reference.py list 출력)
+        spec = open(os.path.join(ROOT, spec[1:])).read().strip()
     out = []
     for part in spec.split(','):
         step = 1

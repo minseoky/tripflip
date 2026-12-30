@@ -1072,3 +1072,33 @@ ID | 상태 | 변경 파일 | 검증
 ID | 상태 | 변경 파일 | 검증
 - FX72-1 적 3마리 줄 HP 숫자가 이웃 방어 숫자에 붙음 | 고침 — 실측 표(적 1/2/3마리 × HP 4종 × 방어 4종 × 칩 폭 4종 = 192칸 중 이웃과 겹침/≤2px **81건**(2마리 32·3마리 49, 78건은 실제 겹침) → **0건**, `out/fx72/overlap_{before,after}.json`). 3마리: HP 숫자 = 막대 **위 중앙**, 방어 = 막대 왼쪽 숫자만(방패 아이콘 없음, FX60 3마리 규칙 유지), 칩은 HP 줄 위로 7px 올리고 내용 폭 상한 84(박스 92 ≤ 간격 96−4). 근거: 막대 48 + 방어 14 + HP 42 = 104 > 간격 96 이라 같은 줄에서는 어떻게 놓아도 겹쳐서 HP 를 다른 줄로 올림. 2마리: 왼쪽 이웃 HP 숫자와 4px 미만이면(방어 3자리) 방패 아이콘만 뺀다(그 외 FX60 배치 그대로), 1마리 불변. UIQ7 오른쪽 끝 밀기(sx)·보스 눈금(1마리 전용) 유지 | battle/v2/hpbar_model.js(enemyOverheadLayout), battle/v2/stage.js, scenes/battle_v2.js(fx72 캡처 훅) | test/client/fx72_overhead.test.js 4건(1/2/3마리 모든 조합 이웃 ≥4px), 캡처 out/fx72/{before,after}_{pc1280,pc1366,touch}_choir_c1~c4.png(일반·정예 전투에는 3마리 편성이 안 나와 합창단만)
 - FX72-2 상점 코인 이름 말줄임 | 고침 — 칸 폭 48·간격 70 에서 이름 폭 64(이웃과 6px) 안 낱말 단위 2줄(wrapText), 줄임표 없음. 코인 186종 전수 2줄 이내·낱말 끊김 0(52폭이면 2줄 57종, 64폭이면 3종뿐). 최악 5종(폭순): 눈금 없는 다이얼·따라쟁이 곰팡이·소금 뿌린 상처·미리보기 눈알·포자 불꽃놀이. 가격 줄은 1·2줄 모두 같은 높이(칸 +87)로 고정해 들쭉날쭉 없앰 → 코인·유물 패널 4px 키우고 소모품 패널 4px 내림(칸 높이 84→100). 3줄 이름은 만들지 않는다(테스트가 전수로 막음 — 폰트 축소 대신 이름 단속 규칙) | scenes/shop_name_model.js(신규), scenes/shop.js | test/client/fx72_shop_names.test.js 3건, 캡처 out/fx72/{before,after}_shop_{pc1280,touch}_worst{0,1}.png(품절 칸 포함)
+
+## SLOP3
+슬롭 검수관(SLOP2) 1라운드 판정 적용 + 새 규칙 병합(2026-12-30, 포트 8370). 판정 71건(✎ 67·✂ 4) 중 **61건 적용(삭제 5건 포함), 10건은 주인님 확인 대기**. 적용 내역 전체 표 `docs/playtest/slop3_applied.md`.
+| 항목 | 상태 | 변경 파일 | 검증 |
+|---|---|---|---|
+| ✎/✂ 61건 적용 | 고침 — `tools/slop3/edits.json`(정본)→`apply.mjs` 로 데이터 원천(`data/v2/{coins,relics,items,enemies,bosses,events,species,acts}.json`·`data/flavor.json`·`data/lore.json`)·복제 파일(`coin_pool_spec`·`curse_spec`·`text_diet*.json` 의 `after`/`text`; `before` 는 옛 원문 기록이라 보존)·재생성 입력(`tools/txt1a/entries_*`·`txt1b3/entries.mjs`·`gen_enemies_c3.mjs`·`fx46_apply.py`)을 전수 치환. 멱등(재실행 0건). 삭제 5건 = 적 플레이버 1(`EN_pixel_monk`)·막 부제 3(ACT_2·3·4)·사망 문구 1(`deathLines.byAct.ACT_2[0]`) | data/v2/*.json, data/flavor.json, data/lore.json, data/text_diet*.json, tools/slop3/*, tools/txt1a·txt1b3 entries | 신규 `test/tools/slop3_retired.test.js`(옛 문구 61건 부재·새 문구 존재·멱등, 먼저 118건 실패 확인) · `tools/v2_content_check.mjs` 오류 0(면 24자 초과 0) |
+| 대체안 선택 예외 3건 | 기록 — R0244(보스 모래 딜러): 짧은 안이 S44 의 나쁜 예 그 자체라 사물이 있는 첫째 안. R0702(무그 사망 줄): 둘째 안(문장 삭제)이 재생 정보를 지워 정보를 보존하는 첫째 안. R0298(소원 우물 결과): 짧은 안의 ‘퐁’ 이 같은 이벤트 첫 선택지 결과와 겹쳐 첫째 안 | edits.json `why` | — |
+| 규칙 S43~S53 병합 | 고침 — `data/slop_rules.json`(규칙 11 + 어휘)·`tools/lib/slop3_rules.mjs`(신규, 엔진이 호출)·`docs/SLOP_RULES.md §1-J`. severity: S49 만 error, S50 info(리뷰 큐), S48·S52 info, 나머지 warn. 제안서와 달라진 5곳은 §1-J 에 근거 기록 | data/slop_rules.json, tools/lib/slop3_rules.mjs, tools/lib/slop_engine.mjs, docs/SLOP_RULES.md | `test/tools/slop_lint.test.js` +양성/음성 13쌍·다중 문구 테스트 8건(규칙 수 42→53). **현재 코퍼스 신규 규칙 error 0**, warn 28·info 25·큐 14 |
+| 추출기 사각지대 2곳 | 고침 — v2 보스 `lines` 객체(scene·intro·phase2·death·win·edge·ally)·종족 `subtitle` 을 `corpus.mjs` 가 읽는다(검사 문구 3,518→3,561). 부제 `그림자 · 뒷면 특화` 가 S22 에 처음 걸려 baseline 1건 추가(오탐 분류, 근거는 항목 reason) | tools/lib/corpus.mjs, data/slop_baseline.json | 린트 `--fail-on error --baseline` 통과(error 0·허용 26) · `text_policy` |
+| VOICE 부록 2 | 추가 — 원칙 9~14(2문장 추상 마무리·말버릇/이미지 상한·명언형·모호한 권위·감정 칵테일/번역투·머지 전 검수관 패스). 기존 1~8 번호 유지 | docs/VOICE.md | — |
+| 재발 방지 | 고침 — `npm run slop:review`(= `tools/slop_review/run.sh`: 추출→린트→지표→독자 배치, 이전 라운드 `out/slop2` 는 `out/slop2_prev_*` 로 보관) + `briefs/FX_common.md` 맨 아래 "새 서사·대사 문구는 머지 전 검수관 패스" 한 줄 | tools/slop_review/run.sh, package.json, briefs/FX_common.md | run.sh 실제 실행해 801행 추출·49배치 생성 확인 후 1라운드 산출물 복원 |
+| 남은 warn(고의) | 기록 — S46 7건(문어 팔 2·'석 달째' 1·'누가 진짜' 2·응시 1·'오늘까지는' 1)·S53 2건·S44 9건·S43 6건은 검수관 판정이 ✔ 유지였거나 판정 범위 밖(규칙 신설로 새로 보이는 것). 임의로 고치지 않았다 — 다음 검수 라운드 입력 | — | `out/slop3/lint.json` |
+
+### 주인님 확인 대기 (적용하지 않음 — 원문 / 검수관 판정 / 제안 문구)
+STORY0 확인 5건 중 판정이 ✎ 인 4건(④ 부제 3·⑤ 글림 말버릇)과, 세계관(기억·맡김·직원)·인트로·엔딩에 닿는 6건. ✔ 유지인 STORY0 건(③ 하우스 첫 대사·② 엔딩 끝 두 줄·① 인트로 2장면 두 줄·④ 별눈·전기 뱀장어·쌍둥이 젤리 부제)은 변경 없음.
+| UID | 위치 | 원문 | 검수관 판정(코드·근거) | 제안 문구 |
+|---|---|---|---|---|
+| X02 | ④ 종족 부제 `SP_moog` | 버섯 모자 · 탐욕형 | ✎ C14·C6 — '탐욕형'은 v1 패시브(트립 배수) 시절 라벨. 같은 화면 소개 '조심스러운 버섯: 위험에 강해요'와 정면 충돌하고 FX70 뒤 시작 유물도 안전 쪽. **슬롭보다 사실 오류** | 버섯 모자 · 안전형 / 버섯 모자 · 버티기형 |
+| X03 | ④ `SP_carapace` | 갑각 · 방어·반격형 | ✎ C6 — 가운뎃점이 구분자와 유형 안에 겹쳐 한 줄에 둘이 다른 뜻 | 갑각 · 반격형 |
+| X05 | ④ `SP_null` | 그림자 · 뒷면 특화 | ✎ C6 — 다섯은 '~형'인데 하나만 '~ 특화' | 그림자 · 뒷면형 (S22 baseline 항목의 text 도 함께 바꿀 것) |
+| R0257 | ⑤ 글림 `lines[0]` | 운은 확률이 아니라 태도야. | ✎ C1·C2·C7 — 부정 병렬+명언형 교과서 사례, 글림만의 사물(별눈 둘·설득·별자리표)이 없어 말버릇이 못 됨(S44 warn) | 확률? 그건 장부에 적힌 거고. 난 코인한테 말을 해. / 앞면 나올 때까지 보면 돼. 눈이 둘이라 두 배 빨라. |
+| R0627 | 인트로 → 1막 소개 `actIntro.ACT_1.lines[0]` | 트립 캔디 세 알째였다. 깨어 보니 버섯 갓 위다. 바닥이 발목까지 녹아 있다. | ✎ C13 — 인트로 1·2장면이 방금 말한 것(세 알째·버섯 갓)을 몇 초 뒤 그대로 되풀이 | 이 줄을 지우고 lines[1] 부터 시작 / 또는 "바닥이 발목까지 녹아 있다." 만 남김 |
+| R0653 | 엔딩 `ending.victory.lines[1]` | “이럴 리 없어. 항상 이기는데.” “오늘까지는.” | ✎ C6·C8 — 도감 하우스 항목(R0732)·보스 처치 대사와 같은 비트의 세 번째, 두 따옴표 화자를 독자가 못 가름 | 줄 삭제(처치 대사가 같은 말을 함) / 또는 “이럴 리 없어. 항상 이기는데.” 만 남김 |
+| R0732 | 도감 하우스 로어 `lore.bosses.BOSS_the_house` | …규정상 하우스는 항상 이긴다. 오늘까지는. | ✎ C6·C2 — 엔딩 결정타를 도감에서 미리 씀(S46 until_today 상한 1 초과 원인) | 마지막 문장 "오늘까지는." 삭제 (R0653 을 남기려면 이쪽을 지운다) |
+| R0710 | 도감 지지 로어 `lore.species.SP_zizi` | …입버릇은 한 번 더, 한 번 더. | ✎ C14·C6 — '한 번 더'는 무그·에코 대사와 겹치는데 정작 지지 대사는 '같은 거 또!'(S47 warn 원인) | 입버릇은 같은 거 또, 같은 거 또. |
+| R0711 | 도감 눌 로어 `lore.species.SP_null` | …눌은 코인의 뒷면만 본다. 앞면은 장부에 먼저 적히는 쪽이라서. | ✎ C5 — 이유 절편 추상 마무리(형태의 기억·장부 모티프에 닿음) | …눌은 코인의 뒷면만 본다. 앞면은 장부가 본다. |
+| R0122 | 유물 `REL_croupier_badge` (직원 설정) | 직원 배지. 직원은 덜 맞는다. 직원 할인은 없다. 오히려 비싸다. | ✎ C3·C4 — 짧은 문장 넷에 '오히려 비싸다' 취소 한 줄(S45 warn 원인) | 직원 배지. 직원은 덜 맞는다. 식당은 못 쓴다. / 직원 배지. 직원은 덜 맞는다. 직원 할인은 없다. |
+
+### 검증
+(아래에 체인 결과를 기록)
