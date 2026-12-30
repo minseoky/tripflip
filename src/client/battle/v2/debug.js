@@ -2,6 +2,7 @@
 import { dispatchRun, legalActions, tossOdds, peekFaces } from '../../../shared/v2/index.js';
 import { bustSeedFor } from '../../tutorial/force.js';
 import { sceneForRunScreen } from '../../nav.js';
+import { winBattle } from '../../runscreens/debug.js';
 import { tableSlot, MENU, itemRect, relicRect } from '../geom.js';
 import { heatStripRect } from './hud.js';
 import { THROW_BTN, CASHOUT_BTN } from './buttons.js';
@@ -90,6 +91,7 @@ export function installDebugV2(ctx, S, scene, hooks = {}) {
   const autoWin = () => {
     let run = ctx.state.run;
     if (!run || run.screen !== 'battle') return false;
+    const start = run;
     for (let n = 0; n < 800 && run.screen === 'battle'; n++) {
       const b = run.battle;
       let action = null;
@@ -105,6 +107,10 @@ export function installDebugV2(ctx, S, scene, hooks = {}) {
         if (r2.events[0] && r2.events[0].t === 'rejected') break;
         run = r2.run;
       } else run = r.run;
+    }
+    if (run.screen === 'over') { // VER1: 정책 봇이 정예·보스에게 지면(DIFF1 난이도 상향) 런이 끝나 보상 화면 스모크가 깨진다 — QA 훅이니 치트 봇(적 HP 1·내 HP 9999)으로 이긴다
+      const cheat = winBattle(ctx.content, start);
+      if (cheat && cheat.run) run = cheat.run;
     }
     ctx.state.commitRun(run);
     ctx.state.run = run;

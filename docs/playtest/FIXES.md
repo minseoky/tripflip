@@ -1042,3 +1042,28 @@ ID | 상태 | 변경 파일 | 검증
 - 테스트: `test/shared/v2/fx70_starter_relic.test.js` 24건(종족 허용 키·tuning patch·시작 유물 = 옛 합·문구 수치 가드·로그 동등·봉인·제거 경로·옛 세이브·카운터 키), `test/client/fx29b.test.js`(종족 선택 문구 줄 수·도감 모델)·`fx29a`(터짐 패널)·`fx69_mult_display`(출처 이름) 갱신. 전 스냅샷: `tools/fx70_snapshot.mjs before|after`·`fx70_snapshot_lib.mjs`(고정 로그), 기준 `test/fixtures/fx70_before.json`(통합 전 해시), 측정 `tools/fx70_measure.mjs`, 캡처 `tools/smoke_fx70.py`(+`fx70_srv.sh` 8365).
 - 캡처: `out/fx70/{pc,touch}_species_{glim,moog,carapace,zizi,null,echo}.png`·`*_codex_species_*`·`*_codex_relic_*`·`*_glim_gauge_tip.png`(배수 출처 = 「행운 안테나」)·`*_glim_relic_tip.png`(트레이 툴팁에 효과 전부) 를 직접 열어 확인. 시작 유물은 보상·상점 풀에 나오지 않아(`kind:'starter'`) FX38 보상/상점 카드는 해당 없음 — 표시 지점은 종족 선택·도감·유물 트레이 툴팁·주머니 화면.
 
+
+## VER1
+밤샘 묶음 검증 총정리(라이브 v27 `sha-a221b19` 기준, 로컬 8366, 한 번에 하나·nice 10). 도구: `tools/ver1_{srv,run,shots}.sh`·`ver1_relic_probe.py`(원인 프로브)·`ver1_crop/montage.py`.
+| 감사/스모크 | 결과 |
+|---|---|
+| smoke_sw1 | 47/47 |
+| smoke_c1 (PC·터치) | FAILS 0 (재현 안 됨 — 부하성 타이밍이었음) |
+| smoke_t1 | 27/27 |
+| smoke_fx41 (PC 25·터치 30) | 전부 PASS (기대값 갱신 뒤) |
+| smoke_fx45 | 106/106 (갱신 뒤) |
+| smoke_fx65 all (PC·터치) | 396 재생, 예외·콘솔 오류 0, 평균 0.03 ms/틱·최대 0.19 ms |
+| smoke_fx69 | 11/11 |
+| smoke_fx55 (PC·터치) | 6/6 (autoWin 수정 뒤) |
+| ui_audit (1280·1366·844) | 411건 위반 0 |
+| tooltip_audit (1280·1366·844) | 위반 0 (터치는 15분 살짝 초과) |
+| layer_audit (1280·1366·844) | 108상태 위반 0 |
+| resume_audit | 47상태 불일치 0 (`reward_relic_taken_*` 포함) |
+| codex_tip_audit | 186코인×3해상도 위반 0 |
+| 슬롭 린트 `--baseline data/slop_baseline.json --fail-on error` | error 0 (허용 25). pattern_book·shadow_haggle 은 위반 목록에 없음 |
+| npm test | 4544 중 4539 통과·실패 0 |
+- 낡은 기대값(테스트만 수정): `smoke_fx41 shop_flow` — FX57 이 상점 코인의 떠다니는 툴팁을 없애고 하단 설명창으로 옮겼고(`coin` 팁 0개), FX54 가 터치 더블탭을 없애 한 번 탭 = 선택이라 "기본/상세 툴팁·더블탭 선택" 기대가 낡음 → "코인 툴팁 없음 + 탭/클릭=선택" 으로. `smoke_fx45 scr_shop` — `shopcoin1` tipTarget 이 FX57 에서 사라져 StopIteration → 같은 규칙으로. `smoke_fx45 pouch basic`(후광) — 주머니 하단 정보줄의 고정 키워드 패널(y≥296)을 떠다니는 툴팁으로 오판 → 제외(하네스).
+- **resume_audit 2건 원인 확정: 세이브 버그 아님, 하네스 문제.** `autoWin`(v2 정책 봇)이 DIFF1 난이도 상향 뒤 정예·보스에서 져서 런이 끝나고(`over`→결과 화면, 런 null) 곧 `nosave`. `tools/ver1_relic_probe.py`: 치트 봇(`winBattle`)으로 보상 상태를 만들면 유물 수령 → 저장 → 새로고침 → 이어하기에서 유물 목록·보상 화면 일치. 수정: `battle/v2/debug.js autoWin` 이 `over` 가 되면 `winBattle` 로 다시 이김(`?debug=1` 전용), `resume_audit` 두 상태도 직접 `winBattle`. 같은 원인이던 `smoke_fx55`(·fx38·ui_audit worst 상태)도 복구. 테스트 `test/client/ver1_autowin_fallback.test.js`. `resume_audit` 에 `--skip/--take` 구간 실행 추가.
+- **실제 UI 결함 1건 고침**: 면 강화 미리보기(주머니 고르기·휴식 강화)에서 긴 조건 면(FX61)이 "지금" 줄 줄바꿈으로 "강화 ▸" 줄을 덮고 강화 줄은 상자 밖으로 넘침. `scenes/pouchview.js` — 긴 면은 "지금" 줄을 빼고(하단 정보창에 전체 있음) 강화 후 문장을 폭 안에서 2줄로 잇는다(`flowRuns`, 넘치면 …). 테스트 `test/client/ver1_upgrade_preview_flow.test.js`, 재캡처 확인.
+- 확인 사항: 키워드 39개, `HINT_BITS` 47/64(남은 17), 잭팟 0 코인 3종(ZIZ_rhythm·UNC_mirror·RAR_fate_dial), `tuning` 을 `{}` 로 비우면 `applyTuning` 이 원본을 그대로 돌려줘 롤백은 되나 유물 문구(0.3·40%·+3)는 롤백 값과 어긋남(FX70 기록과 동일), 에코 이중 복제는 FX70 보고대로 보존.
+- 육안 점검(눈으로 확인, PC·터치): 전투 체력·방어도 띠·열기 칩·달아오름 칩, 보상(유물 수령 비행·소모품 교체), 상점 하단 설명창, 도감 코인 패널(짧은/긴/미확인), 종족 선택 6종, 조건부 면 3색 — 겹침·잘림 없음(강화 미리보기 1건 수정). 사소: 적 3마리 줄에서 HP 숫자가 옆 적 방어 숫자에 바짝 붙음, 상점 코인 이름 말줄임(…). **못 본 것**: 이벤트 불길한 선물 상자 칩, 상점 강화 1회 사용 후(ui_audit 위반 0 으로만 확인).

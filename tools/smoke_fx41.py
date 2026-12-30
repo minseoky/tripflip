@@ -112,27 +112,30 @@ def buy_label(s):
     return next((w['l'] for w in s.widgets() if w['l'] and w['l'].startswith('구매')), None)
 
 
+def shop_no_coin_tip(s, name):
+    """FX57: 상점 코인은 떠다니는 코인 툴팁이 없다(하단 설명창이 호버·선택을 보여 줌). 키워드 패널(kw)은 설명창 안에 고정이라 허용."""
+    tips = s.tips()
+    verdict(name, not [t for t in tips if t['kind'] == 'coin'], f'{kinds(tips)}')
+
+
 def shop_flow(s):
     s.js("await __ua.node('shop', {}); await __ua.sleep(900);")
     x, y = 207 + 70, 96
     if MODE == 'touch':
+        # FX54: 한 번 탭 = 선택(구매 버튼 활성), 더블탭 판정 없음. FX57: 길게 누르기 = 하단 설명창 안 상세(떠다니는 툴팁 없음)
         s.tap(x, y, 0.5)
-        check_level(s, 'shop_tap_basic', 'basic')
-        verdict('shop_tap_not_selected', buy_label(s) in (None, '구매'), f'{buy_label(s)}')
+        shop_no_coin_tip(s, 'shop_tap_no_coin_tip')
+        verdict('shop_tap_selects', (buy_label(s) or '').startswith('구매 '), f'{buy_label(s)}')
         s.shot('fx41_touch_shop_basic')
         s.longpress(x, y, 0.7, 0.5)
-        check_level(s, 'shop_long_detail', 'detail', need_kw=False)
+        shop_no_coin_tip(s, 'shop_long_no_coin_tip')
         s.shot('fx41_touch_shop_detail')
-        s.tap(320, 330, 0.4)
-        s.dtap(x, y, 0.12, 0.6)
-        verdict('shop_doubletap_selects', (buy_label(s) or '').startswith('구매 '), f'{buy_label(s)}')
-        s.shot('fx41_touch_shop_selected')
     else:
         s.move(x, y, 0.6)
-        check_level(s, 'shop_hover_basic', 'basic')
+        shop_no_coin_tip(s, 'shop_hover_no_coin_tip')
         s.shot('fx41_pc_shop_basic')
         s.shift_move(x + 1, y, 0.6)
-        check_level(s, 'shop_shift_detail', 'detail', need_kw=False)
+        shop_no_coin_tip(s, 'shop_shift_no_coin_tip')
         s.shot('fx41_pc_shop_detail')
         s.shift_up()
         s.click(x, y, 0.5)

@@ -33,6 +33,8 @@ def verify(s, mode, screen, level, want_name=None, allow_kw=True):
     tips = s.tips()
     coin = [t for t in tips if t['kind'] == 'coin']
     kw = [t for t in tips if t['kind'] == 'kw']
+    if screen == 'pouch':  # 주머니 하단 정보줄(y≥296)의 고정 키워드 패널은 떠다니는 툴팁이 아니다(VER1: 후광 등 키워드 코인이 기본 단계 실패로 오판됨)
+        kw = [t for t in kw if t['y'] < 296]
     if not tl:
         why.append('코인 툴팁 없음')
     else:
@@ -143,9 +145,23 @@ def scr_reward(s, mode):
 
 
 def scr_shop(s, mode):
+    # FX57: 상점 코인은 떠다니는 툴팁이 없고 하단 설명창이 보여 준다(FX54: 터치 탭 = 선택). 코인 툴팁이 없음을 확인한다.
     s.js("await __ua.node('shop', {gold: 400}); await __ua.sleep(900);")
-    t = next(t for t in s.page.evaluate("() => window.__tf.tipTargets()") if t['key'] == 'shopcoin1')
-    both(s, mode, 'shop', t['x'] + (t['w'] >> 1), t['y'] + (t['h'] >> 1))
+    x, y = 277, 96
+    for level in ('basic', 'detail'):
+        if s.touch:
+            s.tap(x, y, 0.6) if level == 'basic' else s.longpress(x, y, 0.7, 0.6)
+        elif level == 'basic':
+            s.move(x, y, 0.8)
+        else:
+            s.shift_move(x, y, 0.8)
+        coin = [t for t in s.tips() if t['kind'] == 'coin']
+        ok = not coin
+        RESULTS.append((mode, 'shop', level, ok, '' if ok else '코인 툴팁이 떠 있음'))
+        verdict(f'{mode}/shop/{level}(코인 툴팁 없음)', ok, f'{len(coin)}개')
+        s.shot(f's45_{mode}_shop_{level}')
+        if not s.touch and level == 'detail':
+            s.shift_up()
 
 
 def scr_pouch(s, mode):

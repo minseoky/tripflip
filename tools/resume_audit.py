@@ -33,9 +33,10 @@ STATES = [
     ('rest_done', "await __ua.node('rest', {hp: 20}); const fl = await import('/src/client/runscreens/flow.js'); const tf = __ua.tf(); const rs = fl.runAct(tf.ctx, {type: 'restHeal'}); if (rs) fl.routeRun(tf.ctx, rs.run); await __ua.sleep(700);"),
     ('item_replace', "await __ua.node('combat', {items: ['ITM_trip_candy','ITM_luck_drop','ITM_mirror_candy']}); const tf = __ua.tf(); tf.autoWin(); await __ua.sleep(900); const r = tf.ctx.state.run; tf.ctx.state.commitRun({...r, pending: {kind: 'itemReplace', item: 'ITM_retoss_jelly', from: 'reward', rest: []}}); tf.scenes.go('reward'); await __ua.sleep(700);"),
 ]
+# VER1: 정예·보스는 정책 봇 autoWin 이 지면(DIFF1 난이도 상향) 런이 끝나 결과 화면으로 가서 nosave — 치트 봇(winBattle: 적 HP 1·내 HP 9999)으로 보상 상태를 강제한다
 # FX55: 유물을 받은 직후(날아 들어가는 연출 도중) 새로고침 → 상태는 이미 확정, 복원 화면은 연출 없이 카드가 빠진 모양이어야 한다
 for kind in ('elite', 'boss'):
-    STATES.append((f'reward_relic_taken_{kind}', f"await __ua.node('{kind}', {{ seed: 7 }}); await __ua.sleep(600); __ua.tf().autoWin(); await __ua.sleep(2400); const fl = await import('/src/client/runscreens/flow.js'); fl.runAct(__ua.tf().ctx, {{type: 'takeRelic', index: 0}}); await __ua.sleep(120);"))
+    STATES.append((f'reward_relic_taken_{kind}', f"await __ua.node('{kind}', {{ seed: 7 }}); await __ua.sleep(600); const dbg = await import('/src/client/runscreens/debug.js'); const fl = await import('/src/client/runscreens/flow.js'); const c0 = __ua.tf().ctx; const w = dbg.winBattle(c0.content, c0.state.run); c0.state.commitRun(w.run); fl.routeRun(c0, w.run); await __ua.sleep(2400); fl.runAct(__ua.tf().ctx, {{type: 'takeRelic', index: 0}}); await __ua.sleep(120);"))
 # SV1/SV2: 손 전체를 강화 거울 코인(앞면 = 코인 하나 뒤집기 choose)으로 바꿔 던져 선택 대기를 연다 — 열렸는지는 main() 이 확인한다
 STATES.append(('battle_choose_pending', "await __ua.node('combat', {}); const tf = __ua.tf(); const R = await import('/src/client/rules.js'); let run = tf.ctx.state.run; const b = run.battle; run = {...run, battle: {...b, hand: b.hand.map((c) => ({...c, id: 'UNC_mirror', up: {H: 1, T: 0}}))}}; for (const c of run.battle.hand.map((x) => x.inst)) { const r = R.dispatchRun(tf.ctx.content, run, {type: 'battle', action: {type: 'toss', inst: c}}); if (r.events[0] && r.events[0].t === 'rejected') break; run = r.run; if (run.battle && run.battle.pending) break; } tf.ctx.state.commitRun(run); tf.scenes.go('battle'); await __ua.sleep(900);"))
 # SV1: 이벤트 선택이 pending 을 연 채(선택창이 열린 상태) 새로고침 — PICK_DONE 을 거치지 않는다(이름이 event_ 로 시작하지 않는다)
@@ -86,6 +87,9 @@ def crop_sig(page, name):
 
 def main():
     states = [s for s in STATES if not ONLY or ONLY in s[0]]
+    SKIP = int(sys.argv[sys.argv.index('--skip') + 1]) if '--skip' in sys.argv else 0  # VER1: 상태가 많아 15분을 넘기므로 구간 실행
+    TAKE = int(sys.argv[sys.argv.index('--take') + 1]) if '--take' in sys.argv else None
+    states = states[SKIP:(SKIP + TAKE) if TAKE else None]
     results = []
     with sync_playwright() as p:
         br = p.chromium.launch()

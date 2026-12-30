@@ -37,6 +37,24 @@ const GRID_SPEC_H = 120;
 const PREVIEW_Y = 224;
 const PREVIEW_Y_TALL = 220;
 const RARITIES = [['all', '희귀도: 전체'], ['basic', '희귀도: 기본'], ['common', '희귀도: 일반'], ['uncommon', '희귀도: 고급'], ['rare', '희귀도: 희귀'], ['curse', '희귀도: 저주']];
+/** VER1: 색 토막을 낱말(공백) 단위로 폭 w 안에 이어 붙여 줄로 나눈다 → 줄마다 [{...토막, text, x}]. maxLines 를 넘기면 마지막 줄 끝에 …. */
+export function flowRuns(runs, w, maxLines) {
+  const lines = [[]];
+  let used = 0;
+  for (const r of runs) {
+    for (const word of r.text.split(/(?<=\s)/)) {
+      if (used > 0 && used + measureText(word.trimEnd(), 'sm') > w) {
+        if (lines.length >= maxLines) { lines[lines.length - 1].push({ ...r, text: '…', changed: false, x: used }); return lines; }
+        lines.push([]);
+        used = 0;
+      }
+      lines[lines.length - 1].push({ ...r, text: word, x: used });
+      used += measureText(word, 'sm');
+    }
+  }
+  return lines;
+}
+
 const KIND_LABEL = { remove: '제거', upgrade: '강화', merge: '합성', transform: '변환', swap: '교환', reforge: '리포지' };
 
 export function createPouchViewScene(ctx) {
@@ -290,11 +308,20 @@ export function createPouchViewScene(ctx) {
         const lc = r.face === 'H' ? C.orange_3 : C.cyan_3;
         drawText(g, lab, 380, ly, { font: 'sm', color: lc, shadow: true });
         if (!r.ok) { drawText(g, `${r.from} · 이미 강화됨`, 394, ly, { font: 'sm', color: C.mauve_2, maxWidth: 216 }); ly += 21; continue; }
+        const runs = toneRuns(r.parts, C.lime_3, C.white);
+        const pre = measureText('강화 ▸ ', 'sm');
+        const runsW = runs.reduce((a, pt) => a + measureText(pt.text, 'sm'), 0);
+        if (measureText(`지금 ${r.from}`, 'sm') > 216 || pre + runsW > 216) { // VER1: 긴 조건 면은 "지금" 줄을 줄이고(하단 정보창에 전체가 있다) 강화 후 문장을 상자 폭 안에서 2줄로 잇는다
+          drawText(g, '강화 ▸', 394, ly, { font: 'sm', color: C.lime_3 });
+          flowRuns(runs, 216 - pre, 2).forEach((line, k) => { for (const pt of line) drawText(g, pt.text, 394 + pre + pt.x, ly + 10 * k, { font: 'sm', color: pt.color, shadow: pt.changed }); });
+          ly += 21;
+          continue;
+        }
         drawText(g, `지금 ${r.from}`, 394, ly, { font: 'sm', color: C.mauve_2, maxWidth: 216 });
         let dx = 394;
         drawText(g, '강화 ▸', dx, ly + 10, { font: 'sm', color: C.lime_3 });
-        dx += measureText('강화 ▸ ', 'sm');
-        for (const pt of toneRuns(r.parts, C.lime_3, C.white)) { drawText(g, pt.text, dx, ly + 10, { font: 'sm', color: pt.color, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
+        dx += pre;
+        for (const pt of runs) { drawText(g, pt.text, dx, ly + 10, { font: 'sm', color: pt.color, shadow: pt.changed }); dx += measureText(pt.text, 'sm'); }
         ly += 21;
       }
       return;
