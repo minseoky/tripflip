@@ -37,7 +37,8 @@ const FACE_COLOR = { H: 24, T: 13, E: 27 };
 // FX44: 잭팟 줄 — 금색(yellow_4; 조건·결과 팔레트·열기 배지와 겹치지 않는다) + ★ 모양(색약 대응). 문구는 뷰의 jackpotText(엔진 jackpotLine).
 const JACKPOT_COLOR = () => C.yellow_4;
 /** 잭팟 줄 문구("★ 축복 1 · 피해 5 · 모든 적 피해 10"). 잭팟 분기가 없는 코인은 ''. */
-/** 효과 사이(' · ')에서만 줄을 바꾼다 — "모든 적 / 피해 10" 처럼 효과 하나가 쪼개지지 않게. 한 효과가 폭보다 길면 그대로 둔다. */
+/** 효과 사이(' · ')에서만 줄을 바꾼다 — "모든 적 / 피해 10" 처럼 효과 하나가 쪼개지지 않게.
+ * 한 효과가 폭보다 길면(좁은 터치 도감 등) 그 줄만 낱말 단위로 한 번 더 나눈다(FX76 — 예전에는 잘렸다). */
 export function wrapDots(text, w, font = 'sm') {
   const out = [];
   let cur = '';
@@ -46,9 +47,11 @@ export function wrapDots(text, w, font = 'sm') {
     if (cur && measureText(next, font) > w) { out.push(`${cur} ·`); cur = part; } else cur = next;
   }
   if (cur) out.push(cur);
-  return out;
+  return out.flatMap((l) => (measureText(l, font) > w ? wrapText(l, w, font) : [l]));
 }
-export const jackpotRowText =(view) => (view && view.jackpotText ? `★ ${view.jackpotText}` : '');
+// FX76: "★ 잭팟: …" — 잭팟 효과가 앞면+뒷면 그대로가 아닌 코인(잭팟 분기·jackpotEdit)만. 그 밖의 코인은 '' (기존 안내 문구 JACKPOT_TIP).
+export const JACKPOT_ROW_PREFIX = '★ 잭팟: ';
+export const jackpotRowText = (view) => (view && view.jackpotText ? `${JACKPOT_ROW_PREFIX}${view.jackpotText}` : '');
 const FACE_LABEL = { H: '앞면', T: '뒷면', E: '가장자리' };
 
 /** 픽셀 타원 외곽선(채움 없음). */

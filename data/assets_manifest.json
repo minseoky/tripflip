@@ -6197,6 +6197,19 @@
       "status": "todo"
     },
     {
+      "id": "icon_res_chip",
+      "kind": "icon",
+      "group": "res",
+      "size": "12x12",
+      "w": 12,
+      "h": 12,
+      "frames": 1,
+      "source": "code",
+      "desc": "하우스 칩 재화 아이콘 — 분홍 칩 3개 쌓임(FX74). 텍스트 인라인",
+      "file": "assets/icons/icon_res_chip.png",
+      "status": "todo"
+    },
+    {
       "id": "icon_res_shard",
       "kind": "icon",
       "group": "res",

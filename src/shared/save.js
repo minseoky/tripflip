@@ -13,7 +13,7 @@ export const DEFAULT_UNLOCKS = Object.freeze({
   daily: false,
 });
 
-const TOP_KEYS = ['version', 'updatedAt', 'profile', 'unlocks', 'codex', 'achievements', 'records', 'stats', 'daily', 'run', 'settings'];
+const TOP_KEYS = ['version', 'updatedAt', 'profile', 'unlocks', 'codex', 'achievements', 'records', 'stats', 'story', 'daily', 'run', 'settings'];
 const UNLOCK_LISTS = ['species', 'coins', 'relics', 'avatars', 'titles'];
 const UNLOCK_LIMITS = { species: 16, coins: 256, relics: 256, avatars: 64, titles: 64 };
 const CODEX_KEYS = ['coins', 'relics', 'items', 'enemies', 'species'];
@@ -23,6 +23,11 @@ const EV_PICK_MAX = 9;
 const validEvPick = (p, events) => isObj(p) && Object.entries(p).every(([id, n]) => ID_RE.test(id) && Number.isInteger(n) && n >= 0 && n <= EV_PICK_MAX && events.includes(id));
 const ACH_MAX = 128;
 const DAILY_MAX = 400;
+// SAVE1: 스토리/도전 분리 메타(세이브 v2). clears.major = 스토리 모드 승리 수(진엔딩 게이트), clears.challenge = 도전 모드 승리 수(게이트에 안 셈).
+//  stage = 스토리 진행 단계(정의는 ST4), lastWinKey = 마지막으로 센 런의 식별자(같은 런 이중 증가 방지, 선택 키).
+export const STORY_GATE_CLEARS = 3;
+const STORY_STAGE_MAX = 9;
+const STORY_KEY_MAX = 96;
 const REC_KEYS = ['runs', 'wins', 'bestScore', 'bestTimeSec', 'bestFloor'];
 const SP_RE = /^SP_[a-z0-9_]+$/;
 const DOSE_KEY_RE = /^(?:[0-9]|10)$/;
@@ -72,6 +77,7 @@ function defaults(now, nick, ageConfirmed) {
     achievements: {},
     records: {},
     stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
+    story: { stage: 0, clears: { major: 0, challenge: 0 } },
     daily: {},
     run: null,
     settings: { ...DEFAULT_SETTINGS },
@@ -182,6 +188,21 @@ export function validateSave(blob) {
     }
   }
 
+  if ('story' in blob) {
+    const st = blob.story;
+    if (!isObj(st)) add('story', 'BAD_TYPE');
+    else {
+      for (const k of Object.keys(st)) if (!['stage', 'clears', 'lastWinKey'].includes(k)) add(`story.${k}`, 'UNKNOWN_KEY');
+      if (!isUInt(st.stage) || st.stage > STORY_STAGE_MAX) add('story.stage', 'BAD_VALUE');
+      if ('lastWinKey' in st && (typeof st.lastWinKey !== 'string' || st.lastWinKey.length > STORY_KEY_MAX)) add('story.lastWinKey', 'BAD_VALUE');
+      if (!isObj(st.clears)) add('story.clears', 'BAD_TYPE');
+      else {
+        for (const k of ['major', 'challenge']) if (!isUInt(st.clears[k])) add(`story.clears.${k}`, 'BAD_VALUE');
+        for (const k of Object.keys(st.clears)) if (k !== 'major' && k !== 'challenge') add(`story.clears.${k}`, 'UNKNOWN_KEY');
+      }
+    }
+  }
+
   if ('daily' in blob) {
     const d = blob.daily;
     if (!isObj(d)) add('daily', 'BAD_TYPE');
@@ -228,6 +249,12 @@ export function validateSave(blob) {
   return { ok: errors.length === 0, errors };
 }
 
+// story 가 없거나 깨진 세이브용: v1 의 모든 기존 승리(stats.wins)를 스토리 승리로 간주하고 도전은 0(보수적 이관).
+function storyFromV1(copy) {
+  const w = isObj(copy.stats) ? copy.stats.wins : 0;
+  return { stage: 0, clears: { major: isUInt(w) ? w : 0, challenge: 0 } };
+}
+
 export function migrateSave(blob) {
   if (!isObj(blob)) throw err('BAD_SAVE', 'migrateSave: 객체가 아니다');
   const v = blob.version;
@@ -241,11 +268,40 @@ export function migrateSave(blob) {
       else if (isObj(base[k]) && ['profile', 'unlocks', 'codex', 'stats', 'settings'].includes(k) && isObj(copy[k])) out[k] = { ...base[k], ...copy[k] };
       else out[k] = copy[k];
     }
+    if (!('story' in copy)) out.story = storyFromV1(out);
     out.version = SAVE_VERSION;
     return out;
   }
   if (isObj(copy.settings) && copy.settings.animSpeed === undefined) copy.settings.animSpeed = 1;
+  if (v < 2) { // v1 → v2: story 메타 추가
+    copy.story = storyFromV1(copy);
+    copy.version = 2;
+  }
   return copy;
+}
+
+// 게이트: 스토리 모드 승리 3회(도전 승리 제외). 깨진 입력은 false. UI 노출은 ST4.
+export function storyGate(save) {
+  const m = save && save.story && save.story.clears && save.story.clears.major;
+  return isUInt(m) && m >= STORY_GATE_CLEARS;
+}
+
+const storyOf = (s) => (isObj(s.story) && isObj(s.story.clears) ? s.story : storyFromV1(s));
+const uint = (v) => (isUInt(v) ? v : 0);
+
+// 구 클라(v1)가 올린 세이브는 story 를 모른다 → 이관값(stats.wins)이 서버 저장분보다 낮아도 저장분의 카운터를 지키도록 항목별 max 로 올린다.
+export function carryStory(prev, next) {
+  const out = clone(next);
+  if (prev == null) return out;
+  const p = storyOf(prev);
+  const n = storyOf(next);
+  out.story = {
+    stage: Math.max(uint(p.stage), uint(n.stage)),
+    clears: { major: Math.max(uint(p.clears.major), uint(n.clears.major)), challenge: Math.max(uint(p.clears.challenge), uint(n.clears.challenge)) },
+  };
+  const key = n.lastWinKey ?? p.lastWinKey;
+  if (key !== undefined) out.story.lastWinKey = key;
+  return out;
 }
 
 const union = (base, other) => {
@@ -296,6 +352,16 @@ export function mergeSaves(a, b) {
 
   for (const k of STAT_KEYS) out.stats[k] = Math.max(a.stats[k], b.stats[k]);
 
+  // 두 기기가 서로 모르는 승리를 했다면 합이 아니라 max(승리를 부풀려 게이트를 앞당기지 않는 쪽)
+  const sa = storyOf(a);
+  const sb = storyOf(b);
+  out.story = {
+    stage: Math.max(uint(sa.stage), uint(sb.stage)),
+    clears: { major: Math.max(uint(sa.clears.major), uint(sb.clears.major)), challenge: Math.max(uint(sa.clears.challenge), uint(sb.clears.challenge)) },
+  };
+  const wk = storyOf(base).lastWinKey;
+  if (wk !== undefined) out.story.lastWinKey = wk;
+
   out.daily = {};
   for (const src of [other, base]) {
     for (const date of Object.keys(src.daily)) {
@@ -340,6 +406,14 @@ export function checkMonotonic(prev, next) {
   }
 
   for (const k of STAT_KEYS) if (next.stats[k] < prev.stats[k]) add('STAT_DECREASED', `stats.${k}`);
+  if (prev.story) {
+    const ns = next.story;
+    if (!ns || !ns.clears) add('STORY_DECREASED', 'story');
+    else {
+      if (ns.stage < prev.story.stage) add('STORY_DECREASED', 'story.stage');
+      for (const k of ['major', 'challenge']) if (ns.clears[k] < prev.story.clears[k]) add('STORY_DECREASED', `story.clears.${k}`);
+    }
+  }
   for (const date of Object.keys(prev.daily)) if (!(date in next.daily)) add('DAILY_REMOVED', `daily.${date}`);
 
   return { ok: errors.length === 0, errors };

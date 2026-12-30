@@ -126,6 +126,7 @@ export function coinType(coin) {
 
 // ---------------------------------------------------------------- §15.1 faceText
 const FLIP_TEXT = { last: `${TERM.thisCoin} 뒤집기`, prev: `${TERM.prevCoin} 뒤집기`, choose: '코인 하나 뒤집기', allTails: '뒷면 전부 뒤집기', allHeads: '앞면 전부 뒤집기', all: `${TERM.onTable} 전부 뒤집기` };
+const FLIP_TAILS_TEXT = { last: `${TERM.thisCoin}이 뒷면이면 뒤집기`, prev: `${TERM.prevCoin}이 뒷면이면 뒤집기` };
 // FX33: 수치 한 덩어리를 구간별 세그먼트로 — base(기본값) · add(가산항 "+열기×3") · consume("(소진)"). 이어 붙이면 예전 문자열.
 function amountParts(base, e) {
   const parts = [{ t: 'base', s: base }];
@@ -184,7 +185,10 @@ function effectSegs(e, names, side = null) {
     case 'draw': return one(`뽑기 ${n}`);
     case 'heat': return one(`열기 +${n}`);
     case 'cool': return one(`식히기 ${n}`);
-    case 'flip': return one(FLIP_TEXT[e.target] || '뒤집기');
+    case 'flip':
+      // FX76: 잭팟 편집(flip:'tails')이 붙인 onlyFace — 뒷면인 코인만 뒤집는다
+      if (e.onlyFace === 'T') return one(FLIP_TAILS_TEXT[e.target] || '뒷면이면 뒤집기');
+      return one(FLIP_TEXT[e.target] || '뒤집기');
     case 'clone': return one(`${e.target === 'prev' ? `${TERM.prevCoin} 복제` : `${TERM.thisCoin} 복제`}${e.n > 1 ? ` ${e.n}` : ''}`);
     case 'vanishCoin':
       if (e.tag === 'curse') return one(`${TERM.inHand} 저주 코인 ${e.n ?? 1}장 소멸`);
@@ -260,20 +264,72 @@ function resolveJackpot(list, jackpot) {
   }
   return out;
 }
-// 엔진 faceLists(battle.js)와 같은 순서: 즉시(H·T) → 정산(H·T).
+// ---------------------------------------------------------------- FX76 잭팟 편집(coin.jackpotEdit)
+// 잭팟(J)의 기본은 앞면·뒷면 효과를 둘 다(즉시 H→T, 정산 H→T). 두 효과가 서로 깎는 코인은 데이터 jackpotEdit 로 잭팟 효과를 명시한다:
+//   omit: [{ face?: 'H'|'T', op?, status?, target?, from? }] — 그 면(없으면 두 면)의 최상위 효과 중 조건이 모두 맞는 것을 뺀다(op 없으면 면 전체).
+//   flip: 'tails'  — 남은 자동 뒤집기(직전 코인·이 코인)는 뒷면인 코인만 뒤집는다(효과에 onlyFace:'T'). 고르기 뒤집기는 건너뛸 수 있어 그대로.
+//   add: { instant?: [], payout?: [] } — 잭팟 때만 더하는 효과(두 면 뒤에 붙는다).
+// 강화(up)·면 교환(swapped)·면 이식(faceFrom)은 면 단위로 반영된다(coinView 가 면마다 jackpotPart 를 부른다).
+export const JACKPOT_EDIT_KEYS = Object.freeze(['omit', 'flip', 'add', 'rule']);
+const omitHit = (e, f, omit) => (omit || []).some((o) => (o.face === undefined || o.face === f)
+  && (o.op === undefined || o.op === e.op) && (o.status === undefined || o.status === e.status)
+  && (o.target === undefined || o.target === e.target) && (o.from === undefined || o.from === e.from));
+const tailsFlip = (list) => list.map((e) => (e.op === 'flip' && ['prev', 'last'].includes(e.target) ? { ...e, onlyFace: 'T' } : e));
+/** 원래 면 f(H|T)의 잭팟 몫 { instant, payout } — face 는 강화가 반영된 면, edit 는 그 면을 가진 코인의 jackpotEdit. 순수. */
+export function jackpotPart(face, f, edit) {
+  const fd = face || {};
+  const pick = (list) => {
+    const kept = (list || []).filter((e) => !(edit && omitHit(e, f, edit.omit)));
+    return edit && edit.flip === 'tails' ? tailsFlip(kept) : kept;
+  };
+  return { instant: pick(fd.instant), payout: pick(fd.payout) };
+}
+/** 잭팟 때 엔진이 실행하는 효과 { instant, payout, custom }. coin 은 coinView(jackpotFace 가 있으면 그대로) 또는 데이터 {faces, jackpotEdit}. */
+export function jackpotFaceOf(coin) {
+  if (coin && coin.jackpotFace) return coin.jackpotFace;
+  const faces = (coin && coin.faces) || {};
+  const edit = (coin && coin.jackpotEdit) || null;
+  const H = jackpotPart(faces.H, 'H', edit);
+  const T = jackpotPart(faces.T, 'T', edit);
+  const add = (edit && edit.add) || {};
+  const instant = [...H.instant, ...T.instant, ...(add.instant || [])];
+  const payout = [...H.payout, ...T.payout, ...(add.payout || [])];
+  const plain = [...((faces.H || {}).instant || []), ...((faces.T || {}).instant || []), ...((faces.H || {}).payout || []), ...((faces.T || {}).payout || [])];
+  return { instant, payout, custom: !same([...instant, ...payout], plain) };
+}
+// 엔진 faceLists(battle.js)와 같은 순서: 즉시(H·T·추가) → 정산(H·T·추가).
 const jackpotLists = (coin) => {
-  const H = (coin && coin.faces && coin.faces.H) || {};
-  const T = (coin && coin.faces && coin.faces.T) || {};
-  return [...(H.instant || []), ...(T.instant || []), ...(H.payout || []), ...(T.payout || [])];
+  const j = jackpotFaceOf(coin);
+  return [...j.instant, ...j.payout];
 };
-/** 잭팟 분기가 있는 코인인가(= 잭팟 줄을 가지는 코인). coin 은 {faces:{H,T}} 모양이면 된다(데이터·coinView 둘 다). */
+/** 잭팟 분기가 있는 코인인가. coin 은 {faces:{H,T}} 모양이면 된다(데이터·coinView 둘 다). */
 export function hasJackpotBranch(coin) {
   return jackpotLists(coin).some(isJackpotIf);
 }
-/** 잭팟 줄 세그먼트: 엔진이 잭팟 때 실제로 하는 일(분기는 then 채택, 열기 0). 분기가 없으면 []. */
+/** 잭팟 효과가 "앞면 + 뒷면 그대로"가 아닌 코인인가(= 잭팟 줄을 가지는 코인): 잭팟 분기(FX44) 또는 잭팟 편집(FX76). */
+export function hasJackpotLine(coin) {
+  return hasJackpotBranch(coin) || jackpotFaceOf(coin).custom;
+}
+// 잭팟 줄 표시용: 바로 이웃한 같은 효과(뽑기·식히기·열기 +·같은 상태 부여, 비례 없음)는 합쳐 쓴다 — 실행 결과가 같다(엔진은 따로 실행).
+// 피해·방어는 타수·내림이 달라 합치지 않는다.
+const MERGE_OPS = new Set(['draw', 'cool', 'heat', 'apply']);
+const mergeKey = (e) => (e && MERGE_OPS.has(e.op) && !e.scale && Number.isFinite(e.n) && e.n > 0 ? `${e.op}|${e.status ?? ''}|${e.target ?? ''}` : null);
+function mergeAdjacent(list) {
+  const out = [];
+  for (const e of list) {
+    const last = out[out.length - 1];
+    const k = mergeKey(e);
+    if (k && last && mergeKey(last) === k) out[out.length - 1] = { ...last, n: last.n + e.n };
+    else out.push(e);
+  }
+  return out;
+}
+/** 잭팟 줄 세그먼트: 엔진이 잭팟 때 실제로 하는 일(분기는 then 채택, 편집 반영, 열기 0). 줄이 없는 코인은 []. */
 export function jackpotSegs(coin, { names = {} } = {}) {
-  if (!hasJackpotBranch(coin)) return [];
-  return listSegs(resolveJackpot(jackpotLists(coin), true), names); // 화면이 줄바꿈하므로 24자 줄임("전체")은 쓰지 않는다
+  if (!hasJackpotLine(coin)) return [];
+  const list = mergeAdjacent(resolveJackpot(jackpotLists(coin), true));
+  if (list.length === 0) return [seg('text', '효과 없음')]; // FX76: 대가만 있던 저주의 잭팟
+  return listSegs(list, names); // 화면이 줄바꿈하므로 24자 줄임("전체")은 쓰지 않는다
 }
 /** 잭팟 줄 문구(없으면 ''). */
 export function jackpotLine(coin, opts) {

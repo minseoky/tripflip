@@ -422,6 +422,7 @@ v1(`cost`·`faces.E`)·v2(`faces.H/T{heat,text}`·`jackpot`·`type`) 코인 뷰�
 
 ### FX44 — 잭팟 줄
 `content.coinView(inst).jackpotText`(문자열; 잭팟 분기가 없는 코인은 `''`) = 엔진 `jackpotLine({faces})`(`migrate.js`, `V.jackpotLine`·`V.jackpotSegs`·`V.hasJackpotBranch` 로도 노출). 강화·면 교환 반영. 화면: `gfx/coins.js jackpotRowText(view)`(`★ ` 접두)·`wrapDots`(효과 사이에서만 줄바꿈)이 툴팁(기본·상세) 행 `{kind:'face', face:'E', jackpot:true}` 으로, `runscreens/cards.js drawFaceLines` 가 `faces` 에 `'E'` 가 있을 때 금색 줄로, `scenes/coindetail.js` 가 E 칸으로, `battle/v2/handtable.js` 가 손패 `★` 배지로 그린다. `coinTooltipModel` 은 `jackpotText` 필드를 낸다(`BASIC_FIELDS` 포함).
+- **FX76**: 줄이 생기는 조건이 "잭팟 분기 **또는 잭팟 편집**(`jackpotEdit`)으로 잭팟 효과가 앞면+뒷면 그대로가 아님"(`V.hasJackpotLine`)으로 넓어졌다(44종). 뷰에 `jackpotFace {instant, payout, custom}`(엔진이 잭팟 때 실행하는 목록)가 추가됐고, 줄 접두는 `JACKPOT_ROW_PREFIX = '★ 잭팟: '`(`jackpotRowText`, 코인 상세 E 칸도 같은 함수). 이웃한 같은 효과(뽑기·식히기·열기 +·같은 상태)는 줄에서 합쳐 보인다. 남는 효과가 없으면 `효과 없음`.
 
 ### FX32 — 소진 키워드 · 코인 이름 참조 카드
 - **소진(`consume`, 키워드 37번째·group coin)**: 면 문구 `(소진)`(`scale.consume`)은 **그 효과의 수치를 계산하는 순간**(해당 코인 payout 단계, `battle.js amountOf → doConsume`) 열기/방어/적 상태를 0으로 만든다. 정산 배수는 정산 시작에 이미 정해져 영향 없고, 같은 정산에서 **뒤에 오는 코인은 0 을 읽는다**. 일회용(코인이 이번 전투에서 사라짐)과 다르다. 풀어쓰기: `gfx/facetone.js consumeSentence(text)`(`faceSentence` 가 붙인다) — "피해를 계산하고 나면 열기가 0이 돼요(소진)…". 키워드는 `HINT_BITS` 맨 끝 `consume`(수동 열람 전용).

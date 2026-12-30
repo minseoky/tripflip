@@ -45,9 +45,9 @@ function simulate(id, up) {
 const nums = (line, re) => [...line.matchAll(re)].map((m) => Number(m[1]));
 
 describe('FX44 잭팟 줄', () => {
-  test('잭팟 줄을 가지는 코인은 정확히 2개: 혜성·운세 팽이(나머지는 줄이 없다)', () => {
+  test('잭팟 분기를 가지는 코인은 정확히 2개: 혜성·운세 팽이(나머지는 FX76 jackpotEdit 코인만 줄이 있다)', () => {
     assert.deepEqual(JP.map((c) => c.id).sort(), ['GLM_comet', 'GLM_fortune_top']);
-    for (const c of COINS) if (!JP.includes(c)) assert.equal(V.jackpotLine(c), '', c.id);
+    for (const c of COINS) if (!JP.includes(c) && !c.jackpotEdit) assert.equal(V.jackpotLine(c), '', c.id);
   });
 
   test('생성 문구: 앞면 효과 + 뒷면의 잭팟 분기(then), 열기 없음, 강화 반영', () => {

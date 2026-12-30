@@ -150,6 +150,16 @@ export async function main() {
       checkEffects(`${where}.payout`, f.payout);
       checkFaceText(where, f);
     }
+    // FX76: 잭팟 편집 — 키·원칙 ID·추가 효과(나머지 검사는 로더 validateContent JACKPOT_EDIT·fx76 속성 테스트)
+    if (c.jackpotEdit !== undefined) {
+      const je = c.jackpotEdit;
+      info.jackpotEdits = (info.jackpotEdits || 0) + 1;
+      for (const k of Object.keys(je)) if (!['omit', 'flip', 'add', 'rule'].includes(k)) err(c.id, `jackpotEdit.${k}`);
+      if (!/^R[1-4](\+R[1-4])*$/.test(je.rule || '')) err(c.id, `jackpotEdit.rule ${je.rule}`);
+      if (je.flip !== undefined && je.flip !== 'tails') err(c.id, `jackpotEdit.flip ${je.flip}`);
+      if (je.add) { checkEffects(`${c.id}.jackpotEdit.add.instant`, je.add.instant); checkEffects(`${c.id}.jackpotEdit.add.payout`, je.add.payout); }
+      if (!je.omit && !je.flip && !je.add) err(c.id, 'jackpotEdit 가 비었다');
+    }
   }
   for (const r of L('relics')) {
     checkTriggers(r.id, r.triggers);

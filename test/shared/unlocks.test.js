@@ -16,7 +16,7 @@ const NOW = 1766800000000;
 
 function makeSave(patch = {}) {
   return {
-    version: 1, updatedAt: 0,
+    version: 2, updatedAt: 0, story: { stage: 0, clears: { major: 0, challenge: 0 } },
     profile: { nick: 'n', avatar: 'AV_default', createdAt: 1, ageConfirmed: true, title: null },
     unlocks: { species: [...INITIAL_SPECIES], coins: [], relics: [], avatars: ['AV_default'], titles: [], doseMax: 0, daily: false },
     codex: { coins: [], relics: [], items: [], enemies: [], species: [] },
@@ -292,4 +292,41 @@ test('계약 §13.2 codexSeen: 합집합(save.addCodex 와 같음), 입력 불�
   assert.deepEqual(n.codex.enemies, ['EN_slime_slot', 'EN_drip_bat']);
   assert.deepEqual(n.codex.items, ['ITM_trip_candy']);
   assert.deepEqual(n.codex.coins, []);
+});
+
+
+// ---- SAVE1: 스토리 승리 카운터 ----
+
+test('SAVE1 applyRunEnd: 승리는 story.clears.major +1(모드 분기 전이라 전부 major), challenge 는 그대로', REAL, async () => {
+  const content = await loadRealContent();
+  const { save } = applyRunEnd(content, makeSave(), victorySummary(), { now: NOW });
+  assert.deepEqual(save.story.clears, { major: 1, challenge: 0 });
+  const again = applyRunEnd(content, save, victorySummary({ timeSec: 1700 }), { now: NOW });
+  assert.deepEqual(again.save.story.clears, { major: 2, challenge: 0 });
+});
+
+test('SAVE1 applyRunEnd: 패배·포기는 카운터를 올리지 않는다', REAL, async () => {
+  const content = await loadRealContent();
+  assert.equal(applyRunEnd(content, makeSave(), defeatSummary(), { now: NOW }).save.story.clears.major, 0);
+  assert.equal(applyRunEnd(content, makeSave(), victorySummary({ abandoned: true, victory: false, outcome: 'defeat' }), { now: NOW }).save.story.clears.major, 0);
+});
+
+test('SAVE1 applyRunEnd: 같은 런 요약을 다시 정산해도(새로고침·재전송) 한 번만 올라간다', REAL, async () => {
+  const content = await loadRealContent();
+  const sum = victorySummary();
+  const first = applyRunEnd(content, makeSave(), sum, { now: NOW, runSeed: '12345' });
+  const second = applyRunEnd(content, first.save, sum, { now: NOW + 5, runSeed: '12345' });
+  assert.equal(first.save.story.clears.major, 1);
+  assert.equal(second.save.story.clears.major, 1);
+  const other = applyRunEnd(content, second.save, sum, { now: NOW + 9, runSeed: '99999' });
+  assert.equal(other.save.story.clears.major, 2);
+});
+
+test('SAVE1 applyRunEnd: story 없는 옛 모양 세이브도 던지지 않고 이어 센다', REAL, async () => {
+  const content = await loadRealContent();
+  const old = makeSave();
+  delete old.story;
+  old.stats.wins = 4;
+  const { save } = applyRunEnd(content, old, victorySummary(), { now: NOW });
+  assert.equal(save.story.clears.major, 5);
 });

@@ -422,7 +422,7 @@ const KEYWORDS_JSON = {
       "aliases": [],
       "category": "term",
       "group": "run",
-      "icon": "icon_res_shard",
+      "icon": "icon_res_chip",
       "short": "상점·보상에 쓰는 재화",
       "long": "전투와 이벤트에서 모아 상점에서 써요. 화면에는 줄여서 칩이라고 나와요. 코인과는 달라요."
     },

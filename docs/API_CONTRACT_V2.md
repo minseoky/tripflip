@@ -190,6 +190,7 @@ v1 에서 **삭제**: `BASE_MOJO, BASE_DRAW(→HAND_SIZE), LUCK_MIN, LUCK_MAX, E
 | `up` | 선택. 키 `H, T, heads` 만(`UP_SHAPE`). 면 부분 객체 키 `heat, instant, payout, text` |
 | `type` | 선택 `safe\|gamble\|prep`. 없으면 로더가 `coinType`(§15.2)으로 채운다. 있으면 우선 |
 | `vanish` | 선택 bool(일회용) |
+| `jackpotEdit` | 선택(FX76). 잭팟 효과 = 앞면+뒷면에 이 편집을 적용 — `{ omit?: [{face?: 'H'\|'T', op?, status?, target?, from?}], flip?: 'tails', add?: {instant?, payout?}, rule?: 'R1'…'R4' }`. `omit` 은 그 면(없으면 두 면)의 최상위 효과 중 조건이 모두 맞는 것을 빼고(실제로 있는 효과를 가리켜야 함), `flip:'tails'` 는 직전 코인·이 코인 뒤집기에 `onlyFace:'T'` 를 붙이고, `add` 는 잭팟 때만 뒤에 붙는다(면 이식이 있으면 빠짐). 오류 코드 `JACKPOT_EDIT`. 해석 `migrate.js jackpotPart`(면 단위) → `coinView.jackpotFace {instant, payout, custom}` → 엔진 `faceLists`(J). 표 `docs/JACKPOT_AUDIT.md` |
 | 삭제(있으면 `REMOVED_FIELD` error) | `cost, trip, edge, retain, faces.E, up.E, up.cost, up.edge` |
 
 #### 4.1.2 유물·소모품·종족·적·이벤트·막
@@ -685,8 +686,8 @@ v1 §15 와 같은 틀: `parts = { kills×10, elites×50, bosses×200, floors×5
 | `serializeRun(run)` | 엔진 위임(JSON 문자열) |
 | `restoreRun(rc, data)` / `validateRunSnapshot(rc, data)` | `data` 의 `rulesVersion`(없으면 1)으로 엔진 선택(V24) |
 
-### 13.2 세이브(`save.js` — v1 공용, 수정 없음)
-- `save.run` = RunState(v1 또는 v2). v2 런의 `rulesVersion` 키는 v1 `validateSave` 가 허용한다(run 은 `{v, seed, speciesId, …}` 얕은 검사). 세이브 블롭 `version` 은 그대로 1.
+### 13.2 세이브(`save.js` — v1 공용; SAVE1 로 `story` 키·`SAVE_VERSION` 2 추가, 아래 불릿 참고)
+- `save.run` = RunState(v1 또는 v2). v2 런의 `rulesVersion` 키는 v1 `validateSave` 가 허용한다(run 은 `{v, seed, speciesId, …}` 얕은 검사). 세이브 블롭 `version` 은 SAVE1 부터 2(RULES_V2 'SAVE1' 절).
 - `settings.rulesVersion`(새 런 기본 규칙 설정, 1|2)은 save.js 의 선택 키다(없으면 `DEFAULT_RULES_VERSION` = 2; 설정 「새 규칙」 끄기 = 1). 새 런 규칙 우선순위: `opts.rulesVersion`(일일 도전) > URL `?rules=1|2` > `settings.rulesVersion` > 기본값. v2 콘텐츠 로딩이 실패하면(`!REG.v2`) 항상 1 로 폴백.
 - `settings.tutorialV2Seen`(선택 bool): 새 규칙 튜토리얼 안내를 이미 봤거나 답함. v1 튜토리얼을 끝낸 사용자(`tutorialDone`)에게 첫 v2 전투 직전 한 번만 묻는다. 서버 PUT/GET 은 `save.run.rulesVersion`·`settings.rulesVersion`·`tutorialV2Seen` 을 그대로 보존한다(`test/server/sw1_rules_default.test.js`).
 - 진행 중 런은 스냅샷의 `rulesVersion` 엔진으로 끝까지 간다(롤백해도 v2 런은 v2 로).

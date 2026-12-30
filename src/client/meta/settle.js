@@ -12,7 +12,7 @@ import { codexGains, newRecords } from './model.js';
  */
 export function settleRun(content, save, summary, { run = null, now = Date.now() } = {}) {
   const records = newRecords(save, summary);
-  const res = applyRunEnd(content, save, summary, { now });
+  const res = applyRunEnd(content, save, summary, { now, runSeed: run ? run.seed : null });
   const raw = codexGains(save, run, summary);
   const gains = {
     coins: raw.coins.filter((id) => content.hasCoin(id)),

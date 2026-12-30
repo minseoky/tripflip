@@ -1,7 +1,7 @@
 // 해금 파생·런 종료 정산 — 계약 §13.2, GDD §8.2·§8.3.
 import { evaluateAchievements } from './achievements.js';
 import { recordDaily } from './daily.js';
-import { addCodex } from './save.js';
+import { addCodex, migrateSave } from './save.js';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -54,9 +54,13 @@ export function runUnlocks(content, save) {
   return { coins, relics };
 }
 
-export function applyRunEnd(content, save, summary, { now }) {
+// 같은 런을 다시 정산해도 한 번만 세도록 하는 식별자(런 시드 + 결과 요약 값). 시드를 모르면 요약 값만.
+const runKeyOf = (summary, runSeed) => [runSeed ?? '', summary.speciesId, summary.dose, summary.timeSec, summary.score.total, summary.floors].join(':').slice(0, 96);
+
+export function applyRunEnd(content, save, summary, { now, runSeed = null }) {
   const before = save.unlocks;
   let s = clone(save);
+  if (!s.story) s.story = migrateSave({ ...s, version: 1 }).story; // 옛 모양 세이브: 기존 승리(stats.wins)를 먼저 이관
   const st = summary.stats;
 
   // ① records
@@ -82,6 +86,15 @@ export function applyRunEnd(content, save, summary, { now }) {
   ss.playSec += summary.timeSec;
   ss.maxStreak = Math.max(ss.maxStreak, st.maxStreak ?? 0);
   ss.maxTrip = Math.max(ss.maxTrip, st.maxTrip ?? 0);
+
+  // ②-b 스토리 승리 카운터(SAVE1): 모드 구분 전(DP1 이 run.mode 로 분기)이라 모든 승리를 major 로. 같은 런은 한 번만.
+  if (summary.victory && !summary.abandoned) {
+    const key = runKeyOf(summary, runSeed);
+    if (s.story.lastWinKey !== key) {
+      s.story.clears.major += 1;
+      s.story.lastWinKey = key;
+    }
+  }
 
   // ③ daily
   if (summary.daily) s = recordDaily(s, summary.daily, { score: summary.score.total, outcome: summary.outcome, floor: summary.floors });

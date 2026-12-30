@@ -168,11 +168,12 @@ const ZERO_STATS = { runs: 0, wins: 0, tosses: 0, heads: 0, tails: 0, edges: 0, 
 const DEFAULT_SETTINGS = { bgm: 0.6, sfx: 0.8, fastAnim: false, animSpeed: 1, reduceFx: false, fullscreen: false, scale: 'auto', colorAssist: false, showProb: true };
 const DEFAULT_UNLOCKS = { species: ['SP_glim', 'SP_moog', 'SP_carapace', 'SP_zizi'], coins: [], relics: [], avatars: ['AV_default'], titles: [], doseMax: 0, daily: false };
 const EMPTY_CODEX = { coins: [], relics: [], items: [], enemies: [], species: [] };
-const TOP_KEYS = ['achievements', 'codex', 'daily', 'profile', 'records', 'run', 'settings', 'stats', 'unlocks', 'updatedAt', 'version'];
+const TOP_KEYS = ['achievements', 'codex', 'daily', 'profile', 'records', 'run', 'settings', 'stats', 'story', 'unlocks', 'updatedAt', 'version'];
 function initialSave(nick) {
   return {
-    version: 1,
+    version: 2,
     updatedAt: 0,
+    story: { stage: 0, clears: { major: 0, challenge: 0 } },
     profile: { nick, avatar: 'AV_default', createdAt: 0, ageConfirmed: true, title: null },
     unlocks: structuredClone(DEFAULT_UNLOCKS),
     codex: structuredClone(EMPTY_CODEX),
@@ -188,8 +189,9 @@ function initialSave(nick) {
 // 계약 §16 예시 모양의 유효 세이브(진행이 조금 있는 상태)
 function blob(updatedAt, patch = {}) {
   return {
-    version: 1,
+    version: 2,
     updatedAt,
+    story: { stage: 0, clears: { major: 1, challenge: 0 } },
     profile: { nick: '플리퍼', avatar: 'AV_default', createdAt: 1766400000000, ageConfirmed: true, title: null },
     unlocks: { species: ['SP_glim', 'SP_moog', 'SP_carapace', 'SP_zizi'], coins: ['RAR_golden_edge'], relics: [], avatars: ['AV_default'], titles: [], doseMax: 1, daily: false },
     codex: { coins: ['BAS_jab'], relics: ['REL_lucky_antenna'], items: [], enemies: ['EN_slime_slot'], species: ['SP_glim'] },
@@ -672,6 +674,60 @@ describe('§17 서버(메인 인스턴스)', () => {
     });
   });
 
+  describe('SAVE1 세이브 v2 story · 구 클라 호환', () => {
+    let u;
+    before(async () => { u = await register('Save1Compat'); });
+    const put = (json, cookie) => R('PUT', '/api/save', { json, cookie: cookie || u.cookie });
+
+    test('SAVE1 구 클라(v1·story 없음) 업로드 → v2 로 올려 저장(wins → story.clears.major), GET 은 v2', async () => {
+      const base = (await R('GET', '/api/save', { cookie: u.cookie })).json.save;
+      const old = blob(base.updatedAt + 10, { version: 1 });
+      delete old.story;
+      old.stats = { ...old.stats, wins: 4 };
+      const r = await put({ save: old });
+      assert.equal(r.status, 200, r.text);
+      const s = (await R('GET', '/api/save', { cookie: u.cookie })).json.save;
+      assert.equal(s.version, 2);
+      assert.deepEqual(s.story, { stage: 0, clears: { major: 4, challenge: 0 } });
+    });
+
+    test('SAVE1 구 클라가 서버의 story 보다 낮은 v1 을 올려도 거부(409)가 아니라 story 를 보존해 받는다', async () => {
+      let cur = (await R('GET', '/api/save', { cookie: u.cookie })).json.save;
+      const v2 = structuredClone(cur); // 도전 승리가 따로 센 뒤라 story.major(6) > stats.wins(4) 인 서버본
+      v2.story.clears.major = 6;
+      v2.updatedAt = cur.updatedAt + 5;
+      assert.equal((await put({ save: v2 })).status, 200);
+      cur = v2;
+      const next = structuredClone(cur);
+      next.version = 1;
+      delete next.story;
+      next.updatedAt = cur.updatedAt + 10;
+      const r = await put({ save: next });
+      assert.equal(r.status, 200, r.text);
+      const s = (await R('GET', '/api/save', { cookie: u.cookie })).json.save;
+      assert.equal(s.story.clears.major, 6);
+    });
+
+    test('SAVE1 v2 클라가 story 카운터를 줄여 올리면 409 CONFLICT, 서버 저장분 불변', async () => {
+      const cur = (await R('GET', '/api/save', { cookie: u.cookie })).json.save;
+      const next = structuredClone(cur);
+      next.story.clears.major -= 1;
+      next.updatedAt = cur.updatedAt + 10;
+      const r = await put({ save: next });
+      assert.equal(r.status, 409, r.text);
+      assert.deepEqual((await R('GET', '/api/save', { cookie: u.cookie })).json.save, cur);
+    });
+
+    test('SAVE1 story 키만 빠진 v1 업로드(신규 계정)도 v2 로 올려 저장한다', async () => {
+      const w = await register('SaveV1Disk');
+      const r = await R('PUT', '/api/save', { json: { save: Object.assign(blob(Date.now() - 500, { version: 1 }), { story: undefined }) }, cookie: w.cookie });
+      assert.equal(r.status, 200, r.text);
+      const s = (await R('GET', '/api/save', { cookie: w.cookie })).json.save;
+      assert.equal(s.version, 2);
+      assert.equal(s.story.clears.major, 1);
+    });
+  });
+
   describe('§17.3 PUT /api/save 검증 오류', () => {
     let u;
     before(async () => { u = await register('SaveMig'); });
@@ -717,8 +773,8 @@ describe('§17 서버(메인 인스턴스)', () => {
       assertError(await put({ save: blob(Date.now() - 5000, { settings: { ...DEFAULT_SETTINGS, animSpeed: 7 } }) }), 400, 'BAD_SAVE');
     });
 
-    test('§17.3 ② migrateSave throw(미래 버전 2 > SAVE_VERSION 1) → 400 BAD_SAVE', async () => {
-      assertError(await put({ save: blob(Date.now(), { version: 2 }) }), 400, 'BAD_SAVE');
+    test('§17.3 ② migrateSave throw(미래 버전 3 > SAVE_VERSION 2) → 400 BAD_SAVE', async () => {
+      assertError(await put({ save: blob(Date.now(), { version: 3 }) }), 400, 'BAD_SAVE');
     });
 
     for (const [label, save] of [['문자열', 'save'], ['null', null], ['배열', [1, 2]], ['숫자', 7]]) {
@@ -742,7 +798,7 @@ describe('§17 서버(메인 인스턴스)', () => {
       const r = await put({ save: { updatedAt: ts, codex: { coins: ['BAS_jab'] }, flags: ['legacy_flag'] } });
       assert.equal(r.status, 200, r.text);
       const s = (await R('GET', '/api/save', { cookie: u.cookie })).json.save;
-      assert.equal(s.version, 1);
+      assert.equal(s.version, 2);
       assert.equal(s.updatedAt, ts);
       assert.deepEqual(Object.keys(s).sort(), TOP_KEYS);
       assert.deepEqual(s.codex, { ...EMPTY_CODEX, coins: ['BAS_jab'] });

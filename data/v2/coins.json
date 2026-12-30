@@ -234,6 +234,14 @@
           "text": "🔥2 징크스 2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "gamble",
       "art": "coin_cur_lead_slug",
       "flavor": "무겁다. 던지면 바닥에 박힌다. 박힌 채로 정산된다.",
@@ -290,6 +298,17 @@
           "text": "🔥2 징크스 1 · 취약 1"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "gamble",
       "art": "coin_cur_bad_vibe",
       "flavor": "카지노가 네 주머니에 몰래 넣고 간 기분이다. 꺼내려고 하면 주머니 쪽에서 먼저 손을 잡는다.",
@@ -332,6 +351,14 @@
           "payout": [],
           "text": "🔥3 불씨 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "gamble",
       "art": "coin_cur_hot_coal",
@@ -384,6 +411,17 @@
           "payout": [],
           "text": "🔥2 직전 코인 뒤집기 · 징크스 1"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "omit": [
+          {
+            "face": "T",
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R1+R3"
       },
       "type": "gamble",
       "art": "coin_cur_mimic_mold",
@@ -612,6 +650,10 @@
           ],
           "text": "뽑기 1 · 방어 5"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
       },
       "art": "coin_glm_oracle_eye",
       "strat": [
@@ -1803,6 +1845,15 @@
           "text": "식히기 2 · 방어 5"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T",
+            "op": "cool"
+          }
+        ],
+        "rule": "R2"
+      },
       "art": "coin_mog_ember_cap",
       "strat": [
         "heat"
@@ -1883,6 +1934,15 @@
           "text": "식히기 2 · 뽑기 2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T",
+            "op": "cool"
+          }
+        ],
+        "rule": "R2"
+      },
       "art": "coin_mog_slow_burn",
       "strat": [
         "heat",
@@ -1961,6 +2021,15 @@
           ],
           "text": "식히기 3"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T",
+            "op": "cool"
+          }
+        ],
+        "rule": "R2"
       },
       "art": "coin_mog_puffball",
       "strat": [
@@ -2056,6 +2125,15 @@
           ],
           "text": "식히기 2 · 적 용해 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T",
+            "op": "cool"
+          }
+        ],
+        "rule": "R2"
       },
       "art": "coin_mog_compost",
       "flavor": "썩는 건 따뜻하다. 무그는 퇴비 위에서 낮잠을 자고 일어나 다른 생물이 되어 있던 적이 두 번 있다.",
@@ -2425,6 +2503,15 @@
           ],
           "text": "식히기 3 · 방어 6"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T",
+            "op": "cool"
+          }
+        ],
+        "rule": "R2"
       },
       "art": "coin_mog_spore_cloud",
       "strat": [
@@ -3782,6 +3869,10 @@
           "text": "직전 코인 뒤집기 · 방어 7"
         }
       },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
+      },
       "art": "coin_ziz_current",
       "strat": [
         "clone",
@@ -4610,6 +4701,10 @@
           "text": "직전 코인 뒤집기 · 뽑기 2"
         }
       },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
+      },
       "art": "coin_ziz_overload",
       "flavor": "퓨즈가 나갔다. 지지는 퓨즈를 갈지 않고 손가락을 꽂았다. 불은 들어왔다.",
       "strat": [
@@ -4751,6 +4846,15 @@
           ],
           "text": "징크스 2 · 뽑기 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_nul_inverse_coin",
       "flavor": "이 코인을 처음 던진 날 눌이 조용히 중얼거렸다. “드디어 제대로 가네.”",
@@ -4915,6 +5019,10 @@
           "text": "코인 하나 뒤집기"
         }
       },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
+      },
       "art": "coin_nul_shadow_mirror",
       "strat": [
         "tails",
@@ -4988,6 +5096,17 @@
           ],
           "text": "🔥1 피해 5+뒷면 수×3"
         }
+      },
+      "jackpotEdit": {
+        "add": {
+          "payout": [
+            {
+              "op": "damage",
+              "n": 3
+            }
+          ]
+        },
+        "rule": "R4"
       },
       "art": "coin_nul_moth",
       "strat": [
@@ -5174,6 +5293,15 @@
           "text": "🔥2 징크스 2 · 피해 7"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_nul_black_cat",
       "flavor": "고양이는 눌의 길만 건넌다. 둘 다 그 쪽이 마음에 드는 모양이다.",
       "strat": [
@@ -5259,6 +5387,15 @@
           ],
           "text": "식히기 3 · 뽑기 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_nul_hush",
       "flavor": "눌이 손가락을 입에 댄다. 방이 조용해진다.",
@@ -5418,6 +5555,16 @@
           "text": "🔥2 피해 8"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "flip",
+            "target": "allHeads"
+          }
+        ],
+        "rule": "R1"
+      },
       "art": "coin_nul_umbra",
       "strat": [
         "tails",
@@ -5508,6 +5655,17 @@
           "text": "🔥1 직전 코인 복제 2 · 피해 4"
         }
       },
+      "jackpotEdit": {
+        "flip": "tails",
+        "omit": [
+          {
+            "face": "H",
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R1+R3"
+      },
       "art": "coin_nul_puppet",
       "flavor": "벽에 손을 비추면 토끼가 된다. 눌이 비추면 눌이 하나 더 된다.",
       "strat": [
@@ -5593,6 +5751,15 @@
           ],
           "text": "🔥2 피해 6+뒷면 수×5"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_nul_midnight",
       "strat": [
@@ -5816,6 +5983,10 @@
           ],
           "text": "직전 코인 뒤집기 · 뽑기 1"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
       },
       "art": "coin_ech_echo_bell",
       "flavor": "종소리가 돌아올 때까지 세어 봐. 하나, 하나, 하나.",
@@ -6390,6 +6561,10 @@
           ],
           "text": "뽑기 3"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
       },
       "art": "coin_ech_round",
       "strat": [
@@ -7203,6 +7378,10 @@
           ],
           "text": "뽑기 2"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
       },
       "art": "coin_com_wobble",
       "strat": [
@@ -8510,6 +8689,15 @@
           "text": "뽑기 3 · 방어 2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "addCoin"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_com_tinderbox",
       "flavor": "통 안에 납 조각이 하나 들어 있다. 누가 넣는지는 통도 모른다.",
       "strat": [
@@ -8932,6 +9120,10 @@
           ],
           "text": "뽑기 2 · 축복 2"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
       },
       "art": "coin_com_paper_crane",
       "strat": [
@@ -11009,6 +11201,15 @@
           "text": "나쁜 상태 제거 · 방어 6"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "addCoin"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_unc_hex_doll",
       "strat": [
         "curse"
@@ -11094,6 +11295,10 @@
           ],
           "text": "🔥2 직전 코인 뒤집기 · 피해 6"
         }
+      },
+      "jackpotEdit": {
+        "flip": "tails",
+        "rule": "R1"
       },
       "art": "coin_unc_two_faced",
       "strat": [
@@ -12026,6 +12231,15 @@
           "text": "식히기 11 · 방어 8"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T",
+            "op": "cool"
+          }
+        ],
+        "rule": "R2"
+      },
       "art": "coin_rar_supernova",
       "flavor": "천장에 죽어 가는 별이 하나 박혀 있다. 삼백 년째.",
       "strat": [
@@ -12326,6 +12540,17 @@
           "text": "🔥2 손에서 코인 1장 소멸"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "gamble",
       "art": "coin_cur_moth_hole",
       "flavor": "주머니에 구멍이 났다. 큰 것부터 빠져나가는 날도 있다.",
@@ -12367,6 +12592,14 @@
           "payout": [],
           "text": "🔥3 불씨 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "gamble",
       "art": "coin_cur_tab_ledger",
@@ -12502,6 +12735,14 @@
           "text": "🔥2 번지는 곰팡이 추가"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "gamble",
       "art": "coin_cur_mold_spread",
       "strat": [
@@ -12590,6 +12831,14 @@
           "text": "🔥3 체력 −3"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "gamble",
       "art": "coin_cur_ominous_clap",
       "flavor": "앙코르는 사절해도 온다. 판이 날아갈 때마다 어디선가 박수가 난다.",
@@ -12632,6 +12881,14 @@
           "payout": [],
           "text": "🔥2 불씨 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "gamble",
       "art": "coin_cur_ash_pile",
@@ -12685,6 +12942,17 @@
           "payout": [],
           "text": "체력 −4 · 약화 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "safe",
       "art": "coin_cur_salt_wound",
@@ -12784,6 +13052,14 @@
           "text": "🔥2 징크스 2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "gamble",
       "art": "coin_cur_rust_lock",
       "strat": [
@@ -12833,6 +13109,14 @@
           "payout": [],
           "text": "🔥3 체력 −2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "gamble",
       "art": "coin_cur_wet_fuse",
@@ -12891,6 +13175,17 @@
           "payout": [],
           "text": "🔥2 취약 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "gamble",
       "art": "coin_cur_staring_eye",
@@ -12953,6 +13248,17 @@
           "payout": [],
           "text": "🔥2 징크스 2 · 체력 −2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "gamble",
       "art": "coin_cur_shadow_debt",
@@ -13769,6 +14075,20 @@
           "text": "🔥1 피해 6+판의 저주×4"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "apply",
+            "status": "jinx"
+          },
+          {
+            "face": "H",
+            "op": "addCoin"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "prep",
       "art": "coin_nul_shadow_tab",
       "flavor": "눌은 외상을 그림자에게 긋는다. 그쪽이 눌보다 기억력이 좋다.",
@@ -13861,6 +14181,15 @@
           "text": "🔥1 피해 5+열기×2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "addCoin"
+          }
+        ],
+        "rule": "R3"
+      },
       "type": "prep",
       "art": "coin_mog_coal_bed",
       "flavor": "무그는 숯 위에서 잔다.",
@@ -13948,6 +14277,15 @@
           ],
           "text": "🔥1 피해 6+판의 저주×4"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "addCoin"
+          }
+        ],
+        "rule": "R3"
       },
       "type": "prep",
       "art": "coin_ech_mold_twin",
@@ -14352,6 +14690,15 @@
           ],
           "text": "식히기 3 · 방어 5"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H",
+            "op": "addCoin"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_mog_coal_glove",
       "flavor": "숯을 맨손으로 집는 사람은 두 종류다. 장갑을 낀 사람과 무그. 장갑은 무그가 멋으로 낀다.",

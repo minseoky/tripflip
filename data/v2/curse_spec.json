@@ -190,6 +190,14 @@
           "text": "🔥2 징크스 2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_cur_lead_slug",
       "flavor": "무겁다. 던지면 바닥에 박힌다. 박힌 채로 정산된다."
     },
@@ -241,6 +249,17 @@
           "text": "🔥2 징크스 1 · 취약 1"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_cur_bad_vibe",
       "flavor": "카지노가 네 주머니에 몰래 넣고 간 기분이다. 꺼내려고 하면 주머니 쪽에서 먼저 손을 잡는다."
     },
@@ -278,6 +297,14 @@
           "payout": [],
           "text": "🔥3 불씨 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_hot_coal",
       "flavor": "주머니 안에서 아직 탄다. 꺼내면 손, 넣어 두면 바지."
@@ -326,6 +353,17 @@
           "text": "🔥2 직전 코인 뒤집기 · 징크스 1"
         }
       },
+      "jackpotEdit": {
+        "flip": "tails",
+        "omit": [
+          {
+            "face": "T",
+            "op": "apply",
+            "status": "jinx"
+          }
+        ],
+        "rule": "R1+R3"
+      },
       "art": "coin_cur_mimic_mold"
     },
     {
@@ -369,6 +407,17 @@
           "text": "🔥2 손에서 코인 1장 소멸"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_cur_moth_hole",
       "flavor": "주머니에 구멍이 났다. 큰 것부터 빠져나가는 날도 있다."
     },
@@ -406,6 +455,14 @@
           "payout": [],
           "text": "🔥3 불씨 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_tab_ledger"
     },
@@ -530,6 +587,14 @@
           "text": "🔥2 번지는 곰팡이 추가"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_cur_mold_spread"
     },
     {
@@ -610,6 +675,14 @@
           "text": "🔥3 체력 −3"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_cur_ominous_clap",
       "flavor": "앙코르는 사절해도 온다. 판이 날아갈 때마다 어디선가 박수가 난다."
     },
@@ -647,6 +720,14 @@
           "payout": [],
           "text": "🔥2 불씨 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_ash_pile"
     },
@@ -695,6 +776,17 @@
           "payout": [],
           "text": "체력 −4 · 약화 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_salt_wound",
       "flavor": "터진 자리에 소금."
@@ -786,6 +878,14 @@
           "text": "🔥2 징크스 2"
         }
       },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
+      },
       "art": "coin_cur_rust_lock"
     },
     {
@@ -830,6 +930,14 @@
           "payout": [],
           "text": "🔥3 체력 −2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_wet_fuse"
     },
@@ -883,6 +991,17 @@
           "payout": [],
           "text": "🔥2 취약 2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_staring_eye"
     },
@@ -940,6 +1059,17 @@
           "payout": [],
           "text": "🔥2 징크스 2 · 체력 −2"
         }
+      },
+      "jackpotEdit": {
+        "omit": [
+          {
+            "face": "H"
+          },
+          {
+            "face": "T"
+          }
+        ],
+        "rule": "R3"
       },
       "art": "coin_cur_shadow_debt",
       "flavor": "눌의 그림자는 늦게 온다. 외상을 긋고 오느라."

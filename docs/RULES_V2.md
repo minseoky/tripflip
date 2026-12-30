@@ -67,8 +67,8 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 `emberImmune` 이면 불씨 차단(`statusBlocked immune`), `jinxShield > 0` 이면 징크스 첫 부여 차단(충전 −1).
 
 ## 4. 잭팟·뒤집기·복제
-- 잭팟(J): 양면 `instant`/`payout` 모두(H → T 순), 열기 +0, 판정 없음, 연속 와일드.
-- `flip`: H↔T(J→H), 새 면 `instant` 발동, **열기·`heatAdded` 재계산 없음**, 판정 없음. `choose` 는 `pending`. 뒤집은 면이 또 뒤집기 선택을 부르는 연쇄(점멸 코인 2장 등)는 16 번째에서 끊긴다(`pending.chain`, FX17).
+- 잭팟(J): 양면 `instant`/`payout` 모두(H → T 순), 열기 +0, 판정 없음, 연속 와일드. **FX76: 코인에 `jackpotEdit` 가 있으면 잭팟 효과는 그 편집을 반영한 목록(`coinView.jackpotFace`)** — `omit`(그 면의 최상위 효과 중 조건이 맞는 것을 뺌)·`flip:'tails'`(직전 코인·이 코인 뒤집기를 뒷면 코인만)·`add`(잭팟 전용 추가 효과, 면 이식이 없을 때만). 면 단위로 해석돼 강화·면 교환·이식이 반영된다. 42종(두 얼굴 동전 등) — 원칙 R1 뒤집기·R2 식히기·R3 대가·R4 셈 보정, 표·근거 `docs/JACKPOT_AUDIT.md`. 화면은 `★ 잭팟: …` 줄. 패턴 조건(`TT` 등)은 J 를 글자 그대로 보아 맞지 않고, 앞면 수·뒷면 수는 J 를 세지 않는다.
+- `flip`: H↔T(J→H), 효과에 `onlyFace:'T'`(FX76, 잭팟 편집이 붙임)가 있으면 뒷면인 대상만(없으면 `fizzle face`), 새 면 `instant` 발동, **열기·`heatAdded` 재계산 없음**, 판정 없음. `choose` 는 `pending`. 뒤집은 면이 또 뒤집기 선택을 부르는 연쇄(점멸 코인 2장 등)는 16 번째에서 끊긴다(`pending.chain`, FX17).
 - `clone`: temp 코인(`heatAdded 0`), 연속 재계산(`streak` 이벤트) → `cloned` 트리거. 판 가득이면 `fizzle tableFull`.
 - 트리거 깊이: 행동이 직접 일으킨 트리거 = 깊이 1, `> 16` 이면 실행하지 않고 `triggerDepth`.
 
@@ -107,3 +107,14 @@ REDESIGN_V2 §4(추천안 B)를 **구현으로 확정된 사실**로 정리한 �
 ## FX40 · 보상 수령 방식 통일 (2026-12-28)
 - 코인·소모품·유물 보상은 모두 **카드를 클릭/탭해 받는다**(마우스 클릭=수령, 터치 첫 탭=강조·한 번 더 탭=수령; 같은 호버 강조·효과음). 받지 않으면 사라진다. 유물만 작은 `받지 않기` 보조 버튼이 있고(확인 창, 칩 없음), 코인은 `건너뛰기 +n` 이 따로 있다. 별도의 `받기` 큰 버튼은 없다.
 - 도움말(보상 제목 ⓘ): "카드를 눌러 받아요. 받지 않으면 사라져요."
+
+## SAVE1 · 스토리/도전 분리 1단계 — 세이브 v2 `story` (2026-12-31)
+- 새 최상위 키 `story: { stage, clears: { major, challenge }, lastWinKey? }`. `SAVE_VERSION` 1→2. `clears.major` = 스토리 모드 승리 수, `clears.challenge` = 도전 모드 승리 수(별도 카운터라 `stats.wins`·`records[*].wins` 와 섞이지 않는다). `stage` 0~9(정의는 ST4), `lastWinKey`(선택) = 마지막으로 센 런 식별자.
+- **진엔딩 게이트**(결정 7번) = `storyGate(save)` ⇔ `story.clears.major >= STORY_GATE_CLEARS(3)`. 도전 승리는 안 셈. 순수 함수만 있고 UI 노출은 ST4.
+- **마이그레이션 v1→v2**: `story = { stage: 0, clears: { major: stats.wins, challenge: 0 } }`(모든 기존 승리를 스토리 승리로 — 도전 모드가 없던 때라 보수적·무손실). `stats.wins` 가 없거나 음수·소수·문자열이면 0. 서버·클라가 같은 `migrateSave` 를 쓰며 서버는 GET·409 본문에서도 옛 저장분을 v2 로 올려 내려 준다(클라 `savesync` 도 서버본을 migrate 후 병합).
+- **병합**(`mergeSaves`): `stage`·`clears.*` 항목별 max, `lastWinKey` 는 더 새로운 세이브 것. 두 기기가 서로 모르는 승리를 했으면 합이 아니라 max 라 승리가 하나 덜 셀 수 있다(게이트를 앞당기지 않는 안전한 쪽).
+- **단조성**(`checkMonotonic`): `stage`·`clears.*` 감소 → `STORY_DECREASED`(서버 PUT 은 409 CONFLICT).
+- **증가 경로**: `applyRunEnd` 가 승리(포기 제외) 런마다 `clears.major` +1 — 아직 `run.mode` 가 없어 모든 승리가 major(DP1 이 모드로 분기). 같은 런을 다시 정산해도(새로고침·재전송) `lastWinKey`(런 시드+종족·도즈·시간·점수·층)가 같으면 한 번만 센다. 결과 씬은 정산 직후 `run=null` 로 비우는 기존 가드도 유지.
+- **구 클라 호환(현행 동작 확인 기록)**: ① 구 클라(v1 코드)가 v1 블롭을 PUT → 서버 `migrateSave` 가 v2 로 올리고, v1 출처 업로드는 `carryStory` 로 서버 저장분의 `story` 와 항목별 max 를 취해 단조성 위반(409) 없이 받는다. ② 구 클라가 서버의 v2 블롭을 GET → 구 `migrateSave` 가 `FUTURE_VERSION` 을 던져 로컬 읽기가 '손상(새로 시작, 원본 .bak 보관)'으로 처리된다 — 안전하게 실패하나 진행이 보이지 않으므로 **클라·서버는 같은 이미지로 동시 배포**(정적 파일을 서버가 서빙하므로 새로고침하면 새 클라). 열려 있던 구 탭은 새로고침 안내가 필요하다.
+- 테스트: `test/shared/save.test.js`(SAVE1 절)·`unlocks.test.js`·`test/server/server.test.js`.
+

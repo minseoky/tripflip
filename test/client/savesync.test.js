@@ -90,7 +90,8 @@ const DEF_SETTINGS = { bgm: 0.6, sfx: 0.8, fastAnim: false, animSpeed: 1, reduce
 const EMPTY_CODEX = { coins: [], relics: [], items: [], enemies: [], species: [] };
 function makeSave(over = {}) {
   const base = {
-    version: 1, updatedAt: 0,
+    version: 2, updatedAt: 0,
+    story: { stage: 0, clears: { major: 0, challenge: 0 } },
     profile: { nick: '', avatar: 'AV_default', createdAt: 0, ageConfirmed: false, title: null },
     unlocks: structuredClone(DEF_UNLOCKS),
     codex: structuredClone(EMPTY_CODEX),
@@ -115,7 +116,7 @@ function setup({ storage = makeStorage(), api = makeApi(), start = 0, key } = {}
 describe('계약 §18.6 load() — 로컬 세이브 읽기', () => {
   test('§18.6 load: storage 비어 있음 → createSave({now}) — v1, updatedAt = createdAt = now, 기본 해금', () => {
     const s = setup({ start: 4242 }).sync.load();
-    assert.equal(s.version, 1);
+    assert.equal(s.version, 2);
     assert.equal(s.updatedAt, 4242);
     assert.equal(s.profile.createdAt, 4242);
     assert.equal(s.run, null);
@@ -168,10 +169,10 @@ describe('계약 §18.6 load() — 로컬 세이브 읽기', () => {
     assert.equal(ok.loadNote(), null);
   });
 
-  test('§18.6 / §16 load: version 없는 v0 블롭 → migrateSave 로 v1(누락 키 기본값), 기존 값 유지', () => {
+  test('§18.6 / §16 load: version 없는 v0 블롭 → migrateSave 로 v2(누락 키 기본값), 기존 값 유지', () => {
     const v0 = { updatedAt: 321, codex: { coins: ['BAS_jab'] }, achievements: { ACH_first_flip: 5 } };
     const s = setup({ storage: makeStorage({ [KEY]: JSON.stringify(v0) }), start: 9000 }).sync.load();
-    assert.equal(s.version, 1);
+    assert.equal(s.version, 2);
     assert.equal(s.updatedAt, 321);
     assert.deepStrictEqual(s.codex, { ...EMPTY_CODEX, coins: ['BAS_jab'] });
     assert.deepStrictEqual(s.achievements, { ACH_first_flip: 5 });
@@ -186,11 +187,11 @@ describe('계약 §18.6 load() — 로컬 세이브 읽기', () => {
     assert.equal(s.settings.animSpeed, 1);
   });
 
-  test('§18.6 / §16 load: 미래 버전(version 2) → migrateSave 가 throw 해도 load 는 throw 하지 않고 새 세이브', () => {
-    const { sync } = setup({ storage: makeStorage({ [KEY]: JSON.stringify(makeSave({ updatedAt: 10, version: 2 })) }), start: 77 });
+  test('§18.6 / §16 load: 미래 버전(version 3) → migrateSave 가 throw 해도 load 는 throw 하지 않고 새 세이브', () => {
+    const { sync } = setup({ storage: makeStorage({ [KEY]: JSON.stringify(makeSave({ updatedAt: 10, version: 3 })) }), start: 77 });
     let s;
     assert.doesNotThrow(() => { s = sync.load(); });
-    assert.equal(s.version, 1);
+    assert.equal(s.version, 2);
     assert.equal(s.updatedAt, 77);
   });
 

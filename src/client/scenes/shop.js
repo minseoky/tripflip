@@ -20,11 +20,10 @@ import { startCoach } from '../tutorial/run_coach.js';
 import { tagText } from '../tags.js';
 import { drawStratRow, drawStratIcons } from '../gfx/stratchip.js';
 import { MARK_TIP, stratChips } from '../strat.js';
-import { coinSubline } from '../gfx/coinfaces.js';
 import { detailStack } from '../runscreens/relic_fit.js';
 import { drawKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
 import { createPanelFocus } from './shop_panel.js';
-import { coinTooltipModel } from '../coininfo.js';
+import { coinTooltipModel, shopCoinPanel } from '../coininfo.js';
 import { tipState } from '../tipstate.js';
 import { createDimTrack } from './shop_dim.js';
 
@@ -387,16 +386,19 @@ export function createShopScene(ctx) {
       const chip = curseChipOf(v);
       let chipX = 176 + coinNameWidth(v, 'md') + 6;
       if (chip) { drawCurseChip(g, chip, chipX, 269, { drawText, measure: measureText }); chipX += chipWidth(measureText, chip) + 6; }
-      const subText = coinSubline(v, { rarity: rarityLabel(v.rarity), odds: true, tags: v.tags.length && !stratChips(v).length ? tagText(v.tags) : '' });
-      drawStratRow(g, v, chipX, 268, { align: 'left', maxW: 520 - measureText(subText, 'sm') - 10 - chipX, mark: !!d.mark, tick: t, reduceFx: ctx.cycle.reduceFx });
-      drawText(g, subText, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
-      const fh = drawFaceLines(g, v, 176, 286, 344, { faces: ['H', 'T', 'E'], gap: 2 });
+      // FX75: 부제(희귀도·유형·태그)와 확률(앞·뒤·잭팟)을 다른 줄로 — 한 줄에 몰아 잭팟이 빠지거나 잘리지 않게.
+      const panel = shopCoinPanel(v, { rarity: rarityLabel(v.rarity), tags: v.tags.length && !stratChips(v).length ? tagText(v.tags) : '' });
+      drawStratRow(g, v, chipX, 268, { align: 'left', maxW: 520 - measureText(panel.sub, 'sm') - 10 - chipX, mark: !!d.mark, tick: t, reduceFx: ctx.cycle.reduceFx });
+      drawText(g, panel.sub, 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
+      drawText(g, panel.oddsText, 176, 283, { font: 'sm', color: C.mauve_2, shadow: true });
+      const fy = 294;
+      const fh = drawFaceLines(g, v, 176, fy, 344, { faces: ['H', 'T', 'E'], gap: 2, maxH: 346 - fy }); // FX76: 잭팟 줄이 두 줄이어도 패널(바닥 348) 안
       const extra = d.dealer ? `뒷골목 거래: 받으면 칩 +${d.dealer.bonusGold}, 저주가 주머니에 들어와요` : chip && chip.held ? chip.held : null;
-      if (extra) drawText(g, extra, 176, 286 + fh, { font: 'sm', color: d.dealer ? C.orange_3 : C.violet_3, shadow: true, maxWidth: 344 });
+      if (extra) drawText(g, extra, 176, fy + fh, { font: 'sm', color: d.dealer ? C.orange_3 : C.violet_3, shadow: true, maxWidth: 344 });
       const syn = synergyLine(v, curseCounts(ctx.content, { hand: [], table: [], drawPile: [], discardPile: run().pouch.cards }));
-      if (syn) drawText(g, syn.text.replace('보유', '보유 중'), 176, 286 + fh + (extra ? 11 : 0), { font: 'sm', color: syn.active ? C.lime_3 : C.mauve_2, shadow: true });
-      if (tipState.shift || detailKey === panelKey()) drawCoinDetail(g, v, 176, 286 + fh + (extra ? 11 : 0) + (syn ? 11 : 0));
-      if (d.mark) drawText(g, MARK_TIP, 176, 286 + fh + (extra ? 11 : 0) + (syn ? 11 : 0), { font: 'sm', color: C.lime_3, shadow: true, maxWidth: 344 });
+      if (syn) drawText(g, syn.text.replace('보유', '보유 중'), 176, fy + fh + (extra ? 11 : 0), { font: 'sm', color: syn.active ? C.lime_3 : C.mauve_2, shadow: true });
+      if (tipState.shift || detailKey === panelKey()) drawCoinDetail(g, v, 176, fy + fh + (extra ? 11 : 0) + (syn ? 11 : 0));
+      if (d.mark) drawText(g, MARK_TIP, 176, fy + fh + (extra ? 11 : 0) + (syn ? 11 : 0), { font: 'sm', color: C.lime_3, shadow: true, maxWidth: 344 });
     } else if (d.kind === 'relic') {
       // FX38: 본문·대가·설명을 잰 높이로 쌓는다(고정 y 로 겹치지 않게). 바닥(338)을 넘으면 설명(flavor)부터 뺀다.
       const L = detailStack(d.def, 340, { y0: 17, limit: 70 });

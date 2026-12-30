@@ -61,7 +61,7 @@ export function drawTopBar(g, v, hot) {
   g.fillStyle = PAL[29];
   g.fillRect(0, HUD_H - 1, 640, 1);
   // 칩 · 현재 막/층 · 턴(체력은 캐릭터 머리 위 — stage.drawPlayerOverhead)
-  drawIcon(g, 'icon_res_shard', GOLD.x - 2, GOLD.y - 1);
+  drawIcon(g, 'icon_res_chip', GOLD.x - 2, GOLD.y - 1);
   const gold = v.run.gold + disp.goldDelta;
   drawText(g, `${gold}`, GOLD.x + 13, GOLD.y, { font: 'md', color: C.white });
   if (disp.goldDelta) drawText(g, `${disp.goldDelta > 0 ? '+' : '−'}${Math.abs(disp.goldDelta)}`, GOLD.x + 14 + measureText(`${gold}`, 'md') + 3, GOLD.y + 1, { font: 'sm', color: disp.goldDelta > 0 ? C.lime_3 : C.orange_4 });

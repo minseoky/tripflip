@@ -3,7 +3,7 @@
 import { createUi } from '../gfx/widgets.js';
 import { dimScreen } from './common.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
-import { drawCoin } from '../gfx/coins.js';
+import { drawCoin, jackpotRowText } from '../gfx/coins.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { headsChance, edgeChance, faceOddsPct } from '../../shared/toss.js';
 import { rarityColor, rarityLabel } from '../runscreens/cards.js';
@@ -128,7 +128,7 @@ export function createCoinDetailScene(ctx) {
       for (const f of ['H', 'T', 'E']) {
         const fv = view.faces[f];
         const isDefault = f === 'E' && !fv;
-        const jt = f === 'E' && isV2View(view) && view.jackpotText ? `★ ${view.jackpotText}` : ''; // FX44: 잭팟 분기 코인은 E 칸에 자동 생성 문구
+        const jt = f === 'E' && isV2View(view) ? jackpotRowText(view) : ''; // FX44·FX76: 잭팟이 앞+뒤 그대로가 아닌 코인은 E 칸에 "★ 잭팟: …"
         const kl = layoutKeywordText(jt || (isDefault ? (isV2View(view) ? jackpotTipOf(view) : '기본: 앞면 효과 → 뒷면 효과가 연달아 발동') : readRepeat(fv.text) || '효과 없음'), 290, 'md');
         const lines = kl.lines;
         if (!isDefault && fv) kwTexts.push(fv.text);

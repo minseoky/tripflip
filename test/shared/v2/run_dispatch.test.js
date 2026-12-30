@@ -188,12 +188,12 @@ describe('Rules v2 · run_dispatch(rulesVersion)', () => {
   });
 
   describe('§13.2 세이브 · §13.3 일일 도전', () => {
-    test('v1 validateSave 는 rulesVersion 2 런 스냅샷을 허용한다(블롭 version 1 그대로)', () => {
+    test('v1 validateSave 는 rulesVersion 2 런 스냅샷을 허용한다(블롭 version 은 SAVE1 부터 2)', () => {
       const { run } = R.createRun(rcHand, v2Opts());
       const save = withRun(createSave({ nick: '시험', now: 1 }), run, 2);
       const v = validateSave(save);
       assert.equal(v.ok, true, JSON.stringify(v.errors));
-      assert.equal(save.version, 1);
+      assert.equal(save.version, 2);
       assert.equal(save.run.rulesVersion, 2);
     });
 

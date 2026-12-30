@@ -9,7 +9,7 @@ from fx41_lib import S
 
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:8380')
 PREFIX = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--prefix=')), 'after')
-KINDS = {'jackpot': 'BAS_jab', 'none': 'ZIZ_rhythm'}
+KINDS = {'jackpot': 'BAS_jab', 'none': 'ZIZ_rhythm', 'curse': 'CUR_mimic_mold'}
 SET = """async (id) => {
   const tf = window.__tf; const run = tf.ctx.state.run;
   run.shop.coins[0].id = id; run.shop.coins[0].sold = false; run.shop.coins[0].price = 20; run.gold = 90;

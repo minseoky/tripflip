@@ -189,7 +189,7 @@ export const SFX_NAMES = F([
   'sfx_hit_pierce_beam', 'sfx_hit_blunt_drum', 'sfx_hit_burst_implode', 'sfx_hit_sonic_clap', 'sfx_hit_sonic_bell', 'sfx_hit_mirror_glass',
 ]);
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const MAX_SAVE_BYTES = 256 * 1024;
 export const RUN_VERSION = 1;
 export const BATTLE_VERSION = 1;

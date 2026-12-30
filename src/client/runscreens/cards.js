@@ -2,7 +2,7 @@
 import { plainText } from '../plain_v2.js';
 import { breakFaceText } from '../gfx/facetone.js';
 import { drawAsset, drawIcon, drawNumber, drawPanel } from '../gfx/sprites.js';
-import { drawCoin, RARITY_COLOR, RARITY_LABEL, jackpotRowText } from '../gfx/coins.js';
+import { drawCoin, RARITY_COLOR, RARITY_LABEL, jackpotRowText, wrapDots } from '../gfx/coins.js';
 import { drawAura, auraTier, seedOf, coinFlicker } from '../gfx/aura.js';
 import { drawText, measureText, wrapText, C, col, PAL } from '../text.js';
 import { rainbowIndex } from '../palettecycle.js';
@@ -87,15 +87,21 @@ export function drawCoinCard(g, view, x, y, o = {}) {
 
 const badgePad = (text) => (String(text || '').includes('🔥') ? 2 : 0);
 
-/** 면 효과 줄(앞/뒤/에지). faces 에 없는 면·null 면은 건너뜀. 반환 그려진 높이. */
-export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font = 'sm', gap = 3, color = null } = {}) {
+// FX76: 잭팟 줄은 효과 사이(' · ')에서만 줄을 바꾼다("뒷면이면 / 뒤집기" 처럼 효과 하나가 쪼개지지 않게)
+const jackpotLinesText = (jt, w, font) => wrapDots(plainText(jt), w - 15, font).join('\n');
+const faceLineText = (f, fv, jt, w, font) => (jt ? jackpotLinesText(jt, w, font) : breakFaceText(plainText(fv.text || '효과 없음')));
+
+/** 면 효과 줄(앞/뒤/에지). faces 에 없는 면·null 면은 건너뜀. 반환 그려진 높이.
+ * maxH(FX76): 자연 높이가 이보다 크면 면 사이 간격을 0 으로 줄인다(상점 하단 패널처럼 높이가 고정된 자리). */
+export function drawFaceLines(g, view, x, y, w, { faces = ['H', 'T', 'E'], font = 'sm', gap = 3, color = null, maxH = Infinity } = {}) {
+  if (gap > 0 && faceLinesHeight(view, w, { faces, font, gap }) > maxH) gap = 0;
   let cy = y;
   const lh = font === 'sm' ? 10 : 12;
   for (const f of faces) {
-    const jt = f === 'E' ? jackpotRowText(view) : ''; // FX44: 잭팟 분기 코인만 ★ 잭팟 줄(금색)
+    const jt = f === 'E' ? jackpotRowText(view) : ''; // FX44·FX76: 잭팟이 앞+뒤 그대로가 아닌 코인만 ★ 잭팟 줄(금색)
     const fv = jt ? { text: jt } : view.faces[f];
     if (!fv) continue;
-    const kl = layoutKeywordText(breakFaceText(plainText(fv.text || '효과 없음')), w - 15, font);
+    const kl = layoutKeywordText(faceLineText(f, fv, jt, w, font), w - 15, font);
     const lines = kl.lines;
     const bd = badgePad(fv.text); // 열기 배지(15px)가 윗줄·아랫줄을 먹지 않게 위아래 2px 여유
     cy += bd;
@@ -114,7 +120,7 @@ export function faceLinesHeight(view, w, { faces = ['H', 'T', 'E'], font = 'sm',
     const jt = f === 'E' ? jackpotRowText(view) : '';
     const fv = jt ? { text: jt } : view.faces[f];
     if (!fv) continue;
-    h += Math.max(12, wrapText(breakFaceText(plainText(fv.text || '효과 없음')), w - 15, font).length * lh) + gap + badgePad(fv.text) * 2;
+    h += Math.max(12, wrapText(faceLineText(f, fv, jt, w, font), w - 15, font).length * lh) + gap + badgePad(fv.text) * 2;
   }
   return h;
 }
@@ -145,7 +151,7 @@ export function drawGold(g, n, x, y, { color = C.yellow_3, font = 'md', align = 
   const txt = String(n);
   const w = measureText(txt, font) + 14;
   const x0 = align === 'right' ? x - w : x;
-  drawIcon(g, 'icon_res_shard', x0, y + (font === 'lg' ? 3 : font === 'md' ? 0 : -1));
+  drawIcon(g, 'icon_res_chip', x0, y + (font === 'lg' ? 3 : font === 'md' ? 0 : -1));
   drawText(g, txt, x0 + 14, y, { font, color, shadow: true });
   return x0 + w;
 }

@@ -1186,3 +1186,17 @@ S46 `until_today` 는 상한 0 으로 유지(게임 전체에서 "오늘까지�
 - 테스트: `test/client/fx75_shop_odds.test.js`(5건: 186종 전수 oddsText 정규식·잭팟 0/있음·강화+합성·폭 ≤344 말줄임 없음·shop.js 배선).
 - 캡처(Read 확인): `out/fx75/after_{pc1280,pc1366,touch}_{jackpot,none,ebranch,curse}[_shift].png` — 잭팟 있음/없음/E 면 코인/저주 코인, 겹침·잘림 없음. 도구 `tools/fx75_shots.py`·`fx75_srv.sh`(8380). 상점 코인은 항상 미강화라 강화 코인은 모델 테스트로 검증.
 - 다른 화면 점검: 보상·강화 선택·합성 미리보기·이벤트 코인 정보는 `drawCoinTip` 의 `oddsText` 행(앞·뒤·잭팟), 코인 상세(`coindetail.js`)는 E 확률 표시 — 정상. **누락 1건(보류)**: 주머니 보기 하단 카드(`pouchview.js:266`)는 여전히 `앞면 N%` 만 — 줄 여유가 없어 별도 레이아웃 판단 필요(결정 필요).
+
+## FX76
+잭팟 효과 전수 점검·조정·명시(주인님 보고: 두 얼굴 동전 잭팟이 직전 잭팟 코인을 앞면으로 되돌림). 표·원칙·근거 정본 `docs/JACKPOT_AUDIT.md`.
+- FX76-1 전수 점검 | 고침 | `tools/fx76/{jackpot_sim,jackpot_audit,classify,detail,diff_sets,audit_doc}.mjs` | 엔진 직접 실행 시뮬레이터: 잭팟 가능 183종 × 28 상황(직전 코인 없음·잽/껍질 × 잭팟/앞/뒤 · 열기 0/6 · 손 저주) × 강화 4조합, 효과만 비교(배수 고정·터짐 0·면 🔥 0), 고르기는 후보+건너뛰기 중 최선. 조정 전 정상 137 · 상충 7 · 손해 35 · 중복 0 · 해당 없음 4(고정형 저주).
+- FX76-2 잭팟 효과 명시(데이터 `jackpotEdit`) 42종 | 고침 | `src/shared/v2/{migrate,content,battle,index}.js`·`data/v2/{coins,coin_pool_spec,curse_spec}.json`(`tools/fx76/decisions.mjs` → `apply_edits.mjs`, 멱등) | 원칙 R1 뒤집기(직전·이 코인 뒤집기는 뒷면 코인만, 12) · R2 식히기 제외(6) · R3 대가 제외(징크스·체력 −·저주 추가 등, 토스형 저주 14 포함 23+R1+R3 2) · R4 셈 보정(그림자 나방 +피해 3). 조정 후 정상 179 · 해당 없음 4. 엔진: `jackpotEdit` 해석(면 단위 — 강화·교환·이식 반영)·`coinView.jackpotFace`·`faceLists(J)`·뒤집기 `onlyFace`. 기본 규칙(앞+뒤)은 그대로, 잭팟 확률·면 수치 불변. 엔진 가드("잭팟 코인은 뒤집히지 않음")는 미채택(결정 필요).
+- FX76-3 두 얼굴 동전 | 고침 | 위 | 잭팟 = 직전 코인 복제 · 직전 코인이 뒷면이면 뒤집기 · 피해 4 · 피해 4(강화 복제 2·6·6). 직전 잭팟/앞면 → 복제만, 뒷면 → 복제 뒤 원본을 앞면으로.
+- FX76-4 표시 `★ 잭팟: …` | 고침 | `gfx/coins.js`(`JACKPOT_ROW_PREFIX`·`wrapDots` 긴 효과 낱말 줄바꿈)·`runscreens/cards.js`(잭팟 줄은 효과 사이에서만 줄바꿈·`maxH`)·`scenes/coindetail.js`·`scenes/shop.js`(하단 패널 `maxH`) | 잭팟이 앞+뒤 그대로가 아닌 44종(편집 42 + FX44 분기 2)만 금색 줄, 그 밖은 기존 안내. 이웃한 같은 효과는 줄에서 합쳐 표시(뽑기 1·뽑기 1 → 뽑기 2), 대가만 있던 저주 13종은 `효과 없음`. 새 개념·힌트·면 text·text_resolved 변화 없음(키워드 잭팟 설명이 이미 "잭팟 줄이 있으면 그 줄이 전부").
+- 테스트: `test/shared/v2/fx76_jackpot_audit.test.js`(16건: 속성 — 전 코인×상황×강화 잭팟 ≥ max(앞,뒤) · 잭팟 태그 12종 엄격(손해 성분 0) · 두 얼굴 동전 직전 잭팟/앞/뒤 · jackpotEdit 엔진 지원·검증 오류·면 이식 · 구 세이브/진행 중 전투 JSON 복원 · 표시 줄 분기), `jackpot_line.test.js` 갱신(분기 2종 + 편집 코인).
+- 문서: `docs/JACKPOT_AUDIT.md`(183행 표), `docs/RULES_V2.md` §4, `docs/API_CONTRACT_V2.md` §4.1.1, `docs/CLIENT_API.md` FX44 절. `tools/v2_content_check.mjs` jackpotEdit 검사.
+- 검증: 캡처 `out/fx76/{pc,touch}_{shop,shopdetail,reward,codexlist}_*.png`(두 얼굴 동전·초신성·검은 고양이 + 대조 네온 잽, Read 확인 — 상점 하단 패널에서 잭팟 줄이 효과 중간에서 끊기고 바닥에 걸리던 것, 좁은 터치 도감에서 긴 효과가 잘리던 것을 고침), `tools/fx76_shots.py`·서버 `tools/fx76_srv.sh`(8381). 슬롭 린트 `--strings`(잭팟 줄 60개) 위반 0, `v2_content_check` 오류 0, smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 pc/touch FAILS [] · ui_audit 위반 0(가로 542 + 세로 199; 1차 실행이 시간 한도로 끊겨 세로만 다시 돌림) · tooltip_audit --fx41 0 · layer_audit 72상태 0 · resume_audit 47상태 불일치 0 · codex_tip_audit 위반 0.
+- 결정 필요: 엔진 가드 "잭팟이 난 코인은 뒤집히지 않아요" — 다른 코인의 보통 면이 직전 잭팟 코인을 앞면으로 되돌리는 경우(이번 범위 밖). 뒷면 전략 징크스를 대가로 볼지(R3 은 대가로 봄).
+
+## SAVE1
+- SAVE1 스토리/도전 분리 1단계 | 고침 — 세이브 v2 `story{stage,clears{major,challenge},lastWinKey?}`·`storyGate`(major≥3)·v1→v2 이관(stats.wins→major)·merge(max)·checkMonotonic(STORY_DECREASED)·`carryStory`(구 클라 업로드)·서버 GET/409 v2 승격·승리 시 major +1(런당 1회 `lastWinKey`) | shared/{constants,save,unlocks}.js, server/server.js, client/{savesync,meta/settle}.js, docs/{GDD,RULES_V2,API_CONTRACT_V2}.md | test/shared/{save,unlocks}.test.js, test/server/server.test.js

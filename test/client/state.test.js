@@ -23,7 +23,7 @@ function mkState() {
 test('loadSave: 없으면 새 세이브, 설정을 적용 훅으로 알린다', () => {
   const { state, applied } = mkState();
   const s = state.loadSave();
-  assert.equal(s.version, 1);
+  assert.equal(s.version, 2);
   assert.equal(applied.length, 1);
   assert.equal(applied[0].bgm, 0.6);
 });

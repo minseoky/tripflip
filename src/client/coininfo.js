@@ -1,7 +1,7 @@
 // 코인 정보 모델(FX30, 순수): 코인이 나오는 모든 화면이 같은 내용을 보여 주도록 "무엇을 말할지" 를 한 곳에서 만든다.
 // 그리는 쪽(gfx/coins.js drawCoinTip · 주머니 미리보기 카드 · 이벤트 결과 칩)은 이 모델의 필드를 그대로 쓴다.
 import { faceOddsPct } from '../shared/toss.js';
-import { tipParts, faceTipText, jackpotTipOf } from './gfx/coinfaces.js';
+import { tipParts, faceTipText, jackpotTipOf, coinSubline } from './gfx/coinfaces.js';
 import { faceSentence } from './gfx/facetone.js';
 import { stratChips, stratTipText, jobTipText } from './strat.js';
 import { curseChipOf } from './gfx/cursechip.js';
@@ -32,6 +32,15 @@ export function diffParts(from, to) {
 
 /** 확률 한 줄: "앞 60% · 뒤 40% · 잭팟 5%"(pct = faceOddsPct 결과). */
 export const oddsLine = (pct) => `앞 ${pct.H}% · 뒤 ${pct.T}% · 잭팟 ${pct.E ? `${pct.E}%` : '없음'}`; // FX67: 0% = 잭팟 없음 코인(jackpotChance 0)
+
+/**
+ * 상점 하단 패널의 코인 머리글(FX75): 부제(희귀도·유형·태그, 확률 없음)와 독립 확률 줄(앞·뒤·잭팟)을 따로 준다.
+ * 예전엔 부제 한 줄에 `앞면 N%` 만 실어 뒤·잭팟이 빠졌다 — 확률은 항상 모델의 oddsText 로 한 줄을 차지한다.
+ */
+export function shopCoinPanel(view, { rarity, tags = '' } = {}) {
+  const tp = tipParts(view, {});
+  return { sub: coinSubline(view, { rarity, odds: false, tags }), oddsText: oddsLine(faceOddsPct(tp.pH, tp.pJ)) };
+}
 
 /** 기본 툴팁이 가진 필드(FX41) — 이 밖의 것(태그·상세 풀이·키워드)은 상세에서만. */
 export const BASIC_FIELDS = Object.freeze(['id', 'level', 'name', 'nameText', 'display', 'odds', 'oddsText', 'jackpotText', 'curse', 'faces']);

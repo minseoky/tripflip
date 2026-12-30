@@ -3,12 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_UNLOCKS, STAT_KEYS, createSave, validateSave, saveSize, migrateSave, mergeSaves, checkMonotonic,
-  withRun, clearRun, touch, addCodex, setSettings, repairSave,
+  withRun, clearRun, touch, addCodex, setSettings, repairSave, storyGate, carryStory, STORY_GATE_CLEARS,
 } from '../../src/shared/save.js';
 import { SAVE_STAT_KEYS, MAX_SAVE_BYTES } from '../../src/shared/constants.js';
 import { assertNotMutated, assertJsonRoundTrip } from '../helpers/index.js';
 
-const TOP_KEYS = ['version', 'updatedAt', 'profile', 'unlocks', 'codex', 'achievements', 'records', 'stats', 'daily', 'run', 'settings'];
+const TOP_KEYS = ['version', 'updatedAt', 'profile', 'unlocks', 'codex', 'achievements', 'records', 'stats', 'story', 'daily', 'run', 'settings'];
 const ZERO_STATS = Object.fromEntries(SAVE_STAT_KEYS.map((k) => [k, 0]));
 const DEFAULT_SETTINGS = {
   bgm: 0.6, sfx: 0.8, fastAnim: false, animSpeed: 1, reduceFx: false, fullscreen: false, scale: 'auto', colorAssist: false, showProb: true,
@@ -52,11 +52,11 @@ test('계약 §16 STAT_KEYS: constants SAVE_STAT_KEYS 14개와 같다', () => {
 test('계약 §16 createSave: 기본값 전부(계약 JSON 예시 모양)', () => {
   const s = createSave({ nick: '플리퍼', now: 1766700000000, ageConfirmed: true });
   assert.deepEqual(s, {
-    version: 1, updatedAt: 1766700000000,
+    version: 2, updatedAt: 1766700000000,
     profile: { nick: '플리퍼', avatar: 'AV_default', createdAt: 1766700000000, ageConfirmed: true, title: null },
     unlocks: { species: ['SP_glim', 'SP_moog', 'SP_carapace', 'SP_zizi'], coins: [], relics: [], avatars: ['AV_default'], titles: [], doseMax: 0, daily: false },
     codex: { coins: [], relics: [], items: [], enemies: [], species: [] },
-    achievements: {}, records: {}, stats: ZERO_STATS, daily: {}, run: null, settings: DEFAULT_SETTINGS,
+    achievements: {}, records: {}, stats: ZERO_STATS, story: { stage: 0, clears: { major: 0, challenge: 0 } }, daily: {}, run: null, settings: DEFAULT_SETTINGS,
   });
 });
 
@@ -68,7 +68,7 @@ test('계약 §16 createSave(): 인자 생략 → nick "", now 0, ageConfirmed f
   assert.equal(s.profile.createdAt, 0);
 });
 
-test('계약 §16 createSave: 최상위 키 정확히 11개, 검증 통과, JSON 왕복', () => {
+test('계약 §16 createSave: 최상위 키 정확히 12개, 검증 통과, JSON 왕복', () => {
   const s = createSave({ nick: 'x', now: 5 });
   assert.deepEqual(Object.keys(s).sort(), [...TOP_KEYS].sort());
   assert.deepEqual(validateSave(s), { ok: true, errors: [] });
@@ -102,8 +102,8 @@ test('계약 §16 validateSave: 최상위 키 누락 MISSING_KEY / 모르는 키
   assert.ok(r2.errors.some((e) => e.code === 'UNKNOWN_KEY'));
 });
 
-test('계약 §16 validateSave: version !== 1 → BAD_VERSION', () => {
-  for (const v of [0, 2, '1']) {
+test('계약 §16 validateSave: version !== 2 → BAD_VERSION', () => {
+  for (const v of [0, 1, 3, '2']) {
     const r = invalid((s) => { s.version = v; });
     assert.ok(r.errors.some((e) => e.code === 'BAD_VERSION'), String(v));
   }
@@ -250,14 +250,14 @@ test('계약 §16 migrateSave: 객체 아님 → BAD_SAVE', () => {
 
 test('계약 §16 migrateSave: version > SAVE_VERSION → FUTURE_VERSION', () => {
   const s = createSave();
-  s.version = 2;
+  s.version = 3;
   assert.throws(() => migrateSave(s), { code: 'FUTURE_VERSION' });
 });
 
-test('계약 §16 migrateSave: version 없음 → 누락 키 기본값으로 v1, 모르는 최상위 키 버림, 있는 값 보존', () => {
+test('계약 §16 migrateSave: version 없음 → 누락 키 기본값으로 v2, 모르는 최상위 키 버림, 있는 값 보존', () => {
   const old = { profile: { nick: '옛닉' }, stats: { runs: 4 }, legacyThing: 1 };
   const m = migrateSave(old);
-  assert.equal(m.version, 1);
+  assert.equal(m.version, 2);
   assert.equal(m.profile.nick, '옛닉');
   assert.equal(m.profile.avatar, 'AV_default');
   assert.equal(m.stats.runs, 4);
@@ -268,14 +268,14 @@ test('계약 §16 migrateSave: version 없음 → 누락 키 기본값으로 v1,
   assert.equal(validateSave(m).ok, true, JSON.stringify(validateSave(m).errors));
 });
 
-test('계약 §16 migrateSave: version 0 도 v1 로 채운다', () => {
+test('계약 §16 migrateSave: version 0 도 v2 로 채운다', () => {
   const m = migrateSave({ version: 0 });
-  assert.equal(m.version, 1);
+  assert.equal(m.version, 2);
   assert.equal(validateSave(m).ok, true);
 });
 
 test('계약 §16·§20 #34 migrateSave: v1 에 settings.animSpeed 없으면 1', () => {
-  const s = createSave({ nick: 'a' });
+  const s = v1Save();
   delete s.settings.animSpeed;
   const m = migrateSave(s);
   assert.equal(m.settings.animSpeed, 1);
@@ -550,4 +550,161 @@ test('repairSave: v0(버전 없음)·필드 누락도 복구, 입력 불변', ()
   const r = assertNotMutated(v0, (x) => repairSave(x, 5));
   assert.equal(validateSave(r.save).ok, true);
   assert.deepEqual(r.save.codex.coins, ['BAS_jab']);
+});
+
+
+// ---- SAVE1: story 메타(세이브 v2) ----
+
+// v1 모양 세이브(story 없음, version 1)
+function v1Save(wins = 0, now = 1000) {
+  const s = createSave({ nick: 'a', now, ageConfirmed: true });
+  delete s.story;
+  s.version = 1;
+  s.stats.wins = wins;
+  s.stats.runs = wins + 2;
+  return s;
+}
+const story = (major, challenge = 0, stage = 0) => ({ stage, clears: { major, challenge } });
+
+test('SAVE1 createSave: story 기본값 stage 0, clears 0/0, 새 객체', () => {
+  const a = createSave();
+  assert.deepEqual(a.story, { stage: 0, clears: { major: 0, challenge: 0 } });
+  a.story.clears.major = 9;
+  assert.equal(createSave().story.clears.major, 0);
+});
+
+test('SAVE1 validateSave: story 형식(키·정수·미지 키)', () => {
+  assert.equal(invalid((s) => { delete s.story; }).ok, false);
+  assert.equal(invalid((s) => { s.story = null; }).ok, false);
+  assert.equal(invalid((s) => { s.story = story(3, 2, 1); }).ok, true);
+  assert.equal(invalid((s) => { s.story.clears.major = -1; }).ok, false);
+  assert.equal(invalid((s) => { s.story.clears.challenge = 1.5; }).ok, false);
+  assert.equal(invalid((s) => { s.story.stage = '1'; }).ok, false);
+  assert.equal(invalid((s) => { s.story.clears.extra = 1; }).ok, false);
+  assert.equal(invalid((s) => { s.story.cheat = 1; }).ok, false);
+  assert.equal(invalid((s) => { delete s.story.clears; }).ok, false);
+  assert.equal(invalid((s) => { s.story.lastWinKey = 'abc'; }).ok, true);
+  assert.equal(invalid((s) => { s.story.lastWinKey = 7; }).ok, false);
+  assert.ok(errorAt(invalid((s) => { s.story.clears.major = -1; }), 'story.clears.major', 'BAD_VALUE'));
+});
+
+test('SAVE1 migrate v1→v2: 기존 stats.wins 는 전부 스토리 승리(major), challenge 0', () => {
+  for (const w of [0, 1, 5]) {
+    const m = migrateSave(v1Save(w));
+    assert.equal(m.version, 2);
+    assert.deepEqual(m.story, story(w, 0, 0), `wins ${w}`);
+    assert.equal(m.stats.wins, w);
+    assert.equal(validateSave(m).ok, true, JSON.stringify(validateSave(m).errors));
+  }
+});
+
+test('SAVE1 migrate v1→v2: 빈·손상 세이브(wins 없음·음수·소수·문자열)는 0 으로', () => {
+  assert.deepEqual(migrateSave({ version: 1 }).story, story(0));
+  assert.deepEqual(migrateSave({}).story, story(0));
+  for (const bad of [-3, 1.5, '4', null, NaN]) {
+    const s = v1Save(0);
+    s.stats.wins = bad;
+    assert.deepEqual(migrateSave(s).story, story(0), String(bad));
+  }
+  const s2 = v1Save(2);
+  s2.stats = null;
+  assert.deepEqual(migrateSave(s2).story, story(0));
+  assert.doesNotThrow(() => migrateSave({ version: 1, stats: 'x' }));
+});
+
+test('SAVE1 migrate: 멱등 — v2 는 story 를 건드리지 않고, v1 변환을 두 번 해도 같다', () => {
+  const m = migrateSave(v1Save(4));
+  assert.deepEqual(migrateSave(m), m);
+  const v2 = createSave();
+  v2.story = story(2, 7, 1);
+  assert.deepEqual(migrateSave(v2).story, story(2, 7, 1));
+  const orig = v1Save(3);
+  assert.deepEqual(migrateSave(orig), migrateSave(structuredClone(orig)));
+});
+
+test('SAVE1 migrate: v1 입력은 변경하지 않는다', () => {
+  const s = v1Save(2);
+  assertNotMutated(s, migrateSave);
+});
+
+test('SAVE1 repairSave: v1 손상 세이브도 v2 로 살린다(wins 보존)', () => {
+  const s = v1Save(3);
+  s.settings.bgm = 99;
+  const r = repairSave(s, 5);
+  assert.equal(r.save.version, 2);
+  assert.equal(r.save.story.clears.major, 3);
+  assert.equal(validateSave(r.save).ok, true);
+  const t = createSave();
+  t.story = { stage: 'x', clears: { major: -1, challenge: 0 } };
+  const r2 = repairSave(t, 5);
+  assert.deepEqual(r2.save.story, story(0));
+  assert.equal(validateSave(r2.save).ok, true);
+});
+
+test('SAVE1 storyGate: 경계 2/3/4, 도전 승리는 세지 않음, 깨진 입력은 false', () => {
+  assert.equal(STORY_GATE_CLEARS, 3);
+  const g = (major, challenge = 0) => storyGate({ story: story(major, challenge) });
+  assert.equal(g(0), false);
+  assert.equal(g(2), false);
+  assert.equal(g(3), true);
+  assert.equal(g(4), true);
+  assert.equal(g(2, 50), false);
+  assert.equal(g(3, 0), true);
+  for (const bad of [null, undefined, {}, { story: null }, { story: { clears: {} } }, { story: { clears: { major: '3' } } }]) assert.equal(storyGate(bad), false);
+});
+
+test('SAVE1 mergeSaves: 두 기기 충돌 — 카운터는 항목별 max, stage max, 한쪽 story 없어도 동작', () => {
+  const a = createSave({ now: 100 });
+  const b = createSave({ now: 200 });
+  a.story = story(3, 0, 1);
+  b.story = story(2, 4, 2);
+  const m = mergeSaves(a, b);
+  assert.deepEqual(m.story, story(3, 4, 2));
+  assert.deepEqual(mergeSaves(b, a).story, story(3, 4, 2));
+  assert.equal(validateSave(m).ok, true);
+  const old = v1Save(5, 300); // story 없는 서버본(옛 저장분) 도 병합 가능
+  const m2 = mergeSaves(a, old);
+  assert.equal(m2.story.clears.major, 5);
+  assert.equal(mergeSaves(old, old).story.clears.major, 5);
+  assertNotMutated(a, (x) => mergeSaves(x, b));
+});
+
+test('SAVE1 mergeSaves: lastWinKey 는 더 새로운 세이브 것', () => {
+  const a = createSave({ now: 100 });
+  const b = createSave({ now: 200 });
+  a.story.lastWinKey = 'old';
+  b.story.lastWinKey = 'new';
+  assert.equal(mergeSaves(a, b).story.lastWinKey, 'new');
+  delete b.story.lastWinKey;
+  assert.equal('lastWinKey' in mergeSaves(a, b).story, false);
+});
+
+test('SAVE1 checkMonotonic: 카운터·stage 감소 금지, 증가·동일은 통과', () => {
+  const prev = createSave();
+  prev.story = story(2, 1, 1);
+  const next = (m, c, st) => { const n = clonePlain(prev); n.story = story(m, c, st); return n; };
+  assert.equal(checkMonotonic(prev, next(2, 1, 1)).ok, true);
+  assert.equal(checkMonotonic(prev, next(3, 2, 2)).ok, true);
+  for (const [m, c, st, path] of [[1, 1, 1, 'story.clears.major'], [2, 0, 1, 'story.clears.challenge'], [2, 1, 0, 'story.stage']]) {
+    const r = checkMonotonic(prev, next(m, c, st));
+    assert.equal(r.ok, false, path);
+    assert.ok(r.errors.some((e) => e.code === 'STORY_DECREASED' && e.path === path), JSON.stringify(r.errors));
+  }
+  const noStory = clonePlain(prev);
+  delete noStory.story;
+  assert.equal(checkMonotonic(noStory, prev).ok, true); // 옛 저장분 → 새
+});
+
+function clonePlain(v) { return JSON.parse(JSON.stringify(v)); }
+
+test('SAVE1 carryStory: 구 클라(v1) 업로드는 서버 저장분의 story 를 못 줄인다', () => {
+  const stored = createSave({ now: 100 });
+  stored.story = story(4, 3, 2);
+  const incoming = migrateSave(v1Save(2, 200)); // 구 클라: wins 2 만 안다
+  assert.equal(checkMonotonic(stored, incoming).ok, false);
+  const carried = carryStory(stored, incoming);
+  assert.deepEqual(carried.story, story(4, 3, 2));
+  assert.equal(checkMonotonic(stored, carried).ok, true);
+  assert.deepEqual(incoming.story, story(2, 0, 0), '입력 불변');
+  assert.equal(carryStory(null, incoming).story.clears.major, 2);
 });

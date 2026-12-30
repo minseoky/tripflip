@@ -288,6 +288,22 @@ def st_vision():
 
 # ====================================================================== 재화·자원 12×12
 @rs
+def rs_chip():
+    """하우스 칩 = 분홍 카지노 칩 3개 쌓임(옆면 흰 줄무늬 + 맨 위 타원 면·중앙 인레이). 재화 전용 분홍."""
+    c = C12()
+    stamp(c, ["..aaaaaa..",
+              ".aa8vv8aa.",
+              "a98aaaa89a",
+              "9v99v99v99",
+              "7777777777",
+              "9v99v99v99",
+              "7777777777",
+              "9v99v99v99",
+              ".77777777."], ox=1, oy=1)
+    return c
+
+
+@rs
 def rs_shard():
     c = C12()
     c.shade(star(5.5, 5.5, 5, 1.8, 4), RAMP['yel'], hl=1, sh=1)
@@ -693,7 +709,7 @@ ST_ORDER = ['strength', 'dexterity', 'weak', 'vulnerable', 'frail', 'melt', 'spi
 INT_ORDER = ['attack', 'attack_heavy', 'defend', 'buff', 'debuff', 'vibe', 'luck_down', 'jinx', 'hex', 'glitch',
              'tilt', 'heat', 'summon', 'unknown', 'stun', 'special']
 NODE_ORDER = ['start', 'battle', 'elite', 'event', 'shop', 'rest', 'boss']
-RES_ORDER = ['shard', 'mojo', 'luck', 'trip', 'call', 'pouch', 'discard', 'exhaust']
+RES_ORDER = ['chip', 'shard', 'mojo', 'luck', 'trip', 'call', 'pouch', 'discard', 'exhaust']
 
 if __name__ == '__main__':
     allic = build_all()

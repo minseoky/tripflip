@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { openStore } from './store.js';
 import { createLimits } from './limits.js';
 import * as A from './auth.js';
-import { createSave, validateSave, migrateSave, checkMonotonic, saveSize } from '../shared/save.js';
+import { createSave, validateSave, migrateSave, carryStory, checkMonotonic, saveSize } from '../shared/save.js';
 import { MAX_SAVE_BYTES } from '../shared/constants.js';
 
 const fsp = fs.promises;
@@ -300,8 +300,14 @@ function userLimit(ctx, name, max, windowMs) {
   if (!r.ok) throw E.rate(r.retryAfter);
 }
 
+// 디스크에 남은 옛(v1) 세이브는 v2 로 올려 내려 준다(신 클라가 story 없는 서버본을 병합하다 깨지지 않게). 못 올리면 그대로.
+function upgradeStored(stored) {
+  try { return migrateSave(stored); } catch { return stored; }
+}
+
 function loadSave(user) {
-  return store.readSave(user.id) || newSave(user, 0);
+  const stored = store.readSave(user.id);
+  return stored ? upgradeStored(stored) : newSave(user, 0);
 }
 
 // §17.3 PUT /api/save 처리 순서 ①~⑧
@@ -328,7 +334,7 @@ function checkIncomingSave(raw) {
 }
 
 const conflict = (stored) =>
-  new HttpError(409, 'CONFLICT', '다른 기기의 진행과 충돌했어요.', { body: { save: stored } });
+  new HttpError(409, 'CONFLICT', '다른 기기의 진행과 충돌했어요.', { body: { save: upgradeStored(stored) } });
 
 const handlers = {
   'POST /api/auth/register': async (ctx, b) => {
@@ -423,13 +429,15 @@ const handlers = {
   'PUT /api/save': async (ctx, b) => {
     userLimit(ctx, 'sv', 60, 60e3);
     checkFields(b, ['save']);
-    const incoming = checkIncomingSave(b.save);
+    let incoming = checkIncomingSave(b.save);
+    const fromV1 = b.save.version < 2; // 구 클라: story 를 모른다
     const user = ctx.user;
     await withUserLock(user.id, async () => {
       const stored = store.readSave(user.id);
       if (stored) {
         if (incoming.updatedAt <= stored.updatedAt) throw conflict(stored);
-        if (!checkMonotonic(stored, incoming).ok) throw conflict(stored);
+        if (fromV1) incoming = carryStory(upgradeStored(stored), incoming);
+        if (!checkMonotonic(upgradeStored(stored), incoming).ok) throw conflict(stored);
       }
       incoming.profile.nick = user.nick;
       incoming.profile.ageConfirmed = true;

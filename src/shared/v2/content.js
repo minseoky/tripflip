@@ -9,7 +9,7 @@ import {
   RUN_STATS as V1_RUN_STATS, ACCOUNT_STATS, CUSTOM_CONDS, COND_OPS,
 } from '../constants.js';
 import { applyTuning } from './tuning.js';
-import { jackpotLine } from './migrate.js';
+import { jackpotLine, jackpotPart, JACKPOT_EDIT_KEYS } from './migrate.js';
 
 export { DEFAULT_CONSTANTS_V2 };
 
@@ -344,6 +344,33 @@ export function validateContent(raw) {
             if (part.payout !== undefined) effects('coins', id, part.payout, 'P', `up.${k}.payout`);
           }
         }
+      }
+    }
+    // FX76: 잭팟 편집(jackpotEdit) — omit 는 실제로 있는 효과를 가리켜야 하고(오타 방지), add 는 보통 효과 검사
+    if (c.jackpotEdit !== undefined) {
+      const je = c.jackpotEdit;
+      if (!isObj(je)) E('BAD_TYPE', 'coins', id, 'jackpotEdit', 'jackpotEdit 는 객체');
+      else {
+        for (const k of Object.keys(je)) if (!JACKPOT_EDIT_KEYS.includes(k)) E('JACKPOT_EDIT', 'coins', id, `jackpotEdit.${k}`, `jackpotEdit 키는 ${JACKPOT_EDIT_KEYS.join('|')}`);
+        if (je.flip !== undefined && je.flip !== 'tails') E('JACKPOT_EDIT', 'coins', id, 'jackpotEdit.flip', "flip 은 'tails'");
+        if (je.omit !== undefined) {
+          if (!Array.isArray(je.omit)) E('JACKPOT_EDIT', 'coins', id, 'jackpotEdit.omit', 'omit 은 배열');
+          else je.omit.forEach((o, i) => {
+            if (!isObj(o) || (o.face !== undefined && !FACE_KEYS.includes(o.face))) { E('JACKPOT_EDIT', 'coins', id, `jackpotEdit.omit[${i}]`, 'omit 항목은 {face?:H|T, op?, status?, target?, from?}'); return; }
+            const faceList = (f) => [c.faces?.[f], c.up?.[f]].flatMap((d) => [...(d?.instant ?? []), ...(d?.payout ?? [])]);
+            const pool = (o.face ? [o.face] : FACE_KEYS).flatMap(faceList);
+            const hit = pool.some((e) => ['op', 'status', 'target', 'from'].every((k) => o[k] === undefined || o[k] === e[k]));
+            if (!hit) E('JACKPOT_EDIT', 'coins', id, `jackpotEdit.omit[${i}]`, `omit 이 가리키는 효과가 면에 없다: ${JSON.stringify(o)}`);
+          });
+        }
+        if (je.add !== undefined) {
+          if (!isObj(je.add)) E('JACKPOT_EDIT', 'coins', id, 'jackpotEdit.add', 'add 는 {instant?, payout?}');
+          else {
+            if (je.add.instant !== undefined) effects('coins', id, je.add.instant, 'I', 'jackpotEdit.add.instant');
+            if (je.add.payout !== undefined) effects('coins', id, je.add.payout, 'P', 'jackpotEdit.add.payout');
+          }
+        }
+        if (je.rule !== undefined && !isStr(je.rule)) E('BAD_TYPE', 'coins', id, 'jackpotEdit.rule', 'rule 은 문자열(조정 원칙 ID)');
       }
     }
   });
@@ -749,15 +776,27 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
       };
     };
     const faces = {};
+    const jparts = {}; // FX76: 원래 면마다 잭팟 몫(그 면을 가진 코인의 jackpotEdit 적용) — 교환되면 면과 함께 움직인다
+    let edited = false;
     for (const f of FACE_KEYS) {
       const src = faceFrom[f] !== undefined ? getCoin(faceFrom[f]) : coin;
       faces[f] = resolve(src, f, up[f] === 1);
+      jparts[f] = src.jackpotEdit ? jackpotPart(faces[f], f, src.jackpotEdit) : faces[f];
+      if (src.jackpotEdit) edited = true;
     }
     if (Boolean(inst.swapped) !== Boolean(swapAll)) {
       const h = faces.H;
       faces.H = faces.T;
       faces.T = h;
+      const j = jparts.H;
+      jparts.H = jparts.T;
+      jparts.T = j;
     }
+    const jadd = Object.keys(faceFrom).length === 0 ? coin.jackpotEdit?.add ?? {} : {}; // 잭팟 전용 추가 효과는 면 이식이 없을 때만
+    const jInstant = [...jparts.H.instant, ...jparts.T.instant, ...(jadd.instant ?? [])];
+    const jPayout = [...jparts.H.payout, ...jparts.T.payout, ...(jadd.payout ?? [])];
+    const jPlain = () => [...faces.H.instant, ...faces.T.instant, ...faces.H.payout, ...faces.T.payout];
+    const jackpotFace = { instant: jInstant, payout: jPayout, custom: (edited || jInstant.length + jPayout.length !== jPlain().length) && JSON.stringify([...jInstant, ...jPayout]) !== JSON.stringify(jPlain()) };
     const merged = Boolean(inst.merged);
     return {
       id: coin.id,
@@ -778,7 +817,8 @@ export function createContent(rawIn, { validate = true, rules } = {}) {
       jobClass: coin.jobClass ?? null,
       jobInfo: coin.job === true ? jobInfoOf(coin) : null,
       faces,
-      jackpotText: jackpotLine({ faces }), // FX44: 잭팟 분기가 있는 코인만 — 엔진이 잭팟 때 하는 일(강화·면 교환 반영), 없으면 ''
+      jackpotFace, // FX76: 잭팟 때 엔진이 실행하는 효과(기본 = 앞면+뒷면, jackpotEdit 가 있으면 편집 반영) · custom = 기본과 다름
+      jackpotText: jackpotLine({ faces, jackpotFace }), // FX44·FX76: 잭팟 분기·잭팟 편집이 있는 코인만 — 엔진이 잭팟 때 하는 일(강화·면 교환 반영), 없으면 ''
     };
   }
 

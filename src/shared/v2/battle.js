@@ -696,6 +696,11 @@ function selectCoins(env, kind, options, n, ctx, mode, from) {
 function opFlip(env, ef, ctx) {
   const r = coinTargets(env, ef.target, ctx);
   if (r.fizzle) { emit(env, { t: 'fizzle', op: 'flip', reason: r.fizzle }); return; }
+  // FX76: onlyFace(잭팟 편집 flip:'tails' — 직전 코인·이 코인 뒤집기) — 그 면인 코인만 뒤집는다. 대상이 없으면 아무 일도 없다(fizzle face).
+  if (ef.onlyFace && r.list) {
+    r.list = r.list.filter((c) => c.face === ef.onlyFace);
+    if (r.list.length === 0) { emit(env, { t: 'fizzle', op: 'flip', reason: 'face' }); return; }
+  }
   let list = r.list;
   if (r.choose) {
     const sel = selectCoins(env, 'flip', r.choose, 1, ctx, 'choose');
@@ -734,7 +739,8 @@ function noteStreak(env, c) {
 
 function faceLists(env, c) {
   const v = coinViewOf(env.content, env.s, c);
-  if (c.face === 'J') return { instant: [...v.faces.H.instant, ...v.faces.T.instant], payout: [...v.faces.H.payout, ...v.faces.T.payout] };
+  // 잭팟: 앞면+뒷면(즉시 H→T, 정산 H→T). FX76: 코인 jackpotEdit 가 있으면 편집된 목록(coinView.jackpotFace)
+  if (c.face === 'J') return { instant: v.jackpotFace.instant, payout: v.jackpotFace.payout };
   return { instant: v.faces[c.face].instant, payout: v.faces[c.face].payout };
 }
 

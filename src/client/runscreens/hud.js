@@ -116,7 +116,7 @@ export function createRunHud(ctx, ui, { compact = false, onChange = null } = {})
     drawText(g, `${Math.round(hpShown)}/${r.maxHp}`, 6 + (bw >> 1), 4, { font: 'sm', align: 'center', color: C.white, outline: C.void });
     // 칩 · 막/층
     const gtxt = String(Math.round(goldShown));
-    drawIcon(g, 'icon_res_shard', 5, 16);
+    drawIcon(g, 'icon_res_chip', 5, 16);
     drawText(g, gtxt, 19, 18, { font: 'sm', color: C.yellow_3, shadow: true });
     drawText(g, actFloorLabel(r.act, runFloor(r)), 6 + 14 + measureText(gtxt, 'sm') + 6, 18, { font: 'sm', color: C.mauve_2, shadow: true });
     // 유물 줄(넘치면 +N → 트레이)
