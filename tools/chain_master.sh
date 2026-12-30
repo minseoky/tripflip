@@ -5,6 +5,7 @@ cd /home/agent/work/tripflip
 until [ -f .done/START1_starter_pool_8coins ] && [ -f .done/INTRO2B_global_lowres_levels ]; do sleep 45; done
 run() { MAXT=$1 bash tools/run_agents.sh $2 $3 >/dev/null 2>&1; }
 run 120 sonnet SLOP5_two_approved_lines
+run 200 sonnet FX75_shop_jackpot_odds_visible
 run 250 sonnet FX74_pink_chip_stack_icon
 run 200 sonnet SAVE1_story_meta
 run 250 sonnet DP1_challenge_mode
