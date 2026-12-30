@@ -150,6 +150,12 @@
    "src": "src/client/tutorial/v2/scenario.js",
    "text": "때려 봐. 아프지 않으니까.",
    "reason": "오탐: 튜토리얼 허수아비 적의 대사(NPC quote) — 린트가 tutorial 폴더의 모든 문자열을 시스템 문구로 태그한다"
+  },
+  {
+   "rule": "S22",
+   "src": "data/v2/species.json",
+   "text": "그림자 · 뒷면 특화",
+   "reason": "오탐: 종족 부제(STORY0 ④)의 첫 칸은 종족 외형 이름('별눈'·'버섯 모자'·'그림자')이라 분위기 명사가 아니다 — SLOP3 가 추출기에 subtitle 을 넣으며 처음 검사됐다. 문구 자체는 주인님 확인 대기(FIXES ## SLOP3)"
   }
  ]
 }

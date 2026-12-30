@@ -78,6 +78,7 @@ export function extractCorpus() {
         for (const k of ['intro', 'death', 'lastWords', 'phaseLine', 'lines']) {
           const v = it[k];
           if (typeof v === 'string') add(p, k, it.id, it.name, 'dialogue:boss', sc, v);
+          else if (k === 'lines' && v && typeof v === 'object' && !Array.isArray(v)) for (const [lk, lv] of Object.entries(v)) add(p, `lines.${lk}`, it.id, it.name, 'dialogue:boss', sc, lv); // SLOP3: v2 보스 lines 객체(scene·intro·phase2·death·win·edge·ally)
           else if (Array.isArray(v)) v.forEach((s, i) => add(p, `${k}[${i}]`, it.id, it.name, 'dialogue:boss', sc, typeof s === 'string' ? s : s?.text));
         }
       }
@@ -88,6 +89,7 @@ export function extractCorpus() {
         add(p, 'flavor', it.id, it.name, 'flavor:species', sc, it.flavor);
         add(p, 'desc', it.id, it.name, 'system:species', sc, it.desc);
         add(p, 'pitch', it.id, it.name, 'system:species', sc, it.pitch);
+        add(p, 'subtitle', it.id, it.name, 'system:species', sc, it.subtitle); // SLOP3: 종족 부제(STORY0 ④)
         (it.lines || []).forEach((s, i) => add(p, `lines[${i}]`, it.id, it.name, 'dialogue:species', sc, s));
         for (const jc of it.jobClasses || []) {
           add(p, `jobClasses<${jc.tag}>.line`, it.id, jc.name, 'system:job', sc, jc.line);

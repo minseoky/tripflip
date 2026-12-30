@@ -116,7 +116,8 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
   }
 
   // ---- 장면 상태 적용(f 는 정수 또는 잔상용 정수) ----
-  function apply(f) {
+  // ghost: 잔상 렌더 — 형광등 flicker 이득을 빼서 깜빡임이 3·6프레임 뒤 메아리로 번지지 않게(r5 결함: 318)
+  function apply(f, ghost = false) {
     // 카메라
     const pos = P('cam.pos', f), tgt = P('cam.target', f), fov = P('cam.fov', f), roll = P('cam.roll', f), ortho = P('cam.ortho', f);
     const hh = handheld(tl.handheld, f, fps), he = P('cam.shake', f);
@@ -140,7 +141,7 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
       camera.projectionMatrixInverse.copy(Pm).invert();
     }
     // 조명·안개·셰이딩
-    const gain = flickerGain(tl, f);
+    const gain = ghost ? 1 : flickerGain(tl, f);
     const li = P('light.intensity', f) * gain;
     G.uLightColor.value.copy(lightBase).multiplyScalar(li);
     G.uFrame.value = f;
@@ -285,8 +286,8 @@ export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
     const useGhost = pp.ghost > 0.001;
     if (useGhost) {
       const [o1, o2] = tl.post.ghostOffsets;
-      apply(Math.max(n - o1, 0)); renderScene(post.g1);
-      apply(Math.max(n - o2, 0)); renderScene(post.g2);
+      apply(Math.max(n - o1, 0), true); renderScene(post.g1);
+      apply(Math.max(n - o2, 0), true); renderScene(post.g2);
     }
     apply(n);
     // 디버그 숨김(probe_culprit 전용) — 렌더 뒤 원래 가시성으로 복원

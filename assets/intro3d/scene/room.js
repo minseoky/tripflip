@@ -318,7 +318,7 @@ export function buildRoom(G, seed) {
     // 영수증 더미(얇은 판 여러 장 + 말린 긴 영수증)
     const b = new Builder(R('receipts'), 0.04);
     const rr = R('receipts_layout');
-    const cx = -1.24, cz = -0.86;
+    const cx = -1.42, cz = -0.83;  // 손이 캔디를 집는 경로 밖(r5: 손가락이 영수증을 관통)
     for (let i = 0; i < 7; i++) {
       b.push(M.t(cx + (rr() - 0.5) * 0.08, top + 0.001 + i * 0.0016, cz + (rr() - 0.5) * 0.06)).push(M.ry((rr() - 0.5) * 1.6));
       const w = 0.055, l = 0.09 + rr() * 0.06;

@@ -185,6 +185,20 @@ describe('규칙별 단위 테스트(양성·음성)', () => {
     // FX68
     ['S42', 'flavor:lore', '배드 바이브는 하우스가 고용한 직원이다. 근무표는 막마다 바뀐다.', '배드 바이브는 하우스가 고용한 직원이다. 월급은 별빛 조각으로 나온다.'],
     ['S42', 'flavor:lore', '장부는 두껍다. 규칙은 밤마다 달라진다.', '장부는 두껍다. 잉크는 석 달에 한 번 간다.'],
+    // SLOP3(검수관) 규칙 S43~S52 — 다중 문구가 필요한 S46·S47·S53 은 아래 별도 describe
+    ['S43', 'flavor:screen', '가격표가 붙어 있다. 그게 규칙이다.', '가격표가 붙어 있다. 값은 7이다.'],
+    ['S43', 'flavor:screen', '바통을 넘긴다. 심판이 항의했지만 기록은 인정됐다.', '대장장이가 일한다. 대장장이는 눈이 하나뿐이다.'],
+    ['S44', 'flavor:screen', '코인이 떨어진다. 운은 확률이 아니라 태도야.', '코인이 떨어진다. 돈은 내가 줘.'],
+    ['S44', 'dialogue:species', '졌어. 인생은 원래 그런 법이다.', '졌어. 다음엔 내가 던질게.'],
+    ['S44', 'flavor:screen', '코인이 떨어진다. 소금통은 항상 가득하다.', '코인이 떨어진다. 소금통이 가득 차 있다.'],
+    ['S45', 'flavor:screen', '앞면이 나온다. 대신 종지기가 운다.', '앞면이 나온다. 종지기가 대신 운다.'],
+    ['S45', 'flavor:screen', '직원은 덜 맞는다. 오히려 비싸다.', '직원은 덜 맞는다. 식당은 못 쓴다.'],
+    ['S48', 'flavor:screen', '금고가 있다. 안에 뭐가 있다고 한다.', '소문이 있다. 출처는 하우스 홍보팀이다.'],
+    ['S49', 'flavor:screen', '두려움과 설렘이 뒤섞인 눈빛이다.', '앞면과 뒷면이 바뀌었다.'],
+    ['S49', 'event:body', '나는 그림자이자 빛이다.', '나는 그림자 속에 선다.'],
+    ['S51', 'flavor:screen', '손님은 하우스에 의해 접수된다.', '손님은 하우스가 접수한다.'],
+    ['S51', 'flavor:screen', '모래가 흐른다. 그리고 그것은 멈추지 않는다.', '모래가 흐른다. 멈추지 않는다.'],
+    ['S52', 'flavor:screen', '앞면이 나온다. 뒷면이 나온다. 가장자리가 나온다.', '앞면이 나온다. 뒷면. 가장자리는 모서리에 서서 한참 흔들리다 쓰러졌다.'],
     // TERM1(용어집) 규칙 — 패턴은 data/v2/glossary.json forbidden
     ['S39', 'system:relic', '턴마다 첫 저주가 던져지면 그 앞 코인을 복제해요.', '턴마다 첫 저주가 던져지면 그 직전 코인을 복제해요.'],
     ['S39', 'ui:scene', '내 덱 방향이에요. 조금 더 자주 나와요', '내 주머니 방향이에요. 조금 더 자주 나와요'],
@@ -202,6 +216,54 @@ describe('규칙별 단위 테스트(양성·음성)', () => {
     const negExtra = rule === 'S38' ? { ...extra, key: 'rest.enter[0]' } : extra;
     test(`${rule} ${kind} 음성: ${neg.slice(0, 20)}`, () => assert.ok(!caught({ text: neg, kind, ...negExtra }).has(rule), `${[...caught({ text: neg, kind, ...negExtra })]}`));
   }
+  test('SLOP3: 규칙 정보 문장·수사+뿐이다는 S43·S44 에서 면제', () => {
+    for (const t of ['앞면이 뒤집힌다. 확률은 그대로다.', '조각을 넣는다. 모든 코인의 앞뒤가 바뀐다. 확률은 그대로다.']) {
+      const h = check({ text: t, kind: 'event:result' }).hits;
+      assert.ok(!h.has('S43') && !h.has('S44'), t);
+    }
+  });
+  test('SLOP3: S49 는 error 이고 S50 은 숫자만 있고 효과어 없는 문구를 리뷰 큐에 올린다', () => {
+    assert.equal(sev.S49, 'error');
+    assert.deepEqual(check({ text: '두려움과 설렘이 뒤섞인 눈빛이다.', kind: 'flavor:screen' }).errors, ['S49']);
+    assert.ok(check({ text: '까마귀 세 마리가 앉아 있다. 아무도 묻지 않았다.', kind: 'flavor:screen' }).queue.has('S50'));
+    assert.ok(!check({ text: '피해 7을 준다.', kind: 'flavor:screen' }).queue.has('S50'));
+  });
+  test('SLOP3: S51 은 캐릭터 대사를 제외한다(패러디)', () => {
+    assert.ok(!check({ text: '이 페이지는 존재하지 않는다. 에 의해 삭제됨.', kind: 'dialogue:boss' }).hits.has('S51'));
+  });
+  test('SLOP3: S45 는 대사에서 캐릭터당 첫 한 번을 허용한다', () => {
+    const rows = rowsFromStrings([
+      { text: '이겼다. 아니, 졌다.', kind: 'dialogue:species', id: 'SP_a' },
+      { text: '이겼다. 아니, 졌다.', kind: 'dialogue:species', id: 'SP_a' },
+      { text: '이겼다. 아니, 졌다.', kind: 'dialogue:species', id: 'SP_b' },
+    ]);
+    const hits = runLint({ rows, rules }).violations.filter((v) => v.rule === 'S45');
+    assert.equal(hits.length, 1);
+  });
+  test('SLOP3: S46 은 이미지별 상한을 넘은 문구부터 warn 한다', () => {
+    const mk = (t) => ({ text: t, kind: 'flavor:coin', id: t });
+    const rows = rowsFromStrings([mk('모래시계가 너를 끝까지 바라본다.'), mk('투입구가 너를 끝까지 본다.'), mk('캡슐이 이쪽을 본다.'), mk('컵이 이쪽을 본다.'), mk('반 박자 늦게 온다.'), mk('다리가 반 박자 쉰다.')]);
+    const v = runLint({ rows, rules }).violations.filter((x) => x.rule === 'S46');
+    assert.deepEqual(v.map((x) => [x.evidence.image, x.evidence.count]), [['stare', 3], ['stare', 4], ['half_beat', 2]]);
+    assert.ok(v.every((x) => x.severity === 'warn'));
+  });
+  test('SLOP3: S47 은 한 항목 안 반복구가 둘 이상 종족에 나오면 warn, 한 종족뿐이면 통과', () => {
+    const one = rowsFromStrings([{ text: '한 번 더? 한 번 더.', kind: 'dialogue:species', id: 'SP_moog' }, { text: '입버릇은 같은 거 또, 같은 거 또.', kind: 'flavor:lore', id: 'SP_zizi' }]);
+    assert.equal(runLint({ rows: one, rules }).violations.filter((x) => x.rule === 'S47').length, 0);
+    const two = rowsFromStrings([{ text: '한 번 더? 한 번 더.', kind: 'dialogue:species', id: 'SP_moog' }, { text: '입버릇은 한 번 더, 한 번 더.', kind: 'flavor:lore', id: 'SP_zizi' }]);
+    const v = runLint({ rows: two, rules }).violations.filter((x) => x.rule === 'S47');
+    assert.deepEqual(v.map((x) => x.id).sort(), ['SP_moog', 'SP_zizi']);
+  });
+  test('SLOP3: S53 은 떠나기 결과의 "다음에/또 봐" 가 상한(2)을 넘으면 초과분 warn', () => {
+    const ev = (id, t) => ({ text: t, kind: 'event:result', id, key: 'choices[2].resultText' });
+    const rows = rowsFromStrings([ev('EV_a', '“다음에.” 하고 돌아선다.'), ev('EV_b', '“또 봐.”'), ev('EV_c', '“다음 막에 뵙겠습니다” 하고 접힌다.'), ev('EV_d', '뒤에서 모래 흘러내리는 소리가 난다.')]);
+    const v = runLint({ rows, rules }).violations.filter((x) => x.rule === 'S53');
+    assert.deepEqual(v.map((x) => x.id), ['EV_c']);
+  });
+  test('SLOP3: 현재 코퍼스에서 신규 규칙(S43~S53)의 error 는 0', () => {
+    const res = runLint({ rules });
+    assert.deepEqual(res.violations.filter((v) => /^S(4[3-9]|5[0-3])$/u.test(v.rule) && v.severity === 'error'), []);
+  });
   test('S37 은 인과+불특정 행위자일 때만 warn, 새 주어의 3문장 끝문장은 리뷰 큐', () => {
     const r = check({ text: '삼키는 젤리다. 상처에는 안 닿는데 낫는다. 딸기 맛이라 아무도 안 묻는다.', kind: 'flavor:item', name: '응급 젤리' });
     assert.ok(r.hits.has('S37') && r.res.violations.find((v) => v.rule === 'S37').severity === 'warn');
@@ -252,7 +314,7 @@ describe('규칙별 단위 테스트(양성·음성)', () => {
     assert.ok(res.stats.world_keyword_total > 0);
   });
   test('규칙집의 모든 규칙 ID 에 단위 테스트가 있다', () => {
-    const tested = new Set(T.map((t) => t[0]).concat(['S16', 'S17', 'S18', 'S19', 'S20', 'S21']));
+    const tested = new Set(T.map((t) => t[0]).concat(['S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S46', 'S47', 'S50', 'S53'])); // S46·S47·S50·S53 은 위 SLOP3 다중 문구 테스트
     for (const r of rules.rules) assert.ok(tested.has(r.id), `${r.id} 단위 테스트 없음`);
   });
 });
@@ -298,7 +360,7 @@ describe('옵션·출력', () => {
     for (const [k, v] of Object.entries(rules.lexicons)) {
       if (k.endsWith('_regex') || k === 'abstract_as_object') for (const p of Array.isArray(v) ? v : typeof v === 'string' ? [v] : Object.values(v)) assert.ok(new RegExp(p, 'u'), k);
     }
-    assert.equal(rules.rules.length, 42); // TXT2a 33 + TXT3(2차 리뷰) S34~S38 + TERM1(용어집) S39~S41 + FX68 S42
+    assert.equal(rules.rules.length, 53); // TXT2a 33 + TXT3(2차 리뷰) S34~S38 + TERM1(용어집) S39~S41 + FX68 S42 + SLOP3(검수관) S43~S53
     assert.ok(Object.keys(sev).every((id) => ['error', 'warn', 'info'].includes(sev[id])));
   });
 });

@@ -3,6 +3,7 @@
 //  - violations: 기계 판정 위반(심각도 error|warn|info). manual 규칙(S01·S02·S03·S05·S07·S14)은 queue 로만 나간다.
 //  - queue: 사람·모델이 기준 질문에 답해야 하는 후보.
 import { makeSplitter, endingClass } from './corpus.mjs';
+import { lintSlop3 } from './slop3_rules.mjs';
 
 const rxCache = new Map();
 const rx = (src, flags = 'u') => {
@@ -545,6 +546,8 @@ export function lintRows(rows, rules, opts = {}) {
       if (tri > cap) corpusViolation('S30', 'warn', `3단 나열 합계 ${tri}건(상한 ${cap})`, { total: tri, max: cap });
     }
   }
+  // SLOP3(검수관) 규칙 S43~S53 — tools/lib/slop3_rules.mjs
+  lintSlop3({ rows, rules, ruleById, want, sevFor, push, enqueue, corpusViolation });
   // 수치 통계(요약용)
   const fl = rows.filter((r) => r.kind.startsWith('flavor:') && r.scope === 'v2');
   const multi = fl.filter((r) => r._sents.length >= 2);

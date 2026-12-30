@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "node --test test/",
-    "test:iso": "node --test \"test/**/*.test.js\"",
+    "slop:review": "bash tools/slop_review/run.sh",
+    "test:iso":"node --test \"test/**/*.test.js\"",
     "start": "node src/server/server.js"
   }
 }

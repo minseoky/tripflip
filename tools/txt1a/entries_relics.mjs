@@ -48,7 +48,7 @@ export const RELICS = [
   [f('REL_merge_glue'), 'keep', null, [], '"두꺼우면 옆으로 선다" 잭팟 규칙을 사물로'],
   [f('REL_house_chip'), 'keep', null, [], '월급은 체력 — 효과와 연결'],
   [f('REL_loaded_pouch'), 'delete', null, ['rule-dup'], 'text 와 같은 내용'],
-  [f('REL_void_dial'), 'trim', '왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다.', ['punchline'], '"다이얼을 의심한다" 삭제'],
+  [f('REL_void_dial'), 'trim', '왼쪽 끝까지 돌리면 아무것도 안 나온다.', ['punchline'], '"다이얼을 의심한다" 삭제'],
   [f('REL_greed_engine'), 'rewrite', '더 멀리 간다. 돌아올 때 세 배로 아프다.', ['stale-term'], 'text 는 자해 3배 — "두 배" 수치 오류 수정, "효율" 꼬리 삭제'],
   [f('REL_monks_calm'), 'delete', null, ['rule-dup'], '규칙 재진술'],
   [f('REL_edge_lord'), 'keep', null, [], '얇은 왕관에 벤다 — 구체'],

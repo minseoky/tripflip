@@ -697,7 +697,7 @@
         }
       },
       "art": "coin_cur_salt_wound",
-      "flavor": "터진 자리에 소금. 소금통은 항상 가득하다."
+      "flavor": "터진 자리에 소금."
     },
     {
       "id": "CUR_double_bill",
@@ -942,7 +942,7 @@
         }
       },
       "art": "coin_cur_shadow_debt",
-      "flavor": "눌의 그림자는 반 박자 늦게 온다. 외상을 긋고 오느라."
+      "flavor": "눌의 그림자는 늦게 온다. 외상을 긋고 오느라."
     }
   ],
   "curseRewrite": {
@@ -3152,7 +3152,7 @@
         {
           "label": "구경만 한다 (변화 없음)",
           "effects": [],
-          "resultText": "벽의 도안은 전부 보라색이다. 문신사가 “다음에” 하고 바늘을 닦는다."
+          "resultText": "벽의 도안은 전부 보라색이다. 문신사가 바늘을 닦는다."
         }
       ]
     }

@@ -4558,7 +4558,7 @@
         }
       },
       "art": "coin_nul_void_drum",
-      "flavor": "두드리면 아무 소리도 안 난다. 정확히 그만큼 시끄럽다."
+      "flavor": "두드리면 아무 소리도 안 난다."
     },
     {
       "id": "NUL_shadow_mirror",
@@ -5325,7 +5325,7 @@
         }
       },
       "art": "coin_ech_twin_coin",
-      "flavor": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라."
+      "flavor": "두 장이 한 장값. 거스름돈은 없다."
     },
     {
       "id": "ECH_jelly_wall",
@@ -6704,7 +6704,7 @@
         }
       },
       "art": "coin_com_mushroom_tea",
-      "flavor": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다."
+      "flavor": "따뜻하다. 두 모금째에 색이 바뀐다."
     },
     {
       "id": "COM_wobble",
@@ -8607,7 +8607,7 @@
         }
       },
       "art": "coin_com_side_bell",
-      "flavor": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다."
+      "flavor": "종이 옆으로 서면 소리가 안 난다."
     },
     {
       "id": "UNC_mirror",
@@ -11072,7 +11072,7 @@
         }
       },
       "art": "coin_rar_phoenix",
-      "flavor": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다."
+      "flavor": "타고 나면 재. 다음 런에 다시 난다."
     },
     {
       "id": "RAR_dealer_glove",

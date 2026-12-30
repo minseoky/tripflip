@@ -35,7 +35,7 @@ export const EVENTS = [
   [E + 'EV_vending_alien.text[2]', 'keep', null, [], '관찰(손으로 덧쓴 글자) — 구체'],
   [E + 'EV_vending_alien.choices[1].chance.resultText', 'trim', '덜컹. 하나가 떨어진다. 자판기는 아무 말이 없다.', ['joke-explain'], '"아무 말이 없는 게 더 무섭다" 해설 삭제'],
   [E + 'EV_vending_alien.choices[1].chance.elseText', 'trim', '자판기가 천천히 일어선다. 표지판에 진심이라고 써 있었다.', [], '"머리가 핑 돈다" 삭제(불씨 효과는 칩이 표시)'],
-  [E + 'EV_vending_alien.choices[2].resultText', 'trim', '투입구가 너를 끝까지 바라본다.', ['anthropo'], '"동전 소리가 그리운 모양" 삭제'],
+  [E + 'EV_vending_alien.choices[2].resultText', 'trim', '투입구가 깜빡이기를 멈춘다.', ['anthropo'], '"동전 소리가 그리운 모양" 삭제'],
   // ── 면의 대장간 ──
   [E + 'EV_forge_of_faces.text[1]', 'rewrite', '“한 면만 골라. 반대쪽은 다음에.”', ['philo', 'anthropo'], '"양면을 다 보려는 자는…" 가짜 철학 + 망치 끄덕임 삭제'],
   [E + 'EV_forge_of_faces.choices[0].resultText', 'trim', '땅. 망치 한 번. 코인의 한 면이 빛난다.', ['anthropo'], '"반대 면은 다음 차례를 기다린다" 삭제'],
@@ -56,7 +56,7 @@ export const EVENTS = [
   [E + 'EV_bad_trip_memory.choices[2].resultText', 'trim', '눈을 뜨니 바닥에 별빛 조각이 흩어져 있다.', ['punchline'], '"미안하다고 놓고 간 것 같다" 삭제'],
   // ── 코인 수집가(3문장 구조 허용 1/3) ──
   [E + 'EV_coin_collector.text[2]', 'keep', null, [], '구체 행동("도망쳐") — 3문장 구조 허용분'],
-  [E + 'EV_coin_collector.choices[2].resultText', 'trim', '수집가가 네 주머니를 오래 쳐다본다.', ['punchline'], '"가격이 오를지도" 삭제'],
+  [E + 'EV_coin_collector.choices[2].resultText', 'trim', '수집가가 네 주머니 쪽으로 손을 뻗다 만다.', ['punchline'], '"가격이 오를지도" 삭제'],
   // ── 선 정원: 규칙 대사 ──
   [E + 'EV_zen_garden.text[1]', 'rewrite', '수도승 외계인이 갈퀴를 들고 말한다. “한 장 덜 쥐면 덜 터진다네.”', ['philo'], '"던지지 않으면 떨어지지 않지" 가짜 철학 → 선택지 규칙(뽑기 −1·터짐 1칸↓)을 대사로'],
   [E + 'EV_zen_garden.choices[0].resultText', 'info-only', '턴마다 뽑는 코인이 한 장 줄고, 터질 확률이 한 칸 낮아졌다.', ['abstract'], '"마음은 어딘지 허전하다" 삭제'],

@@ -18,7 +18,7 @@ export const ENEMIES = [
   [f('EN_puddle_mime'), 'trim', '말이 없다. 대신 보이지 않는 손으로 코인을 뒤집어 놓는다.', ['punchline'], '"항상 뒷면" 꼬리 삭제'],
   [f('EN_lantern_jelly'), 'trim', '등불처럼 빛나는 해파리. 본인은 조명 담당이라 생각한다.', ['rule-dup'], '1.5배 규칙은 mechanic 에'],
   [f('EN_mirror_cactus'), 'delete', null, ['rule-dup'], 'mechanic 과 중복'],
-  [f('EN_sand_scorp'), 'trim', '모래시계 유리로 만든 꼬리. 독 대신 시간을 주입한다.', ['rule-dup', 'joke-explain'], '"영업 포인트" 해설 삭제'],
+  [f('EN_sand_scorp'), 'trim', '모래시계 유리로 만든 꼬리. 찔리면 모래가 들어온다.', ['rule-dup', 'joke-explain'], '"영업 포인트" 해설 삭제'],
   [f('EN_prism_hawk'), 'rewrite', '깃털이 프리즘이라 섬광 한 번에 앞면 확률이 흩어진다. 관광객이 카메라를 꺼내면 매번 정면을 보며 포즈를 잡아 준다.', ['stale-term'], 'v1 행운·축복 무시 규칙 삭제'],
   [f('EN_mirage_fox'), 'keep', null, [], '꼬리 아홉… 두 개 — 구체'],
   [f('EN_dune_worm'), 'trim', '사막 밑에서 자란다. 끝낼 생각 없는 상대일수록 맛있다.', ['rule-dup'], '규칙 문장 삭제'],

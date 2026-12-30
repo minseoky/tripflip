@@ -21,7 +21,7 @@ export const ENEMIES = [
   E('data/v2/enemies.json#EN_dune_worm.flavor', 'delete', null, ['portable', 'rule-dup'], '"끝낼 생각 없는 상대일수록 맛있다"는 장기전 규칙의 비유 — 어느 성장형 적이든', 'flavor:enemy', { supersedes: 'TXT1a trim', txt1aAfter: '사막 밑에서 자란다. 끝낼 생각 없는 상대일수록 맛있다.', manual: [M('S14', 'violation', '사막 밑·맛있다 어디에도 이 벌레만의 외형·숫자가 없다')] }),
   E('data/v2/enemies.json#EL_sand_sphinx.flavor', 'delete', null, ['rule-dup'], '수수께끼 규칙은 mechanic·vibe 에, 수수께끼 자체는 quote 에 있다', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '축복을 남긴 채 턴을 끝내면 수수께끼를 낸다. 답은 언제나 "징크스 1".' }),
   E('data/v2/enemies.json#EL_kaleido_queen.flavor', 'delete', null, ['rule-dup'], '징크스 2·불씨 2 는 mechanic·vibe·lore(info-only)에 세 번째로 반복됨', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '날개 한 번에 징크스 2, 한 번에 불씨 2. 파티는 세 번째 토스부터 위험하다.' }),
-  E('data/v2/enemies.json#EL_dune_colossus.flavor', 'trim', '말수가 적고 패턴은 셋뿐이다.', ['rule-dup'], '"18, 20, 힘 +3"·"오래 끌면 진다"는 mechanic 그대로', 'flavor:enemy', { supersedes: 'TXT1a keep' }),
+  E('data/v2/enemies.json#EL_dune_colossus.flavor', 'trim', '말이 없다. 발자국 세 번이면 한 바퀴다.', ['rule-dup'], '"18, 20, 힘 +3"·"오래 끌면 진다"는 mechanic 그대로', 'flavor:enemy', { supersedes: 'TXT1a keep' }),
   E('data/v2/enemies.json#EL_bishop_shadow.flavor', 'rewrite', '주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓴다.', ['S24'], 'TXT1a after 둘째 문장 36자 → 압축(읽는 쪽이 찡그린다 꼬리 삭제)', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '주교 404 의 그림자. 판결문은 잉크 대신 그림자로 쓰여서 읽는 쪽이 눈을 찡그려야 한다.' }),
   E('data/v2/enemies.json#EL_glitch_seraph.flavor', 'rewrite', '날개 여섯 중 셋이 깨진 세라핌.', ['rule-dup'], '징크스 3·불씨 1 은 mechanic·vibe·lore 에 있다', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '날개 여섯 중 셋이 깨진 세라핌. 징크스 3 에 불씨 1 을 한꺼번에 내린다.' }),
   E('data/v2/enemies.json#EL_pit_boss.flavor', 'rewrite', '카지노 바닥의 관리자. 부추기는 것도 업무.', ['rule-dup', 'S09'], '"터짐을 보면 다음 턴 20" 은 mechanic. 3문장 반전 틀 해소', 'flavor:enemy', { supersedes: 'TXT1a rewrite', txt1aAfter: '카지노 바닥의 관리자. 터짐을 보면 다음 턴 20 으로 회수한다. 부추기는 것도 업무.' }),
@@ -173,7 +173,7 @@ export const SPECIES = [
 export const ITEMS = [
   E('data/v2/items.json#ITM_trip_candy.flavor', 'delete', null, ['name-repeat', 'portable'], 'SLOP_RULES S07 나쁜 예 원문("이름을 지은 사람은 아직 안 돌아왔다")', 'flavor:item'),
   E('data/v2/items.json#ITM_chill_mint.flavor', 'delete', null, ['portable', 'punchline'], '"던지는 손만" 꼬리. 어느 민트든', 'flavor:item'),
-  E('data/v2/items.json#ITM_clone_jelly.flavor', 'trim', '반으로 쪼개면 둘 다 자기가 원본이라고 우긴다.', ['paradox'], '"둘 다 맞다" 인위적 역설', 'flavor:item', { manual: [M('S03', 'violation', '마지막 문장을 지우면 앞 문장이 더 명확하다')] }),
+  E('data/v2/items.json#ITM_clone_jelly.flavor', 'trim', '반으로 쪼개도 무게가 안 준다.', ['paradox'], '"둘 다 맞다" 인위적 역설', 'flavor:item', { manual: [M('S03', 'violation', '마지막 문장을 지우면 앞 문장이 더 명확하다')] }),
   E('data/v2/items.json#ITM_firecracker.flavor', 'delete', null, ['punchline', 'portable'], '"금지라 더 잘 팔린다" 반전 — 어느 가게 금지 품목이든', 'flavor:item'),
   E('data/v2/items.json#ITM_bubble_wrap.flavor', 'delete', null, ['portable'], 'S14: 거품 포장 농담은 어느 게임이든', 'flavor:item', { manual: [M('S14', 'violation', '방어 12·코인·카지노 어느 것도 문장에 없다')] }),
   E('data/v2/items.json#ITM_antidote.flavor', 'delete', null, ['name-repeat', 'rule-dup'], 'TXT1a trim 뒤에도 이름(해독제)+효과(나쁜 상태 제거) 되풀이뿐. "터짐에는 안 듣는다"는 text 가 이미 범위를 말함', 'flavor:item', { supersedes: 'TXT1a trim', txt1aAfter: '나쁜 기운 해독제. 터짐에는 안 듣는다.', manual: [M('S07', 'violation', '이름과 효과 문구를 가리면 새로 아는 것이 없다')] }),

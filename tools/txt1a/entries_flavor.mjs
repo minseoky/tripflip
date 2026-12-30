@@ -173,7 +173,7 @@ export const FLAVOR = [
   [F + 'intro.scenes[3].lines[0]', 'keep', null, [], '구체'],
   [F + 'intro.scenes[3].lines[1]', 'keep', null, [], '구체'],
   // ── 종족 승리 ──
-  [F + 'speciesVictory.SP_zizi', 'rewrite', '지지의 불꽃이 멈추지 않는다. 지지는 ‘끝’이라는 말을 찾아본 적이 없다.', ['stale-term'], '폐기어 공명 제거'],
+  [F + 'speciesVictory.SP_zizi', 'rewrite', '지지의 불꽃이 멈추지 않는다.', ['stale-term'], '폐기어 공명 제거'],
   // ── 엔딩 후일담(endingBeats 는 lines[0] 만 쓴다) ──
   [F + 'ending.epilogues.dose_1.lines[1]', 'delete', null, ['dead', 'paradox'], '미표시(lines[0] 만 표시) + "카지노는 카지노다"'],
   [F + 'ending.epilogues.dose_1.lines[2]', 'delete', null, ['dead', 'image-repeat'], '미표시 + 유통기한 농담은 녹는 시계 이벤트와 중복'],
@@ -183,7 +183,7 @@ export const FLAVOR = [
   [F + 'deathLines.byElite[0]', 'delete', null, ['portable'], '"오래 기억한다" 이식 가능'],
   [F + 'deathLines.byElite[1]', 'trim', '네가 쓰러진 자리에 정예가 잠깐 선다. 관객이 없는데도 포즈를 잡는다.', ['punchline'], '한 문장으로'],
   [F + 'deathLines.byAct.ACT_1[2]', 'delete', null, ['portable', 'punchline'], '자존심 청구서 — 어느 게임이든'],
-  [F + 'deathLines.byAct.ACT_2[2]', 'trim', '해가 여섯이라 그늘이 없다. 쓰러진 자리마다 그림자가 여섯 개 생긴다.', ['punchline'], '꼬리 문장 삭제'],
+  [F + 'deathLines.byAct.ACT_2[2]', 'trim', '쓰러진 자리에 그림자가 여섯 개 생긴다.', ['punchline'], '꼬리 문장 삭제'],
   [F + 'deathLines.byAct.ACT_3[2]', 'delete', null, ['surreal', 'punchline'], '설교 퇴고 농담 — 정보 없음'],
   [F + 'deathLines.bySpecies.SP_glim[0]', 'delete', null, ['philo'], '"별은 지지 않고 다음 생에 다시 뜬다"'],
   [F + 'deathLines.bySpecies.SP_carapace[1]', 'delete', null, ['portable'], '정보 없음'],

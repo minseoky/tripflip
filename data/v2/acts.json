@@ -35,7 +35,6 @@
       "id": "ACT_2",
       "n": 2,
       "title": "만화경 사막",
-      "subtitle": "거울 모래 위의 여섯 겹 태양",
       "rows": 10,
       "rowTemplates": [
         "combatWeak",
@@ -67,7 +66,6 @@
       "id": "ACT_3",
       "n": 3,
       "title": "글리치 성당",
-      "subtitle": "깨진 스테인드글라스와 스캔라인 성가",
       "rows": 10,
       "rowTemplates": [
         "combatWeak",
@@ -99,7 +97,6 @@
       "id": "ACT_4",
       "n": 4,
       "title": "공허 카지노",
-      "subtitle": "검은 벨벳과 네온 룰렛",
       "rows": 3,
       "rowTemplates": [
         "rest",

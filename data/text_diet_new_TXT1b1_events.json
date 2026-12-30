@@ -435,7 +435,7 @@
     },
     {
      "label": "들여다본다 (변화 없음)",
-     "resultText": "물에 비친 네 얼굴 뒤로 소원 하나가 떠올랐다가 가라앉는다."
+     "resultText": "들여다본다. 바닥에서 ‘퐁’ 소리만 난다."
     }
    ]
   },
@@ -461,7 +461,7 @@
     },
     {
      "label": "거절한다 (변화 없음)",
-     "resultText": "“던져 보지도 않고 운 탓은 하지 마.” 눈 셋 중 세 번째 것만 이쪽을 끝까지 본다."
+     "resultText": "“구경값은 안 받아.” 눈 셋 중 세 번째 것만 이쪽을 본다."
     }
    ]
   },
@@ -543,7 +543,7 @@
     },
     {
      "label": "그냥 간다 (변화 없음)",
-     "resultText": "투입구가 너를 끝까지 바라본다."
+     "resultText": "투입구가 깜빡이기를 멈춘다."
     }
    ]
   },
@@ -583,7 +583,7 @@
     },
     {
      "label": "구경만 한다 (변화 없음)",
-     "resultText": "진열장 구석에 낯익은 안테나가 놓여 있다. 가격표가 세 번 고쳐 적혀 있다."
+     "resultText": "진열장 구석에 안테나가 하나 놓여 있다. 가격표가 세 번 고쳐 적혀 있다."
     }
    ]
   },
@@ -644,7 +644,7 @@
     },
     {
      "label": "거절한다 (변화 없음)",
-     "resultText": "수집가가 네 주머니를 오래 쳐다본다."
+     "resultText": "수집가가 네 주머니 쪽으로 손을 뻗다 만다."
     }
    ]
   },
@@ -674,7 +674,7 @@
   "EV_gacha_machine": {
    "text": [
     "『60 에 한 번. 희귀 코인 15%. 하우스 검수 완료.』",
-    "캡슐 속 코인이 유리 너머로 네 쪽을 본다."
+    "캡슐 속에 코인이 한 장씩 들어 있다."
    ],
    "choices": [
     {
@@ -912,7 +912,7 @@
     },
     {
      "label": "밟지 않고 지나간다 (변화 없음)",
-     "resultText": "유리 위로 발자국 없이 지나간다. 뒤에서 조각들이 ‘겁쟁이’라고 반짝인다."
+     "resultText": "유리 위로 발자국 없이 지나간다. 뒤에서 조각들이 달그락거린다."
     }
    ]
   },
@@ -1112,7 +1112,7 @@
     },
     {
      "label": "구경만 한다 (변화 없음)",
-     "resultText": "벽의 도안은 전부 보라색이다. 문신사가 “다음에” 하고 바늘을 닦는다."
+     "resultText": "벽의 도안은 전부 보라색이다. 문신사가 바늘을 닦는다."
     }
    ]
   }
@@ -1440,7 +1440,7 @@
  "data/v2/events.json#EV_coin_well.choices[2].resultText": {
   "action": "rewrite",
   "before": "수면에 비친 네 얼굴이 하우스를 이긴 사람처럼 웃고 있다. 물결이 한 번 지나가자 평소 얼굴로 돌아온다.",
-  "after": "물에 비친 네 얼굴 뒤로 소원 하나가 떠올랐다가 가라앉는다.",
+  "after": "들여다본다. 바닥에서 ‘퐁’ 소리만 난다.",
   "pattern": [
    "S29",
    "keyword"
@@ -1570,7 +1570,7 @@
  "data/v2/events.json#EV_street_flipper.choices[2].resultText": {
   "action": "rewrite",
   "before": "외계인이 돌아서며 한마디 던진다. “운 탓은 하지 마. 던져 보지도 않았잖아.” 세 번째 눈만 이쪽을 본다.",
-  "after": "“던져 보지도 않고 운 탓은 하지 마.” 눈 셋 중 세 번째 것만 이쪽을 끝까지 본다.",
+  "after": "“구경값은 안 받아.” 눈 셋 중 세 번째 것만 이쪽을 본다.",
   "pattern": [
    "trim",
    "S19"
@@ -1936,14 +1936,14 @@
  "data/v2/events.json#EV_vending_alien.choices[2].resultText": {
   "action": "trim",
   "before": "투입구가 너를 끝까지 바라본다. 동전 소리가 그리운 모양이다.",
-  "after": "투입구가 너를 끝까지 바라본다.",
+  "after": "투입구가 깜빡이기를 멈춘다.",
   "pattern": [
    "anthropo"
   ],
   "reason": "TXT1a trim 그대로",
   "txt1a": {
    "action": "trim",
-   "after": "투입구가 너를 끝까지 바라본다."
+   "after": "투입구가 깜빡이기를 멈춘다."
   },
   "txt1aRel": "respected"
  },
@@ -2088,7 +2088,7 @@
  "data/v2/events.json#EV_pawn_shop.choices[2].resultText": {
   "action": "rewrite",
   "before": "진열장 구석에 낯익은 안테나가 놓여 있다. 어디서 잃어버린 건지 기억나지 않아서 가격표만 슬쩍 본다.",
-  "after": "진열장 구석에 낯익은 안테나가 놓여 있다. 가격표가 세 번 고쳐 적혀 있다.",
+  "after": "진열장 구석에 안테나가 하나 놓여 있다. 가격표가 세 번 고쳐 적혀 있다.",
   "pattern": [
    "trim"
   ],
@@ -2320,14 +2320,14 @@
  "data/v2/events.json#EV_coin_collector.choices[2].resultText": {
   "action": "trim",
   "before": "수집가가 네 주머니를 오래 쳐다본다. 다음에 만나면 가격이 오를지도.",
-  "after": "수집가가 네 주머니를 오래 쳐다본다.",
+  "after": "수집가가 네 주머니 쪽으로 손을 뻗다 만다.",
   "pattern": [
    "punchline"
   ],
   "reason": "TXT1a trim 그대로",
   "txt1a": {
    "action": "trim",
-   "after": "수집가가 네 주머니를 오래 쳐다본다."
+   "after": "수집가가 네 주머니 쪽으로 손을 뻗다 만다."
   },
   "txt1aRel": "respected"
  },
@@ -2430,7 +2430,7 @@
  "data/v2/events.json#EV_gacha_machine.text[1]": {
   "action": "rewrite",
   "before": "『60 — 한 번. 희귀 코인 확률 15%. 확률은 하우스가 검수했습니다.』",
-  "after": "캡슐 속 코인이 유리 너머로 네 쪽을 본다.",
+  "after": "캡슐 속에 코인이 한 장씩 들어 있다.",
   "pattern": [
    "S09",
    "S20"
@@ -3303,7 +3303,7 @@
  "data/v2/events.json#EV_broken_stained_glass.choices[2].resultText": {
   "action": "keep",
   "before": "유리 위로 발자국 없이 지나간다. 뒤에서 조각들이 ‘겁쟁이’라고 반짝인다.",
-  "after": "유리 위로 발자국 없이 지나간다. 뒤에서 조각들이 ‘겁쟁이’라고 반짝인다.",
+  "after": "유리 위로 발자국 없이 지나간다. 뒤에서 조각들이 달그락거린다.",
   "pattern": [],
   "reason": "유지"
  },
@@ -3953,7 +3953,7 @@
  "data/v2/events.json#EV_hex_tattoo.choices[2].resultText": {
   "action": "rewrite",
   "before": "벽에 걸린 도안을 본다. 전부 보라색이다. 문신사가 “다음에” 하고 바늘을 닦는다.",
-  "after": "벽의 도안은 전부 보라색이다. 문신사가 “다음에” 하고 바늘을 닦는다.",
+  "after": "벽의 도안은 전부 보라색이다. 문신사가 바늘을 닦는다.",
   "pattern": [
    "trim"
   ],

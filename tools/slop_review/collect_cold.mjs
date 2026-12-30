@@ -9,7 +9,8 @@ import { ROOT } from '../lib/corpus.mjs';
 const args = process.argv.slice(2);
 const opt = {};
 for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[i + 1];
-const RAW = path.join(ROOT, 'out/slop2/cold_reader_raw');
+const RAW = path.join(ROOT, opt.raw || 'out/slop2/cold_reader_raw');
+const OUT = path.join(ROOT, opt.out || 'out/slop2/cold_reader.json');
 const batchesDir = path.join(ROOT, 'out/slop2/cold_reader_batches');
 const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'out/slop2/corpus_rows.json'), 'utf8')).rows;
 const textOf = new Map(rows.map((r) => [r.uid, r]));
@@ -44,7 +45,7 @@ const hist = { 0: 0, 1: 0, 2: 0, 3: 0, null: 0 };
 for (const v of Object.values(out)) hist[v.score ?? 'null']++;
 const unknownSpeaker = Object.entries(out).filter(([, v]) => /모름|모르겠|알 수 없/u.test(v.speaker)).length;
 const unknownMeaning = Object.entries(out).filter(([, v]) => /^모름|모르겠|알 수 없/u.test(v.meaning)).length;
-fs.writeFileSync(path.join(ROOT, 'out/slop2/cold_reader.json'), `${JSON.stringify({ generated: new Date().toISOString(), batches, count: Object.keys(out).length, missing, hist, unknownSpeaker, unknownMeaning, items: out }, null, 1)}\n`);
+fs.writeFileSync(OUT, `${JSON.stringify({ generated: new Date().toISOString(), batches, count: Object.keys(out).length, missing, hist, unknownSpeaker, unknownMeaning, items: out }, null, 1)}\n`);
 console.log(`cold_reader: ${Object.keys(out).length}건 (배치 ${Object.keys(batches).length}) · 누락 ${missing.length} · score 분포 ${JSON.stringify(hist)} · 화자 모름 ${unknownSpeaker} · 뜻 모름 ${unknownMeaning}`);
 if (opt.print !== undefined) {
   const th = Number(opt.print);

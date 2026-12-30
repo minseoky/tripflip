@@ -537,7 +537,7 @@
   },
   {
    "key": "data/v2/relics.json#REL_neon_heart.flavor",
-   "text": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
+   "text": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다.",
    "why": "VOICE §6 후 예시 — S09 warn 허용"
   },
   {
@@ -547,7 +547,7 @@
   },
   {
    "key": "data/v2/coins.json#NUL_void_drum.flavor",
-   "text": "두드리면 아무 소리도 안 난다. 정확히 그만큼 시끄럽다.",
+   "text": "두드리면 아무 소리도 안 난다.",
    "why": "VOICE §6 후 예시"
   },
   {
@@ -1033,12 +1033,12 @@
  "data/v2/coins.json#ECH_twin_coin.flavor": {
   "action": "keep",
   "before": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라.",
-  "after": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라.",
+  "after": "두 장이 한 장값. 거스름돈은 없다.",
   "pattern": [],
   "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
   "txt1a": {
    "action": "keep",
-   "after": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라."
+   "after": "두 장이 한 장값. 거스름돈은 없다."
   },
   "group": "기존",
   "manual": [
@@ -1181,12 +1181,12 @@
  "data/v2/coins.json#COM_mushroom_tea.flavor": {
   "action": "keep",
   "before": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다.",
-  "after": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다.",
+  "after": "따뜻하다. 두 모금째에 색이 바뀐다.",
   "pattern": [],
   "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
   "txt1a": {
    "action": "keep",
-   "after": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다."
+   "after": "따뜻하다. 두 모금째에 색이 바뀐다."
   },
   "group": "기존",
   "manual": [
@@ -1470,12 +1470,12 @@
  "data/v2/coins.json#COM_side_bell.flavor": {
   "action": "trim",
   "before": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다. 그 소리도 종소리로 친다.",
-  "after": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다.",
+  "after": "종이 옆으로 서면 소리가 안 난다.",
   "pattern": [],
   "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
   "txt1a": {
    "action": "trim",
-   "after": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다."
+   "after": "종이 옆으로 서면 소리가 안 난다."
   },
   "group": "F4신규",
   "manual": [
@@ -1806,12 +1806,12 @@
  "data/v2/coins.json#RAR_phoenix.flavor": {
   "action": "keep",
   "before": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다.",
-  "after": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다.",
+  "after": "타고 나면 재. 다음 런에 다시 난다.",
   "pattern": [],
   "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
   "txt1a": {
    "action": "keep",
-   "after": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다."
+   "after": "타고 나면 재. 다음 런에 다시 난다."
   },
   "group": "기존",
   "manual": [
@@ -1966,12 +1966,12 @@
  "data/v2/coins.json#CUR_salt_wound.flavor": {
   "action": "trim",
   "before": "터진 자리에 소금. 누가 뿌리는지는 아무도 못 봤다. 소금통은 항상 가득하다.",
-  "after": "터진 자리에 소금. 소금통은 항상 가득하다.",
+  "after": "터진 자리에 소금.",
   "pattern": [],
   "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
   "txt1a": {
    "action": "trim",
-   "after": "터진 자리에 소금. 소금통은 항상 가득하다."
+   "after": "터진 자리에 소금."
   },
   "group": "F5저주·지원",
   "manual": [
@@ -2045,7 +2045,7 @@
  "data/v2/coins.json#CUR_shadow_debt.flavor": {
   "action": "trim",
   "before": "눌의 그림자가 반 박자 늦게 오는 이유. 그림자도 외상을 긋는다. 수금은 턴 끝에 온다.",
-  "after": "눌의 그림자는 반 박자 늦게 온다. 외상을 긋고 오느라.",
+  "after": "눌의 그림자는 늦게 온다. 외상을 긋고 오느라.",
   "pattern": [
    "rule-dup",
    "S15",
@@ -2492,12 +2492,12 @@
  "data/v2/relics.json#REL_neon_heart.flavor": {
   "action": "keep",
   "before": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
-  "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
+  "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다.",
   "pattern": [],
   "reason": "VOICE §6 후 예시 — S09 warn 허용(보존 사유)",
   "txt1a": {
    "action": "keep",
-   "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다."
+   "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다."
   },
   "group": "기존"
  },
@@ -2765,12 +2765,12 @@
  "data/v2/relics.json#REL_void_dial.flavor": {
   "action": "trim",
   "before": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프게 때려서, 처음 쓰는 사람은 대개 다이얼을 의심한다.",
-  "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다.",
+  "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다.",
   "pattern": [],
   "reason": "manual 큐 판정만(문구는 TXT1a 대로)",
   "txt1a": {
    "action": "trim",
-   "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다."
+   "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다."
   },
   "group": "기존",
   "manual": [
@@ -2811,7 +2811,7 @@
  "data/v2/relics.json#REL_edge_lord.flavor": {
   "action": "trim",
   "before": "앞도 뒤도 아닌 쪽의 왕. 왕관이 얇아서 쓰다가 자주 벤다.",
-  "after": "앞도 뒤도 아닌 쪽의 왕. 왕관에 자주 벤다.",
+  "after": "옆면의 왕. 왕관에 자주 벤다.",
   "pattern": [
    "S18",
    "S19"

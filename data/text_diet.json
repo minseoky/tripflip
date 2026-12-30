@@ -676,7 +676,7 @@
  "data/flavor.json#shop.greet[3]": {
   "action": "keep",
   "before": "코인은 다섯, 유물은 둘, 캔디는 셋. 팔은 여덟. 계산은 내가 할게.",
-  "after": "코인은 다섯, 유물은 둘, 캔디는 셋. 팔은 여덟. 계산은 내가 할게.",
+  "after": "코인은 다섯, 유물은 둘. 계산은 내가 할게.",
   "pattern": [],
   "reason": "재고 수·팔 수 — 구체. 구현 시 진열 수(코인 5·캔디 3)와 맞는지 확인"
  },
@@ -744,7 +744,7 @@
  "data/flavor.json#shop.browse[3]": {
   "action": "keep",
   "before": "구경은 공짜야. 만지는 건 사는 거고. 지난주에 어떤 손님이 유물을 만지작거리다가 주머니에 넣고 갔는데, 영수증은 나중에 오는 거라고 하더라. 그 손님 이름은 이미 장부에 있어.",
-  "after": "구경은 공짜야. 만지는 건 사는 거고. 지난주에 어떤 손님이 유물을 만지작거리다가 주머니에 넣고 갔는데, 영수증은 나중에 오는 거라고 하더라. 그 손님 이름은 이미 장부에 있어.",
+  "after": "구경은 공짜야. 만지는 건 사는 거고.",
   "pattern": [],
   "reason": "긴 독백 1개 — 길이 변주용으로 보존"
  },
@@ -809,7 +809,7 @@
  "data/flavor.json#shop.buy[3]": {
   "action": "keep",
   "before": "영수증은 먹물로 썼어. 비 오는 날엔 번지고 더운 날엔 말라붙어서 제대로 읽은 사람이 아직 없어. 그래도 반품할 땐 꼭 들고 오라더라, 하우스가.",
-  "after": "영수증은 먹물로 썼어. 비 오는 날엔 번지고 더운 날엔 말라붙어서 제대로 읽은 사람이 아직 없어. 그래도 반품할 땐 꼭 들고 오라더라, 하우스가.",
+  "after": "영수증은 먹물로 썼어. 비 오면 번지고 더우면 말라붙어. 그래도 반품할 땐 들고 오래, 하우스가.",
   "pattern": [],
   "reason": "영수증 먹물 일화 — 문어 고유"
  },
@@ -841,7 +841,7 @@
  "data/flavor.json#shop.buy[7]": {
   "action": "keep",
   "before": "이걸로 하우스를 이기면 내 이름을 말해 줘. 이름은 없지만.",
-  "after": "이걸로 하우스를 이기면 내 이름을 말해 줘. 이름은 없지만.",
+  "after": "이걸로 하우스를 이기면 내 가게 얘기를 해 줘.",
   "pattern": [],
   "reason": "하우스·이름 없음 — 세계관"
  },
@@ -914,7 +914,7 @@
  "data/flavor.json#shop.remove[0]": {
   "action": "keep",
   "before": "코인 하나 내놔. 먹물 통에 넣으면 끝이야. 코인은 아무것도 못 느낀다고 들었는데, 통 안에서 가끔 소리가 나긴 해. 통이 오래돼서 그럴 거야.",
-  "after": "코인 하나 내놔. 먹물 통에 넣으면 끝이야. 코인은 아무것도 못 느낀다고 들었는데, 통 안에서 가끔 소리가 나긴 해. 통이 오래돼서 그럴 거야.",
+  "after": "코인 하나 내놔. 먹물 통에 넣으면 끝이야. 통에서 가끔 소리가 나는데, 통이 오래돼서 그래.",
   "pattern": [],
   "reason": "먹물 통 일화 — 문어 고유(이미지 1/2)"
  },
@@ -949,7 +949,7 @@
  "data/flavor.json#shop.remove[4]": {
   "action": "keep",
   "before": "이건 하우스 몰래 하는 거야. 하우스는 주머니가 무거운 걸 좋아하거든.",
-  "after": "이건 하우스 몰래 하는 거야. 하우스는 주머니가 무거운 걸 좋아하거든.",
+  "after": "이건 하우스 몰래 하는 거야. 장부엔 ‘분실’로 적어.",
   "pattern": [],
   "reason": "하우스 몰래 — 세계관 + 규칙 암시"
  },
@@ -999,7 +999,7 @@
  "data/flavor.json#shop.upgrade[2]": {
   "action": "keep",
   "before": "망치질 한 번. 팔 하나로. 나머지 일곱은 귀 막고.",
-  "after": "망치질 한 번. 팔 하나로. 나머지 일곱은 귀 막고.",
+  "after": "망치질 한 번. 귀 막아.",
   "pattern": [],
   "reason": "팔 하나·일곱 귀 — 문어 고유"
  },
@@ -1024,7 +1024,7 @@
  "data/flavor.json#shop.upgrade[5]": {
   "action": "keep",
   "before": "이 코인은 이제 한 면이 더 무거워. 어느 쪽이 나올지는 그대로라서, 무거워진 면이 안 나오면 억울한 건 네 몫이야.",
-  "after": "이 코인은 이제 한 면이 더 무거워. 어느 쪽이 나올지는 그대로라서, 무거워진 면이 안 나오면 억울한 건 네 몫이야.",
+  "after": "한 면이 세졌어. 어느 면이 나올지는 그대로야.",
   "pattern": [],
   "reason": "규칙(확률 불변) + 불평 — 길이 변주"
  },
@@ -1108,7 +1108,7 @@
  "data/flavor.json#shop.merge[6]": {
   "action": "keep",
   "before": "이거 하우스는 못 해. 하우스는 나누기만 하거든.",
-  "after": "이거 하우스는 못 해. 하우스는 나누기만 하거든.",
+  "after": "이거 하우스는 못 해.",
   "pattern": [],
   "reason": "하우스는 나누기만 — 세계관"
  },
@@ -1196,7 +1196,7 @@
  "data/flavor.json#shop.leave[1]": {
   "action": "keep",
   "before": "하우스한테 안부 전해. 아니, 전하지 마. 그냥 이겨.",
-  "after": "하우스한테 안부 전해. 아니, 전하지 마. 그냥 이겨.",
+  "after": "그냥 이겨. 안부는 됐어.",
   "pattern": [],
   "reason": "하우스 — 세계관"
  },
@@ -1262,7 +1262,7 @@
  "data/flavor.json#shop.discount[1]": {
   "action": "keep",
   "before": "회원 손님. 가격표 위에 줄 그을게. 팔 하나로.",
-  "after": "회원 손님. 가격표 위에 줄 그을게. 팔 하나로.",
+  "after": "회원 손님. 가격표 위에 줄 그을게.",
   "pattern": [],
   "reason": "팔 하나 — 문어"
  },
@@ -1900,7 +1900,7 @@
  "data/flavor.json#speciesVictory.SP_zizi": {
   "action": "rewrite",
   "before": "지지의 불꽃이 멈추지 않는다. 공명의 사전에는 ‘끝’이 없고, 지지는 그 항목을 찾아본 적이 없다.",
-  "after": "지지의 불꽃이 멈추지 않는다. 지지는 ‘끝’이라는 말을 찾아본 적이 없다.",
+  "after": "지지의 불꽃이 멈추지 않는다.",
   "pattern": [
    "stale-term"
   ],
@@ -1977,7 +1977,7 @@
  "data/flavor.json#deathLines.byAct.ACT_2[2]": {
   "action": "trim",
   "before": "해가 여섯이라 그늘이 없다. 쓰러진 자리마다 그림자가 여섯 개씩 생겨서, 어느 그림자가 네 것인지 한참 들여다보게 된다.",
-  "after": "해가 여섯이라 그늘이 없다. 쓰러진 자리마다 그림자가 여섯 개 생긴다.",
+  "after": "쓰러진 자리에 그림자가 여섯 개 생긴다.",
   "pattern": [
    "punchline"
   ],
@@ -2840,7 +2840,7 @@
  "data/v2/events.json#EV_vending_alien.choices[2].resultText": {
   "action": "trim",
   "before": "투입구가 너를 끝까지 바라본다. 동전 소리가 그리운 모양이다.",
-  "after": "투입구가 너를 끝까지 바라본다.",
+  "after": "투입구가 깜빡이기를 멈춘다.",
   "pattern": [
    "anthropo"
   ],
@@ -2982,7 +2982,7 @@
  "data/v2/events.json#EV_coin_collector.choices[2].resultText": {
   "action": "trim",
   "before": "수집가가 네 주머니를 오래 쳐다본다. 다음에 만나면 가격이 오를지도.",
-  "after": "수집가가 네 주머니를 오래 쳐다본다.",
+  "after": "수집가가 네 주머니 쪽으로 손을 뻗다 만다.",
   "pattern": [
    "punchline"
   ],
@@ -3656,7 +3656,7 @@
  "data/v2/relics.json#REL_neon_heart.flavor": {
   "action": "keep",
   "before": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
-  "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다. 심장도 그럴 수 있다.",
+  "after": "어두운 데서도 잘 뛴다. 가끔 깜빡이는 건 접촉 불량이다.",
   "pattern": [],
   "reason": "VOICE §6 후 예시"
  },
@@ -3845,7 +3845,7 @@
  "data/v2/relics.json#REL_void_dial.flavor": {
   "action": "trim",
   "before": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프게 때려서, 처음 쓰는 사람은 대개 다이얼을 의심한다.",
-  "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다. 그 ‘아무것도’가 은근히 아프다.",
+  "after": "왼쪽 끝까지 돌리면 아무것도 안 나온다.",
   "pattern": [
    "punchline"
   ],
@@ -4685,7 +4685,7 @@
  "data/v2/coins.json#NUL_void_drum.flavor": {
   "action": "keep",
   "before": "두드리면 아무 소리도 안 난다. 정확히 그만큼 시끄럽다.",
-  "after": "두드리면 아무 소리도 안 난다. 정확히 그만큼 시끄럽다.",
+  "after": "두드리면 아무 소리도 안 난다.",
   "pattern": [],
   "reason": "VOICE §6 후 예시"
  },
@@ -4764,7 +4764,7 @@
  "data/v2/coins.json#ECH_twin_coin.flavor": {
   "action": "keep",
   "before": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라.",
-  "after": "둘 중 어느 쪽이 진짜냐고? 맞아 보면 알아. 둘 다 진짜더라.",
+  "after": "두 장이 한 장값. 거스름돈은 없다.",
   "pattern": [],
   "reason": "대사"
  },
@@ -4913,7 +4913,7 @@
  "data/v2/coins.json#COM_mushroom_tea.flavor": {
   "action": "keep",
   "before": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다.",
-  "after": "따뜻하다. 색이 바뀐다. 컵이 이쪽을 본다.",
+  "after": "따뜻하다. 두 모금째에 색이 바뀐다.",
   "pattern": [],
   "reason": "\"컵이 이쪽을 본다\" — 짧음"
  },
@@ -5126,7 +5126,7 @@
  "data/v2/coins.json#COM_side_bell.flavor": {
   "action": "trim",
   "before": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다. 그 소리도 종소리로 친다.",
-  "after": "종이 옆으로 서면 소리가 안 난다. 대신 종지기가 운다.",
+  "after": "종이 옆으로 서면 소리가 안 난다.",
   "pattern": [
    "punchline"
   ],
@@ -5388,7 +5388,7 @@
  "data/v2/coins.json#RAR_phoenix.flavor": {
   "action": "keep",
   "before": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다.",
-  "after": "타오르고, 사라지고, 다음 런에 돌아온다. 이 전투에는 안 돌아온다.",
+  "after": "타고 나면 재. 다음 런에 다시 난다.",
   "pattern": [],
   "reason": "\"이 전투에는 안 돌아온다\" — 규칙과 연결"
  },
@@ -5504,7 +5504,7 @@
  "data/v2/coins.json#CUR_salt_wound.flavor": {
   "action": "trim",
   "before": "터진 자리에 소금. 누가 뿌리는지는 아무도 못 봤다. 소금통은 항상 가득하다.",
-  "after": "터진 자리에 소금. 소금통은 항상 가득하다.",
+  "after": "터진 자리에 소금.",
   "pattern": [],
   "reason": "압축"
  },
@@ -5699,7 +5699,7 @@
  "data/v2/enemies.json#EN_slime_slot.flavor": {
   "action": "keep",
   "before": "슬롯머신 안쪽에 점액이 스며들어서 생겼다. 릴 세 개가 전부 자기 얼굴을 보여 주니 매번 당첨이고, 매번 환불이다.",
-  "after": "슬롯머신 안쪽에 점액이 스며들어서 생겼다. 릴 세 개가 전부 자기 얼굴을 보여 주니 매번 당첨이고, 매번 환불이다.",
+  "after": "슬롯머신 안쪽에 점액이 스며들어서 생겼다. 릴 세 개가 전부 자기 얼굴이라 매번 당첨이다.",
   "pattern": [],
   "reason": "매번 당첨·매번 환불 — 이 적에서만"
  },
@@ -5786,7 +5786,7 @@
  "data/v2/enemies.json#EN_sand_scorp.flavor": {
   "action": "trim",
   "before": "모래시계 유리로 만든 꼬리. 독 대신 시간을 주입한다. 방어도는 독을 막아도 시간까지는 막아 주지 않는다는 점이 이 전갈의 영업 포인트다.",
-  "after": "모래시계 유리로 만든 꼬리. 독 대신 시간을 주입한다.",
+  "after": "모래시계 유리로 만든 꼬리. 찔리면 모래가 들어온다.",
   "pattern": [
    "rule-dup",
    "joke-explain"
@@ -5805,7 +5805,7 @@
  "data/v2/enemies.json#EN_mirage_fox.flavor": {
   "action": "keep",
   "before": "꼬리가 아홉… 처럼 보이지만 세어 보면 두 개다. 의도를 숨기는 게 취미, 운을 훔치는 게 직업.",
-  "after": "꼬리가 아홉… 처럼 보이지만 세어 보면 두 개다. 의도를 숨기는 게 취미, 운을 훔치는 게 직업.",
+  "after": "꼬리 둘이 아홉으로 보인다. 의도도 그렇게 숨긴다.",
   "pattern": [],
   "reason": "꼬리 아홉… 두 개 — 구체"
  },
@@ -6055,7 +6055,7 @@
  "data/v2/enemies.json#EL_choir_master_b.flavor": {
   "action": "keep",
   "before": "지휘자가 둘인 이유를 아무도 모른다. 둘 다 자기가 진짜라고 한다.",
-  "after": "지휘자가 둘인 이유를 아무도 모른다. 둘 다 자기가 진짜라고 한다.",
+  "after": "지휘자가 둘이다. 박자도 둘이다.",
   "pattern": [],
   "reason": "\"둘 다 자기가 진짜\" — 구체"
  },

@@ -1049,7 +1049,7 @@
  "data/v2/enemies.json#EN_pixel_monk.flavor": {
   "action": "rewrite",
   "before": "깨진 픽셀로 짠 가사를 입은 수도승이다. 설교를 듣고 나면 두 턴 동안 팔에 힘이 안 들어간다. 졸려서인지 설교 탓인지 조사하던 학자는 도중에 잠들었다.",
-  "after": "깨진 픽셀로 짠 가사를 입은 수도승.",
+  "after": null,
   "pattern": [
    "rule-dup"
   ],
@@ -1161,7 +1161,7 @@
  "data/v2/enemies.json#EL_dune_colossus.flavor": {
   "action": "trim",
   "before": "말수가 적고 패턴은 셋뿐이다. 18, 20, 힘 +3. 느려 보여도 오래 끌면 네가 먼저 진다.",
-  "after": "말수가 적고 패턴은 셋뿐이다.",
+  "after": "말이 없다. 발자국 세 번이면 한 바퀴다.",
   "pattern": [
    "rule-dup"
   ],
@@ -2240,7 +2240,7 @@
  "data/flavor.json#deathLines.byAct.ACT_2[0]": {
   "action": "trim",
   "before": "모래가 발자국을 지운다. 거울에는 아직 네가 비친다. 둘 중 하나는 가짜다.",
-  "after": "모래가 발자국을 지운다. 거울에는 아직 네가 비친다.",
+  "after": null,
   "pattern": [
    "S09",
    "punchline"
@@ -2379,7 +2379,7 @@
  "data/v2/acts.json#ACT_4.subtitle": {
   "action": "rewrite",
   "before": "검은 벨벳, 네온 룰렛, 별을 칩처럼 쌓은 테이블",
-  "after": "검은 벨벳과 네온 룰렛",
+  "after": null,
   "pattern": [
    "S15",
    "S29",
@@ -2595,7 +2595,7 @@
  "data/v2/items.json#ITM_clone_jelly.flavor": {
   "action": "trim",
   "before": "반으로 쪼개면 둘 다 자기가 원본이라고 우긴다. 둘 다 맞다.",
-  "after": "반으로 쪼개면 둘 다 자기가 원본이라고 우긴다.",
+  "after": "반으로 쪼개도 무게가 안 준다.",
   "pattern": [
    "paradox"
   ],
