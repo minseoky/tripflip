@@ -1,5 +1,5 @@
 // 정책 봇 자동 플레이 — 실제 data/*.json 으로 종족 × 시드 런을 끝까지 돌려 승률·평균 층·평균 전투 길이·오류를 출력한다.
-// 사용: node tools/bot/autoplay.mjs [--seeds N] [--dose D] [--species SP_glim,...] [--verbose] [--stats] [--md]
+// 사용: node tools/bot/autoplay.mjs [--seeds N] [--dose D] [--mode story|challenge] [--species SP_glim,...] [--verbose] [--stats] [--md]
 // 정책(단순):
 //   전투 = 토스 순서: 즉시 효과(행운·드로우·모조) 코인 → 공격/방어 코인 → "앞 코인" 대상 코인(복제·리토스) 순.
 //          콜은 손익이 양수일 때만(적중 면 payout ×1.5 의 이득 > 빗나갈 면 가치 손실, RULES §12-4 손익분기 반영).
@@ -29,6 +29,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--seeds') o.seeds = Number(argv[++i]);
     else if (argv[i] === '--dose') o.dose = Number(argv[++i]);
+    else if (argv[i] === '--mode') o.mode = argv[++i]; // DP1: story = 도즈 0(Depth 없음), challenge = Trip Depth(--dose, 기본 1)
     else if (argv[i] === '--species') o.species = argv[++i].split(',');
     else if (argv[i] === '--verbose') o.verbose = true;
     else if (argv[i] === '--trace') globalThis.__trace = true;
@@ -36,6 +37,9 @@ function parseArgs(argv) {
     else if (argv[i] === '--stats') o.stats = true;
     else if (argv[i] === '--md') o.md = true;
   }
+  if (o.mode === 'story') o.dose = 0;
+  else if (o.mode === 'challenge') o.dose = Math.max(1, o.dose);
+  else if (o.mode !== undefined) throw new Error(`--mode 는 story|challenge: ${o.mode}`);
   return o;
 }
 
@@ -423,7 +427,7 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   const content = createContent(loadRaw());
   const { rows, extra, totalErrors, totalSoftlocks } = runTable(content, opts);
-  console.log(`autoplay: 종족 ${rows.length} × 시드 ${opts.seeds} (도즈 ${opts.dose})`);
+  console.log(`autoplay: 종족 ${rows.length} × 시드 ${opts.seeds} (${opts.dose ? `Trip Depth ${opts.dose}` : '스토리'})`);
   if (opts.md) {
     console.log(mdTable(rows));
     if (opts.stats) console.log(mdTable(extra));

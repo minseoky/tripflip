@@ -9,7 +9,8 @@ import { drawText, PAL, C } from '../text.js';
 import { hasSavedRun, resumeRun } from '../resume.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { runSummaryLine } from '../nav.js';
-import { placeLabel } from '../meta/model.js';
+import { placeLabel, modeOfDose } from '../meta/model.js';
+import { storyGate } from '../../shared/save.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
 import { hasV2, pickRulesVersion, rulesVersionOf } from '../rules.js';
@@ -22,11 +23,11 @@ export function hubTipSource(flavor, v2tips, useV2) {
   return { tips: v2tips.tips, loreTips: lore };
 }
 
-/** 기록 합계(순수): records → { runs, wins, best }. */
-export function recordTotals(records) {
+/** 기록 합계(순수): records → { runs, wins, best }. mode(DP1)를 주면 그 모드 기록만(스토리 = 도즈 0, 도전 = 1~10). */
+export function recordTotals(records, mode = null) {
   let runs = 0; let wins = 0; let best = 0;
   for (const sp of Object.values(records || {})) {
-    for (const r of Object.values(sp)) { runs += r.runs; wins += r.wins; best = Math.max(best, r.bestScore); }
+    for (const [d, r] of Object.entries(sp)) { if (mode && modeOfDose(d) !== mode) continue; runs += r.runs; wins += r.wins; best = Math.max(best, r.bestScore); }
   }
   return { runs, wins, best };
 }
@@ -89,7 +90,7 @@ export function createHubScene(ctx) {
       const c = ctx.content;
       species = pickFavoriteSpecies(save(), c.listSpecies());
       actor = new AlienActor({ id: species.sprite, x: 320, y: 292, scale: 2, seed: 9 });
-      totals = recordTotals(save().records);
+      totals = recordTotals(save().records, 'story'); // DP1: 허브 기록 패널은 스토리 모드 기록(도전 기록은 통계 화면)
       summary = hasSavedRun(ctx) ? runSummaryLine(ctx.state.savedRun()) : null;
       legacyRun = !!summary && hasV2() && rulesVersionOf(ctx.state.savedRun()) === 1; // 진행 중인 v1 런: 이어하기는 그대로 v1, 새 런부터 v2
       coinView = c.coinView({ id: 'BAS_jab' });
@@ -165,7 +166,7 @@ export function createHubScene(ctx) {
         drawPanel(g, 'ui_frame_act_mauve', 20, panelY, 168, ph);
         drawText(g, '내 기록', 32, panelY + 9, { font: 'md', color: C.yellow_3, shadow: true });
         const rate = totals.runs ? Math.round((totals.wins * 100) / totals.runs) : 0;
-        const rows = totals.runs === 0 ? null : [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ['열린 난이도', `${save().unlocks.doseMax}`]];
+        const rows = totals.runs === 0 ? null : [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ...(storyGate(save()) ? [['열린 Trip Depth', `${save().unlocks.doseMax}`]] : [])];
         if (!rows) {
           // 빈 상태: 코인 1개 + 한 줄(첫 런 유도)
           drawCoin(g, coinView, { rarityMark: false, x: 88, y: panelY + 34, frame: Math.floor(t / 5) % 12, scale: 1, clock: ctx.cycle.clock });
@@ -183,7 +184,7 @@ export function createHubScene(ctx) {
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
         drawText(g, `칩 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
         if (legacyRun) drawText(g, '예전 규칙으로 진행 중인 런이에요', 30, 82, { font: 'sm', color: C.yellow_3, shadow: true });
-        else drawText(g, summary.dose ? `난이도 ${summary.dose}` : '난이도 0', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
+        else drawText(g, modeOfDose(summary.dose) === 'challenge' ? `AFTER TRIP · Trip Depth ${summary.dose}` : '스토리', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
       }
       ui.render(g);
       // 하단 요약 + 팁

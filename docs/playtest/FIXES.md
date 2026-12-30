@@ -1200,3 +1200,7 @@ S46 `until_today` 는 상한 0 으로 유지(게임 전체에서 "오늘까지�
 
 ## SAVE1
 - SAVE1 스토리/도전 분리 1단계 | 고침 — 세이브 v2 `story{stage,clears{major,challenge},lastWinKey?}`·`storyGate`(major≥3)·v1→v2 이관(stats.wins→major)·merge(max)·checkMonotonic(STORY_DECREASED)·`carryStory`(구 클라 업로드)·서버 GET/409 v2 승격·승리 시 major +1(런당 1회 `lastWinKey`) | shared/{constants,save,unlocks}.js, server/server.js, client/{savesync,meta/settle}.js, docs/{GDD,RULES_V2,API_CONTRACT_V2}.md | test/shared/{save,unlocks}.test.js, test/server/server.test.js
+
+## DP1
+- DP1 스토리/도전 분리 2단계(도전 모드 AFTER TRIP) | 고침 — `run.mode 'story'|'challenge'`(createRun·스냅샷·요약; 구 스냅샷은 도즈로 추정: 0=story, >0=challenge, 일일=challenge, 모순 입력 BAD_ARG)·승리 시 story=`clears.major`/challenge=`clears.challenge` 분기(중복 증가 방지 유지)·종족 선택 모드 선택(진엔딩 뒤만)·Trip Depth 1~열린 최대·기록 분리(records 키 0=스토리, 1~10=도전; 허브·통계 모드별, 통계 모드 탭·종족별 최고 Depth)·"도즈" 플레이어 문구 → "Trip Depth"(업적·일일 도전·키워드·결과·허브) | shared/{v2/run,unlocks}.js, client/scenes/{speciesselect,stats,hub,result,daily}.js, client/meta/model.js, client/runscreens/model.js, data/{keywords,achievements,v2/achievements,v2/glossary}.json, tools/bot/autoplay.mjs(--mode), docs/TERMS.md | test/shared/v2/dp1_challenge_mode.test.js(8), s1_display·keywords·unlocks 테스트 갱신, 캡처 out/dp1/*.png
+- 결정(자율): 일일 도전 승리는 도전 쪽 카운터(게이트 미산입), 일일 기록은 종전대로 records[도즈] 에 남음(업적 all_species_win 의존) → 일일 도즈 0 기록이 스토리 칸에 섞임. 구 진행 중 런 중 도즈>0 은 challenge 로 이어짐(스펙의 "story 이관"은 도즈 0 인 경우만).

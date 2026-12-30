@@ -13,6 +13,7 @@ import { createRun, hasV2, pickRulesVersion } from '../rules.js';
 import { createStartingPouch } from '../../shared/pouch.js';
 import { goRunStart } from './runstart.js';
 import { hasSavedRun } from '../resume.js';
+import { storyGate } from '../../shared/save.js';
 
 /** 종족 잠금 설명(순수): unlock.ach 가 있으면 업적 이름·조건. */
 export function unlockHint(content, species) {
@@ -32,8 +33,14 @@ export function newSeed() {
 const CARD = { x: 10, y: 34, w: 100, h: 84, gap: 4 };
 /** S1: 종족 한 줄 요약 옆 아이콘(종족별). v1 은 긴 설명(desc)을 「자세히」로 펼친다. */
 export const PASSIVE_ICON = Object.freeze({ SP_glim: 'icon_res_luck', SP_moog: 'icon_res_trip', SP_carapace: 'icon_status_spikes', SP_zizi: 'icon_status_hype', SP_null: 'icon_face_t', SP_echo: 'icon_res_pouch' });
-/** S1: 도즈(난이도)는 첫 승리(doseMax 가 열린 뒤) 전에는 숨긴다. */
-export const doseVisible = (unlocks) => !!unlocks && unlocks.doseMax > 0;
+/** DP1: 도전 모드(AFTER TRIP)는 진엔딩(스토리 승리 3회, storyGate) 뒤에만 열린다. 도전 승리는 이 수에 들지 않는다. */
+export const challengeOpen = (save) => storyGate(save);
+/** Trip Depth 라벨 툴팁(도전 모드). */
+const TRIP_DEPTH_TIP = '도전 모드(AFTER TRIP)의 난이도 1~10. 깊을수록 위험이 늘고 점수 배수가 (10+Depth)/10 이에요. 앞 Depth 를 이기면 다음 Depth 가 열려요.';
+/** DP1: 고를 수 있는 모드. 스토리는 Depth 선택이 없고, 도전은 Trip Depth 1~10 을 고른다. */
+export const modeChoices = (save) => [{ id: 'story', label: '스토리' }, ...(challengeOpen(save) ? [{ id: 'challenge', label: 'AFTER TRIP' }] : [])];
+/** DP1: 도전 모드에서 고를 수 있는 Trip Depth 범위(열린 최대 Depth, 최소 1). */
+export const depthRange = (unlocks) => ({ min: 1, max: Math.max(1, Math.min(10, unlocks ? unlocks.doseMax : 1)) });
 const MORE = { x: 556, y: 124, w: 68, h: 16 };
 /** FX70: 시작 유물 문구 폭(이름 오른쪽부터 패널 끝까지). 종족 효과가 전부 이 문구에 있어 두 줄까지 늘어난다. */
 export const RELIC_TEXT_W = 400;
@@ -45,7 +52,9 @@ export function createSpeciesSelectScene(ctx) {
   let ui = null;
   let list = [];
   let sel = 0;
-  let dose = 0;
+  let dose = 0; // 스토리 = 0, 도전 = Trip Depth 1~10
+  let mode = 'story';
+  let modeBtns = [];
   let cardActors = [];
   let big = null;
   let t = 0;
@@ -73,6 +82,7 @@ export function createSpeciesSelectScene(ctx) {
     const s = list[i];
     rx = relicExtra(cont().getRelic(s.relic));
     if (doseMinus) doseMinus.y = dosePlus.y = 296 + SH();
+    modeBtns.forEach((b) => { b.y = 278 + SH(); });
     big = new AlienActor({ id: s.sprite, x: 92, y: 350, scale: 3, seed: 7 + i });
     const pouch = createStartingPouch(cont(), s.id);
     coinViews = pouch.cards.map((c) => cont().coinView(c));
@@ -90,7 +100,7 @@ export function createSpeciesSelectScene(ctx) {
     });
     const relic = cont().getRelic(s.relic);
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');
-    if (doseVisible(save().unlocks)) ui.tipRegion({ x: 184, y: 280 + SH(), w: 90, h: 12 }, keywordPanelTip(['난이도(도즈)']), 'lbl_dose');
+    if (mode === 'challenge') ui.tipRegion({ x: 322, y: 282 + SH(), w: 60, h: 12 }, ['Trip Depth', TRIP_DEPTH_TIP], 'lbl_dose');
     ui.tipRegion({ x: 184, y: 226 + SH(), w: 80, h: 12 }, keywordPanelTip(['시작 주머니']), 'lbl_pouch');
     const descText = unlocked(s) ? s.desc : unlockHint(cont(), s);
     if (hasKeywords([descText])) ui.tipRegion({ x: 180, y: 122, w: 448, h: 44 }, keywordPanelTip([descText]), 'desc');
@@ -98,7 +108,7 @@ export function createSpeciesSelectScene(ctx) {
     // D4: 직업군 두 줄 — 가리키면 플레이 느낌 한 줄
     if (isV2Select() && unlocked(s)) (s.jobClasses ?? []).forEach((jc, k) => ui.tipRegion({ x: 180, y: 214 + rx + k * 12, w: 448, h: 12 }, [jc.name, jc.feel], `job${k}`));
     const d = dose ? cont().getDose(dose) : null;
-    if (d && doseVisible(save().unlocks) && hasKeywords([d.text])) ui.tipRegion({ x: 290, y: 296 + SH(), w: 170, h: 24 }, keywordPanelTip([d.text]), 'dose');
+    if (d && mode === 'challenge' && hasKeywords([d.text])) ui.tipRegion({ x: 290, y: 296 + SH(), w: 170, h: 24 }, keywordPanelTip([d.text]), 'dose');
   }
 
   function updateControls() {
@@ -107,9 +117,11 @@ export function createSpeciesSelectScene(ctx) {
     goBtn.disabled = !ok;
     moreBtn.hidden = !ok || isV2Select() || !s.pitch; // FX70: v2 는 효과 전부가 시작 유물 문구에 있어 「자세히」가 없다
     moreBtn.label = '자세히';
-    doseMinus.disabled = dose <= 0;
-    dosePlus.disabled = dose >= save().unlocks.doseMax;
-    doseMinus.hidden = dosePlus.hidden = !doseVisible(save().unlocks);
+    const { min, max } = depthRange(save().unlocks);
+    doseMinus.disabled = dose <= min;
+    dosePlus.disabled = dose >= max;
+    doseMinus.hidden = dosePlus.hidden = mode !== 'challenge';
+    modeBtns.forEach((b, i) => { b.hidden = !challengeOpen(save()); b.variant = modeChoices(save())[i] && modeChoices(save())[i].id === mode ? 'primary' : 'normal'; });
     doseMinus.hit = { x: doseMinus.x - 8, y: doseMinus.y - 8, w: 40, h: 40 };
   }
 
@@ -117,7 +129,7 @@ export function createSpeciesSelectScene(ctx) {
     const s = list[sel];
     const begin = () => {
       const seed = newSeed();
-      const { run } = createRun(cont(), { seed, speciesId: s.id, dose, unlocks: { coins: save().unlocks.coins, relics: save().unlocks.relics } }, ctx);
+      const { run } = createRun(cont(), { seed, speciesId: s.id, dose, mode, unlocks: { coins: save().unlocks.coins, relics: save().unlocks.relics } }, ctx);
       ctx.state.commitRun(run);
       ctx.state.codex({ species: [s.id] });
       ctx.audio.playSfx('sfx_node_select');
@@ -135,6 +147,7 @@ export function createSpeciesSelectScene(ctx) {
       list = cont().listSpecies();
       cardW.length = 0;
       dose = 0;
+      mode = 'story';
       cardActors = list.map((s, i) => new AlienActor({ id: s.sprite, x: cardRect(i).x + 50, y: cardRect(i).y + 66, scale: 1, seed: 3 + i, shadow: false }));
       ui.button({ x: 12, y: 6, w: 64, h: 22, label: '뒤로', font: 'sm', hotkey: 'Escape', onClick: () => ctx.scenes.go('hub') });
       list.forEach((s, i) => {
@@ -143,8 +156,12 @@ export function createSpeciesSelectScene(ctx) {
         cardW.push(w);
       });
       goBtn = ui.button({ x: 468, y: 318, w: 160, h: 34, label: '출발', font: 'lg', variant: 'primary', hotkey: 'Enter', onClick: go });
-      doseMinus = ui.button({ x: 186, y: 296 + SH(), w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(0, dose - 1); rebuildTips(); updateControls(); } });
-      dosePlus = ui.button({ x: 252, y: 296 + SH(), w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(save().unlocks.doseMax, dose + 1); rebuildTips(); updateControls(); } });
+      doseMinus = ui.button({ x: 186, y: 296 + SH(), w: 24, h: 24, label: '−', onClick: () => { dose = Math.max(depthRange(save().unlocks).min, dose - 1); rebuildTips(); updateControls(); } });
+      dosePlus = ui.button({ x: 252, y: 296 + SH(), w: 24, h: 24, label: '+', onClick: () => { dose = Math.min(depthRange(save().unlocks).max, dose + 1); rebuildTips(); updateControls(); } });
+      modeBtns = [['story', 184, 50], ['challenge', 238, 78]].map(([id, x, w]) => ui.button({
+        x, y: 278 + SH(), w, h: 16, label: id === 'story' ? '스토리' : 'AFTER TRIP', font: 'sm',
+        onClick: () => { mode = id; dose = id === 'challenge' ? depthRange(save().unlocks).min : 0; if (doseMinus) doseMinus.y = dosePlus.y = 296 + SH(); rebuildTips(); updateControls(); },
+      }));
       moreBtn = ui.button({ x: MORE.x, y: MORE.y, w: MORE.w, h: MORE.h, label: '자세히', font: 'sm', onClick: () => { detail = !detail; moreBtn.label = detail ? '접기' : '자세히'; } });
       moreBtn.hit = { x: MORE.x - 6, y: MORE.y - 6, w: MORE.w + 12, h: 40 }; // 터치 40px
       pickSpecies(0);
@@ -227,13 +244,14 @@ export function createSpeciesSelectScene(ctx) {
         const bob = hovering ? -2 : 0;
         drawCoin(g, v, { x: 185 + k * 38, y: 246 + sh + bob, frame: 0, scale: 1, clock: ctx.cycle.clock, selected: false, shadow: hovering ? 6 : 0 });
       });
-      // 도즈
-      if (doseVisible(save().unlocks)) {
-        drawKeywordText(g, '난이도(도즈)', 184, 282 + sh, { font: 'sm', color: C.mauve_2, shadow: true });
-        drawText(g, String(dose), 231, 301 + sh, { font: 'lg', align: 'center', color: dose ? C.orange_3 : C.white, shadow: true });
-        const d = dose ? cont().getDose(dose) : null;
-        const doseText = d ? `${d.name} — ${d.text}` : '기본 난이도.';
-        drawKeywordText(g, doseText, 290, 296 + sh, { font: 'sm', color: dose ? C.orange_3 : C.mauve_2, shadow: true, maxWidth: 170 });
+      // DP1: 모드(진엔딩 뒤에만 선택 노출) · 도전 모드의 Trip Depth
+      if (challengeOpen(save())) {
+        if (mode === 'challenge') {
+          drawText(g, 'Trip Depth', 322, 282 + sh, { font: 'sm', color: C.mauve_2, shadow: true });
+          drawText(g, String(dose), 231, 301 + sh, { font: 'lg', align: 'center', color: C.orange_3, shadow: true });
+          const d = cont().getDose(dose);
+          drawKeywordText(g, `${d.name} — ${d.text}`, 290, 296 + sh, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 170 });
+        } else drawText(g, '이야기를 따라가는 모드예요.', 324, 282 + sh, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 220 });
       }
       ui.render(g);
     },

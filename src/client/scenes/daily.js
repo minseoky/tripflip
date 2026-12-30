@@ -89,8 +89,8 @@ export function createDailyScene(ctx) {
       drawTextScaled(g, date, 440, 56, 2, { font: 'lg', align: 'center', color: PAL[rainbowAt(ctx, 0, 30)], shadow: true });
       drawText(g, `시드 #${setup.seed}`, 440, 96, { font: 'md', align: 'center', color: C.cyan_3, shadow: true });
       const dose = setup.dose ? ctx.content.getDose(setup.dose) : null;
-      drawText(g, `도즈 ${setup.dose}${dose ? ` — ${dose.name}` : ''}`, 440, 114, { font: 'md', align: 'center', color: setup.dose ? C.orange_3 : C.white, shadow: true });
-      drawKeywordText(g, dose ? dose.text : '기본 난이도', 0, 130, { font: 'sm', align: 'center', cx: 440, color: C.mauve_2, shadow: true, maxWidth: 350 });
+      drawText(g, (setup.dose ? `Trip Depth ${setup.dose} — ${dose.name}` : '기본 규칙'), 440, 114, { font: 'md', align: 'center', color: setup.dose ? C.orange_3 : C.white, shadow: true });
+      drawKeywordText(g, dose ? dose.text : '난이도 보정 없음', 0, 130, { font: 'sm', align: 'center', cx: 440, color: C.mauve_2, shadow: true, maxWidth: 350 });
       drawText(g, `다음 도전까지 ${untilReset(ctx.now())} (UTC 기준)`, 440, 148, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 기록
       drawPanel(g, 'ui_frame_dark', 252, 172, 376, 122);

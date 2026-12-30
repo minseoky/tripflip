@@ -87,11 +87,11 @@ export function applyRunEnd(content, save, summary, { now, runSeed = null }) {
   ss.maxStreak = Math.max(ss.maxStreak, st.maxStreak ?? 0);
   ss.maxTrip = Math.max(ss.maxTrip, st.maxTrip ?? 0);
 
-  // ②-b 스토리 승리 카운터(SAVE1): 모드 구분 전(DP1 이 run.mode 로 분기)이라 모든 승리를 major 로. 같은 런은 한 번만.
+  // ②-b 승리 카운터(SAVE1·DP1): 스토리 승리 = major(진엔딩 게이트), 도전 승리 = challenge(게이트에 안 셈). 같은 런은 한 번만.
   if (summary.victory && !summary.abandoned) {
     const key = runKeyOf(summary, runSeed);
     if (s.story.lastWinKey !== key) {
-      s.story.clears.major += 1;
+      s.story.clears[(summary.mode ?? (summary.dose > 0 || summary.daily ? 'challenge' : 'story')) === 'challenge' ? 'challenge' : 'major'] += 1;
       s.story.lastWinKey = key;
     }
   }

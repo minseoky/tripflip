@@ -65,9 +65,16 @@ export function runEnemyMaxHp(content, dose, id) {
 
 const zeroStats = () => Object.fromEntries(RUN_STATS.map((k) => [k, 0]));
 
-export function createRun(content, { seed, speciesId, dose = 0, daily = null, unlocks = { coins: [], relics: [] } } = {}) {
+// DP1: 런 모드. 스토리 = 도즈 0(Depth 없음), 도전(AFTER TRIP) = Trip Depth 1~10(= 도즈 n). 일일 도전은 도전 쪽(게이트에 안 셈).
+export const RUN_MODES = Object.freeze(['story', 'challenge']);
+export const modeForDose = (dose, daily = null) => (dose > 0 || daily ? 'challenge' : 'story');
+const modeFits = (mode, dose, daily) => RUN_MODES.includes(mode) && (mode === 'story' ? dose === 0 && !daily : dose > 0 || !!daily);
+
+export function createRun(content, { seed, speciesId, dose = 0, daily = null, mode, unlocks = { coins: [], relics: [] } } = {}) {
   const species = content.getSpecies(speciesId); // UNKNOWN_ID
+  mode ??= modeForDose(dose, daily);
   if (!Number.isInteger(dose) || dose < 0 || dose > 10) throw err('BAD_ARG', 'createRun: dose 는 0~10 정수');
+  if (!modeFits(mode, dose, daily)) throw err('BAD_ARG', `createRun: mode ${mode} 는 도즈 ${dose} 와 맞지 않는다(스토리 = 도즈 0, 도전 = 1~10)`);
   if (!(Number.isInteger(seed) || (typeof seed === 'string' && /^\d+$/.test(seed)))) throw err('BAD_ARG', 'createRun: seed 는 정수 또는 10진 문자열');
   const rng = createStreams(seed);
   const de = doseEffects(content, dose);
@@ -79,7 +86,7 @@ export function createRun(content, { seed, speciesId, dose = 0, daily = null, un
   rng.map = g.rngState;
   const maxHp = species.maxHp + modifiers.maxHp;
   const run = {
-    v: RUN_VERSION, rulesVersion: RULES_VERSION, seed: String(seed), daily, speciesId, dose, rng,
+    v: RUN_VERSION, rulesVersion: RULES_VERSION, seed: String(seed), daily, speciesId, dose, mode, rng,
     act: 1, map: g.map, nodeId: null, visitedNodes: [],
     hp: maxHp, maxHp, gold: de.startGold,
     pouch, relics, relicUses: {},
@@ -140,7 +147,7 @@ export function summarizeRun(content, run) {
     jackpots: st.jackpots, maxHeat: st.maxHeat, victory, timeSec, dose: run.dose,
   }, content.constants);
   return {
-    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, daily: run.daily, act: run.act, floors: st.floors, actFloor: actFloorOf(run),
+    outcome: run.outcome, victory, abandoned: !!(run.x && run.x.abandoned), speciesId: run.speciesId, dose: run.dose, mode: run.mode, daily: run.daily, act: run.act, floors: st.floors, actFloor: actFloorOf(run),
     hp: run.hp, maxHp: run.maxHp, gold: run.gold, timeSec, pouchSize: run.pouch.cards.length, pouch: run.pouch.cards.map((c) => c.id), relics: [...run.relics], stats, score, // pouch: RS1 결과 화면 '최종 주머니'
   };
 }
@@ -933,6 +940,8 @@ export function restoreRun(content, data) {
   if (!run.rng || typeof run.rng !== 'object' || Object.keys(run.rng).length !== STREAMS.length
     || !STREAMS.every((s) => Number.isInteger(run.rng[s]))) throw bad('rng');
   if (!Number.isInteger(run.dose) || run.dose < 0 || run.dose > 10) throw bad('dose');
+  if (run.mode === undefined) run.mode = modeForDose(run.dose, run.daily); // DP1: 구 스냅샷(mode 없음)은 도즈로 추정
+  if (!modeFits(run.mode, run.dose, run.daily)) throw bad('mode');
   // 변조·손상 방어: 수치 필드는 유한한 정수여야 한다(NaN·문자열·소수가 화면 계산을 깨뜨리지 않게)
   for (const k of ['hp', 'maxHp', 'gold']) if (!Number.isInteger(run[k]) || run[k] < 0) throw bad(k);
   if (!Number.isInteger(run.act) || run.act < 1 || run.act > 4) throw bad('act');

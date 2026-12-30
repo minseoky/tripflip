@@ -178,14 +178,19 @@ export function achProgress(content, save, ach) {
 }
 
 // ───────── 통계 ─────────
-/** 종족별 합산 기록: [{ id, name, runs, wins, rate(0~100), bestScore }] — 도즈 전체 합산. */
-export function speciesRates(save, speciesList) {
+/** DP1: 기록 키(도즈 n)가 속한 모드 — 0 = 스토리, 1~10 = 도전(Trip Depth). */
+export const modeOfDose = (dose) => (Number(dose) > 0 ? 'challenge' : 'story');
+
+/** 종족별 합산 기록: [{ id, name, runs, wins, rate(0~100), bestScore, bestDepth }]. mode 를 주면 그 모드 기록만(DP1), 없으면 전체. bestDepth = 승리한 가장 높은 Trip Depth(도전 기록만, 없으면 0). */
+export function speciesRates(save, speciesList, mode = null) {
   return speciesList.map((s) => {
-    const recs = Object.values((save.records || {})[s.id] || {});
+    const entries = Object.entries((save.records || {})[s.id] || {}).filter(([d]) => !mode || modeOfDose(d) === mode);
+    const recs = entries.map(([, r]) => r);
     const runs = recs.reduce((a, r) => a + r.runs, 0);
     const wins = recs.reduce((a, r) => a + r.wins, 0);
     const bestScore = recs.reduce((a, r) => Math.max(a, r.bestScore), 0);
-    return { id: s.id, name: s.name, runs, wins, rate: runs ? Math.round((wins * 100) / runs) : 0, bestScore };
+    const bestDepth = entries.reduce((a, [d, r]) => (Number(d) > 0 && r.wins > 0 ? Math.max(a, Number(d)) : a), 0);
+    return { id: s.id, name: s.name, runs, wins, rate: runs ? Math.round((wins * 100) / runs) : 0, bestScore, bestDepth };
   });
 }
 

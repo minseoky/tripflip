@@ -6,7 +6,7 @@ import { rollVerdict, rollDetailLine } from '../../src/client/battle/bust_text.j
 import { intentWord, intentNumber } from '../../src/client/battle/model.js';
 import { cantTossLine } from '../../src/client/battle/cant_toss.js';
 import { helpOf, HELP_FALLBACK } from '../../src/client/scenes/help.js';
-import { doseVisible, PASSIVE_ICON } from '../../src/client/scenes/speciesselect.js';
+import { challengeOpen, PASSIVE_ICON } from '../../src/client/scenes/speciesselect.js';
 import { createExplain } from '../../src/client/explain/index.js';
 import { CONCEPTS } from '../../src/client/explain/concepts.js';
 
@@ -55,9 +55,9 @@ describe('도움말 1화면 · 종족 선택 · 사전', () => {
     assert.equal(helpOf({ help }), help);
     assert.equal(helpOf({}), HELP_FALLBACK);
   });
-  test('도즈는 첫 승리(doseMax>0) 전에는 숨김, 종족 6 모두 패시브 아이콘', () => {
-    assert.equal(doseVisible({ doseMax: 0 }), false);
-    assert.equal(doseVisible({ doseMax: 1 }), true);
+  test('도전 모드(Trip Depth)는 진엔딩(스토리 승리 3회, DP1) 전에는 숨김, 종족 6 모두 패시브 아이콘', () => {
+    assert.equal(challengeOpen({ story: { clears: { major: 2, challenge: 5 } } }), false);
+    assert.equal(challengeOpen({ story: { clears: { major: 3, challenge: 0 } } }), true);
     assert.equal(Object.keys(PASSIVE_ICON).length, 6);
   });
   test('용어 사전: 못 만난 개념도 이름은 보이고(회색) 본문만 잠긴다', () => {

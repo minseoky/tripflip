@@ -273,7 +273,7 @@ export function splitRelicText(text) {
 }
 
 // ───────── 이벤트 ─────────
-const VAR_LABEL = { gold: '칩', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: '도즈', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인', curseRelics: '저주 유물' };
+const VAR_LABEL = { gold: '칩', hp: '체력', maxHp: '최대 체력', pouchSize: '주머니 코인', act: '막', dose: 'Trip Depth', relicCount: '유물', pairs: '합성 가능한 쌍', curses: '저주 코인', curseRelics: '저주 유물' };
 const OP_LABEL = { '>=': '이상', '>': '초과', '<=': '이하', '<': '미만', '==': '', '!=': '아님' };
 
 /** require 조건 → "칩 20 이상 필요(지금 12)". 복합 조건은 조각을 이어 붙인다. */

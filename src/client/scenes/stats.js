@@ -4,6 +4,8 @@ import { createUi } from '../gfx/widgets.js';
 import { drawPanel, drawIcon } from '../gfx/sprites.js';
 import { drawText, PAL, C } from '../text.js';
 import { speciesRates, statsSummary, fmtTime, fmtNum } from '../meta/model.js';
+import { recordTotals } from './hub.js';
+import { modeChoices } from './speciesselect.js';
 import { dailyHistory } from '../../shared/daily.js';
 import { bustRunLine, liveBustStats } from '../battle/bust_text.js';
 
@@ -39,6 +41,9 @@ export function createStatsScene(ctx) {
   let t = 0;
   let sum = null;
   let rates = [];
+  let mode = 'story'; // DP1: 종족별 기록·런/승리 타일은 모드별(스토리 = 도즈 0, 도전 = Trip Depth 1~10)
+  let modeBtns = [];
+  let totals = { runs: 0, wins: 0, best: 0 };
   let daily = [];
 
   return {
@@ -47,10 +52,21 @@ export function createStatsScene(ctx) {
       ui = createUi(ctx);
       const save = ctx.state.save;
       sum = statsSummary(save);
-      rates = speciesRates(save, ctx.content.listSpecies());
+      mode = 'story';
+      modeBtns = [];
       daily = dailyHistory(save).slice(0, 5);
+      const refresh = () => {
+        rates = speciesRates(save, ctx.content.listSpecies(), mode);
+        totals = recordTotals(save.records, mode);
+        ui.clearTips();
+        rates.forEach((r, i) => ui.tipRegion({ x: 20, y: 124 + i * 36, w: 290, h: 30 }, [r.name, `${r.runs}판 ${r.wins}승 (${r.rate}%)`, `최고 점수 ${fmtNum(r.bestScore)}`, ...(mode === 'challenge' ? [r.bestDepth ? `최고 Trip Depth ${r.bestDepth}` : '아직 Trip Depth 승리 없음'] : [])], `sp${i}`));
+        modeBtns.forEach((b, i) => { b.variant = modeChoices(save)[i].id === mode ? 'primary' : 'normal'; });
+      };
+      if (modeChoices(save).length > 1) { // 진엔딩 뒤에만 구분선(모드 탭)이 생긴다
+        modeBtns = modeChoices(save).map((m, i) => ui.button({ x: 340 + i * 66, y: 8, w: i ? 100 : 60, h: 24, label: m.label, font: 'sm', onClick: () => { mode = m.id; refresh(); } }));
+      }
+      refresh();
       ui.button({ x: 556, y: 8, w: 72, h: 24, label: '닫기', hotkey: 'Escape', onClick: () => { ctx.audio.playSfx('sfx_ui_cancel'); ctx.scenes.pop(); } });
-      rates.forEach((r, i) => ui.tipRegion({ x: 20, y: 124 + i * 36, w: 290, h: 30 }, [r.name, `${r.runs}판 ${r.wins}승 (${r.rate}%)`, `최고 점수 ${fmtNum(r.bestScore)}`], `sp${i}`));
     },
     update() { t++; backdrop.update(); ui.update(); },
     render(g) {
@@ -60,8 +76,8 @@ export function createStatsScene(ctx) {
       const ease = 1 - (1 - k) ** 3;
       // 상단 타일 4
       const tiles = [
-        ['런 수', String(sum.runs), C.white],
-        ['승리', `${sum.wins} (${sum.winRate}%)`, C.lime_3],
+        [modeChoices(ctx.state.save).length > 1 ? (mode === 'story' ? '런 수 · 스토리' : '런 수 · 도전') : '런 수', String(totals.runs), C.white],
+        ['승리', `${totals.wins} (${totals.runs ? Math.round((totals.wins * 100) / totals.runs) : 0}%)`, C.lime_3],
         ['총 토스', fmtNum(sum.tosses), C.cyan_3],
         ['플레이 시간', fmtTime(sum.playSec), C.yellow_3],
       ];
@@ -73,14 +89,14 @@ export function createStatsScene(ctx) {
       });
       // 종족별 승률
       drawPanel(g, 'ui_frame_dark', 12, 96, 308, 254);
-      drawText(g, '종족별 승률', 24, 104, { font: 'md', color: C.yellow_3, shadow: true });
+      drawText(g, mode === 'challenge' ? '종족별 승률 · AFTER TRIP' : '종족별 승률', 24, 104, { font: 'md', color: C.yellow_3, shadow: true });
       rates.forEach((r, i) => {
         const y = 124 + i * 36;
         drawText(g, r.name, 24, y + 2, { font: 'md', color: r.runs ? C.white : C.mauve_1, shadow: true });
         pixelBar(g, 88, y, 158, 16, (r.rate / 100) * ease, SP_COLOR[i % SP_COLOR.length]);
         drawText(g, r.runs ? `${Math.round(r.rate * ease)}%` : '-', 254, y + 2, { font: 'md', color: r.runs ? C.white : C.mauve_1, shadow: true });
         drawText(g, `${r.wins}/${r.runs}`, 306, y + 3, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
-        drawText(g, r.bestScore ? `최고 ${fmtNum(r.bestScore)}점` : '기록 없음', 88, y + 19, { font: 'sm', color: C.mauve_2, shadow: true });
+        drawText(g, r.bestScore ? `최고 ${fmtNum(r.bestScore)}점${mode === 'challenge' && r.bestDepth ? ` · 최고 Depth ${r.bestDepth}` : ''}` : '기록 없음', 88, y + 19, { font: 'sm', color: C.mauve_2, shadow: true });
       });
       // 앞면률 게이지
       drawPanel(g, 'ui_frame_dark', 328, 96, 300, 76);
