@@ -25,7 +25,7 @@ function cardText(content, type, id, def) {
 }
 
 /** 카드 목록: 종족·코인·유물 해금 → 업적 → 아바타·칭호 → 도감 신규 등록 요약. 각 카드 { type, id, title, label, toast, fresh }. */
-export function buildUnlockCards(content, res) {
+export function buildUnlockCards(content, res, { hideLadder = false } = {}) {
   const cards = [];
   const order = ['species', 'coin', 'relic'];
   const sorted = [...res.unlocked].sort((a, b) => (order.indexOf(a.type) + 1 || 9) - (order.indexOf(b.type) + 1 || 9));
@@ -35,8 +35,8 @@ export function buildUnlockCards(content, res) {
     try { if (GET[u.type]) { const d = GET[u.type](content, u.id); name = d.name; text = cardText(content, u.type, u.id, d); } } catch { /* 모르는 ID */ }
     cards.push({ type: u.type, id: u.id, title: name, text, label: LABEL[u.type] || '해금', toast: `${TOAST[u.type] || '해금'}: ${name}`, fresh: true });
   };
-  sorted.filter((u) => order.includes(u.type)).forEach(push);
-  for (const id of res.achievements) {
+  sorted.filter((u) => order.includes(u.type) && !(hideLadder && u.type === 'species')).forEach(push); // ST4: 진엔딩 전엔 종족 해금·업적 카드를 내지 않는다(해금은 그대로)
+  for (const id of hideLadder ? [] : res.achievements) {
     const a = content.getAchievement(id);
     cards.push({ type: 'ach', id, title: a.name, text: a.text || '', label: LABEL.ach, toast: `업적 달성 · ${a.name}`, fresh: true });
   }

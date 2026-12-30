@@ -165,7 +165,9 @@ describe('토스트 이월(achwatch)', () => {
     run.stats = { ...run.stats, bosses: 1 };
     const toasts = [];
     let scene = 'battle';
-    const st = { save: createSave({ nick: 't', now: 1000 }), commitRun: () => true };
+    const save = createSave({ nick: 't', now: 1000 });
+    save.story.clears.major = 3; // ST4: 진엔딩 전에는 업적 토스트가 없다
+    const st = { save, commitRun: () => true };
     const ctx = { content, state: st, ui: { toast: (m) => toasts.push(m) }, audio: { playSfx() {} }, scenes: { current: () => ({ id: scene }) } };
     const off = installAchievementWatcher(ctx);
     st.commitRun(run);

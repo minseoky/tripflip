@@ -23,13 +23,13 @@ export function introScenes(flavor) {
 }
 
 /** 엔딩 컷: 하우스 격파 직후. 장면 하나(검은 벨벳)에 줄을 차례로 보여 준다 — 종족 한 줄 + (도즈 1 이상이면) 후일담 첫 줄. */
-export function endingBeats(flavor, { speciesId, dose = 0 } = {}) {
+export function endingBeats(flavor, { speciesId, dose = 0, showTitle = true } = {}) {
   const e = (flavor && flavor.ending) || {};
   const beats = arr(e.victory && e.victory.lines).map((text) => ({ text, kind: 'line' }));
   const sp = flavor && flavor.speciesVictory && flavor.speciesVictory[speciesId];
   if (sp) beats.push({ text: sp, kind: 'species' });
   const ep = e.epilogues ? Object.values(e.epilogues).filter((x) => dose >= (x.minDose || 0)).sort((a, b) => (b.minDose || 0) - (a.minDose || 0))[0] : null;
-  if (ep && arr(ep.lines)[0]) beats.push({ text: ep.lines[0], kind: 'epilogue', title: ep.title || '' });
+  if (ep && arr(ep.lines)[0]) beats.push({ text: ep.lines[0], kind: 'epilogue', title: showTitle ? ep.title || '' : '' });
   return beats;
 }
 

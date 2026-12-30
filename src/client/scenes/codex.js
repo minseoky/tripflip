@@ -13,6 +13,7 @@ import {
   CODEX_TABS, KIND_LABEL, speciesStarter, buildCodex, completion, filterEntries, chunkRows, groupChoices, achProgress, rewardText, eventRecap,
 } from '../meta/model.js';
 import { layoutKeywordText, drawKeywordLayout, drawKeywordText, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
+import { ladderHidden } from '../meta/ladder.js';
 import { drawEntryIcon, drawAchBadge, drawBar, rainbowAt, RARITY_COLOR } from '../meta/draw.js';
 import { drawTagIcon, drawJobStar } from '../gfx/stratchip.js';
 import { STRAT_META, stratName } from '../strat.js';
@@ -148,6 +149,10 @@ export function createCodexScene(ctx) {
     drawPanel(g, 'ui_frame_dark', x, y, w, h - 2, { slice: 5 });
     drawAchBadge(g, x + 6, y + 5, { done: e.discovered, t, reduceFx: ctx.cycle.reduceFx });
     const a = e.ref;
+    if (e.masked) { // ST4: 진엔딩 전 미달성 업적은 이름만 '???' — 조건·진행·보상 없음
+      drawText(g, e.name, x + 38, y + 12, { font: 'md', color: C.mauve_1, shadow: true });
+      return;
+    }
     drawText(g, a.name, x + 38, y + 5, { font: 'md', color: e.discovered ? C.yellow_3 : C.mauve_2, shadow: true });
     drawKeywordText(g, a.text, x + 38, y + 20, { font: 'sm', color: e.discovered ? C.white : C.mauve_1, shadow: true, maxWidth: 290, hi: e.discovered ? undefined : C.cyan_2 });
     if (hover) achHover = { texts: [a.text], rect: { x, y, w, h } };
@@ -183,7 +188,7 @@ export function createCodexScene(ctx) {
     boxFrame(g, L);
     scroll.setView(L.clip.h);
     const w = L.content.w - 16;
-    const body = e.locked ? [{ t: e.lockText, c: C.orange_3 }] : [{ t: '아직 발견하지 못했어요.', c: C.mauve_2 }, { t: '런을 진행하다 보면 만나게 돼요.', c: C.mauve_2 }];
+    const body = e.locked && e.lockText ? [{ t: e.lockText, c: C.orange_3 }] : [{ t: '아직 발견하지 못했어요.', c: C.mauve_2 }, { t: '런을 진행하다 보면 만나게 돼요.', c: C.mauve_2 }];
     drawText(g, '???', L.box.x + (L.box.w >> 1), L.clip.y + 10, { font: 'lg', align: 'center', color: C.mauve_1, shadow: true });
     let y = L.clip.y + 36;
     for (const p of body) { y = lines(g, p.t, L.content.x + 8, y, w, p.c) + 6; }
@@ -246,8 +251,9 @@ export function createCodexScene(ctx) {
     if (!e.discovered) {
       drawEntryIcon(g, ctx, e, DET.x + ((DET.w - 64) >> 1), DET.y + 12, 64, { discovered: false });
       drawText(g, '???', DET.x + (DET.w >> 1), DET.y + 84, { font: 'lg', align: 'center', color: C.mauve_1, shadow: true });
-      let y = lines(g, e.locked ? e.lockText : '아직 발견하지 못했어요.', x, DET.y + 112, w, e.locked ? C.orange_3 : C.mauve_2);
-      if (!e.locked) lines(g, tab === 'enemies' ? '전투에서 만나면 열려요.' : tab === 'species' ? '종족을 해금하면 열려요.' : '런을 진행하다 보면 만나게 돼요.', x, y + 6, w, C.mauve_2);
+      const shownLock = e.locked && !!e.lockText; // ST4: 진엔딩 전엔 잠금 조건이 비어 있다 — 일반 문구
+      let y = lines(g, shownLock ? e.lockText : '아직 발견하지 못했어요.', x, DET.y + 112, w, shownLock ? C.orange_3 : C.mauve_2);
+      if (!shownLock) lines(g, tab === 'enemies' ? '전투에서 만나면 열려요.' : tab === 'species' ? '종족을 해금하면 열려요.' : '런을 진행하다 보면 만나게 돼요.', x, y + 6, w, C.mauve_2);
       return;
     }
     const r = e.ref;
@@ -388,7 +394,7 @@ export function createCodexScene(ctx) {
       backdrop.render(g);
       drawHeader(g, ctx, '도감', `전체 ${overall.pct}%`);
       const cc = completion(entries);
-      if (tab === 'events') drawText(g, '이벤트', 372, 8, { font: 'sm', color: C.white, shadow: true }); // CX1: 총량·완성률을 보이지 않는다
+      if (tab === 'events' || (tab === 'achievements' && ladderHidden(save()))) drawText(g, CODEX_TABS.find((c) => c.id === tab).label, 372, 8, { font: 'sm', color: C.white, shadow: true }); // CX1: 총량·완성률을 보이지 않는다
       else {
         drawText(g, `${CODEX_TABS.find((c) => c.id === tab).label} ${cc.found}/${cc.total}`, 372, 8, { font: 'sm', color: C.white, shadow: true });
         drawBar(g, 372, 20, 110, 8, cc.pct / 100, 'ui_bar_hp');
@@ -400,7 +406,7 @@ export function createCodexScene(ctx) {
       const sw = SEARCH_BOX.w - 16;
       drawText(g, query ? query : '이름 검색…  (/)', sx, 44, { font: 'sm', color: query ? C.white : C.mauve_1, shadow: true, maxWidth: sw });
       if (query && ((t >> 4) & 1) === 0) drawText(g, '|', sx + Math.min(sw, measureText(query, 'sm')), 44, { font: 'sm', color: C.yellow_3 });
-      drawText(g, `${filtered.length}개`, 628, 46, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
+      if (!(tab === 'achievements' && ladderHidden(save()))) drawText(g, `${filtered.length}개`, 628, 46, { font: 'sm', align: 'right', color: C.mauve_2, shadow: true });
       if (tab !== 'achievements') drawDetail(g);
       achHover = null;
       ui.render(g);

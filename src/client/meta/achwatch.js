@@ -1,5 +1,6 @@
 // 플레이 중 업적 토스트: state.commitRun 을 감싸 런 저장 때마다 '이미 만족한 새 업적'을 알린다(저장은 런 종료 때 applyRunEnd 가).
 import { liveAchievements } from './settle.js';
+import { ladderHidden } from './ladder.js';
 
 /** ctx 당 한 번만 설치. 반환 = 해제 함수. 이미 알린 업적은 다시 알리지 않는다(런이 바뀌면 초기화). */
 export function installAchievementWatcher(ctx) {
@@ -12,6 +13,7 @@ export function installAchievementWatcher(ctx) {
   let pumping = false;
   const inBattle = () => { const cur = ctx.scenes && ctx.scenes.current && ctx.scenes.current(); return !!cur && cur.id === 'battle'; };
   const show = (id) => {
+    if (ladderHidden(st.save)) return; // ST4: 진엔딩 전에는 업적 토스트도 내지 않는다(달성 기록은 그대로)
     const a = ctx.content.getAchievement(id);
     ctx.ui.toast(`업적 달성 · ${a.name}`, { tone: 'good', frames: 110 });
     ctx.audio.playSfx('sfx_achievement');

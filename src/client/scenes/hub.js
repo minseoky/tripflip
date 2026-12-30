@@ -10,7 +10,7 @@ import { hasSavedRun, resumeRun } from '../resume.js';
 import { drawKeywordText, keywordPanelTip, hasKeywords } from '../keywords/draw.js';
 import { runSummaryLine } from '../nav.js';
 import { placeLabel, modeOfDose } from '../meta/model.js';
-import { storyGate } from '../../shared/save.js';
+import { ladderHidden } from '../meta/ladder.js';
 import { needsTutorial, tutorialSuppressed } from '../tutorial/progress.js';
 import { startHubTour } from '../tutorial/hub_tour.js';
 import { hasV2, pickRulesVersion, rulesVersionOf } from '../rules.js';
@@ -30,6 +30,18 @@ export function recordTotals(records, mode = null) {
     for (const [d, r] of Object.entries(sp)) { if (mode && modeOfDose(d) !== mode) continue; runs += r.runs; wins += r.wins; best = Math.max(best, r.bestScore); }
   }
   return { runs, wins, best };
+}
+
+/** ST4: 내 기록 패널 행. 열린 Trip Depth 는 진엔딩 뒤에만. */
+export function hubStatRows(totals, save) {
+  const rate = totals.runs ? Math.round((totals.wins * 100) / totals.runs) : 0;
+  return [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ...(ladderHidden(save) ? [] : [['열린 Trip Depth', `${save.unlocks.doseMax}`]])];
+}
+
+/** ST4: 이어하기 패널의 모드 줄. 진엔딩 전에는 모드 이름 자체를 내지 않는다. */
+export function hubModeLabel(summary, save) {
+  if (ladderHidden(save)) return '';
+  return modeOfDose(summary.dose) === 'challenge' ? `AFTER TRIP · Trip Depth ${summary.dose}` : '스토리';
 }
 
 /** 로비 무대에 세울 종족: 잠기지 않은 종족 중 런 수가 가장 많은 것(없으면 첫 종족). */
@@ -165,8 +177,7 @@ export function createHubScene(ctx) {
       if (ph > 50) {
         drawPanel(g, 'ui_frame_act_mauve', 20, panelY, 168, ph);
         drawText(g, '내 기록', 32, panelY + 9, { font: 'md', color: C.yellow_3, shadow: true });
-        const rate = totals.runs ? Math.round((totals.wins * 100) / totals.runs) : 0;
-        const rows = totals.runs === 0 ? null : [['런', `${totals.runs}`], ['승리', `${totals.wins} (${rate}%)`], ['최고 점수', `${totals.best}`], ...(storyGate(save()) ? [['열린 Trip Depth', `${save().unlocks.doseMax}`]] : [])];
+        const rows = totals.runs === 0 ? null : hubStatRows(totals, save());
         if (!rows) {
           // 빈 상태: 코인 1개 + 한 줄(첫 런 유도)
           drawCoin(g, coinView, { rarityMark: false, x: 88, y: panelY + 34, frame: Math.floor(t / 5) % 12, scale: 1, clock: ctx.cycle.clock });
@@ -184,7 +195,7 @@ export function createHubScene(ctx) {
         drawText(g, `체력 ${summary.hp}/${summary.maxHp}`, 30, 68, { font: 'sm', color: C.orange_3, shadow: true });
         drawText(g, `칩 ${summary.gold}`, 100, 68, { font: 'sm', color: C.yellow_3, shadow: true });
         if (legacyRun) drawText(g, '예전 규칙으로 진행 중인 런이에요', 30, 82, { font: 'sm', color: C.yellow_3, shadow: true });
-        else drawText(g, modeOfDose(summary.dose) === 'challenge' ? `AFTER TRIP · Trip Depth ${summary.dose}` : '스토리', 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
+        else if (hubModeLabel(summary, save())) drawText(g, hubModeLabel(summary, save()), 30, 82, { font: 'sm', color: C.mauve_2, shadow: true });
       }
       ui.render(g);
       // 하단 요약 + 팁

@@ -24,7 +24,7 @@ test('buildCodex: 모든 탭이 콘텐츠 수와 같고, 새 세이브에서 시
   const rare = coins.find((c) => c.id === 'RAR_golden_edge');
   assert.equal(rare.discovered, false);
   assert.equal(rare.locked, true);
-  assert.match(rare.lockText, /^해금: 업적 「/);
+  assert.equal(rare.lockText, ''); // ST4: 진엔딩 전엔 잠금 조건 비노출(뒤엔 st4_hide_ladder 테스트가 검증)
   assert.equal(buildCodex(content, save, 'enemies').filter((e) => e.discovered).length, 0);
 });
 
@@ -124,6 +124,7 @@ test('codexGains: 새것만, 엘리트 키는 쉼표로 분리', () => {
 
 test('liveAchievements·감시자: 진행 중 런에서 만족한 업적을 한 번만 토스트', () => {
   const save = fresh();
+  save.story.clears.major = 3; // ST4: 진엔딩 전에는 토스트가 없다(st4_hide_ladder 가 검증)
   const run = fakeRun(content);
   run.outcome = null;
   run.screen = 'map';

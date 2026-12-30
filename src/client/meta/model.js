@@ -1,6 +1,7 @@
 // 메타 화면 순수 모델: 도감 목록·완성률·업적 진행도·통계 집계·결과 점수 행. DOM 의존 없음(테스트됨).
 import { accountStats } from '../../shared/achievements.js';
 import { dateKey } from '../../shared/daily.js';
+import { ladderHidden, maskAch } from './ladder.js';
 
 export const CODEX_TABS = Object.freeze([
   { id: 'coins', label: '코인' },
@@ -66,7 +67,7 @@ export function buildCodex(content, save, tab) {
   const ach = save.achievements || {};
   const lockInfo = (item) => {
     const a = item.unlock && item.unlock.ach;
-    return a && !(a in ach) ? { locked: true, lockText: `해금: ${achHint(content, a)}` } : { locked: false, lockText: '' };
+    return a && !(a in ach) ? { locked: true, lockText: ladderHidden(save) ? '' : `해금: ${achHint(content, a)}` } : { locked: false, lockText: '' };
   };
   if (tab === 'coins') {
     return content.listCoins().map((c) => ({
@@ -89,12 +90,13 @@ export function buildCodex(content, save, tab) {
   if (tab === 'species') {
     return content.listSpecies().map((s) => {
       const open = has(save.unlocks.species, s.id);
-      return { id: s.id, tab, name: s.name, group: 'species', discovered: open || has(save.codex.species, s.id), locked: !open, lockText: open ? '' : `해금: ${s.unlock && s.unlock.ach ? achHint(content, s.unlock.ach) : '???'}`, art: s.sprite, ref: s };
+      return { id: s.id, tab, name: s.name, group: 'species', discovered: open || has(save.codex.species, s.id), locked: !open, lockText: open || ladderHidden(save) ? '' : `해금: ${s.unlock && s.unlock.ach ? achHint(content, s.unlock.ach) : '???'}`, art: s.sprite, ref: s };
     });
   }
-  return content.listAchievements().map((a) => ({
-    id: a.id, tab, name: a.name, group: 'ach', discovered: a.id in ach, locked: !(a.id in ach), lockText: a.text, art: a.icon, ref: a,
-  }));
+  return content.listAchievements().map((a) => {
+    const m = maskAch(save, a, a.id in ach); // ST4: 진엔딩 전 미달성 업적은 이름·조건을 가린다
+    return { id: a.id, tab, name: m.name, masked: m.masked, group: 'ach', discovered: a.id in ach, locked: !(a.id in ach), lockText: m.text, art: a.icon, ref: a };
+  });
 }
 
 const pickOf = (save, id) => { const n = save.codex.evPick && save.codex.evPick[id]; return Number.isInteger(n) ? n : null; };

@@ -13,6 +13,7 @@ import { settleRun } from '../meta/settle.js';
 import { scoreRows, resultStatCells, resultDetail, countUp, fmtNum, isV2Summary, placeLabel } from '../meta/model.js';
 import { drawAchBadge, rainbowAt } from '../meta/draw.js';
 import { buildUnlockCards, cardIcon } from '../meta/unlockcards.js';
+import { ladderHidden, depthLabel } from '../meta/ladder.js';
 import { drawCausePanel } from './result_cause.js';
 import { drawDetailPanel, pouchCells } from './result_detail.js';
 import { dlog } from '../diag.js';
@@ -197,7 +198,7 @@ export function createResultScene(ctx) {
       ctx.state.run = null;
       rows = scoreRows(summary);
       cells = resultStatCells(summary);
-      cards = buildUnlockCards(content, res);
+      cards = buildUnlockCards(content, res, { hideLadder: ladderHidden(res.save) });
       species = content.getSpecies(summary.speciesId);
       actor = new AlienActor({ id: species.sprite, x: 112, y: 198, scale: 2, seed: 17 });
       rnd = mulberry32(summary.score.total + 7);
@@ -218,7 +219,7 @@ export function createResultScene(ctx) {
       detailViews = {};
       for (const c of detail.pouch) { try { detailViews[c.id] = content.coinView({ id: c.id }); } catch { /* 모르는 코인은 칸만 비운다 */ } }
       if (!victory() && !abandonedRun(summary)) death = deathCard(ctx.raw && ctx.raw.flavor, bossesOf(ctx, isV2Summary(summary)), { speciesId: summary.speciesId, act: summary.act, seed: summary.score.total + summary.floors }, memo);
-      const beats = victory() && !p.summary && !cutsMuted(ctx) ? endingBeats(ctx.raw && ctx.raw.flavor, { speciesId: summary.speciesId, dose: summary.dose }) : [];
+      const beats = victory() && !p.summary && !cutsMuted(ctx) ? endingBeats(ctx.raw && ctx.raw.flavor, { speciesId: summary.speciesId, dose: summary.dose, showTitle: !ladderHidden(ctx.state.save) }) : [];
       if (beats.length) {
         pendingShow = true;
         ctx.scenes.push('cutscene', {
@@ -282,7 +283,7 @@ export function createResultScene(ctx) {
         const jx = !victory() && !rf && t < 36 && t % 4 < 2 ? 2 : 0;
         drawTextScaled(g, bannerText, 320 + jx, 2 + (3 - sc) * 4, sc, { font: 'lg', align: 'center', color: hue, shadow: true });
       }
-      const sub = `${species.name}${summary.dose ? ` · Trip Depth ${summary.dose}` : ''}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${placeLabel(summary, { withTotal: true })}${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
+      const sub = `${species.name}${depthLabel(summary, ctx.state.save)}${summary.daily ? ` · 일일 도전 ${summary.daily}` : ''} · ${placeLabel(summary, { withTotal: true })}${victory() ? '' : abandonedRun(summary) ? '에서 멈춤' : '에서 쓰러짐'}${defeatInfo ? ` · ${defeatInfo.cause.headline}` : ''}`;
       drawText(g, sub, 320, 49, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       // 왼쪽: 외계인
       drawPanel(g, victory() ? 'ui_frame_act_mauve' : 'ui_frame_dark', 12, 62, 200, 172);
@@ -337,7 +338,7 @@ export function createResultScene(ctx) {
         if (best.time) extras.push('최단 시간');
         if (best.floor && !best.score) extras.push('최고 층');
         if (extras.length) drawText(g, extras.join(' · '), tx, 176, { font: 'sm', align: 'center', color: C.lime_3, shadow: true });
-        if (summary.dose) drawText(g, `Trip Depth ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
+        if (summary.dose && !ladderHidden(ctx.state.save)) drawText(g, `Trip Depth ${summary.dose} 배수 ×${(summary.score.mult / 10).toFixed(1)}`, tx, 192, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
         drawText(g, abandonedRun(summary) ? '포기한 런은 기록 제외' : '기록은 저장됐어요', tx, 208, { font: 'sm', align: 'center', color: C.mauve_2, shadow: true });
       }
       if (causeView && defeatInfo) drawCausePanel(g, defeatInfo);

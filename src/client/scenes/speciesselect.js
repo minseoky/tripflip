@@ -14,11 +14,12 @@ import { createStartingPouch } from '../../shared/pouch.js';
 import { goRunStart } from './runstart.js';
 import { hasSavedRun } from '../resume.js';
 import { storyGate } from '../../shared/save.js';
+import { ladderHidden } from '../meta/ladder.js';
 
 /** 종족 잠금 설명(순수): unlock.ach 가 있으면 업적 이름·조건. */
-export function unlockHint(content, species) {
+export function unlockHint(content, species, save) {
   const u = species.unlock || {};
-  if (u.ach) {
+  if (u.ach && !(save && ladderHidden(save))) { // ST4: 진엔딩 전에는 조건을 보이지 않는다
     const a = content.getAchievement(u.ach);
     return `해금: 업적 「${a.name}」 — ${a.text}`;
   }
@@ -102,7 +103,7 @@ export function createSpeciesSelectScene(ctx) {
     ui.tipRegion({ x: 184, y: 170, w: 70, h: 12 }, keywordPanelTip(['시작 유물']), 'lbl_relic');
     if (mode === 'challenge') ui.tipRegion({ x: 322, y: 282 + SH(), w: 60, h: 12 }, ['Trip Depth', TRIP_DEPTH_TIP], 'lbl_dose');
     ui.tipRegion({ x: 184, y: 226 + SH(), w: 80, h: 12 }, keywordPanelTip(['시작 주머니']), 'lbl_pouch');
-    const descText = unlocked(s) ? s.desc : unlockHint(cont(), s);
+    const descText = unlocked(s) ? s.desc : unlockHint(cont(), s, save());
     if (hasKeywords([descText])) ui.tipRegion({ x: 180, y: 122, w: 448, h: 44 }, keywordPanelTip([descText]), 'desc');
     ui.tipRegion({ x: 184, y: 184, w: 250, h: 34 + rx }, [relic.name, relic.text], 'relic');
     // D4: 직업군 두 줄 — 가리키면 플레이 느낌 한 줄
@@ -204,7 +205,7 @@ export function createSpeciesSelectScene(ctx) {
       // 오른쪽: 설명
       drawPanel(g, 'ui_frame_dark', 180, 122, 448, 44);
       if (lock) {
-        drawKeywordText(g, unlockHint(cont(), s), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
+        drawKeywordText(g, unlockHint(cont(), s, save()), 192, 130, { font: 'md', color: C.orange_3, shadow: true, maxWidth: 424 });
       } else {
         // JA-14: 용어 벽 앞에 한 줄 요약(pitch)을 먼저 — 수치 설명은 그 아래 작게
         if (isV2Select() && s.desc) {
