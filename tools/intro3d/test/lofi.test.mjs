@@ -6,6 +6,8 @@ import { lofiAt, lofiLevel } from '../../../assets/intro3d/scene/lofi.js';
 import { evalTrack } from '../../../assets/intro3d/scene/timeline.js';
 
 const tl = JSON.parse(fs.readFileSync(new URL('../../../assets/intro3d/timeline.json', import.meta.url), 'utf8'));
+// INTRO3: 정본 기본값은 lofi.global.height 135(3단계). 프레임별 lofi 단계 검사는 INTRO2 재현(render.sh --gh 0)과 같은 사본으로 한다
+const tl0 = { ...tl, lofi: { ...tl.lofi, global: { ...tl.lofi.global, height: 0 } } };
 
 test('S1·S2·S3 녹기 전 = 기본값, 녹기 시작 프레임부터 30프레임에 0, S4 = 0', () => {
   const meltStart = tl.tracks['hand.melt'].keys.find((k, i, a) => k[1] === 0 && a[i + 1] && a[i + 1][1] > 0)[0];
@@ -20,41 +22,42 @@ test('S1·S2·S3 녹기 전 = 기본값, 녹기 시작 프레임부터 30프레�
 });
 
 test('기본값 0.55 → 내부 640×360(1080p ×3, 4K ×6), 5bit, 스냅 1 px — 정수 배율만', () => {
-  const a = lofiAt(tl, 60, 1920, 1080), b = lofiAt(tl, 60, 3840, 2160);
+  const a = lofiAt(tl0, 60, 1920, 1080), b = lofiAt(tl0, 60, 3840, 2160);
   assert.deepEqual([a.iw, a.ih, a.k], [640, 360, 3]);
   assert.deepEqual([b.iw, b.ih, b.k], [640, 360, 6]);
   assert.equal(a.levels, 31);
   assert.deepEqual(a.snap, [640, 360]);
-  for (let f = 0; f < 450; f++) { const l = lofiAt(tl, f, 1920, 1080); assert.ok(Number.isInteger(l.k) && 1080 % l.ih === 0, `f${f}`); }
+  for (let f = 0; f < 450; f++) { const l = lofiAt(tl0, f, 1920, 1080); assert.ok(Number.isInteger(l.k) && 1080 % l.ih === 0, `f${f}`); }
 });
 
 test('단계는 정해진 값 몇 개뿐(보간 없음): 램프 동안 내부 높이 ∈ {360, 540, 1080}', () => {
   const hs = new Set();
-  for (let f = 220; f < 262; f++) hs.add(lofiAt(tl, f, 1920, 1080).ih);
+  for (let f = 220; f < 262; f++) hs.add(lofiAt(tl0, f, 1920, 1080).ih);
   assert.deepEqual([...hs].sort((x, y) => x - y), [360, 540, 1080]);
 });
 
 test('비교 시트 값(0 / 0.3 / 0.55 / 0.8) 단계: 1080 / 540 / 360 / 270', () => {
-  const at = (v) => lofiAt({ ...tl, lofi: { ...tl.lofi, default: v } }, 60, 1920, 1080);
+  const at = (v) => lofiAt({ ...tl0, lofi: { ...tl0.lofi, default: v } }, 60, 1920, 1080);
   assert.deepEqual([0, 0.3, 0.55, 0.8].map((v) => at(v).ih), [1080, 540, 360, 270]);
   assert.ok(at(0.8).grain > at(0.55).grain && at(0.3).grain < at(0.55).grain);
 });
 
 test('lofi 단계 프레임 = timeline intendedSteps 의 lofi_* (이름 있는 의도된 단계)', () => {
-  const named = tl.intendedSteps.filter((s) => s.name.startsWith('lofi_')).map((s) => [s.frame, s.internalHeight]);
+  const named = tl0.intendedSteps.filter((s) => s.name.startsWith('lofi_')).map((s) => [s.frame, s.internalHeight]);
   const got = [];
   let prev = null;
-  for (let f = 0; f < 450; f++) { const l = lofiAt(tl, f, 1920, 1080), key = `${l.ih}/${l.levels}`; if (prev && key !== prev) got.push([f, l.ih]); prev = key; }
+  for (let f = 0; f < 450; f++) { const l = lofiAt(tl0, f, 1920, 1080), key = `${l.ih}/${l.levels}`; if (prev && key !== prev) got.push([f, l.ih]); prev = key; }
   assert.deepEqual(got, named);
 });
 
 // INTRO2B 전역 저해상도(lofi.global)
 const withGlobal = (height, extra = {}) => ({ ...tl, lofi: { ...tl.lofi, global: { ...tl.lofi.global, height, ...extra } } });
 
-test('lofi.global 기본 끔(height 0) — 프레임별 값이 global 키가 없을 때와 같다', () => {
-  assert.equal(tl.lofi.global.height, 0);
+test('INTRO3 기본 = lofi.global 135(3단계 확정), height 0(--gh 0) 은 global 키가 없을 때와 같다(INTRO2 재현)', () => {
+  assert.equal(tl.lofi.global.height, 135);
   const bare = { ...tl, lofi: { ...tl.lofi } }; delete bare.lofi.global;
-  for (let f = 0; f < 450; f++) assert.deepEqual(lofiAt(tl, f, 1920, 1080), lofiAt(bare, f, 1920, 1080), `f${f}`);
+  for (let f = 0; f < 450; f++) assert.deepEqual(lofiAt(tl0, f, 1920, 1080), lofiAt(bare, f, 1920, 1080), `f${f}`);
+  for (let f = 0; f < 450; f++) assert.deepEqual([lofiAt(tl, f, 1920, 1080).iw, lofiAt(tl, f, 1920, 1080).ih], [240, 135], `f${f}`);
 });
 
 test('lofi.global 360/216/135 → 전 프레임 내부 640×360·384×216·240×135, 정수 배율 3·5·8, 무 AA, 스냅 = 내부 px', () => {

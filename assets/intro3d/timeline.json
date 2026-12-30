@@ -37,7 +37,7 @@
     "scanMax": 0.09,
     "fog": { "near": 1.4, "far": 5.2, "max": 0.62, "color": "#0a0d13" },
     "tex": { "cell": 0.05, "amp": 0.10 },
-    "global": { "height": 0, "aa": false, "snapPx": 1, "snapMinGrid": 640, "bits": 0, "dither": true, "note": "INTRO2B 전역 저해상도(0 = 끔). height ∈ {360, 216, 135}(1080 의 약수) 이면 전 프레임을 내부 (16/9·height)×height 무 AA 로 그려 최근접 확대. 렌더 덮어쓰기: render.sh --gh 216. schema.md §5.6.1" }
+    "global": { "height": 135, "aa": false, "snapPx": 1, "snapMinGrid": 640, "bits": 0, "dither": true, "note": "INTRO3 기본값 = 3단계 135(주인님 확정 2026-12-31, 240×135 ×8). INTRO2 영상 재현은 render.sh --gh 0. INTRO2B 전역 저해상도(0 = 끔). height ∈ {360, 216, 135}(1080 의 약수) 이면 전 프레임을 내부 (16/9·height)×height 무 AA 로 그려 최근접 확대. 렌더 덮어쓰기: render.sh --gh 216. schema.md §5.6.1" }
   },
   "flicker": [
     { "name": "tube_flicker_a", "shot": "S1_room", "frames": [31, 32], "gain": [0.84, 0.93] },

@@ -1210,13 +1210,22 @@ S46 `until_today` 는 상한 0 으로 유지(게임 전체에서 "오늘까지�
 - 결정(자율): 진엔딩 전에도 달성한 업적은 그대로 보임(미달성만 마스킹). 종족 해금 카드는 가리지만 코인·유물 해금 카드는 일반 보상이라 유지. 일일 도전 화면의 규칙 본문(dose.text)은 실제 규칙이라 유지. 레거시 진행 중 도즈>0 런은 진엔딩 전엔 Trip Depth 표기 없이 진행.
 
 ## VER2b
-VER2 가 못 본 화면 육안 점검 마무리(로컬 8379, `tools/ver2b_{srv,run,batch}.sh` + `ver2b_wrap.py` — 기존 FX 캡처 스크립트를 뷰포트 강제·출력 `out/ver2b/<WxH>/…` 로 돌림). 표는 점검하며 갱신.
+VER2 가 못 본 화면 육안 점검 마무리(로컬 8379). 도구: `tools/ver2b_{srv,run,batch,smokes}.sh` + `ver2b_wrap.py`(기존 FX 캡처 스크립트를 뷰포트 강제·출력 `out/ver2b/<WxH>/…` 로 돌려 원래 증거를 덮지 않음)·`ver2b_meta.py`(종족 선택·허브·통계·주머니, 진엔딩 전 w0/후 w3)·`ver2b_hitsheet.py`(타격 프레임 시트 `out/ver2b/sheets/<WxH>/hit_<원형>.png`)·`ver2b_depth_fit.mjs`(깊이 설명 6종족×10 실측)·`ver2b_chip_labels.mjs`(라벨 치환, 멱등). `fx65_sheet.py` 에 `FX65_OUT`·`FX65_SHEET_OUT` 환경변수만 추가.
 | 화면 | 1280 | 1366 | 844 | 비고(✘ = 스크린샷·원인·심각도) |
 |---|---|---|---|---|
-| 이벤트 불길한 선물 상자 — 칩·카드·예상 결과·결과 | ✘→✔ | | | ✘ 선택지 라벨 `저주 유물 1 + +90`(재화 표기 누락·이중 +) `out/ver2b/1280x720/fx56/ominous_gift_pc_0idle.png` — 데이터 문구, 중간. 같은 맨 `+N` 라벨 9곳 → `칩 +N` |
-| 이벤트 가챠 기계 — 칩·미리보기 카드·결과(코인 고르기) | ✔ | | | |
-| 이벤트 저주 시장 — 칩 `외 N` 펼침·결과 칩 | ✘→✔ | | | ✘ 결과 칩 폭이 글자 수×11 추정이라 `저주 코인 「외상 장부」` 칩이 글자보다 ~45px(논리) 넓게 빔 `out/ver2b/1280x720/fx56/curse_market_pc_4result.png` — 낮음. `event_layout.js resultChipLayout`(measureText 폭) |
-| 상점 면 강화 1회 후 — 토스트·딜러 사유·버튼 흐림·고르기 화면·소모품 연속 구매 프레임 | ✔ | | | `fx59/upgrade_{pick,after,second}`·`flicker_buy*` |
-| 보상 소모품 칸 가득 — `교체` 태그·교체 고르기 창(FX62) | ✔ | | | 교체 창 부제가 오른쪽 끝까지 꽉 참(넘침 없음) |
-| 타격 연출 원형 6종(burst·fire·shock·spike·blunt·mirror) × 4단계 × 4프레임 | ✔ | | | `out/ver2b/sheets/1280x720/hit_*.png` — 체력 숫자·막대·의도 칩 가림 없음 |
-| 분홍 칩 아이콘(FX74) — 허브·상점·전투 HUD·보상 | ✔ | | | |
+| 이벤트 불길한 선물 상자 — 참조 칩·`외 1` 펼침·칩 카드·예상 결과 패널 | ✘→✔ | ✔ | ✔ | ✘ 선택지 라벨 `저주 유물 1 + +90`(재화 이름 누락·이중 +) `out/ver2b/1280x720/fx56/ominous_gift_pc_0idle.png` — 데이터 문구, 중간. 맨 `+N` 재화 라벨 **9곳**(events 9·curse_spec 4·CURSE_V2 문서 4) → 다른 라벨 규약 `칩 +N` 으로. 고친 뒤 `1366x768/fx56/ominous_gift_pc_1more.png` |
+| 이벤트 가챠 기계 — 칩·미리보기 카드·결과(희귀 코인 고르기) | ✔ | ✔ | ✔ | 코인 고르기 아래 면 줄이 2줄로 넘어가는 것(`수×3`)은 열 폭 줄바꿈 — 정상 |
+| 이벤트 저주 시장 — 칩 4개 줄·결과 칩·상점으로 버튼 | ✘→✔ | ✔ | ✔ | ✘ 결과 칩 폭을 `글자 수×11` 로 어림해 `저주 코인 「외상 장부」` 칩이 글자보다 ~45px(논리) 넓게 빔 `1280x720/fx56/curse_market_pc_4result.png` — 낮음. `event_layout.js resultChipLayout`(measureText 폭) → `1366x768/…/curse_market_pc_4result.png`·`844x390/…/curse_market_touch_4result.png` |
+| 상점 면 강화 1회 후 — 토스트 `이번 상점에서는 이미 강화했어요`·딜러 사유·서비스 버튼 흐림·고르기 화면 | ✔ | ✔ | ✔ | `fx59/upgrade_{pick,after,second}_*`. 사소(보고만): 사용 뒤에도 하단 설명창은 일반 설명(`이번 상점에서는 1번.`)만 — 사유는 토스트·딜러 말풍선으로만 |
+| 상점 소모품 연속 구매 — 코인 진열 깜빡임(3프레임×3회) | ✔ | ✔ | ✔ | `fx59/flicker_buy*` 스모크 PASS |
+| 보상 소모품 칸 가득 — `교체` 태그 카드·안내줄·교체 고르기 창(FX62) | ✔ | ✔ | ✔ | `fx62/after_{combat,elite,boss3}_full_*`·`after_replace_*`. 교체 창 부제가 오른쪽 끝(1280 에서 45px 여백)까지 꽉 참 — 넘침 없음 |
+| 타격 연출(FX65) 원형 12종(burst·fire·shock·spike·blunt·mirror·pierce·star·spore·sonic·hex·chaos) × 4단계 × 4프레임(1·3·6·12틱) | ✔ | ✔ | ✔ | `out/ver2b/sheets/<WxH>/hit_*.png` — 적 체력 숫자·막대·의도 칩·열기 패널 가림 없음, 첫 프레임 실루엣 번쩍임 정상. 1280 은 6종만 시트(시트 권한 오류 뒤 1366·844 는 12종) |
+| 분홍 칩 아이콘(FX74) — 허브·상점 가격·전투 HUD·보상 `+N 칩` | ✔ | ✔ | ✔ | `fx74/*`·상점·보상·이벤트 HUD 전부 분홍 쌓인 칩 |
+| 시작 주머니 8코인(START1) — 종족 선택 `코인 8`·주머니 보기 8/8장 | ✔ | ✔ | ✔ | `meta/speciesSelect_w0`·`species_pick*`·`pouch_start` |
+| 스토리/도전 분리(DP1·ST4) — 진엔딩 전 허브(Trip Depth 행 없음)·종족 선택(모드 줄 없음) | ✔ | ✔ | ✔ | `meta/{hub,speciesSelect}_w0` |
+| 진엔딩 뒤 — 허브 `열린 Trip Depth`·종족 선택 스토리/AFTER TRIP·통계 모드 탭 | ✔ | ✔ | ✔ | `meta/{hub,speciesSelect,stats}_w3*`. 통계 부제 `아직 기록이 없어요` 는 합성 세이브(records 만 넣고 stats 0) 탓 — 결함 아님 |
+| 종족 선택 AFTER TRIP + Trip Depth 10(무그·카라파스·에코) | ✘→✔ | ✔ | ✔ | ✘ 깊이 10 「과다 복용」 설명 3줄째가 캔버스 바닥 360 에 닿음 `1280x720/meta/species_pick1_challenge_dmax.png` — 낮음(중간: 터치는 레터박스 경계). `speciesselect.js depthTextY` — 넘칠 때만 위로 당김(모드 버튼 아래까지), 짧은 설명은 제자리 → `1366x768`·`844x390/meta/species_pick1_challenge_dmax.png` |
+| 도감 코인 패널(FX66) — 짧은 설명·긴 설명 스크롤 위/중간/끝·스크롤 막대 | ✔ | ✔ | ✔ | `out/ver2b/<WxH>/ver2/codex_*` (VER2 의 `ver2_codex.py` 재사용) |
+- 테스트: `test/client/ver2b_event_chip_label.test.js`(events·curse_spec 라벨 맨 `+N` 0·선물 상자 `칩 +90`)·`ver2b_event_result_chips.test.js`(칩 폭 = 문구 폭+여백·줄바꿈·event.js 배선)·`ver2b_depth_text_fit.test.js`(6종족×깊이 10 바닥 ≤358·모드 버튼 아래). `npm test` 4800 중 4795 통과·실패 0, `v2_content_check` 오류 0, 슬롭 린트 baseline error 0.
+- 못 본 것: 실제 전투 중 코인 던지기 흐름 속 타격 프레임(연출만 직접 재생 — FX65 하니스와 같은 방식), 터치 길게 누르기 상세 카드.
+- 스모크·감사(8379, `tools/ver2b_smokes.sh` → `out/ver2b/smokes.log`): smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 pc FAILS [] · ui_audit --quick 409건 위반 0 · tooltip_audit --fx41 위반 0 · layer_audit 72상태 위반 0 · resume_audit 47상태 불일치 0 · fx56 터치 재실행 FAILS [](이 마지막 단계는 `out/fx56/*_touch_*` 를 현재 화면으로 다시 씀).

@@ -46,6 +46,9 @@ const MORE = { x: 556, y: 124, w: 68, h: 16 };
 /** FX70: 시작 유물 문구 폭(이름 오른쪽부터 패널 끝까지). 종족 효과가 전부 이 문구에 있어 두 줄까지 늘어난다. */
 export const RELIC_TEXT_W = 400;
 /** 시작 유물 문구가 첫 줄을 넘는 줄 수 × 줄 높이(10) — 그 아래 블록(직업군·주머니·도즈)이 내려가는 양. */
+// VER2b: 도전 모드 Trip Depth 설명(폭 170) — 3줄(깊이 10)이면 바닥(358)을 넘지 않게 위로 당긴다(모드 버튼 줄 아래까지)
+export const DEPTH_TEXT_W = 170;
+export const depthTextY = (text, sh) => Math.min(296 + sh, 358 - layoutKeywordText(text, DEPTH_TEXT_W, 'sm').lines.length * 10);
 export const relicExtra = (relic) => Math.max(0, layoutKeywordText(relic.text, RELIC_TEXT_W, 'sm').lines.length - 1) * 10;
 
 export function createSpeciesSelectScene(ctx) {
@@ -251,7 +254,8 @@ export function createSpeciesSelectScene(ctx) {
           drawText(g, 'Trip Depth', 322, 282 + sh, { font: 'sm', color: C.mauve_2, shadow: true });
           drawText(g, String(dose), 231, 301 + sh, { font: 'lg', align: 'center', color: C.orange_3, shadow: true });
           const d = cont().getDose(dose);
-          drawKeywordText(g, `${d.name} — ${d.text}`, 290, 296 + sh, { font: 'sm', color: C.orange_3, shadow: true, maxWidth: 170 });
+          const dt = `${d.name} — ${d.text}`;
+          drawKeywordText(g, dt, 290, depthTextY(dt, sh), { font: 'sm', color: C.orange_3, shadow: true, maxWidth: DEPTH_TEXT_W });
         } else drawText(g, '이야기를 따라가는 모드예요.', 324, 282 + sh, { font: 'sm', color: C.mauve_2, shadow: true, maxWidth: 220 });
       }
       ui.render(g);

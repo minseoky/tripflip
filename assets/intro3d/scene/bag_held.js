@@ -12,11 +12,11 @@ export const BAG_HOLD = {
   // hold_bag 손 포즈(timeline handPoses 'hold_bag' 와 같아야 함 — 테스트가 고정): 네 손가락 = present 에 가깝게 편 채, 엄지만 판을 누름
   pose: {
     index: [6, 8, 4, -12], middle: [5, 7, 3, -2], ring: [7, 9, 4, 9], pinky: [10, 12, 6, 19],
-    thumb: [40, 30, 30, 20],
+    thumb: [4.5, 19.1, 46.4, 33.7],
   },
   grip: {
-    c: [-0.030, 0.060, -0.013],          // 판 중심(손 로컬, m)
-    euler: [0, 3.1416, 0],       // 판 틀 회전(XYZ, rad): 열 = (ea, eb, en)
+    c: [-0.0265, 0.0786, -0.014],         // 판 중심(손 로컬, m) — 검지 MCP 요측·손바닥 쪽
+    euler: [-0.2144, 3.3721, 0.0861],     // 판 틀 회전(XYZ, rad): 열 = (ea, eb, en). hold_bag_solve.mjs 12000 2 (2026-12-31)
     h: [0.0125, 0.0085, 0.0015],            // 반길이: a(빠져나가는 쪽)·b(폭)·n(두께 3 mm)
   },
   shape: { Wb: 0.092, Lb: 0.098, rho: 0.016, puff: 0.010, crumple: 0.0042, nu: 6, nv: 10, vGrip: 0.86, vNeck: 0.68 },

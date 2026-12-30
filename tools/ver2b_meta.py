@@ -9,7 +9,7 @@ from fx41_lib import S
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8379'
 SAVE = """(n) => { const c = window.__tf.ctx; const s = JSON.parse(JSON.stringify(c.state.save)); s.story.clears.major = n;
   s.records = { SP_glim: { 0: { runs: 4, wins: n, bestScore: 420, bestTimeSec: 600, bestFloor: 12 }, ...(n >= 3 ? { 2: { runs: 2, wins: 1, bestScore: 610, bestTimeSec: 700, bestFloor: 30 } } : {}) } };
-  s.unlocks.doseMax = 4; c.state.setSave(s); return 1; }"""
+  s.unlocks.doseMax = 10; c.state.setSave(s); return 1; }"""
 
 with sync_playwright() as pw:
     br = pw.chromium.launch()
@@ -37,6 +37,17 @@ with sync_playwright() as pw:
     for k, w in enumerate(ws[1:3]):
         s.click(w['x'] + w['w'] / 2, w['y'] + w['h'] / 2, 0.8)
         s.shot(f'species_pick{k}')
+        # 도전 모드 + Trip Depth 최대(10): 줄이 긴 종족에서 깊이 줄·설명이 출발 버튼·바닥과 겹치지 않는지
+        if s.wclick('AFTER TRIP', 0.6):
+            for _ in range(10):
+                s.wclick('+', 0.25)
+            s.shot(f'species_pick{k}_challenge_dmax')
+            s.wclick('스토리', 0.4)
+    page.evaluate("() => window.__tf.scenes.go('stats')")
+    time.sleep(1.0)
+    print('stats widgets', [w['l'] for w in s.widgets()])
+    if s.wclick('AFTER', 0.8):
+        s.shot('stats_w3_challenge')
     # 새 런 → 주머니 보기(시작 8코인)
     s.js("await __ua.newRun({act: 1}); await __ua.sleep(800);")
     page.evaluate("() => window.__tf.scenes.go('pouchView')")
