@@ -24,7 +24,7 @@ import { avoid as setAvoid } from '../tooltip.js';
 import { relicTitle } from '../gfx/relicrarity.js';
 import { resolveRefs, refCardRows } from '../runscreens/eventrefs.js';
 import { chipRowLayout, phraseRect, addChipWidgets, drawInfoGlyph, CHIP_H } from './event_refchips.js';
-import { choiceLayout } from './event_layout.js';
+import { choiceLayout, resultChipLayout } from './event_layout.js';
 import { previewLines, layoutPreview } from './event_preview.js';
 
 const BAND_Y = 34;
@@ -116,16 +116,7 @@ export function createEventScene(ctx) {
   function effectChips() {
     if (phase !== 'result' || !result || !result.done) return [];
     const fx = result.effects.length ? result.effects : [{ text: '변화 없음', tone: 'info' }];
-    const out = [];
-    let x = 16;
-    let y = CH_Y + 24;
-    fx.slice(0, 9).forEach((e, i) => {
-      const w = e.text.length * 11 + 14 + (e.coin ? 18 : 0);
-      if (x + w > 460) { x = 16; y += 18; }
-      out.push({ e, i, x, y, w, h: 16 });
-      x += w + 6;
-    });
-    return out;
+    return resultChipLayout(fx, (s) => measureText(s, 'sm'), { y0: CH_Y + 24 }); // VER2b: 실제 문구 폭
   }
   const refreshHud = () => hud.refresh(evTips);
   const overRect = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;

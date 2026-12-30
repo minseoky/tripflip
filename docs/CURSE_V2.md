@@ -311,7 +311,7 @@ EV 열은 "비저주 덱(판·손·전투에 저주 0) / 저주 덱(판의 저�
 
 | 선택지 | 결과 칩 | 조건 | 효과 |
 |---|---|---|---|
-| 저주 코인 1장을 받는다 (+60) | +60 · 저주 코인 1 | 저주 ≤ 7 | gold +60, addCoin 저주(시점 균등 무작위, spec 은 `CUR_lead_slug`) |
+| 저주 코인 1장을 받는다 (칩 +60) | +60 · 저주 코인 1 | 저주 ≤ 7 | gold +60, addCoin 저주(시점 균등 무작위, spec 은 `CUR_lead_slug`) |
 | 저주 코인 2장을 받는다 (고급 유물 1) | 고급 유물 1 · 저주 코인 2 | 저주 ≤ 6 | relic kind common rarity uncommon, addCoin ×2 |
 | 거절한다 | 변화 없음 | — | — |
 
@@ -324,7 +324,7 @@ EV 열은 "비저주 덱(판·손·전투에 저주 0) / 저주 덱(판의 저�
 |---|---|---|---|
 | 저주 유물 하나를 해제한다 (−70) | −70 · 저주 유물 제거 1 | gold ≥ 70 ∧ curseRelics ≥ 1 | gold −70, loseRelic choose rarity curse |
 | 저주 코인을 전부 넘긴다 (−60) | −60 · 저주 코인 전부 제거 | gold ≥ 60 ∧ curses ≥ 1 | gold −60, removeCoin allCurses |
-| 연체를 더 받는다 (저주 유물 1, +120) | +120 · 저주 유물 1 | — | gold +120, relic any rarity curse |
+| 연체를 더 받는다 (저주 유물 1, 칩 +120) | +120 · 저주 유물 1 | — | gold +120, relic any rarity curse |
 | 봉투를 밟고 지나간다 | 변화 없음 | — | — |
 
 위험: 해제 선택지는 돈이 든다(갇힘 방지는 상점·보스 보상이 맡음). 3번은 영구 페널티.
@@ -345,7 +345,7 @@ EV 열은 "비저주 덱(판·손·전투에 저주 0) / 저주 덱(판의 저�
 
 | 선택지 | 결과 칩 | 조건 | 효과 |
 |---|---|---|---|
-| 열어 본다 (50%: 희귀 코인 1택 + 저주 코인 1 / 50%: 저주 유물 1 + +90) | 희귀 1택·저주 1 / 저주 유물·+90 | — | chance 0.5 `tossFx`: [coinChoice rare, addCoin `CUR_mimic_mold`] / [relic rarity curse, gold +90] |
+| 열어 본다 (50%: 희귀 코인 1택 + 저주 코인 1 / 50%: 저주 유물 1, 칩 +90) | 희귀 1택·저주 1 / 저주 유물·+90 | — | chance 0.5 `tossFx`: [coinChoice rare, addCoin `CUR_mimic_mold`] / [relic rarity curse, gold +90] |
 | 흔들어 본다 (저주 코인 1, 소모품 2) | 소모품 2 · 저주 코인 1 | 저주 ≤ 7 | item ×2, addCoin `CUR_rust_lock` |
 | 두고 간다 | 변화 없음 | — | — |
 
@@ -367,7 +367,7 @@ EV 열은 "비저주 덱(판·손·전투에 저주 0) / 저주 덱(판의 저�
 
 | 선택지 | 결과 칩 | 조건 | 효과 |
 |---|---|---|---|
-| 전부 판다 (저주 코인 전부 제거, +50) | +50 · 저주 코인 전부 제거 | curses ≥ 1 | removeCoin allCurses, gold +50 |
+| 전부 판다 (저주 코인 전부 제거, 칩 +50) | +50 · 저주 코인 전부 제거 | curses ≥ 1 | removeCoin allCurses, gold +50 |
 | 서명한다 (저주 유물 1, 보스 유물 1) | 보스 유물 1 · 저주 유물 1 | — | relic rarity curse, relic kind boss |
 | 더 빌린다 (저주 코인 2, 희귀 코인 2택1) | 희귀 2택1 · 저주 코인 2 | 저주 ≤ 6 | addCoin ×2(`CUR_double_bill`·`CUR_staring_eye`), coinChoice rare count 2 |
 | 거절한다 | 변화 없음 | — | — |

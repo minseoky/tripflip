@@ -1208,3 +1208,15 @@ S46 `until_today` 는 상한 0 으로 유지(게임 전체에서 "오늘까지�
 ## ST4
 - ST4 스토리/도전 분리 3단계(진행률·사다리·잠금 조건 비노출) | 고침 — `meta/ladder.js`(`ladderHidden`=진엔딩 전, `maskAch`, `depthLabel`)로 한 곳에서 게이트. 진엔딩 전: 허브 `열린 Trip Depth` 행·모드 줄(스토리/AFTER TRIP) 숨김, 잠긴 종족·코인·유물 `해금: 업적 …` 조건 비움(종족 선택은 `아직 열리지 않았어요.`), 도감 업적 탭 미달성은 이름 `???`·조건·진행·보상·개수 숨김(달성분은 그대로), 결과의 종족 해금·업적 달성 카드와 플레이 중 업적 토스트 생략, 후일담 제목 생략, 결과 `Trip Depth`·일일 도전 `Trip Depth N — 이름`/`난이도 보정 없음` 숨김(`오늘의 규칙`). 해금·업적 기록 자체는 그대로. 진엔딩(승리 3회) 뒤엔 전부 정상 노출. 새 문장 없음(삭제·기존 문구 재사용) | client/meta/{ladder,model,unlockcards,achwatch}.js, client/scenes/{hub,speciesselect,codex,result,daily}.js, client/story.js | test/client/st4_hide_ladder.test.js(8, 승리 0·1·2회 금지 문자열 없음 / 3회 노출), meta·uiq3_tiers 테스트는 게이트 열린 세이브로 갱신, 캡처 out/st4/{hub,species_locked,ach,result}_w{0,3}.png, tools/st4_{srv,shot,smokes}.sh
 - 결정(자율): 진엔딩 전에도 달성한 업적은 그대로 보임(미달성만 마스킹). 종족 해금 카드는 가리지만 코인·유물 해금 카드는 일반 보상이라 유지. 일일 도전 화면의 규칙 본문(dose.text)은 실제 규칙이라 유지. 레거시 진행 중 도즈>0 런은 진엔딩 전엔 Trip Depth 표기 없이 진행.
+
+## VER2b
+VER2 가 못 본 화면 육안 점검 마무리(로컬 8379, `tools/ver2b_{srv,run,batch}.sh` + `ver2b_wrap.py` — 기존 FX 캡처 스크립트를 뷰포트 강제·출력 `out/ver2b/<WxH>/…` 로 돌림). 표는 점검하며 갱신.
+| 화면 | 1280 | 1366 | 844 | 비고(✘ = 스크린샷·원인·심각도) |
+|---|---|---|---|---|
+| 이벤트 불길한 선물 상자 — 칩·카드·예상 결과·결과 | ✘→✔ | | | ✘ 선택지 라벨 `저주 유물 1 + +90`(재화 표기 누락·이중 +) `out/ver2b/1280x720/fx56/ominous_gift_pc_0idle.png` — 데이터 문구, 중간. 같은 맨 `+N` 라벨 9곳 → `칩 +N` |
+| 이벤트 가챠 기계 — 칩·미리보기 카드·결과(코인 고르기) | ✔ | | | |
+| 이벤트 저주 시장 — 칩 `외 N` 펼침·결과 칩 | ✘→✔ | | | ✘ 결과 칩 폭이 글자 수×11 추정이라 `저주 코인 「외상 장부」` 칩이 글자보다 ~45px(논리) 넓게 빔 `out/ver2b/1280x720/fx56/curse_market_pc_4result.png` — 낮음. `event_layout.js resultChipLayout`(measureText 폭) |
+| 상점 면 강화 1회 후 — 토스트·딜러 사유·버튼 흐림·고르기 화면·소모품 연속 구매 프레임 | ✔ | | | `fx59/upgrade_{pick,after,second}`·`flicker_buy*` |
+| 보상 소모품 칸 가득 — `교체` 태그·교체 고르기 창(FX62) | ✔ | | | 교체 창 부제가 오른쪽 끝까지 꽉 참(넘침 없음) |
+| 타격 연출 원형 6종(burst·fire·shock·spike·blunt·mirror) × 4단계 × 4프레임 | ✔ | | | `out/ver2b/sheets/1280x720/hit_*.png` — 체력 숫자·막대·의도 칩 가림 없음 |
+| 분홍 칩 아이콘(FX74) — 허브·상점·전투 HUD·보상 | ✔ | | | |

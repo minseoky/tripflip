@@ -6,6 +6,20 @@ export const CHOICE_LAYOUT = Object.freeze({ top: 240, bottom: 358, minTop: 226,
  * items: [{ lines, reason, linesInline?, chips? }] (chips = FX56 참조 칩 줄을 문구 아래에 하나 더 그리나, lines = 문구 줄 수, reason = 불충족 이유 줄을 따로 그리나, linesInline = 이유를 우측에 붙일 때(폭이 줄어듦)의 줄 수).
  * 반환 { top, rects: [{ y, h, labelY, reasonY|null, maxLines }], overflow }  (y·labelY·reasonY 는 캔버스 논리 좌표)
  */
+/** 결과 칩 줄(VER2b): 폭 = 실제 문구 폭 + 여백 14(+ 코인 그림 18), 오른쪽 끝 460 을 넘으면 다음 줄, 최대 9개. measure(text) → px. */
+export function resultChipLayout(fx, measure, { x0 = 16, y0 = 0, right = 460 } = {}) {
+  const out = [];
+  let x = x0;
+  let y = y0;
+  fx.slice(0, 9).forEach((e, i) => {
+    const w = Math.ceil(measure(e.text)) + 14 + (e.coin ? 18 : 0);
+    if (x + w > right && x > x0) { x = x0; y += 18; }
+    out.push({ e, i, x, y, w, h: 16 });
+    x += w + 6;
+  });
+  return out;
+}
+
 export function choiceLayout(items, o = {}) {
   const L = { ...CHOICE_LAYOUT, ...o };
   const n = items.length;

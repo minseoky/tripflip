@@ -6,9 +6,11 @@ import sys
 from PIL import Image
 
 W = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-OUT = f'{W}/out/fx65'
+OUT = os.environ.get('FX65_OUT', f'{W}/out/fx65')  # VER2b: 다른 뷰포트 캡처(out/ver2b/<WxH>/fx65)
 VP = sys.argv[1] if len(sys.argv) > 1 else 'pc'
 MODE = sys.argv[2] if len(sys.argv) > 2 else 'shots'
+SOUT = os.environ.get('FX65_SHEET_OUT', OUT)  # VER2b: 컨테이너가 만든 root 디렉터리 대신 호스트 쓰기 가능 위치
+os.makedirs(SOUT, exist_ok=True)
 SCALE = int(sys.argv[3]) if len(sys.argv) > 3 else 2
 meta = json.load(open(f'{OUT}/raw/{VP}_{MODE}.json'))
 rect = meta['rect']
@@ -49,7 +51,7 @@ for fx in fxs:
         row = [crop(s['file'], s['cx'], s['cy'], s['w'], s['h']) for s in sorted(shots, key=lambda s: s['col'])]
         rows.append(row)
         if MODE == 'shots':
-            sheet([row], f'{OUT}/hit_{fx}_{lv}_{VP}.png')
+            sheet([row], f'{SOUT}/hit_{fx}_{lv}_{VP}.png')
     pre = {'shots': 'hit', 'group': 'hitgroup', 'boss': 'hitboss'}[MODE]
-    sheet(rows, f'{OUT}/{pre}_{fx}_sheet_{VP}.png' if MODE == 'shots' else f'{OUT}/{pre}_{fx}_{VP}.png')
+    sheet(rows, f'{SOUT}/{pre}_{fx}_sheet_{VP}.png' if MODE == 'shots' else f'{SOUT}/{pre}_{fx}_{VP}.png')
     print(fx, len(rows), 'rows')
