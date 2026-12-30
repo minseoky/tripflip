@@ -46,14 +46,14 @@ def serve(route):
         route.fulfill(status=200, body=f.read(), headers={'content-type': ctype, 'cache-control': 'no-store'})
 
 
-def open_page(p, w, h):
+def open_page(p, w, h, ss=1.5):
     br = p.chromium.launch(args=ARGS)
     pg = br.new_page(viewport={'width': w, 'height': h})
     logs = []
     pg.on('console', lambda m: logs.append(f'[{m.type}] {m.text}'))
     pg.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
     pg.route(HOST + '/**', serve)
-    pg.goto(f'{HOST}/assets/intro3d/scene/index.html?w={w}&h={h}')
+    pg.goto(f'{HOST}/assets/intro3d/scene/index.html?w={w}&h={h}&ss={ss}')
     pg.wait_for_function('window.introReady || window.introError', timeout=120000)
     err = pg.evaluate('window.introError || null')
     if err:
@@ -75,6 +75,7 @@ def main():
     ap.add_argument('--frames', default='0-449')
     ap.add_argument('--w', type=int, default=1920)
     ap.add_argument('--h', type=int, default=1080)
+    ap.add_argument('--ss', type=float, default=1.5)
     ap.add_argument('--out', default='out/intro1/frames')
     ap.add_argument('--prefix', default='f_')
     ap.add_argument('--verify', action='store_true')
@@ -87,7 +88,7 @@ def main():
     os.makedirs(os.path.join(ROOT, a.out), exist_ok=True)
     with sync_playwright() as p:
         t_launch = time.time()
-        br, pg, logs = open_page(p, a.w, a.h)
+        br, pg, logs = open_page(p, a.w, a.h, a.ss)
         t_ready = time.time() - t_launch
         info = {'ready_sec': round(t_ready, 2), 'w': a.w, 'h': a.h, 'frames': [], 'chromium': br.version}
         if a.glb:
@@ -129,7 +130,7 @@ def main():
                 same[n] = (h == hashes[n])
             br.close()
             # 새 브라우저 프로세스에서도 같은지
-            br2, pg2, _ = open_page(p, a.w, a.h)
+            br2, pg2, _ = open_page(p, a.w, a.h, a.ss)
             fresh = {}
             for n in frames:
                 r = pg2.evaluate(GRAB, n)

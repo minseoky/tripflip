@@ -25,7 +25,7 @@ T_MAD_POP = 2.5    # ② MAD 가 이웃 중앙값의 몇 배면 튐
 T_MAD_MIN = 1.2    # ② 튐 판정 최소 MAD
 T_STATIC = 0.05    # ② 정지 구간 MAD 상한
 T_OSC = 0.12       # ③ 타일 고주파 왕복 변화/평균
-T_BAND = 0.5       # ④ 사용 레벨/범위 비율 하한
+T_BAND = 0.5       # ④ 얕은 그라디언트에서 2레벨 이상 단차 비율 상한
 T_ACC = 1e-6       # ⑤ 가속 좌우 극한 차(m/frame², h=1e-3 수치 미분 잡음 ~1e-8 의 100배)
 T_STRETCH = 60.0   # ⑥ 변 늘어남 비 상한(녹기 전 대비)
 T_AXIS = 0.08      # ⑥ 정점–링 중심 거리 상한(m) — 넘으면 떠 있는 조각
@@ -56,24 +56,24 @@ def tile_hf(y2, gx=16, gy=9):
 
 
 def banding(g, ts=120):
-    worst, count = 1.0, 0
+    """밴딩 = 얕은 그라디언트(평균 경사 < 0.6 레벨/px, 범위 ≥ 6)에서 0 아닌 이웃 차의 절반 넘게가 2레벨 이상 건너뜀.
+    (8비트 양자화된 매끈한 그라디언트는 1레벨 단차만 생긴다. 가파른 부드러운 경계는 경사 조건으로 제외)"""
+    worst, count = 0.0, 0
     H, W = g.shape
     for y in range(0, H - ts + 1, ts):
         for x in range(0, W - ts + 1, ts):
-            t = g[y:y + ts, x:x + ts]
-            dy = np.abs(np.diff(t.astype(np.int16), axis=0))
-            dx = np.abs(np.diff(t.astype(np.int16), axis=1))
-            # 매끈한 그라디언트 타일만: 평균 경사 작고 급경계(99.5% 경사 > 4) 없음 — 물체 경계가 섞인 타일은 밴딩이 아니다
-            if dx.mean() + dy.mean() > 1.5 or max(np.percentile(dx, 99.5), np.percentile(dy, 99.5)) > 4:
+            t = g[y:y + ts, x:x + ts].astype(np.int16)
+            dx = np.abs(np.diff(t, axis=1)); dy = np.abs(np.diff(t, axis=0))
+            if dx.mean() + dy.mean() > 0.6 or max(np.percentile(dx, 99.5), np.percentile(dy, 99.5)) > 4:
                 continue
-            lo, hi = np.percentile(t, 2), np.percentile(t, 98)
-            span = hi - lo
-            if span < 8:
+            if np.percentile(t, 98) - np.percentile(t, 2) < 6:
                 continue
-            u = np.unique(t[(t >= lo) & (t <= hi)]).size
-            r = u / (span + 1)
-            worst = min(worst, r)
-            if r < T_BAND:
+            d = np.concatenate([dx[dx > 0], dy[dy > 0]])
+            if d.size < 50:
+                continue
+            r = float((d >= 2).mean())
+            worst = max(worst, r)
+            if r > T_BAND:
                 count += 1
     return worst, count
 
@@ -137,7 +137,7 @@ def main():
         else:
             r['dL'], r['mad'], r['chi2'] = 0.0, 0.0, 0.0
         hfs.append(tile_hf(box_down(y, 2)))
-        bw, bc = banding(im[..., 1]) if n < post_q else (1.0, 0)
+        bw, bc = banding(im[..., 1]) if n < post_q else (0.0, 0)
         r['band_worst'], r['band_tiles'] = round(bw, 3), bc
         cnt, exact = classify(im)
         tot = cnt.sum(); bg = sum(cnt[i] for i in BG)
@@ -145,6 +145,16 @@ def main():
         r['pm_nobg'] = round(float(pm / max(tot - bg, 1)), 4)
         r['purple_nobg'] = round(float(sum(cnt[i] for i in PURPLE) / max(tot - bg, 1)), 4)
         r['pal_exact'] = round(exact, 4)
+        # 지각 기준 보라: HSV 색상 255–330°, 채도 > 0.25, 명도 > 0.12 인 픽셀 / 명도 > 0.12 픽셀(trip32 최근접은 청회색도 보라로 분류해 과대평가)
+        hs = im[::4, ::4].reshape(-1, 3).astype(np.float32) / 255
+        mx, mn = hs.max(1), hs.min(1)
+        sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+        rr, gg, bb = hs[:, 0], hs[:, 1], hs[:, 2]
+        dlt = np.maximum(mx - mn, 1e-6)
+        hue = np.where(mx == rr, ((gg - bb) / dlt) % 6, np.where(mx == gg, (bb - rr) / dlt + 2, (rr - gg) / dlt + 4)) * 60
+        lit = mx > 0.12
+        r['purple_hue'] = round(float(((hue >= 255) & (hue <= 330) & (sat > 0.25) & lit).sum() / max(lit.sum(), 1)), 4)
+        pm_by_shot.setdefault(r['shot'] + '_hue', []).append(r['purple_hue'])
         pm_by_shot.setdefault(r['shot'], []).append(r['pm_nobg'])
         rows.append(r)
         prev, prev_hist = {'L': L, 'yd': yd}, hist
@@ -165,7 +175,14 @@ def main():
 
     # ① 휘도
     lum_all = [r['frame'] for r in rows if abs(r['dL']) > T_LUM]
-    lum_bad = [f for f in lum_all if f not in excused]
+    # 이름 있는 의도 변화 구간: 그 안에서 dL 부호가 한 방향(단조)일 때만 ① 예외 — 왕복(깜빡임)은 여전히 위반
+    monotone_ok = set()
+    for ch in tl.get('intendedChanges', []):
+        a0, a1 = ch['frames']
+        ds = [rows[f]['dL'] for f in range(a0, a1 + 1)]
+        if all(d <= 0.05 for d in ds) or all(d >= -0.05 for d in ds):
+            monotone_ok |= set(range(a0, a1 + 1))
+    lum_bad = [f for f in lum_all if f not in excused and f not in monotone_ok]
     # ② MAD 튐 + 정지 구간
     mads = np.array([r['mad'] for r in rows])
     pop_all, pop_bad = [], []
@@ -211,9 +228,15 @@ def main():
         vl, vr = (p0 - pm1) / h, (pp1 - p0) / h
         al, ar = (p0 - 2 * pm1 + pm2) / h ** 2, (pp2 - 2 * pp1 + p0) / h ** 2
         dj = float(np.abs(ar - al).max())
-        worst_acc = max(worst_acc, dj)
         if dj > T_ACC:
-            acc_jumps.append((f, round(dj, 5)))
+            # h 를 1/10 로 줄여 다시 잰다: 가속 불연속이면 그대로, 저크 불연속(C2 유지)이면 h 에 비례해 줄어든다
+            g = h / 10
+            q0, qm1, qm2, qp1, qp2 = cam_vec(f), cam_vec(f - g), cam_vec(f - 2 * g), cam_vec(f + g), cam_vec(f + 2 * g)
+            dj2 = float(np.abs((qp2 - 2 * qp1 + q0) / g ** 2 - (q0 - 2 * qm1 + qm2) / g ** 2).max())
+            if dj2 > 0.5 * dj:
+                acc_jumps.append((f, dj, dj2))
+            dj = dj2
+        worst_acc = max(worst_acc, dj)
         if float(np.abs(vr - vl).max()) > 1e-5:
             vel_jumps.append(f)
     # 수치 미분 잡음 기준: h=1e-3 에서 C2 함수의 좌우 극한 차는 O(h·jerk) ≈ 1e-8 — 카메라 가속 자체가 ~1e-4 라 1e-6 이면 불연속을 놓치지 않는다
@@ -287,7 +310,7 @@ def main():
         Image.fromarray(np.concatenate([np.asarray(Image.fromarray(last).resize((960, 540), Image.BOX)), np.asarray(hub.resize((960, 540), Image.NEAREST))], 1)).save(os.path.join(ROOT, f'out/intro1/seam_{a.tag}.png'))
     summary = {
         'tag': a.tag, 'frames': N, 'cuts_timeline': cuts, 'excused_frames': sorted(excused),
-        '1_luma_delta': {'threshold': T_LUM, 'over': lum_all, 'unexcused': lum_bad, 'max_abs_unexcused': max([abs(rows[f]['dL']) for f in lum_bad], default=0)},
+        '1_luma_delta': {'threshold': T_LUM, 'over': lum_all, 'unexcused': lum_bad, 'intended_monotone': sorted(monotone_ok), 'max_abs_unexcused': max([abs(rows[f]['dL']) for f in lum_bad], default=0)},
         '2_mad': {'pop_all': pop_all, 'pop_unexcused': pop_bad, 'static_frames': len(static), 'static_jitter': static_bad, 'hold_frames_identical': hold_same},
         '3_hf_oscillation': {'threshold': T_OSC, 'over': osc_all, 'unexcused': osc_bad, 'max': max(r['osc'] for r in rows)},
         '4_banding': {'frames_with_banded_tiles': band_bad, 'checked_until': post_q - 1},
@@ -295,7 +318,7 @@ def main():
         '6_deform': {'audit': audit, 'range_sweep': rng},
         '7_cuts': {'expected': expected, 'detected': detected, 'match': detected == expected},
         'purple_magenta_nobg': {k: {'mean': round(float(np.mean(v)), 4), 'max': round(float(np.max(v)), 4)} for k, v in pm_by_shot.items()},
-        'final_frame': {'pm_nobg': rows[-1]['pm_nobg'], 'purple_nobg': rows[-1]['purple_nobg'], 'pal_exact': rows[-1]['pal_exact']},
+        'final_frame': {'pm_nobg': rows[-1]['pm_nobg'], 'purple_nobg': rows[-1]['purple_nobg'], 'purple_hue': rows[-1]['purple_hue'], 'pal_exact': rows[-1]['pal_exact']},
         'seam': seam,
     }
     viol = len(lum_bad) + len(pop_bad) + len(static_bad) + len(osc_bad) + len(band_bad) + len(acc_jumps) + len(vel_jumps) + len(overshoot) \
@@ -304,7 +327,7 @@ def main():
     summary['violations_total'] = viol
     with open(os.path.join(ROOT, f'out/intro1/metrics_{a.tag}.json'), 'w') as f:
         json.dump(summary, f, indent=1)
-    keys = ['frame', 'shot', 'L', 'dL', 'mad', 'chi2', 'osc', 'band_worst', 'band_tiles', 'pm_nobg', 'purple_nobg', 'pal_exact']
+    keys = ['frame', 'shot', 'L', 'dL', 'mad', 'chi2', 'osc', 'band_worst', 'band_tiles', 'pm_nobg', 'purple_nobg', 'purple_hue', 'pal_exact']
     with open(os.path.join(ROOT, f'out/intro1/metrics_{a.tag}.csv'), 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=keys); w.writeheader()
         for r in rows:

@@ -35,6 +35,12 @@ uniform float uExposure, uSat, uCA, uLens, uGhost, uVignette, uSplit, uHue, uBlo
 uniform vec3 uTint;
 varying vec2 vUv;
 
+// 슈퍼샘플 축소: 출력 1px 안의 4점(±¼px) 쌍선형 평균 = 대략 박스 필터(장면 RT 는 출력의 ss 배)
+vec3 sampleMain(vec2 uv) {
+  vec2 q = 0.25 / uRes;
+  return 0.25 * (texture2D(tMain, uv + vec2(-q.x, -q.y)).rgb + texture2D(tMain, uv + vec2(q.x, -q.y)).rgb
+               + texture2D(tMain, uv + vec2(-q.x, q.y)).rgb + texture2D(tMain, uv + vec2(q.x, q.y)).rgb);
+}
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec3 hueRot(vec3 c, float a) {
@@ -52,9 +58,9 @@ void main() {
   vec2 dir = d / max(sqrt(r2), 1e-4) / asp;
   vec2 off = dir * uCA / 1080.0 * (0.25 + 1.6 * r2);         // 색수차: 1080 기준 px, 가장자리로 갈수록
   vec3 c;
-  c.r = texture2D(tMain, uv + off).r;
-  c.g = texture2D(tMain, uv).g;
-  c.b = texture2D(tMain, uv - off).b;
+  c.r = sampleMain(uv + off).r;
+  c.g = sampleMain(uv).g;
+  c.b = sampleMain(uv - off).b;
   if (uGhost > 0.0) {
     vec3 g1 = texture2D(tG1, uv + off * 2.0).rgb;
     vec3 g2 = texture2D(tG2, uv - off * 2.0).rgb;
@@ -145,11 +151,11 @@ void main() {
 }`;
 
 export class Post {
-  constructor(renderer, width, height) {
+  constructor(renderer, width, height, ss = 1) {
     this.r = renderer;
     this.w = width; this.h = height;
     const hf = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.main = new THREE.WebGLRenderTarget(Math.round(width * ss), Math.round(height * ss), { type: THREE.HalfFloatType, samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const gw = Math.round(width / 2), gh = Math.round(height / 2);
     this.g1 = new THREE.WebGLRenderTarget(gw, gh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.g2 = new THREE.WebGLRenderTarget(gw, gh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });

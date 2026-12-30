@@ -161,13 +161,11 @@ void main() {
     float diffP = max(dot(N, L), 0.0) / (1.0 + uLightAtt * dist * dist);
     diffP *= mix(1.0 - uShadowK, 1.0, shadowAt(N));
     // 평면화(S4): 점광원 감쇠·그림자 대신 화면 고정 방향의 2D 조명으로 섞는다
-    float diffF = uFlatGain * (0.45 + 0.55 * max(dot(N, uFlatDir), 0.0));
+    float diffF = uFlatGain * (0.3 + 0.7 * max(dot(N, uFlatDir), 0.0));
+    // 셰이딩 단계는 2D 조명 성분에만 건다: 점광원 감쇠를 양자화하면 곡선형 명암 띠가 카메라·혼합비에 따라 움직인다(r3 결함)
+    if (uShadeSteps < 31.5) diffF = floor(diffF / uFlatGain * uShadeSteps + 0.5) / uShadeSteps * uFlatGain;
     float diff = mix(diffP, diffF, uFlatLight);
     float fill = max(dot(N, uFillDir), 0.0) * (1.0 - uFlatLight);
-    if (uShadeSteps < 31.5) {
-      diff = floor(diff * uShadeSteps * 1.6 + 0.5) / (uShadeSteps * 1.6);
-      fill = floor(fill * uShadeSteps + 0.5) / uShadeSteps;
-    }
     vec3 amb = mix(uAmbGround, uAmbSky, 0.5 + 0.5 * N.y);
     col = albedo * (amb + uLightColor * diff + uFillColor * fill) + emis;
   }
@@ -200,7 +198,7 @@ export function makeGlobals() {
     uShadowOn: { value: 1 },
     uShadowK: { value: 0.75 },
     uFlatLight: { value: 0 },
-    uFlatDir: { value: new THREE.Vector3(-0.35, 0.75, 0.55).normalize() },
+    uFlatDir: { value: new THREE.Vector3(-0.5, 0.2, 0.65).normalize() },  // 정면·왼쪽 위주: 벽은 중간 단계(T29), 바닥은 어두운 단계 → 바탕색(T01) (r4: 바닥이 T06 자주로 걸림)
     uFlatGain: { value: 1 },
     uShadeSteps: { value: 32 },
     uFogColor: { value: new THREE.Vector3() },

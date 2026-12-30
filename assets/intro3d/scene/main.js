@@ -10,7 +10,7 @@ import { Post } from './post.js';
 
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
-export function createIntro(canvas, tl, { width, height }) {
+export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
@@ -69,7 +69,7 @@ export function createIntro(canvas, tl, { width, height }) {
   G.uFogColor.value.copy(linear(S.fog.color));
   const lightBase = linear(S.light.color);
 
-  const post = new Post(renderer, width, height);
+  const post = new Post(renderer, width, height, ss);  // ss: 장면 슈퍼샘플 배율(얇은 형상 반짝임 억제)
   const P = (name, f) => evalTrack(tl.tracks[name], f);
   const fps = tl.meta.fps;
 
@@ -156,7 +156,7 @@ export function createIntro(canvas, tl, { width, height }) {
     // 천장(+형광등 갓·관)은 S4 에서 사라진다(직교 투영에서 카메라와 장면 사이를 가리므로)
     const ca = P('ceiling.alpha', f);
     byId.chair.visible = P('chair.visible', f) > 0.5;
-    for (const id of ['ceiling', 'lamp_housing', 'lamp_tube', 'outside']) {
+    for (const id of ['ceiling', 'lamp_housing', 'lamp_tube', 'outside', 'wall_back']) {
       const o = byId[id], u = o.material.userData.local;
       u.uAlpha.value = ca;
       o.material.transparent = ca < 0.999;
@@ -201,9 +201,9 @@ export function createIntro(canvas, tl, { width, height }) {
     const pd = byId.puddle;
     const pr = smooth(0.0, 0.35, form);
     pd.visible = pr > 0.0005;
-    pd.scale.set(pr * 1.15, 1, pr * 0.55);
+    pd.scale.set(pr * 1.6, 1, pr * 0.8);
     pd.material.userData.local.uAlpha.value = Math.min(pr * 1.5, 1);
-    pd.material.userData.local.uColor.value.copy(linear(0x1aa0c8)).lerp(linear(0x120a2a), smooth(0.4, 1.0, form)).multiplyScalar(1.0);
+    pd.material.userData.local.uColor.value.copy(linear(0x1aa0c8)).lerp(linear(0x34f0ff), smooth(0.4, 1.0, form)).multiplyScalar(0.8);  // 웅덩이는 밝은 시안 고리로 남아 어두운 마커 실루엣을 받친다
     const pgw = P('phone.glow', f);
     byId.phone_screen.material.userData.local.uColor.value.copy(linear(COL.screen)).lerp(linear(0x9cc2e6).multiplyScalar(1.3), pgw);
 
@@ -392,13 +392,16 @@ export function createIntro(canvas, tl, { width, height }) {
     rayInfo: (n, px, py) => {
       apply(n);
       const rc = new THREE.Raycaster();
-      rc.setFromCamera(new THREE.Vector2(px / width * 2 - 1, -(py / height * 2 - 1)), camera);
+      // 원근↔직교 보간 투영에서도 맞도록 near/far 두 점을 역투영해 광선을 만든다
+      const nx = px / width * 2 - 1, ny = -(py / height * 2 - 1);
+      const o0 = new THREE.Vector3(nx, ny, -1).unproject(camera), o1 = new THREE.Vector3(nx, ny, 1).unproject(camera);
+      rc.set(o0, o1.sub(o0).normalize());
       const hits = rc.intersectObjects(objs.filter((o) => o.visible), false);
       if (!hits.length) return null;
       const P = hits[0].point;
       const toL = (v) => { const q = new THREE.Vector4(v.x, v.y, v.z, 1).applyMatrix4(G.uShadowMatrix.value); return [q.x / q.w * 0.5 + 0.5, q.y / q.w * 0.5 + 0.5, q.z / q.w * 0.5 + 0.5]; };
       const lp = toL(P);
-      const pos = hand.geometry.attributes.position.array;
+      const pos = hand.visible && hand.geometry.attributes.position ? hand.geometry.attributes.position.array : [];
       let best = null;
       for (let i = 0; i < pos.length; i += 3) {
         const h = toL(new THREE.Vector3(pos[i], pos[i + 1], pos[i + 2]));

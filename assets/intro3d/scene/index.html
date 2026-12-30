@@ -18,13 +18,13 @@
 <script type="module">
 import { createIntro } from './main.js';
 const q = new URLSearchParams(location.search);
-const width = +(q.get('w') || 1920), height = +(q.get('h') || 1080);
+const width = +(q.get('w') || 1920), height = +(q.get('h') || 1080), ss = +(q.get('ss') || 1.5);
 const tl = await (await fetch('../timeline.json')).json();
 const canvas = document.getElementById('c');
 canvas.width = width; canvas.height = height;
 canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
 try {
-  window.intro = createIntro(canvas, tl, { width, height });
+  window.intro = createIntro(canvas, tl, { width, height, ss });
   window.introTimeline = tl;
   window.introReady = true;
 } catch (e) {

@@ -40,18 +40,22 @@ export function buildRoom(G, seed) {
     const strip = 0.4;
     // 안쪽 벽(z0): 창 구멍 x -0.62..0.62, y 0.98..1.88
     const wx0 = -0.62, wx1 = 0.62, wy0 = 0.98, wy1 = 1.88;
-    for (let x = x0; x < x1 - 1e-6; x += strip) {
-      const xa = x, xb = Math.min(x + strip, x1);
-      const segs = (xb <= wx0 || xa >= wx1) ? [[0.1, h]] : [[0.1, wy0], [wy1, h]];
-      for (const [ya, yb] of segs) {
-        // 창 옆 조각은 창 테두리에 맞춰 자른다
-        const cuts = [[xa, xb]];
-        for (const [ca, cb] of cuts) b.quad([ca, ya, z0], [cb, ya, z0], [cb, yb, z0], [ca, yb, z0], COL.wall);
-      }
-      if (!(xb <= wx0 || xa >= wx1)) {
-        // 창 좌우 남는 띠
-        if (xa < wx0) b.quad([xa, wy0, z0], [wx0, wy0, z0], [wx0, wy1, z0], [xa, wy1, z0], COL.wall);
-        if (xb > wx1) b.quad([wx1, wy0, z0], [xb, wy0, z0], [xb, wy1, z0], [wx1, wy1, z0], COL.wall);
+    // 창 벽: 띠 경계 + 창 테두리(x)와 창 위아래(y)로 나눈 격자 — 모든 칸이 이웃과 변 전체를 공유(T-접합 0, r4 틈선 결함)
+    const rs = R('strips'), tones = [];
+    for (let i = 0; i < 12; i++) tones.push(new THREE.Color(COL.wall).multiplyScalar(1 + (rs() - 0.5) * 0.05).getHex());
+    const this_strip_tone = (xa) => tones[Math.min(11, Math.floor((xa - x0) / strip + 1e-6))];  // 띠마다 같은 명도(창 옆 조각도 같은 띠 색)
+    const xs = [];
+    for (let x = x0; x < x1 - 1e-6; x += strip) xs.push(x);
+    xs.push(x1, wx0, wx1);
+    xs.sort((p, q) => p - q);
+    const ys = [0.1, wy0, wy1, h];
+    for (let i = 0; i < xs.length - 1; i++) {
+      const xa = xs[i], xb = xs[i + 1];
+      if (xb - xa < 1e-6) continue;
+      const tone = this_strip_tone(xa);
+      for (let j = 0; j < 3; j++) {
+        if (j === 1 && xa >= wx0 - 1e-6 && xb <= wx1 + 1e-6) continue;  // 창 구멍
+        b.quad([xa, ys[j], z0], [xb, ys[j], z0], [xb, ys[j + 1], z0], [xa, ys[j + 1], z0], tone, 0);
       }
     }
     // 왼벽(x0), 오른벽(x1), 뒷벽(z1)
@@ -60,23 +64,18 @@ export function buildRoom(G, seed) {
       b.quad([x0, 0.1, zb], [x0, 0.1, za], [x0, h, za], [x0, h, zb], COL.wall);
       b.quad([x1, 0.1, za], [x1, 0.1, zb], [x1, h, zb], [x1, h, za], COL.wall);
     }
-    for (let x = x0; x < x1 - 1e-6; x += strip) b.quad([x + strip, 0.1, z1], [x, 0.1, z1], [x, h, z1], [x + strip, h, z1], COL.wall);
     // 걸레받이
     const bb = 0.012;
     b.box([0, 0.05, z0 + bb], [x1 - x0, 0.1, bb * 2], COL.wallLow);
     b.box([x0 + bb, 0.05, 0], [bb * 2, 0.1, z1 - z0], COL.wallLow);
     b.box([x1 - bb, 0.05, 0], [bb * 2, 0.1, z1 - z0], COL.wallLow);
-    b.box([0, 0.05, z1 - bb], [x1 - x0, 0.1, bb * 2], COL.wallLow);
     // 장판: 폭 0.16 널, 엇갈린 이음, 널마다 시드 명도(±4%) — 체커처럼 보이지 않게 차이를 작게
     const rp = R('planks');
     let k = 0;
+    // 널은 방 길이 전체 한 장(가로 이음 없음 → T-접합 0, r4 틈선 결함)
+    void rp;
     for (let x = x0; x < x1 - 1e-6; x += 0.16, k++) {
-      let z = z0 - rp() * 0.9;
-      while (z < z1 - 1e-6) {
-        const za = Math.max(z, z0), zb = Math.min(z + 0.9, z1);
-        if (zb > za) b.quad([x, 0, zb], [Math.min(x + 0.16, x1), 0, zb], [Math.min(x + 0.16, x1), 0, za], [x, 0, za], COL.floorA, 0.04);
-        z += 0.9;
-      }
+      b.quad([x, 0, z1], [Math.min(x + 0.16, x1), 0, z1], [Math.min(x + 0.16, x1), 0, z0], [x, 0, z0], COL.floorA, 0.04);
     }
     // 받침면: 널·벽지 띠의 T-접합 서브픽셀 틈으로 배경이 깜빡이지 않게 같은 색 면을 바로 뒤에 깐다(INTRO1 r1 결함)
     const e = 0.004;
@@ -86,8 +85,13 @@ export function buildRoom(G, seed) {
     }
     b.quad([x0 - e, 0, z1], [x0 - e, 0, z0], [x0 - e, h, z0], [x0 - e, h, z1], COL.wall, 0);
     b.quad([x1 + e, 0, z0], [x1 + e, 0, z1], [x1 + e, h, z1], [x1 + e, h, z0], COL.wall, 0);
-    b.quad([x1, 0, z1 + e], [x0, 0, z1 + e], [x0, h, z1 + e], [x1, h, z1 + e], COL.wall, 0);
     add(mesh(G, b, {}, 'room_shell', { foldable: false }));
+    // 뒷벽(z +2.0, 카메라 뒤): 직교 하이앵글에서 카메라 뒤·아래가 near 평면 앞에 들어오므로 천장과 함께 S4 에서 페이드
+    const bw = new Builder(R('backwall'), 0.025);
+    for (let x = x0; x < x1 - 1e-6; x += strip) bw.quad([x + strip, 0.1, z1], [x, 0.1, z1], [x, h, z1], [x + strip, h, z1], COL.wall);
+    bw.box([0, 0.05, z1 - bb], [x1 - x0, 0.1, bb * 2], COL.wallLow);
+    bw.quad([x1, 0, z1 + e], [x0, 0, z1 + e], [x0, h, z1 + e], [x1, h, z1 + e], COL.wall, 0);
+    add(mesh(G, bw, {}, 'wall_back', { foldable: false }));
     // 천장(S4 에서 페이드아웃)
     const cb = new Builder(R('ceil'), 0.02);
     for (let x = x0; x < x1 - 1e-6; x += 0.8) for (let z = z0; z < z1 - 1e-6; z += 0.8) {
@@ -129,7 +133,7 @@ export function buildRoom(G, seed) {
     const bl = new Builder(R('blind'), 0.03);
     for (let y = y1 - fr - 0.02; y > y0 + 0.42; y -= 0.032) {
       bl.push(M.t(0, y, z + 0.075)).push(M.rx(0.35));
-      bl.box([0, 0, 0], [x1 - x0 - 2 * fr - 0.01, 0.004, 0.026], COL.blind);
+      bl.box([0, 0, 0], [x1 - x0 - 2 * fr - 0.01, 0.007, 0.026], COL.blind);
       bl.pop().pop();
     }
     bl.box([0, y1 - fr - 0.01, z + 0.075], [x1 - x0 - 2 * fr, 0.02, 0.035], COL.white);
@@ -176,7 +180,7 @@ export function buildRoom(G, seed) {
     cp.quad([-0.42, 0.004, 1.5], [0.42, 0.004, 1.5], [0.42, 0.004, 0], [-0.42, 0.004, 0], 0x8a2a1a, 0.03);
     cp.quad([-0.46, 0.003, 1.5], [-0.42, 0.003, 1.5], [-0.42, 0.003, 0], [-0.46, 0.003, 0], 0xd9a01a, 0);
     cp.quad([0.42, 0.003, 1.5], [0.46, 0.003, 1.5], [0.46, 0.003, 0], [0.42, 0.003, 0], 0xd9a01a, 0);
-    const cm = mesh(G, cp, { noShadow: true }, 'carpet', { foldable: false });
+    const cm = mesh(G, cp, { noShadow: true, emissive: 0x8a2a1a, emissiveK: 0.35 }, 'carpet', { foldable: false });  // 어두운 평면 조명에서도 붉은색 유지
     cm.position.set(0, 0, z + 0.02);
     add(cm);
 
@@ -422,7 +426,7 @@ export function buildRoom(G, seed) {
   {
     const b = new Builder(R('marker'), 0.0);
     // 무그 실루엣(버섯 갓 + 짧은 몸 + 작은 발 둘), 높이 0.3m
-    b.push(M.s(1.7));
+    b.push(M.s(1.6));
     b.lathe([[0.075, 0.0], [0.07, 0.05], [0.05, 0.1]], 8, COL.marker, { capBottom: true, capTop: false });
     b.lathe([[0.05, 0.1], [0.115, 0.115], [0.12, 0.15], [0.09, 0.2], [0.03, 0.235], [0.0, 0.24]], 8, COL.marker, { capBottom: true, capTop: false });
     b.box([-0.04, 0.012, 0.01], [0.04, 0.024, 0.05], COL.marker);
