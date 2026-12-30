@@ -1,0 +1,95 @@
+# INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크)
+
+> 상태: 스파이크 완료(2026-12-30). 15초 시연 컷 「녹아내림 → 평면화」. 게임 코드·데이터 변경 없음, 커밋 없음.
+> 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
+
+## 1. 왜 이 방식인가
+- **엔진 중립 산출물**: 영상(VP9/H.264) + 원본 씬 소스(three.js, 외부 에셋 0) + `timeline.json` + `.glb`. 웹은 영상만 재생(three.js 번들 불필요, 모바일 안전). 스팀 이식 때 같은 원본으로 재렌더·실시간 재구성 모두 가능.
+- **자막·대사·오디오를 굽지 않는다**: 국제화·볼륨 분리. 오디오는 `timeline.json audioCues` 에 이름만.
+- **결정성**: `renderFrame(n)` 순수 함수(시계·Math.random 없음, 시드 PRNG, 잔상도 n-3·n-6 을 다시 그림). 헤드리스 캡처·부분 재렌더·스팀 재구현의 전제.
+
+## 2. 구조
+```
+assets/intro3d/
+  timeline.json   카메라·손·변형·색·포스트 트랙, 샷 경계, 의도된 flicker·단계, 오디오 큐 이름
+  schema.md       좌표계·트랙 보간식·셰이더 식(Godot/Unity 재구성용)
+  scene/          three.js 씬(main·timeline·room·hand·materials·post·prng, index.html 하니스)
+  glb/            intro_room.glb, intro_hand.glb (GLTFExporter)
+tools/intro3d/
+  render.sh / render_frames.py   도커 Chromium(SwiftShader WebGL2) 프레임 캡처(+ --verify 결정성, --audit, --camera, --glb)
+  encode.sh       rlyeh-ffmpeg: VP9 2패스 CRF24 webm + H.264 CRF16 yuv420p mp4(무음)
+  frame_metrics.py   자동 지표 ①–⑦ + 보라 비율 + 이음 평가
+  review_sheets.py   컨택트 시트(매 5프레임 6×4 / 전환 3×3)·크롭·연속 프레임 비교
+  timeline_eval.py   타임라인 파이썬 참조 구현
+  probe_*.py · osc_where.py · pw.sh   결함 추적 도구(물체별 기여·그림자 전용 숨김·레이캐스트·진동 타일)
+  vendor/         three 0.188.0 고정(npm, MIT LICENSE.three.txt). 저장소 package.json 과 무관
+out/intro1/       영상·4K 정지·시트·지표·검토 기록(review_round_N.md)
+```
+
+## 3. 재현
+```bash
+npm ci --prefix tools/intro3d/vendor                       # three 0.188.0 (package-lock 고정)
+bash tools/intro3d/render.sh --frames 0-449 --audit --camera   # → out/intro1/frames/f_NNNN.png (도커 lunch-pw:1, --cpus 3, nice 19)
+bash tools/intro3d/render.sh --frames 100,250 --verify        # 결정성: 역순·새 프로세스 재렌더 바이트 동일
+nice -n 19 python3 tools/intro3d/frame_metrics.py --frames out/intro1/frames --tag final
+python3 tools/intro3d/review_sheets.py sheets --frames out/intro1/frames --out out/intro1/review/final
+bash tools/intro3d/encode.sh out/intro1/frames out/intro1/intro_spike_1080p30
+bash tools/intro3d/render.sh --frames 60,90,118 --w 3840 --h 2160 --ss 1 --out out/intro1/stills4k --prefix k4_   # 4K 정지
+bash tools/intro3d/render.sh --frames 0 --glb                 # glb 재생성
+```
+포트를 열지 않는다(Playwright `page.route` 가 `http://intro3d.local/` 을 저장소 파일에 연결).
+
+### 3.1 소프트웨어 WebGL 확인 결과(가장 먼저 시험)
+`tools/intro3d/probe_webgl.py` — 도커 `lunch-pw:1`(Chromium 131.0.6778.33, headless):
+| 플래그 | 결과 |
+|---|---|
+| `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` | **WebGL2 OK** — ANGLE (Vulkan 1.3 SwiftShader Device (Subzero)), MAX_TEXTURE/RENDERBUFFER/VIEWPORT 8192, EXT_color_buffer_float, MSAA 최대 4 |
+| `--use-gl=angle --use-angle=swiftshader-webgl` | 같음 |
+| 플래그 없음 | 같음(헤드리스 기본이 SwiftShader) |
+대안(`headless=new`, xvfb)은 필요 없었다. 사용 플래그는 첫 줄.
+
+## 4. 시연 컷(15 s, 30 fps, 450 프레임)
+| 샷 | 프레임 | 내용 |
+|---|---|---|
+| S1 방 | 0–119 | 토요일 밤 원룸(숫자 없는 벽시계 11:52), 책상 위 빈 컵라면·영수증·휴대폰(알림 빛, 글자 없음)·반쯤 찢긴 「트립 캔디」 봉지(분홍→시안 파우치, 코인-눈 도안 — 글자·상표 없음)와 캔디 3알(앰버·마젠타·시안). 책상 위로 느린 하이앵글 푸시인. 의도된 형광등 flicker a·b·c |
+| S2 손 | 120–209 (컷) | 어깨 너머 근접: 오른손이 앰버 캔디를 집어(158, 정렬 보정) 들어 올려 손바닥을 보이며 입 쪽으로. 결정적 핸드헬드 |
+| S3 환각 | 210–359 (컷) | POV: 옆으로 뻗은 손. 손끝부터 녹아 시안·마젠타·앰버 가닥으로 늘어지고 물방울 8개가 자유낙하. 방이 깊이·천장 방향으로 늘어나고 비틀림·출렁임, 색수차·잔상·분할 톤 상승, 물건이 카드로 접힘, 창이 카지노 마키(전구·네온·코인-눈 엠블럼)로 점등 |
+| S4 평면화 | 360–449 (연속) | 카메라가 몸을 떠나 천장 쪽으로 오르며 원근→직교(372–420), 천장·뒷벽·바깥 페이드, 2D 조명으로 수렴, 그림자 0, 셰이딩 단계 32→8→6→4→3 과 격자 1920→1600→1280→960→640 을 12프레임 간격(384·396·408·420)으로, trip32 양자화(380–428). 붉은 카펫이 펼쳐지고 끝의 시안 웅덩이에서 무그 실루엣 마커가 섬(396–440). 448–449 홀드(동일) |
+
+## 5. 품질 검토 방식
+- 회차마다 450프레임 전체 렌더 → `frame_metrics.py` → 시트(매 5프레임 6×4 ×4장 + 전환 3×3 ×28장) → 직접 열람(1:1·확대·연속 3프레임) → `out/intro1/review_round_N.md` 에 "프레임 → 문제 → 원인 → 수정".
+- 지표 정의와 임계: `frame_metrics.py` 상단. ① ΔL>2.0(0..255), ② MAD 가 이웃 중앙값 2.5배·1.2 초과 = 튐, 정지 구간 MAD ≤ 0.05, 홀드 바이트 동일, ③ 16×9 타일 라플라시안 에너지가 n-1→n→n+1 에서 부호를 바꿔 왕복하는 크기/평균 > 0.12, ④ 얕은 그라디언트에서 2레벨 이상 단차 비율 > 0.5, ⑤ 타임라인 직접 계산 가속 좌우 극한 차(h=1e-3, 의심 시 1e-4 재측정), 속도 좌우 차, 트랙 넘침, JS↔파이썬 카메라 차, ⑥ NaN·변 늘어남 ≤ 60·정점–링 중심 ≤ 0.08 m(떠 있는 조각)·파라미터 범위 시험, ⑦ MAD>12 & 히스토그램 χ²>0.05 로 검출한 컷 = 타임라인 컷. 의도된 flicker(프레임 +2 복귀)·단계·컷은 예외 목록으로 이름과 함께 처리.
+
+## 6. 결과
+(§9 표 참조 — 최종 회차 수치)
+
+## 7. 스팀 이식 가이드
+### 7.1 시나리오 A — 영상 재생(권장 1안)
+- 같은 webm/mp4 를 재생. Godot 4: `VideoStreamPlayer` 는 **Theora(.ogv)만** 기본 지원 → `encode.sh` 에 ogv 출력 추가(ffmpeg libtheora) 또는 GDExtension(ffmpeg) 사용. Unity: `VideoPlayer` 가 H.264 mp4 를 그대로 재생.
+- 장점: 공수 최소, 결과가 웹과 픽셀 단위로 같음, 저사양 PC 안전. 단점: 해상도 고정(1080p; 4K 모니터에서 업스케일 — 마지막 640 격자 구간은 정수배라 무손실), 용량, 언어별 자막은 엔진 오버레이로.
+### 7.2 시나리오 B — glb + timeline 실시간 재구성
+- `glb/intro_room.glb`·`intro_hand.glb` 가져오기 + `schema.md §3` 트랙 평가기(GDScript/C# 30줄) + §5 셰이더 이식.
+- 셰이더 이식 노트: 플랫 법선은 화면 미분(Godot `cross(dFdx(VERTEX), dFdy(VERTEX))` 뷰공간, Unity `ddx/ddy`). 녹아내림은 정점 셰이더에 속성 `_TIP/_STRAND/_DELAY`·링 중심(aAxis)·aLow 가 필요 — aAxis·aLow 는 포즈마다 바뀌므로 (a) 손 본 스키닝 후 셰이더에서 본 위치로 재계산하거나 (b) 손을 CPU 절차 생성 그대로 옮긴다(`hand.js` 230줄). 투영 보간은 Godot `Camera3D` 의 사용자 투영이 없어 `ShaderMaterial` 의 `PROJECTION_MATRIX` 덮어쓰기 또는 SubViewport 후처리로, Unity 는 `camera.projectionMatrix` 대입. 포스트(블룸·색수차·잔상·픽셀화·팔레트)는 전체화면 패스 5개 — Godot `CompositorEffect`, Unity URP `ScriptableRendererFeature`.
+- 장점: 4K·울트라와이드·고주사율 네이티브, 용량 거의 0, 이후 인터랙티브 연출 가능. 단점: 공수 큼(아래 견적), 엔진별 미세 차이(그림자·톤매핑) 검수 필요, 잔상은 과거 2프레임 재렌더 대신 히스토리 버퍼(비결정적)를 쓰게 됨.
+### 7.3 시나리오 C — 같은 three.js 를 오프라인 재렌더(4K·21:9)
+- 이 파이프라인 그대로 `--w 3840 --h 2160`(또는 21:9 `--w 2560 --h 1080`, 안전영역 설계) 로 렌더 → 고해상도 영상만 교체. 장점: 공수 0에 가깝고 결과가 검수본과 동일. 단점: SwiftShader 4K 렌더 시간(§9), 영상 용량 증가.
+→ 권고: **A 로 출시, 필요 시 C 로 4K 판만 추가**. B 는 인트로가 인터랙티브해질 때만.
+
+## 8. 웹 재생 제안
+- 첫 실행(계정당 1회, 기존 `seenCut(CUT_INTRO)` 자리)에서 `<video muted playsinline preload="auto">` 로 재생, 텍스트 대사는 기존 cutscene 오버레이가 타임라인 프레임에 맞춰 얹음(영상에 굽지 않음). 오디오는 `audioCues` 이름으로 WebAudio 가 동기 재생.
+- 건너뛰기: 기존 버튼·Esc 와 같게, 첫 0.5 s 뒤 표시. 마지막 홀드(448–449)에서 게임 첫 장면으로 크로스페이드 0 프레임 컷(이음 후속 작업).
+- 설정 → "인트로 다시 보기". `prefers-reduced-motion` 이면 S3 정점(260–360) 대신 정지 키프레임 3장 슬라이드.
+- 저화질 대체본: 540p VP9 CRF 34(`INTRO3D_LOWQ=1 encode.sh`), `navigator.connection.saveData` 또는 모바일 세로에서 선택. `<source>` 순서 webm → mp4.
+
+## 9. 수치(최종 회차)
+(최종 렌더 후 기입)
+
+## 10. 알려진 한계
+- SwiftShader: MSAA 최대 4 → 장면을 1.5배 슈퍼샘플(프레임당 시간 약 1.5–2배). 4K 는 ss 1.0 으로 렌더(이미 충분한 표본). 정점 텍스처·컴퓨트 없음(필요 없었음), 셰이더는 GLSL ES 3.00 범위.
+- 그림자: 140° 원근 한 장 — 방 구석에서 해상도가 낮다(PCF 로 부드럽게 가림). 형광등은 점광원 근사.
+- 손: CPU 절차 포즈(스키닝 없음). 녹아내림은 셰이더 식 + JS 미러로 감사(같은 식을 두 곳에 유지).
+- 마지막 프레임 ↔ 게임 첫 장면: 실제 첫 장면(카지노 로비)이 아직 없어 허브 캡처와 비교 — SSIM 이 낮은 것은 내용이 다르기 때문(이음 가능성은 팔레트·휘도 분포로 판단).
+- 음향·자막 없음(설계 의도).
+
+## 11. 다음 단계 견적
+(최종 렌더 후 기입)
