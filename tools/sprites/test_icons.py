@@ -37,6 +37,18 @@ class T(unittest.TestCase):
         self.check('/assets/icons/icon_intent_*.png', 16, 16, 8)
         self.check('/assets/icons/icon_node_*.png', 16, 16, 9)
 
+    def test_lucky_antenna_is_star_tipped(self):
+        """CHAR2: 행운 안테나 = 글림 안테나(줄기 둘 + 금별 둘). 라임(네잎클로버) 없음, 금(T26~28) 있음."""
+        im = Image.open(R + '/assets/relics/relic_lucky_antenna.png').convert('RGBA')
+        cols = {(r, g, b) for r, g, b, a in im.getdata() if a}
+        lime = {pxlib.PAL[i] for i in (15, 16, 17, 18)}
+        gold = {pxlib.PAL[i] for i in (26, 27, 28)}
+        self.assertFalse(cols & lime)
+        self.assertTrue(cols & gold)
+        # 멱등: 생성기를 다시 돌려도 같은 픽셀
+        again = relics_a.R['lucky_antenna']().finish()
+        self.assertEqual(list(again.getdata()), list(im.getdata()))
+
     def test_fx(self):
         for id_, (f, t, loop) in fx.FX.items():
             p = R + '/assets/fx/%s.png' % id_

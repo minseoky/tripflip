@@ -946,7 +946,7 @@ Canvas 2D 에는 인덱스 팔레트가 없다. 구현: 레이어 PNG 를 로드
 #### 12.4.5 종족·초상화 (`species`, `portrait`) — GDD §2.2 종족 6 + 초상화 21(종족 6·보스 7·NPC 8). 캡션 `captions_species.json`·`captions_portraits.json`
 | ID | kind | group | 크기 | 프레임 | source | 설명 |
 |---|---|---|---|---|---|---|
-| `species_glim` | species | species | 64×64 | 1 | rd | 글림(`SP_glim`) 별눈 외계인, 체형 orb/cosmic, 세트 D (오른쪽 바라봄) |
+| `species_glim` | species | species | 64×64 | 1 | rd | 글림(`SP_glim`) 별눈 외계인, 체형 cosmic 변형(지상형, 안테나 2 — 두 발로 서며 떠 있지 않음), 세트 D (오른쪽 바라봄) |
 | `species_moog` | species | species | 64×64 | 1 | rd | 무그(`SP_moog`) 버섯 외계인, 체형 cap, 세트 C (오른쪽 바라봄) |
 | `species_carapace` | species | species | 64×64 | 1 | rd | 카라파스(`SP_carapace`) 갑각 외계인, 체형 bug, 세트 E (오른쪽 바라봄) |
 | `species_zizi` | species | species | 64×64 | 1 | rd | 지지(`SP_zizi`) 전기 뱀장어 외계인, 체형 jelly, 세트 B (오른쪽 바라봄) |
