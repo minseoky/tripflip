@@ -1229,3 +1229,40 @@ VER2 가 못 본 화면 육안 점검 마무리(로컬 8379). 도구: `tools/ver
 - 테스트: `test/client/ver2b_event_chip_label.test.js`(events·curse_spec 라벨 맨 `+N` 0·선물 상자 `칩 +90`)·`ver2b_event_result_chips.test.js`(칩 폭 = 문구 폭+여백·줄바꿈·event.js 배선)·`ver2b_depth_text_fit.test.js`(6종족×깊이 10 바닥 ≤358·모드 버튼 아래). `npm test` 4800 중 4795 통과·실패 0, `v2_content_check` 오류 0, 슬롭 린트 baseline error 0.
 - 못 본 것: 실제 전투 중 코인 던지기 흐름 속 타격 프레임(연출만 직접 재생 — FX65 하니스와 같은 방식), 터치 길게 누르기 상세 카드.
 - 스모크·감사(8379, `tools/ver2b_smokes.sh` → `out/ver2b/smokes.log`): smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 pc FAILS [] · ui_audit --quick 409건 위반 0 · tooltip_audit --fx41 위반 0 · layer_audit 72상태 위반 0 · resume_audit 47상태 불일치 0 · fx56 터치 재실행 FAILS [](이 마지막 단계는 `out/fx56/*_touch_*` 를 현재 화면으로 다시 씀).
+
+## FX77
+주인님 확정 3건(잭팟 면 잠금·눌 징크스 유지·주머니 카드 확률). 근거·표 `docs/JACKPOT_AUDIT.md` §7.
+- FX77-1 잭팟 코인은 뒤집혀도 잭팟 | 고침 | `battle.js`(`flipCoin` J 이면 이벤트 없이 무시·`coinTargets` 고르기 후보에서 J 제외)·`keywords.json/js` 뒤집기 상세 한 줄·`RULES_V2.md` §4·`TERMS.md` | `test/shared/v2/fx77_flip_lock.test.js`(뒤집기 코인 전수 × 직전 H/T/J × 던진 면, 회귀·결정성·후보), `dsl.test.js`(J → H 기대를 J 유지로), `fx76_jackpot_audit.test.js`(고르기 후보). FX76 의 flip 제외 복원은 판단만(되돌릴 것 없음).
+- FX77-2 눌 코인 잭팟 징크스 유지 | 고침 6종 | `tools/fx76/decisions.mjs`→`apply_edits.mjs`(역행 코인·검은 고양이·쉿·자정 = jackpotEdit 삭제, 그림자 외상·그림자 인형 = 징크스만 복구) · 가치 모델 눌 징크스 +2(`jackpot_sim.mjs`), 자기 뒤집기 연쇄는 한 번까지만 셈(강화 점멸 코인 기준 보정) | 잭팟 ≥ max(앞, 뒤) 179/179.
+- FX77-3 주머니 하단 카드 앞·뒤·잭팟 + ★ 줄 | 고침 | `pouchview.js`(shopCoinPanel 재사용, 카드 y290·h62, 격자 h188, ★ 줄 한 줄 말줄임) | `test/client/fx77_pouch_odds.test.js`, 캡처 `out/fx77/{before,after}_{pc1280,pc1366,touch}_*.png`(Read 확인, 도구 `tools/fx77_shots.py`·`fx77_srv.sh` 8382).
+- 검증: npm test 4812 중 실패 1(dsl 의 옛 J→H 기대, 수정 후 통과) · v2_content_check 오류 0 · smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 FAILS [] · ui_audit 409건 0 · tooltip_audit --fx41 0 · layer_audit 72상태 0 · resume_audit 47상태 0 · codex_tip_audit 0. 1차의 root 소유 out/ 권한 오류 5건은 `tools/fx77_smokes2.sh` 로 재실행해 통과. 슬롭 린트 기본 실행은 error 26(기존 baseline 으로 판단, 테스트 게이트 통과).
+
+## FX78
+코인 면 문구의 열기 표기(`🔥N`)가 실제 열기와 어긋남(껍질 방패 방어 6 = 열기 1 인데 문구에 없음). 엔진·밸런스는 맞고 표기만 틀렸다 — 규칙 불변.
+- 원인: `faceHeatRule`·`faceHeatMap` 은 불러올 때 heat 만 다시 셈, `text` 접두는 옛 문자열 그대로. `heat_text_audit` 706면 중 244면 어긋남(방어 139·피해 103·기타 2).
+- 고침: `tuning.js` `syncHeatText`/`heatText`(applyTuning 끝에서 접두를 유효 heat 로 정규화, 멱등·바뀔 면 없으면 입력 그대로) · `tools/heat_text_apply.mjs`(coins·coin_pool_spec·job_spec·curse_spec 접두만 갱신, 멱등) · `tools/lib/eff_coins.mjs` · `fx33_apply.mjs` 가 유효 heat 로 재생성(접두 되돌림 방지) · `v2_content_check` 가 튜닝 반영 후 값을 검사.
+- 문구 1건: 납 조각 여러 장 `추가 2` → `+2`(접두가 붙어 24자 초과, `migrate.js` addCoin). 키워드 `열기` 상세에 "방어 4 이상 면은 열기가 1 더 붙어요" 한 줄.
+- 테스트: `test/shared/v2/heat_text_consistency.test.js`(튜닝 적용·무튜닝·faceHeatRule 변경·멱등·껍질 방패). faceTextPlain 비교 테스트 4곳은 접두를 떼고 비교.
+- 어긋남 244 → 0. 레이아웃: 방어 면에 `🔥1` 접두가 붙어도 전투 툴팁·보상 카드·주머니·도감 겹침/잘림 없음(`out/fx78/{pc1280,pc1366,touch}_*.png` 직접 확인), 조정 없음.
+- 검증: npm test 통과(중간 실패는 접두 비교 테스트 수정으로 해소) · v2_content_check 오류 0 · slop_lint error 0(baseline) · smoke_sw1·c1·t1·fx41·ui_audit·layer_audit·resume_audit·codex_tip_audit(186코인×3뷰포트 위반 0) 통과 · tooltip_audit --fx41 통과.
+- tooltip_audit --fx34: 실패 있음이나 HEAD 기준선(포트 8384)에서도 같은 항목이 실패(table2_1·table4_2·hand1_0·종족 유물 상세) — 기존 문제, 이번 변경과 무관(오히려 기준선의 table4_2 coin↔enemy 1건이 사라짐).
+- 한계: 생성 도구 중 `term_apply`·`d2_apply_spec`·`d4_apply_job`·`bal3_patch` 는 raw heat 로 문구를 만들므로 돌린 뒤 `node tools/fx33_apply.mjs` 또는 `heat_text_apply.mjs` 를 한 번 더 돌릴 것. 밸런스 측정 안 함(표기만 변경).
+
+## FX79
+**모바일 손패 코인 한 번 탭/두 번 탭 확률 표기 통일 + 보정 숫자 볼드.**
+- 원인: 한 번 탭(기본 툴팁 `basicModel`)은 `tipParts(view, {})` 로 코인 **정의 기본값**(`heads`·`jackpot`)을 그렸고, 상세·막대(두 번 탭/선택)는 엔진 드라이런 값(`tossChances` 의 `pH`·`pJ`)을 썼다. 상태·유물이 있으면 두 값이 달랐다.
+- "열기 기준 보정" 확인: `headsChance` 에는 열기 항이 **없다**(실측: 열기 0·6 에서 같은 값). 보정 요인은 축복/징크스(±10%p/겹)·`headsBonus`(유물)·합성(+5/+3)·`jackpotBonus`(유물). 이 전부를 담은 `tossChances` 가 전투 중 표기의 기준.
+- 통일: 엔진 `coinChances(content, state, coin)`(= `tossChances` 노출) → 세션 `S.chancesOf` → `tips.js liveOddsOf` → 기본·상세·호버·판 위 코인 툴팁과 오즈 막대가 같은 `oddsMarks(view, live)`(`src/client/gfx/liveodds.js`) 사용.
+- 반올림: `faceOddsPct` 한 곳 — 앞·잭팟은 반올림, 뒤 = 100 − 앞 − 잭팟(합 항상 100, 오차는 뒤가 흡수).
+- 볼드: 정수 % 가 기본값(정의 `heads`·`jackpot`, 합성·상태 반영 전)과 다른 숫자만(앞/뒤/잭팟 각각) 굵게. 수단 = 같은 글자를 x+1 로 한 번 더 그림(`drawBoldText`, 픽셀·비픽셀 글꼴 공통). 색은 그대로. `jackpot 0` 코인은 보정이 0 을 못 바꿔 볼드 없음(FX67).
+- 표(화면 × 입력 × 함수 × 값):
+
+| 화면 | 입력 | 함수 | 값 |
+|---|---|---|---|
+| 전투 손패 | PC 호버·터치 한 번 탭(기본) | `coinTipModelBasic`+`oddsMarks` | 현재(보정), 다른 숫자 볼드 — 전엔 기본값 |
+| 전투 손패 | Shift·길게 누르기(상세) | `coinTipModel`+`oddsMarks` | 현재(보정) + "현재" 라벨 |
+| 전투 손패 | 선택(두 번 탭)·막대 | `oddsBarModel`+`oddsMarks` | 현재(보정), 볼드 |
+| 전투 판 위 코인 | 호버·탭 | `basicModel`+`oddsMarks` | 현재 상태 기준(전엔 기본값) |
+| 상점·보상·주머니·도감·이벤트 | 전부 | `oddsLine`/`coinTipModel`(live 없음) | 기본값, 볼드 없음(FX75·FX77 유지) |
+- 테스트: `test/client/fx79_odds_unify.test.js`(기본==상세==막대==`coinChances`, 열기 0·3·6·10×축복·징크스·보너스, 합 100, 볼드 플래그, 전투 밖·합성·잭팟 0). 캡처: `tools/fx79_shots.py`(844 터치) → `out/fx79/{plain,heat0,heat6,bless,jinx}_{tap1,tap2,selected}.png`.
+- 한계: 판 위 코인은 "던진 시점" 이 아니라 지금 상태 기준. 밸런스 변경 없음(표기만).
