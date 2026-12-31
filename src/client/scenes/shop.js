@@ -349,12 +349,15 @@ export function createShopScene(ctx) {
     if (kind === 'coin') return { kind, view: ctx.content.coinView({ id: sh.coins[i].id, up: { H: 0, T: 0 }, merged: false }), price: sh.coins[i].price, sold: sh.coins[i].sold, mark: !!sh.coins[i].mark };
     if (kind === 'relic') return { kind, def: ctx.content.getRelic(sh.relics[i].id), price: sh.relics[i].price, sold: sh.relics[i].sold };
     if (kind === 'item') return { kind, def: ctx.content.getItem(sh.items[i].id), price: sh.items[i].price, sold: sh.items[i].sold };
-    return { kind: 'service', svc: SERVICES[i] };
+    const svc = SERVICES[i];
+    // 소진된 서비스(제거·강화)는 설명 대신 사유 한 줄(토스트와 같은 문구).
+    const used = (svc.id === 'remove' && sh.removeUsed) ? '이번 상점에서는 이미 제거했어요.' : (svc.id === 'upgrade' && sh.upgradeUsed) ? '이번 상점에서는 이미 강화했어요.' : null;
+    return { kind: 'service', svc, lines: used ? [used] : svc.text };
   }
 
   /** 설명에 나온 용어(딜러 말풍선 자리에 패널로 뜬다). */
   function shopKeywords(d) {
-    const texts = !d ? [] : d.kind === 'coin' ? ['H', 'T', 'E'].map((f) => d.view.faces[f] && d.view.faces[f].text) : d.kind === 'service' ? d.svc.text : [d.def.text];
+    const texts = !d ? [] : d.kind === 'coin' ? ['H', 'T', 'E'].map((f) => d.view.faces[f] && d.view.faces[f].text) : d.kind === 'service' ? d.lines : [d.def.text];
     return keywordsFor(texts);
   }
 
@@ -415,7 +418,7 @@ export function createShopScene(ctx) {
       drawText(g, '전투 중에 한 번 쓸 수 있어요', 520, 270, { font: 'sm', color: C.mauve_2, align: 'right', shadow: true });
     } else {
       drawText(g, d.svc.label, 176, 268, { font: 'md', color: C.yellow_3, shadow: true });
-      d.svc.text.reduce((yy, line) => yy + drawKeywordText(g, line, 176, yy, { font: 'sm', color: C.white, shadow: true, maxWidth: 344, lineHeight: 12 }), 286);
+      d.lines.reduce((yy, line) => yy + drawKeywordText(g, line, 176, yy, { font: 'sm', color: C.white, shadow: true, maxWidth: 344, lineHeight: 12 }), 286);
     }
   }
 
