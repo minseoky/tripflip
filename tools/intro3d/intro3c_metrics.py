@@ -21,6 +21,11 @@ for s in tl.get('intendedSteps', []):
     for fr in s.get('frames', [s['frame']]):
         for d in (0, 1, 2):
             steps.setdefault(fr + d, s['name'])
+# INTRO3D: 의도된 형광등 flicker(프레임과 복귀 +1·+2)도 예외 — 콘티 §4.3 예외 목록(C5 f·g·h). C7–C8 에는 flicker 가 없어 결과 불변
+for fl in tl.get('flicker', []):
+    for fr in fl['frames']:
+        for d in (0, 1, 2):
+            steps.setdefault(fr + d, fl['name'])
 changes = [(c['name'], c['frames'][0], c['frames'][1], c.get('maxAbsDL')) for c in tl.get('intendedChanges', [])]
 
 

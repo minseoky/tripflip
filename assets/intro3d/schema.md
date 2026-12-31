@@ -1,5 +1,7 @@
 # INTRO1·INTRO2 씬 데이터 스키마 (timeline.json · glb · 셰이더)
 
+> INTRO3E(2026-12-31) 변경: W6 병합 — 1500 f 평면 정본 `timeline_1500.json`(생성물)·병합 점검·전체 목록 표(§2.5), 기본 트랙 `bag.desk`, 자막 훅 T3 중복 제거.
+> INTRO3D(2026-12-31) 변경: C5–C6 트랙(§2.4) — 팔 구간 녹음 `hand.armMelt`(§5.2), 손바닥·손목·소맷부리 물방울 기점, 봉지–점액 결합(`USE_BAGMELT`), 카드 통로 `tunnel.flow`·`tunnel.cards`(뷰 공간 카드 56장 + 접힌 물체 흐름), 물체별 안개 배율 `portal.fogMul`, 책상 봉지 `bag.desk`.
 > INTRO3C(2026-12-31) 변경: C7–C8 트랙(§2.3) — 전역 높이 트랙 `lofi.globalHeight`(135→360), 가구 슬라이드·바탕색·도착 바닥 B(카펫 + 번호표)·글림 스프라이트(픽셀 패스 덮기, 정면 채움 순서·돌아서기), 마커 = 글림 실루엣, 자막 훅 T3·T4 슬롯.
 > INTRO3A(2026-12-31) 변경: 새 자산(봉투 더미·뒤집힌 액자·쥔 봉지·캔디 b/c 집기·창구·버섯 갓·무그 뒷모습 스프라이트·꺼진 휴대폰 반사) §4.7, 자산 상태 트랙(없으면 기본값), `candies[]`, `silhouetteCanonicalExtra`, 스프라이트 셰이더(§5.8), `lofi.global.height` 기본 135(§5.6.1).
 > INTRO2(2026-12-30) 변경: 팔·손 리그(§4.2–4.3 전면 교체), 좌우 손(`hands[]`), 집기 정렬 IK(§4.4), 컵라면 형상·충돌 가드(§4.6), 「칠라스 아트 풍」 lofi(§2·§5.6–5.7), 지표 재정의(§8).
@@ -53,7 +55,7 @@
 - **포즈 팔레트** `poses: [이름…]`: 그 컷의 `hand*.pose` 값(오른손·왼손 모두)은 팔레트 색인(인접 색인끼리만 섞이므로 컷마다 순서를 따로). 해석 때 `handPoses` 뒤에 `cN:이름` 으로 복사해 전역 색인으로 바꾼다. 연속 컷 경계에서는 양쪽이 같은 포즈 이름을 들고 있어야 한다(정수 프레임만 평가).
 - `handDefs: { L: { restOn: {...} } }` = 손 정의 덮어쓰기(왼손 책상 얹기 프레임).
 - 스파이크 재현: `render.sh --spike`(하니스 `?spike=1`), `?patch=` 정지 렌더는 기본적으로 스파이크 쪽(컷 위에 덮으려면 `&cuts=1`). 가드·파이썬 도구는 해석본 JSON(`resolve_timeline.mjs --out …`)을 `--timeline` 으로.
-- W6 병합(INTRO3E)은 이 해석본을 정본으로 굳히면 된다(`resolve_timeline.mjs` 출력 = 1500 f 평면 타임라인).
+- W6 병합(INTRO3E) 완료: 해석본 = 1500 f 평면 정본 `timeline_1500.json`(§2.5, `intro3e_merge.mjs` 생성).
 
 **C1–C4(INTRO3B) 이 담당이 쓴 키**(생성기 `tools/intro3d/intro3b_build.mjs`, 손편집 금지): c1 카메라·`phone.glow`·`chair/hand/handL.visible`, c2 카메라, c3 카메라·손 R/L 전체·`body.*`·`post.sat/ca`, c4 카메라·손 R·`body.*`·`bag.grab`·`bag.held`·`post.blink`·`post.sat/ca`. 새 포즈 `hold_b`·`hold_c`(집은 채 나머지 세 손가락만 풂)·`rest_open`(C3 왼손, 엄지 옆으로).
 **C4 → C5 인계(629, 연속)**: 1인칭 눈 = `body.js` 의자 축 A(−0.66, −0.95) 기준 φ = **121.2°** 돌린 E0, 손 = 스파이크 S3 f215 의 눈 기준 상대 배치를 몸 틀로 옮긴 강체 변환(`intro3b_build.mjs spikeToBody`, 손목 +6.5 cm) + `hold_bag` + `bag.held` 1, `hand.tremor` 0.6, `cam.fov` 60, `cam.shake` 0.6. C5 가 스파이크 S3 트랙(226–)을 재사용하려면 같은 변환(`p → bodyToWorld(spikeToBody(p), φ)`, 방향은 회전만)을 적용한다.
@@ -84,6 +86,152 @@ C7 = 스파이크 S4(360–449)를 g(s) = 1110 + 2·(s − 360) 로 6 s 리타�
 **글림 스프라이트 = 마지막 픽셀 패스 덮기**(`post.js PIXEL`, 3D 쿼드 아님): 아틀라스 128×64 RGBA(왼쪽 정면 = `species_glim.png` 그대로, 오른쪽 뒷모습 = `glim_sprites_gen.py` 코드 파생, 알파 = 0 투명 / 1 + 순서색인), 칸 = 게임 논리 격자 640×360, 텍셀 2칸(×2). 위치 = 앵커(발 아래 바닥점, `arrival.js GLIM_SPRITE.anchor` (0, 0.004, 0.22))를 직교 카메라로 투영한 칸에 발바닥 행 61 아래변을 맞춰 정수 칸 반올림(`glimRect`) — C8 에서 (256, 218) 고정. 노출 램프·블룸·비네트·팔레트 양자화 **뒤**에 덮으므로 화면의 글림 픽셀 = 원본 ×2 와 바이트 동일(`seam_check.py` 가 매 프레임 확인). Godot/Unity: 최종 합성 뒤 640×360 캔버스 레이어에 스프라이트를 정수배로 그리는 것과 같다.
 **C7 시작(1110) = C6 끝(1109) 인계 값**(INTRO3D 가 맞춤): cam.pos (0, 1.9, 1.05) · target (0, 0.95, −2.0) · fov 62 · roll 0 · ortho 0 · shake 0.3 · fog.density 0.6 · fold.amount 1.2 · portal.glow 1.0 · light.flat 0.4 · light.intensity 1.5 · shadowK 0.75 · ceiling.alpha 1 · carpet 0 · post: ca 4 · lens 0.05 · ghost 0.3 · sat 1.3 · split 0.5 · hue 0 · bloom 0.6 · exposure 1.1 · vignette 0.7 · contrast 1.0 · grid 1920 · palMix 0 · room: stretchZ 0.5 · stretchY 0.2 · twist 0 · wobble 0.02 · 손 화면 밖 · 의자 숨김 · 전역 높이 135. `tunnel.flow`(C6 트랙)는 1109 까지 0 으로 돌아와야 한다(C7 은 정의하지 않음 — 물건이 제자리에 있어야 평면화된 방이 읽힌다).
 **자막 훅(영상엔 글자 0)**: `textHooks[]` T1 60–170 · T2 470–560(INTRO3B) · **T3 640–760**(C5 구간, 하단 1/3 논리 y 300–340 — C5 컷이 아직 없어 c8 목록에 `owner: "c5"` 로 기록, C5 담당이 옮기면 지움) · **T4 from 1500**(영상 뒤 2D 카드 `intro.scenes[1].lines[1]`, 0프레임 컷).
+
+### 2.4 INTRO3D C5–C6(630–1109) 트랙·상태 — 생성기 `tools/intro3d/intro3d_build.mjs`(손편집 금지)
+C5 = C4 끝(629) 1인칭 연속. 손·눈 = 스파이크 S3 트랙을 C4 몸 틀로 옮긴 값(§2.1 변환 `p → bodyToWorld(spikeToBody(p), φ)`, φ = C4 `body.yaw` 끝 값) + C4 히어로 손목 들어올림, 시간 사상 s(f) = 226 + (f − 630)/1.2(1단, f ≤ 720) → 301 + (f − 720)·44/148(2단). 시선은 640–790 에 창 쪽으로 방위 100 %·높낮이 50 %(손·어깨·pole 은 눈 세로축 회전, 손목은 높낮이 85 % 추종), 630–690 에 C4 끝 값과의 차를 0 으로 섞음. C6 = 몸을 떠난 레일(전진·상승 900–975 → C7 시작 자리로) + 카드 통로. **C6 끝 키 = C7 시작 키**(INTRO3C 트랙을 생성기가 직접 읽음 — `intro3d.test.mjs` 가 C7 이 정의한 모든 트랙의 1109 = 1110 을 고정).
+| 트랙 | 보간 | 뜻 |
+|---|---|---|
+| `hand.armMelt` | qh | 0..1 팔 구간 녹음(§5.2). C5: 742 → 884 에 0 → 0.6(전완 중간까지 — 카메라 가까운 소매는 옷 색으로 남음). 없으면 0 |
+| `tunnel.flow` | qh | 0..1 접힌 물체(카드가 된 물건)가 뷰 공간에서 카메라 쪽(중심이 카메라 0.7 m 밖일 때만)·양옆·위아래로 흘러감: Δz = max(−c.z − 0.7, 0)·0.6·k, Δx = sign(c.x)·0.9·k, Δy = sign(c.y)·0.35·k, k = flow·(0.55 + 0.45·ph), ph = fold 순서 i·0.618 mod 1. C6 930 → 985 → 1050 → 1100 에 0 |
+| `tunnel.cards` | qh | 0..1 카드 통로(`scene/tunnel.js`): 카드 56장(20×28 cm, 앞면 #f2eefa + 무늬 다이아·코인-눈·하트·스페이드, 뒷면 #e0501e + 앰버 테 — trip32 토큰만, 보라 0)이 **뷰 공간** 타원 나선(반지름 0.62–1.15 m × 깊이/1.4, 세로 0.72, 한 바퀴 1.9 rad)에서 z −6 → −0.62 로 흐름. 흐름 위치 P(f) = Σ_{k≤f, cards>0} (1/52)·(0.35 + 0.65·cards(k)), 카드 i 자리 = (시드 상수, P) 의 함수(결정적). 알파 = smooth(0, .22, t)·(1 − smooth(.8, 1, t))·cards, 카메라 ≥ 0.55 m. 안개 배율 0.45·정점색 발광 0.55. C6 918 → 970 → 1088 → 1108 에 0 |
+| `portal.fogMul` | qh | 마키(portal_neon·portal_glass) 안개 배율(기본 1) — 벽·바닥·천장이 안개로 꺼지는 동안 마키만 남김. C6 990–1070 0.3, 1109 에 1 |
+| `bag.desk` | step | 책상 위 봉지 표시(기본 1). C6 900 에 0 — 손이 화면을 떠나면 `bag.held` 가 꺼져 책상 봉지가 다시 보이던 것을 막음(C7–C8 도 이 값을 이어받음. 1499 이음 프레임 불변 확인) |
+| (재사용) `hand.melt`·`hand.dripLen`·`hand.neon`·`room.*`·`fold.amount`·`portal.glow`·`post.*`·`lofi.env`·`fog.density`·`light.*` | | C5: 녹음 0.16 @ 673 · 0.48 @ 719 · 1.0 @ 866, dripLen ≤ 0.22, **lofi.env 1 → 0 @ 630–660**(색 깊이 단계 642 5 → 6 bit · 649 끔 = `lofi_res_up_1/2`; 전역 135 는 그대로), 색수차 0.7 → 2.2 → 6 → 9, 방 왜곡·접힘·마키 콘티 수치. C6: 안개 0.1 → 1.15(1010–1070) → 0.6, 분할 톤 어두운 구간 0.12 |
+물방울 16(`c5.drips`, `finger` ∈ 손가락 5 · `palm` · `wrist` · `cuff`): 기점 = `hand.js buildHand().tipInfos[finger]`(손가락은 손끝, 손바닥은 가운데 단면 최저점, 손목은 손목 피부 링 최저점, 소맷부리는 바깥 링 최저점) → `dripAnchorPos`(녹음 변형 뒤). 떨어진 뒤(f ≥ frame)엔 손이 화면을 떠나도 낙하를 이어 그림. 색 = neon_cmy(#34f0ff·#ff4fd8·#ffc48a).
+자막 훅 T3(640–760)는 `c5.textHooks` 로 옮김 — c8 목록의 `owner: "c5"` T3 중복은 INTRO3E 병합 때 지웠다(§2.5).
+
+### 2.5 INTRO3E 병합 — 1500 f 정본(W6, 2026-12-31)
+- **편집 원본** = `timeline.json` 의 `cuts[]` c1–c8 + `cN.*` 트랙(컷별 생성기 `intro3b_build.mjs`·`intro3d_build.mjs`·`intro3c_build.mjs` 가 자기 컷 줄만 다시 씀, 손편집 금지). 스파이크(INTRO2, 450 f) 최상위 키·트랙은 그대로 남아 `--spike` 재현과 "앞 컷이 정의하지 않은 트랙의 기본값"으로 쓰인다.
+- **1500 f 평면 정본** = `assets/intro3d/timeline_1500.json` — `tools/intro3d/intro3e_merge.mjs` 가 `resolveTimeline` 결과를 그대로 쓴 생성물(`meta.generated`). Godot/Unity 재구성·게임 통합(W9: 자막 훅·오디오 큐 프레임)·파이썬 도구(`--timeline`/`--checks`)는 이 파일을 읽는다. `intro3e.test.mjs` 가 원본과 같은지(생성기 재실행 누락) 막는다.
+- **병합 점검**(`intro3e_merge.mjs`, 결과 `out/intro3/e/merge_check.json`): 컷·샷 연속(틈·겹침 0) · 목록 이름/id 중복 0 · 목록 항목이 자기 컷 안 · 자막 훅 T1–T4 와 오디오 큐 = 콘티 §3(다른 값은 `AUDIO_DEVIATIONS` 에 근거) · 연속 경계(630·900·1110·1290) 트랙 튐 0(양옆 프레임 차의 3배) · 포즈 이름 연속 · 늦게 시작하는 트랙의 앞 구간 값 = `main.js` 기본값.
+- **기본 트랙 `bag.desk`**(step, [[0, 1]]) 추가: c5 가 처음 정의하는 트랙이라 해석기가 c5 첫 값(0)을 0–629 에 번지게 해 **C1–C3 책상 봉지가 사라졌던 결함**(INTRO3D 생성기의 "c6 에만 있는 트랙을 c5 시작에 고정" 단계가 기본값 대신 c6 첫 값을 씀)을 막는다. 생성기도 c5 값을 0 으로 명시.
+- 자막 훅 T3 중복(c8 의 `owner: "c5"` 슬롯) 제거 — `intro3c_build.mjs` 에서 지움, 정본은 `c5.textHooks`.
+- 콘티와 다르게 정한 큐(담당 가정): `candy_mouth` 538(콘티 540) · `bag_rustle` 582 추가 · `roulette_far` 810(콘티 본문) · `drone_pitch_up` 1040 · `roulette_stop` 1230 · `eye_blink` 1380·1383 · `glim_turn` 1449. 선택 B `desk_bell`(1440)은 D3 = A 라 없음.
+
+아래 표는 `python3 tools/intro3d/intro3e_tables.py` 출력(손편집 금지 — 바뀌면 다시 생성해 교체).
+
+**컷**(`cutTable`, 하드 컷 = `cutIn`):
+
+| 컷 | 프레임 | 길이 | 진입 | 샷 |
+|---|---|---|---|---|
+| c1 | 0–179 | 180 f | 컷 | C1_room 0–179 |
+| c2 | 180–329 | 150 f | 컷 | C2_desk 180–329 |
+| c3 | 330–509 | 180 f | 컷 | C3a_amber 330–401 · C3b_magenta 402–455 (점프컷) · C3c_cyan 456–509 (점프컷) |
+| c4 | 510–629 | 120 f | 컷 | C4_pov 510–629 |
+| c5 | 630–899 | 270 f | 연속 | C5_melt 630–899 |
+| c6 | 900–1109 | 210 f | 연속 | C6_tunnel 900–1109 |
+| c7 | 1110–1289 | 180 f | 연속 | C7_flatten 1110–1289 |
+| c8 | 1290–1499 | 210 f | 연속 | C8_arrive 1290–1499 |
+
+**의도된 flicker**(11건, 지표 ①②③ 예외 — 프레임과 복귀 +1·+2):
+
+| 이름 | 컷 | 프레임 | 광원 배율 |
+|---|---|---|---|
+| `tube_flicker_a` | c1 | 31–32 | 0.84 · 0.93 |
+| `tube_flicker_b` | c1 | 77 | 0.9 |
+| `tube_flicker_c` | c1 | 101–103 | 0.92 · 0.8 · 0.94 |
+| `tube_flicker_d` | c2 | 318 | 0.88 |
+| `tube_flicker_c3a` | c3 | 376 | 0.88 |
+| `tube_flicker_jump1` | c3 | 402 | 0.86 |
+| `tube_flicker_jump2` | c3 | 456 | 0.86 |
+| `tube_flicker_e` | c4 | 560–561 | 0.72 · 0.86 |
+| `tube_flicker_f` | c5 | 703 | 0.78 |
+| `tube_flicker_g` | c5 | 780–781 | 0.7 · 0.84 |
+| `tube_flicker_h` | c5 | 846 | 0.82 |
+
+**의도된 단계**(`intendedSteps`, 14건):
+
+| 이름 | 컷 | 프레임 | 내용 |
+|---|---|---|---|
+| `blink_close` | c4 | 553–555 | 눈꺼풀 닫힘 3프레임(553–555, post.blink 0.35·0.7·0.92) |
+| `blink_black` | c4 | 556–558 | 검은 3프레임(556–558, 눈 감음) |
+| `blink_open` | c4 | 559–562 | 눈꺼풀 뜸 3프레임(559–561, 0.75·0.4·0.12) + 562 완전히 뜸 |
+| `lofi_res_up_1` | c5 | 642 | bits 6; lofi 램프: 5 bit → 6 bit 색 깊이(전역 240×135 내부 해상도는 그대로 — global 이 더 거칠어 우선) |
+| `lofi_res_up_2` | c5 | 649 | bits 0; lofi 램프: 색 깊이 양자화 끔(전역 135 는 그대로) |
+| `pixel_step_1` | c7 | 1158 | grid 1600, shadeSteps 8, globalHeight 180 |
+| `pixel_step_2` | c7 | 1182 | grid 1280, shadeSteps 6, globalHeight 216 |
+| `pixel_step_3` | c7 | 1206 | grid 960, shadeSteps 4, globalHeight 270 |
+| `pixel_step_4` | c7 | 1230 | grid 640, shadeSteps 3, globalHeight 360; 해상도 상승 램프 끝 — 전역 내부 높이 360 = 게임 논리 격자 640×360(콘티 A안 resolution_ramp_up) |
+| `glim_sprite_on` | c8 | 1380 | 3D 실루엣 마커 → 2D 글림 실루엣(게임 격자 스프라이트)로 교체 + 왼쪽 별눈 점등 |
+| `glim_eye_r` | c8 | 1383 | 오른쪽 별눈 점등 |
+| `glim_blink` | c8 | 1386–1388 | 별눈 깜빡임 1회(실루엣 2프레임) — 1388 다시 뜸 |
+| `glim_fill` | c8 | 1389–1428 | 안테나 별 → 머리(방사) → 옷깃 → 펜던트 단독(1412) → 재킷·다리 → 금화(1425–1428) 텍셀 단위 채움 |
+| `glim_turn` | c8 | 1449–1450 | 돌아서기: 1449 실루엣 1프레임 → 1450 뒷모습(측면 자산 없음, CHAR1 §2.4) |
+
+**의도된 연속 변화**(`intendedChanges`, 14건 — `maxAbsDL` 이 있으면 구간 안 프레임당 |ΔL| ≤ 값, 없으면 한 방향일 때 ① 예외):
+
+| 이름 | 프레임 | maxAbsDL | 내용 |
+|---|---|---|---|
+| `c4_head_turn` | 584–629 | 4 | 룰렛 소리 쪽으로 의자·고개를 121° 돌림(빠른 팬) — 책상 → 벽 → 창으로 평균 휘도가 프레임마다 ≤ 4 바뀜(지표 ① 예외, 튐 아님) |
+| `lofi_ramp` | 630–660 | 3 | 녹기 시작(630)부터 1 s: 저화질(안개·거친 텍스처·그레인·디더)이 걷히며 매끈한 환각으로(INTRO2 규약) |
+| `c5_hallucination` | 660–899 | 4 | 방이 늘어나고 비틀리며 채도·분할 톤·색수차·잔상이 오름, 물건이 카드로 접히고 창이 마키로 점등(연속 변화) |
+| `c5_hand_fall` | 868–899 | 4 | 녹은 손(봉지째)이 화면 아래로 떨어져 나감 |
+| `c6_fog_to_black` | 900–1070 | 3 | 안개가 짙어지며 방이 검게 꺼짐(마키만 남음) |
+| `c6_tunnel_flow` | 918–1100 | 4 | 카드 통로 — 카드가 흘러와 스쳐 지나감(지표 ② 튐 예외: 카드는 카메라 0.55 m 밖, 알파 페이드) |
+| `c6_to_c7` | 1070–1109 | 3 | 안개가 C7 인계 값(0.6)으로 엷어지며 C7 시점으로 |
+| `fog_lift` | 1110–1205 | 2 | C6 끝 안개(검정 통로)가 걷히며 평면화되는 방이 드러남 — 평균 휘도 한 방향 상승 |
+| `side_walls_unfold` | 1182–1214 | 단조 | 직교 수렴으로 옆벽이 모서리로 접히며 바깥 어둠이 양옆에서 드러남(스파이크 396–412 리타임) |
+| `resolution_ramp_up` | 1158–1230 | 6 | 전역 내부 해상도 135→180→216→270→360(콘티 A안). 단계 프레임은 intendedSteps pixel_step_1..4 |
+| `furniture_slide` | 1290–1350 | 4 | 가구가 양옆으로 밀려 나감(칸 정수배 이동), 양옆 바탕이 인디고로 |
+| `counter_lower` | 1320–1400 | 4 | 마키 하강 → 접수 창구 |
+| `floor_fill` | 1340–1420 | 3 | 웅덩이 자리 카펫으로, 번호표가 창구 쪽부터 놓임 |
+| `seam_exposure_ramp` | 1485–1497 | 단조 | 이음 노출 램프 +0.3 EV·비네트 0 — 평균 휘도 한 방향 상승(콘티 ⑥) |
+
+**오디오 큐 마커**(`audioCues`, 64개 — 이름만, 영상에 소리 없음):
+
+| 이름 | 프레임 | 컷 |
+|---|---|---|
+| `amb_room_hum` | 0 | c1 |
+| `tube_tick` | 31 · 101 · 318 | c1·c2 |
+| `phone_buzz` | 50 | c1 |
+| `desk_creak` | 250 | c2 |
+| `bag_rustle` | 338 · 582 | c3·c4 |
+| `candy_pick` | 368 · 428 · 480 | c3 |
+| `candy_mouth` | 396 · 450 · 538 | c3·c4 |
+| `roulette_far` | 500 · 600 · 810 | c3·c4·c5 |
+| `swallow` | 556 | c4 |
+| `melt_drone_in` | 630 | c5 |
+| `drip` | 696 · 723 · 756 · 780 · 800 · 812 · 826 · 838 · 850 · 858 · 866 · 872 · 880 · 886 · 892 · 898 (×16) | c5 |
+| `marquee_on` | 760 | c5 |
+| `fold_snap` | 930 · 941 · 952 · 962 · 973 · 984 · 995 · 1006 · 1017 · 1028 · 1039 · 1050 (×12) | c6 |
+| `tunnel_rush` | 990 | c6 |
+| `drone_pitch_up` | 1040 | c6 |
+| `flatten_whoosh` | 1110 | c7 |
+| `pixel_step` | 1158 · 1182 · 1206 · 1230 (×4) | c7 |
+| `roulette_stop` | 1230 | c7 |
+| `slide_furniture` | 1290 | c8 |
+| `lobby_sting` | 1300 | c8 |
+| `marquee_lower` | 1320 | c8 |
+| `form_fill` | 1380 | c8 |
+| `eye_blink` | 1380 · 1383 | c8 |
+| `glim_turn` | 1449 | c8 |
+| `hold` | 1485 | c8 |
+
+**자막 훅**(`textHooks` — 프레임·문구 키만. 글자는 영상에 굽지 않고 게임이 `flavor.json` 에서 읽어 얹음):
+
+| id | 프레임 | 문구 키 | 자리 |
+|---|---|---|---|
+| T1 | 60–170 | `intro.scenes[0].lines[0]` | 하단 1/3(논리 y 300–340, 21:9 안전 안) |
+| T2 | 470–560 | `intro.scenes[0].lines[1]` | 하단 1/3(논리 y 300–340, 21:9 안전 안) |
+| T3 | 640–760 | `intro.scenes[1].lines[0]` | 하단 1/3(논리 y 300–340, 21:9 안전 안) — 봉지가 손에 보이는 구간, 영상 위 오버레이(글자는 게임이 얹음) |
+| T4 | 1500–(영상 뒤 카드) | `intro.scenes[1].lines[1]` | 영상 뒤 2D 카드(cutscene 2장면) — 영상 위 글자 0, 0프레임 컷 |
+
+**실루엣 검사**(`silhouetteChecks` + 정준 `silhouetteCanonical`(양손 × 손등/손바닥) + `silhouetteCanonicalExtra`):
+
+| 손 | 프레임 | 기대 | 봉지 | 이유 |
+|---|---|---|---|---|
+| L | 330 · 380 · 430 · 500 | 5 |  | C3 책상을 짚은 왼손(손등 정면에 가까움) |
+| R | 374 · 434 · 486 | ≤ 3 |  | 대조군: 캔디를 집은 손(손가락이 말림) |
+| R | 629 | 5 | 포함 | C4 끝 히어로: 봉지를 쥔 손등(네 손가락 + 엄지∪봉지) |
+| R | 640 · 660 | 5 | 포함 | C5 1단 녹기 시작한 봉지 쥔 손등(네 손가락 + 엄지∪봉지) — 손끝이 녹아도 손가락 다섯이 읽힘 |
+| R | 680 | ≥ 3 | 포함 | C5 녹아 늘어진 손끝 가닥이 이웃 가닥과 닿아 성분이 합쳐짐(의도된 녹음, 시트에서 다섯 가닥 육안 확인) — 하한 3 |
+| R 정준 `hold_bag` dorsal | — | 5 | 포함 | 대조군(INTRO3A) |
+| R 정준 `hold_bag` dorsal | — | 5 |  | 대조군(INTRO3A) |
+| R 정준 `pinch_b` dorsal | — | ≤ 3 |  | 대조군(INTRO3A) |
+| R 정준 `pinch_c` dorsal | — | ≤ 3 |  | 대조군(INTRO3A) |
+
+**홀드**(`holdFrames`, 바이트 동일): 1498 · 1499
+
 
 ## 3. 트랙 평가(모든 엔진에서 같은 식)
 키 = `[frame, value, opts?]`, value 는 수 또는 벡터(성분별 독립). opts: `{"cut": true}` = 이 키부터 **독립 구간**(앞 구간과 연결 안 함, 컷), `{"stop": true}` = 이 키에서 속도 0.
@@ -219,6 +367,8 @@ r    = pos - aAxis;  r.xz *= 1 - 0.5·m·(1 - 0.6·aLow);  r.y *= 1 - 0.25·m
 sag  = dripLen · m² · (0.3 + 0.7·aLow) · (0.6 + 0.8·aStrand)
 pos' = aAxis + r - (0, sag, 0)          // 월드 -Y(중력) 방향으로만
 ```
+**INTRO3D 팔 구간 녹음**(`uArmMelt` = `hand.armMelt`, 0 이면 위 식 그대로): 손 정점 front = 1 − 1.45·p − 0.8·armMelt. 팔·소매(aTip −2)는 aDelay = 1 + u(u = 1 − 손목에서 거리/0.30, 손목 1 → 팔꿈치 ≈ 0.17 → 위팔 0)로 m = clamp((aDelay − 2 + armMelt)/0.3, 0, 1), aAxis = 링 중심, sag ×0.5(전완 계수), 네온 혼합 ×0.55(옷 색이 남음). 옛 팔 속성(aDelay 1)도 armMelt < 1 이면 m = 0.
+**봉지–점액 결합**(`USE_BAGMELT`, 쥔 봉지 재질만): 월드 정점 += uBagSag, y −= uBagDroop·(1 − v)²(v = aBagUV.y, 1 = 쥔 윗변). uBagSag = 판 중심을 손바닥 정점(aTip −0.23, low 0.5, strand 0.5, delay = 손바닥)처럼 녹인 변위, uBagDroop = dripLen·m²·0.3, 네온 혼합 = 0.3·m·neon·v(쥔 윗변만) — `bag_held.js bagMeltAt`.
 색: k = smoothstep(0.08, 0.85, m)·neon, 알베도 = mix(피부, neonRamp(aStrand, y), k), 발광 += neonRamp·k·0.35. neonRamp 는 시안(0.010,0.351,0.578)→마젠타(0.584,0.025,0.325)→앰버(0.694,0.352,0.010) 3구간(선형값). **저폴리 유지**: 법선은 화면 미분 cross(dFdx(world), dFdy(world)) — 면이 보인다(Godot: `NORMAL = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)))` 뷰공간 동치, Unity: 같은 ddx/ddy).
 
 ### 5.3 접힘(카드)

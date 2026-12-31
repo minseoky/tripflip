@@ -5,6 +5,7 @@
 // 손 로컬 = grip.c + a·ea + b·eb + n·en. 수치는 tools/intro3d/hold_bag_solve.mjs 로 푼 값(엄지 근위 마디·손바닥 캡슐이 판에 0–0.3 mm 로 닿음).
 import * as THREE from 'three';
 import { stream } from './prng.js';
+import { meltDeformJS, meltMaskJS } from './hand.js';
 
 export const BAG_COL = { a: 0xe27aa8, b: 0x58c3d3, inner: 0x3a2a3a, coin: 0xe6a92a, eye: 0xf6f0e0, pupil: 0x2a1a10, crease: 0xc9658f };
 
@@ -142,6 +143,17 @@ export function heldBagBoxes(hold = BAG_HOLD) {
     { name: 'bag_neck', c: neck.c, h: neck.h, m: G },
     { name: 'bag_body', c: body.c, h: body.h, m: G },
   ];
+}
+
+// INTRO3D 봉지–점액 결합(C5, 콘티 "봉지는 손바닥 점액에 눌린 채 끝까지 남는다"): 판 중심을 손바닥 정점처럼 녹인 변위 = 봉지 전체 평행이동,
+// 아랫변 추가 처짐 droop = dripLen·m²·0.3(위 → 아래 제곱으로), 네온 혼합 상한 0.3(봉지 색 유지 — 가닥과 구분). 순수(main.js·가드·테스트 공용)
+export const BAG_MELT = { tip: -0.23, low: 0.5, strand: 0.5, droopK: 0.3, neonMax: 0.3 };
+export function bagMeltAt(H, melt, dripLen, armMelt = 0, palmDelay = 0.35, hold = BAG_HOLD) {
+  const g = new THREE.Vector3(...hold.grip.c).applyMatrix4(H);
+  const ax = new THREE.Vector3(0, hold.grip.c[1], 0).applyMatrix4(H);   // 판 높이의 손바닥 축(링 중심)
+  const p = meltDeformJS(g.toArray(), ax.toArray(), BAG_MELT.tip, BAG_MELT.strand, BAG_MELT.low, palmDelay, melt, dripLen, armMelt);
+  const m = meltMaskJS(BAG_MELT.tip, palmDelay, melt, armMelt);
+  return { sag: [p[0] - g.x, p[1] - g.y, p[2] - g.z], droop: dripLen * m * m * BAG_MELT.droopK, neon: BAG_MELT.neonMax * m, mask: m };
 }
 
 // 손 행렬 H(월드)에 붙인 OBB 들(월드 SDF 용): m_world = H · m

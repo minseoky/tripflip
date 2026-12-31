@@ -68,7 +68,7 @@ void main() {
   vStrand = aStrand;
   if (uIsHand > 0.5) {
     world.xyz = meltDeform(world.xyz, aAxis, aTip, aStrand, aLow, aDelay);
-    vMelt = meltMask(aTip, aDelay, uMelt);
+    vMelt = meltMask(aTip, aDelay, uMelt) * (aTip < -1.5 ? 0.55 : 1.0);   // INTRO3D: 녹은 소매는 네온 혼합 ×0.55(옷 색이 남음 — r1 소매가 화면 반을 덮는 네온 띠)
   }
 #ifdef USE_BAGMELT
   vBagHang = 1.0 - aBagUV.y;
@@ -150,6 +150,7 @@ uniform float uFogDensity;
 uniform float uNeon;
 uniform float uIsHand;
 uniform float uAlpha;
+uniform float uFogMul;    // INTRO3D: 물체별 안개 배율(C6 마키만 안개 위로 남김 — portal.fogMul). 기본 1
 uniform float uEmisVert;  // INTRO3A: 정점색 비례 자체 발광(색상 유지 — 그늘 속 봉지가 회보라로 뜨지 않게). 0 = 없음
 uniform vec4 uLofiFog;    // INTRO2 lofi ⑥: near, far(m), 세기, -
 uniform vec3 uLofiFogColor;
@@ -246,7 +247,7 @@ void main() {
     // INTRO2: 피부 감싸기 빛(산란 근사) — 말린 손가락 안쪽이 그림자에서 검푸른 장갑처럼 보이던 것(r1 156–191)을 막는다
     if (uIsHand > 0.5) col += albedo * uLightColor * 0.035 * (1.0 - uFlatLight);
   }
-  float fog = 1.0 - exp(-uFogDensity * vViewDist);
+  float fog = 1.0 - exp(-uFogDensity * uFogMul * vViewDist);
   col = mix(col, uFogColor, fog);
   // INTRO2 lofi ⑥: 선형 거리 안개(PS1 식) — 방 구석·먼 벽이 어둡게 가라앉는다
   if (uLofiFog.z > 0.0) col = mix(col, uLofiFogColor, smoothstep(uLofiFog.x, uLofiFog.y, vViewDist) * uLofiFog.z);
@@ -311,6 +312,7 @@ export function makeMaterial(G, opts = {}) {
     uNoSnap: { value: opts.noSnap ? 1 : 0 },
     uEmisVert: { value: opts.emisVert ?? 0 },
     uTunnelPh: { value: opts.tunnelPh ?? 0.5 },
+    uFogMul: { value: 1 },
   };
   // INTRO3A: opts.map(DataTexture) → 스프라이트 경로(USE_SPRITE). 다른 재질의 셰이더 문자열·결과는 그대로
   const defines = {};

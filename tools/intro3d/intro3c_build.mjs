@@ -129,8 +129,8 @@ const c8 = {
     { name: 'slide_furniture', frame: 1290 }, { name: 'lobby_sting', frame: 1300 }, { name: 'marquee_lower', frame: 1320 },
     { name: 'form_fill', frame: 1380 }, { name: 'eye_blink', frame: 1380 }, { name: 'eye_blink', frame: 1383 }, { name: 'glim_turn', frame: 1449 }, { name: 'hold', frame: 1485 },
   ],
-  // T3 슬롯(콘티 §3 자막 훅 요약: 640–760, C5 구간)은 C5 담당 컷이 아직 없어 여기서 함께 기록 — c5.textHooks 에 T3 가 생기면 이 줄을 지운다(INTRO3E 병합 때 id 중복 검사)
-  textHooks: [{ id: 'T3', from: 640, to: 760, key: 'intro.scenes[1].lines[0]', slot: '하단 1/3(논리 y 300–340, 21:9 안전 안) — 영상 위 오버레이, 글자는 게임이 얹음', owner: 'c5' }, { id: 'T4', from: 1500, to: null, key: 'intro.scenes[1].lines[1]', slot: '영상 뒤 2D 카드(cutscene 2장면) — 영상 위 글자 0, 0프레임 컷' }],
+  // T3(640–760)는 c5.textHooks 가 정본(INTRO3E 병합 때 여기 있던 owner:'c5' 중복을 지움 — intro3e.test.mjs 가 id 중복을 막는다)
+  textHooks: [{ id: 'T4', from: 1500, to: null, key: 'intro.scenes[1].lines[1]', slot: '영상 뒤 2D 카드(cutscene 2장면) — 영상 위 글자 0, 0프레임 컷' }],
 };
 const bg = bgLinear(KNOB.bgTarget, KNOB.exposureHold, KNOB.contrastEnd);
 const T8 = {

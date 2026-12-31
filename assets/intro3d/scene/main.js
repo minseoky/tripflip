@@ -7,8 +7,9 @@ import { makeGlobals, makeMaterial, linear, GLSL_MELT } from './materials.js';
 import { lofiAt } from './lofi.js';
 import { buildRoom, COL, PHONE_REFLECT } from './room.js';
 import { buildArrival, counterState, gridPlacement, spriteMatrix, MOOG_SPRITE, CAPFLOOR, COUNTER, GLIM_SPRITE, glimTexture, glimRect, TICKETS, ticketScale } from './arrival.js';
-import { buildHeldBag } from './bag_held.js';
-import { buildHand, blendPose, meltDeformJS, meltMaskJS } from './hand.js';
+import { buildHeldBag, bagMeltAt } from './bag_held.js';
+import { buildHand, blendPose, meltDeformJS, meltMaskJS, dripAnchorPos } from './hand.js';
+import { buildTunnel, tunnelFlowPos, cardPose } from './tunnel.js';
 import { solveHand, handVisible, pinchOffset, restOffset, candyList } from './actors.js';
 import { placeCamera } from './rig.js';
 import { resolveTimeline } from './cuts.js';
@@ -31,13 +32,16 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
   const objs = buildRoom(G, seed);
   // INTRO3A: 도착 장면 자산(창구·버섯 갓·무그 스프라이트, 기본 숨김) + 손에 쥔 봉지(구김 메시, 손 로컬 정점 — 매 프레임 손 행렬 H)
   objs.push(...buildArrival(G, seed));
+  // INTRO3D: C6 카드 통로(뷰 공간 카드 56장, 기본 숨김 — tunnel.cards 트랙이 켬)
+  const tunnelCards = buildTunnel(G, seed);
+  objs.push(...tunnelCards);
   {
     const hb = buildHeldBag(seed), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(hb.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(hb.col, 3));
     g.setAttribute('aBagUV', new THREE.Float32BufferAttribute(hb.uv, 2));   // 녹아내림 결합(C5)용 봉지 매개변수
     // 정점색 비례 자체 발광 0.3: 손 밑 그늘에 매달려도 분홍·시안이 제 색으로 읽히게(콘티 §3 C5 '봉지 색 유지' — 상수 발광은 회보라로 떴다)
-    const m = new THREE.Mesh(g, makeMaterial(G, { side: THREE.DoubleSide, emisVert: 0.3 }));
+    const m = new THREE.Mesh(g, makeMaterial(G, { side: THREE.DoubleSide, emisVert: 0.3, bagMelt: true }));   // INTRO3D: bagMelt = 점액 결합(C5)
     m.name = 'bag_held'; m.userData = { id: 'bag_held', foldable: false };
     m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false;
     objs.push(m);
@@ -164,6 +168,8 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     G.uShadeSteps.value = P('shade.steps', f);
     G.uWarp.value.set(P('room.stretchZ', f), P('room.stretchY', f), P('room.twist', f), P('room.wobble', f));
     G.uMelt.value = P('hand.melt', f);
+    G.uArmMelt.value = A('hand.armMelt', f, 0);   // INTRO3D 팔 구간 녹음(C5 2단) — 트랙 없으면 0
+    G.uTunnel.value = A('tunnel.flow', f, 0);     // INTRO3D C6 접힌 물체 흐름
     G.uDripLen.value = P('hand.dripLen', f);
     G.uNeon.value = P('hand.neon', f);
     G.uFlatLight.value = P('light.flat', f);
@@ -190,15 +196,15 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     // 접힘
     const fa = P('fold.amount', f);
     const foldOf = {};
-    for (const fo of tl.fold) {
+    tl.fold.forEach((fo, i) => {
       const k = smooth(0, 1, (fa - fo.delay) / fo.span);
-      foldOf[fo.id] = { k, angle: fo.angle * D, center: fo.center || byId[fo.id].userData.center };
-    }
+      foldOf[fo.id] = { k, angle: fo.angle * D, center: fo.center || byId[fo.id].userData.center, ph: (i * 0.618) % 1 };   // ph: INTRO3D 통로 흐름 물체별 세기
+    });
     for (const o of objs) {
       const id = o.userData.foldWith || o.userData.id;
       const fd = foldOf[id];
       const u = o.material.userData.local;
-      if (fd) { u.uFold.value = fd.k; u.uFoldAngle.value = fd.angle; u.uFoldCenter.value.set(...fd.center); }
+      if (fd) { u.uFold.value = fd.k; u.uFoldAngle.value = fd.angle; u.uFoldCenter.value.set(...fd.center); u.uTunnelPh.value = fd.ph; }
       else u.uFold.value = 0;
     }
     // 포털·마커·휴대폰
@@ -211,6 +217,8 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     pg.uAlpha.value = Math.min(glow * 1.3, 1);
     pg.uColor.value.copy(linear(tl.scene.portalColor)).multiplyScalar(0.35 + 1.4 * glow);
     byId.portal_glass.visible = glow > 0.0005;
+    const pfm = A('portal.fogMul', f, 1);   // INTRO3D C6: 벽·바닥·천장이 안개로 꺼지는 동안 마키만 남김
+    neon.uFogMul.value = pfm; pg.uFogMul.value = pfm;
     const ce = P('carpet.extend', f);
     byId.carpet.visible = ce > 0.0005;
     byId.carpet.scale.set(1, 1, Math.max(ce, 1e-4));
@@ -340,7 +348,7 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     // INTRO3A 손에 쥔 봉지(bag.held step): 오른손 행렬에 붙이고 책상 위 봉지는 숨긴다
     const held = A('bag.held', f, 0) > 0.5 && hv;
     byId.bag_held.visible = held;
-    byId.bag.visible = !held;
+    byId.bag.visible = !held && A('bag.desk', f, 1) > 0.5;   // INTRO3D bag.desk: 손이 화면을 떠난 뒤(C6–) 책상 봉지가 다시 나타나지 않게
     // INTRO3B 책상 봉지 집기(bag.grab step = 붙는 프레임, 0 = 없음): 그 프레임부터 오른손 행렬의 상대 변환을 따라 강체로 들림(캔디와 같은 식).
     // 쥔 구김 봉지(bag.held)로의 교체는 봉지가 화면 밖에 있을 때(C4 f600) — 형상이 달라 화면 안 교체는 튄다
     const gf = A('bag.grab', f, 0);
@@ -352,16 +360,27 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
       byId.bag.matrix.identity(); byId.bag.matrixAutoUpdate = true; byId.bag.matrixWorldNeedsUpdate = true;
     }
     if (held) { byId.bag_held.matrix.copy(handAt(f).st.H); byId.bag_held.matrixWorldNeedsUpdate = true; }
+    // INTRO3D 봉지–점액 결합(C5): 쥔 자리(판 중심)를 손바닥 정점처럼 녹여 그 변위만큼 봉지 전체가 따라 처지고, 아랫변은 더 늘어짐.
+    // 손바닥 속성(축 = 판 중심 높이의 손바닥 축, aTip ≈ −0.2, 아래 정도 0.5)으로 같은 식(meltDeformJS) — 메시 수준 변형, 관절·포즈와 무관
+    {
+      const bu = byId.bag_held.material.userData.local;
+      bu.uBagSag.value.set(0, 0, 0); bu.uBagDroop.value = 0; bu.uBagNeon.value = 0;
+      if (held && P('hand.melt', f) > 0.001) {
+        const bm = bagMeltAt(handAt(f).st.H, P('hand.melt', f), P('hand.dripLen', f), A('hand.armMelt', f, 0), tl.melt.delays.palm);
+        bu.uBagSag.value.set(...bm.sag); bu.uBagDroop.value = bm.droop; bu.uBagNeon.value = bm.neon * P('hand.neon', f);
+      }
+    }
     // 물방울
     const g = 9.81, dt = 1 / fps;
     tl.drips.forEach((dp, i) => {
       const m = drops[i];
       const grow = dp.grow;
-      if (!hv || f < dp.frame - grow) { m.visible = false; return; }
+      // INTRO3D: 떨어진 뒤(f ≥ frame)에는 손이 화면을 떠나도(C5 끝 손이 아래로 빠짐) 낙하를 이어 그린다 — 맺히는 동안만 손이 보여야 함
+      if (f < dp.frame - grow || (f < dp.frame && !hv)) { m.visible = false; return; }
       const tf = Math.min(f, dp.frame);
       const hs = handAt(tf).data.tipInfos[dp.finger];
       const melt = P('hand.melt', tf), dl = P('hand.dripLen', tf);
-      const p = meltDeformJS([hs.p.x, hs.p.y, hs.p.z], [hs.axis.x, hs.axis.y, hs.axis.z], 1.0, hs.strand, hs.low, tl.melt.delays[dp.finger], melt, dl);
+      const p = dripAnchorPos(hs, dp.finger, tl.melt.delays, melt, dl, A('hand.armMelt', tf, 0));
       const age = (f - dp.frame) * dt;
       const s = f < dp.frame ? smooth(0, 1, (f - (dp.frame - grow)) / grow) : 1;
       const vy = age > 0 ? g * age : 0;
@@ -373,6 +392,22 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
       u.uColor.value.copy(linear(dp.color)).multiplyScalar(0.9);
       u.uEmissive.value.copy(linear(dp.color)).multiplyScalar(0.3 * P('hand.neon', tf));
     });
+    // INTRO3D 카드 통로(C6): 카메라 행렬 × 뷰 공간 자리. tunnel.cards 0 이면 전부 숨김
+    {
+      const cv = A('tunnel.cards', f, 0);
+      camera.updateMatrixWorld();
+      const Pf = cv > 0 ? tunnelFlowPos((k) => A('tunnel.cards', k, 0), f) : 0;
+      for (const c of tunnelCards) {
+        if (cv <= 0) { c.visible = false; continue; }
+        const st = cardPose(c.userData.tunnel, Pf);
+        const a = st.alpha * cv;
+        c.visible = a > 0.004;
+        if (!c.visible) continue;
+        c.matrix.copy(camera.matrixWorld).multiply(st.m); c.matrixWorldNeedsUpdate = true;
+        c.material.userData.local.uAlpha.value = a;
+        c.material.depthWrite = a > 0.98;
+      }
+    }
     return { hd };
   }
 
@@ -408,7 +443,7 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
 
   // INTRO2 실루엣 테스트용: 손(손목 앞, 팔·소매 제외)만 흰색, 나머지 검정 — 녹아내림 변형은 같은 식. 포스트 없음.
   const silMat = new THREE.ShaderMaterial({
-    uniforms: { uMelt: G.uMelt, uDripLen: G.uDripLen },
+    uniforms: { uMelt: G.uMelt, uDripLen: G.uDripLen, uArmMelt: G.uArmMelt },
     vertexShader: `${GLSL_MELT}
 attribute float aTip; attribute vec3 aAxis; attribute float aStrand; attribute float aLow; attribute float aDelay;
 varying float vTip;
@@ -477,17 +512,17 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
   }
 
   // ⑥ 변형 감사: 손 삼각형의 변 길이 늘어남(녹기 전 대비)·NaN·가는 조각을 JS 미러 식(meltDeformJS)으로 계산
-  function auditData(data, melt, dl) {
+  function auditData(data, melt, dl, am = 0) {
     const n = data.pos.length / 3;
     let maxRatio = 1, maxEdge = 0, nan = 0, maxMask = 0, slivers = 0, maxAxisDist = 0;
     const def = [];
     for (let i = 0; i < n; i++) {
       const p = [data.pos[3 * i], data.pos[3 * i + 1], data.pos[3 * i + 2]];
       const ax = [data.axis[3 * i], data.axis[3 * i + 1], data.axis[3 * i + 2]];
-      const q = meltDeformJS(p, ax, data.tip[i], data.strand[i], data.low[i], data.delay[i], melt, dl);
+      const q = meltDeformJS(p, ax, data.tip[i], data.strand[i], data.low[i], data.delay[i], melt, dl, am);
       if (!q.every(Number.isFinite)) nan++;
       if (data.tip[i] > -1.5) maxAxisDist = Math.max(maxAxisDist, Math.hypot(p[0] - ax[0], p[1] - ax[1], p[2] - ax[2]));  // 떠 있는 조각 검출(팔·소매 제외)
-      maxMask = Math.max(maxMask, meltMaskJS(data.tip[i], data.delay[i], melt));
+      maxMask = Math.max(maxMask, meltMaskJS(data.tip[i], data.delay[i], melt, am));
       def.push(q);
     }
     const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -506,12 +541,12 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
       const per = len(Q[0], Q[1]) + len(Q[1], Q[2]) + len(Q[2], Q[0]);
       if (per > 0.01 && area / (per * per) < 0.004) slivers++;
     }
-    return { melt, dripLen: dl, maxMask, maxRatio: +maxRatio.toFixed(3), maxEdge: +maxEdge.toFixed(4), maxAxisDist: +maxAxisDist.toFixed(4), nan, slivers, tris: n / 3 };
+    return { melt, dripLen: dl, armMelt: am, maxMask, maxRatio: +maxRatio.toFixed(3), maxEdge: +maxEdge.toFixed(4), maxAxisDist: +maxAxisDist.toFixed(4), nan, slivers, tris: n / 3 };
   }
   function audit(frames) {
     return frames.map((f) => {
       if (P('hand.visible', f) <= 0.5) return { frame: f, hand: false };
-      return { frame: f, hand: true, ...auditData(handAt(f).data, P('hand.melt', f), P('hand.dripLen', f)) };
+      return { frame: f, hand: true, ...auditData(handAt(f).data, P('hand.melt', f), P('hand.dripLen', f), A('hand.armMelt', f, 0)) };
     });
   }
   // 파라미터 범위 시험: S3 포즈 고정, melt 0..1 × dripLen 0..0.5(타임라인 최대 0.26 의 약 2배)
@@ -545,7 +580,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
     const roomScene = new THREE.Scene();
     for (const o of objs) {
       if (o.userData.id === 'glim_marker' || o.userData.id === 'puddle') { const c = toStd(o); c.scale.set(1, 1, 1); roomScene.add(c); continue; }
-      if (o.userData.id === 'moog_sprite') continue;   // INTRO3A: 텍스처 스프라이트는 glb 대신 PNG(out/intro3/assets/moog_back_64.png)·moog_back.js 로
+      if (o.userData.id === 'moog_sprite' || o.userData.tunnel) continue;   // INTRO3D 통로 카드는 뷰 공간 효과(glb 제외)   // INTRO3A: 텍스처 스프라이트는 glb 대신 PNG(out/intro3/assets/moog_back_64.png)·moog_back.js 로
       if (o.userData.id === 'counter' || o.userData.id === 'capfloor') { const c = toStd(o); c.scale.set(1, 1, 1); c.visible = true; roomScene.add(c); continue; }
       roomScene.add(toStd(o));
     }

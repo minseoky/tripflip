@@ -1,7 +1,7 @@
 # INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크 → INTRO2 2차 수정)
 
 > 상태: INTRO2 2차 수정 완료(2026-12-30) — 손 모양·손목·젓가락 관통 수정, 손 좌우 시나리오(`assets/intro3d/SCENARIO.md`), 녹기 전 「칠라스 아트 풍」 저화질. 변경 요약·가정·수치는 **§12**. 게임 코드·데이터 변경 없음, 커밋 없음.
-> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입. **INTRO3C C7–C8 평면화·도착·이음 완료(2026-12-31, §16)** — 글림 정면 눈부터 → 뒷모습(픽셀 동일), 바닥 B, 전역 격자 135→360, 마지막 프레임 휘도 50.6.
+> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입. **INTRO3C C7–C8 평면화·도착·이음 완료(2026-12-31, §16)** — 글림 정면 눈부터 → 뒷모습(픽셀 동일), 바닥 B, 전역 격자 135→360, 마지막 프레임 휘도 50.6. **INTRO3D C5–C6 녹아내림·카드 통로 완료(2026-12-31, §17)** — 팔 구간 녹음·물방울 16·봉지 점액 결합, 카드 통로(새 연출), C6 끝 = C7 시작.
 > INTRO1 원래 상태: 15초 시연 컷 「녹아내림 → 평면화」.
 > 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
 
@@ -374,3 +374,38 @@ python3 tools/intro3d/seam_check.py --last out/intro3/last_frame_640x360.png --o
 node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs        # 52/52
 ```
 조정 루프: `bash tools/intro3d/intro3c_iter.sh <프레임 목록>`(생성기 → 표본 렌더 → 휘도·보라 표 + 시트), 노브는 `intro3c_build.mjs KNOB`.
+
+## 17. INTRO3D — C5 녹아내림 · C6 공간 붕괴·카드 통로(콘티 §4.1 W4, 630–1109, 2026-12-31)
+산출: `timeline.json`(`cuts[]` c5·c6 + `c5.`·`c6.` 트랙 — 생성기 `tools/intro3d/intro3d_build.mjs`, 손편집 금지), `scene/tunnel.js`(신규, 카드 통로), `materials.js`(팔 구간 녹음 `uArmMelt`·봉지 점액 `USE_BAGMELT`·통로 흐름 `uTunnel`·물체별 안개 `uFogMul`), `hand.js`(팔·소매 정점 속성 — 링 중심 축·둘레 시드·aDelay = 1 + u, 물방울 기점 palm·wrist·cuff, `dripAnchorPos`, `meltMaskJS/meltDeformJS(armMelt)`), `bag_held.js`(`bagMeltAt`), `main.js`(트랙 연결·물방울 낙하 지속·`bag.desk`·`portal.fogMul`), `collision_check.mjs`(물방울 기점 공용 식), `intro3c_metrics.py`(flicker 예외 — C7–C8 결과 불변), `schema.md §2.4·§5.2`, `SCENARIO.md §5`(hands 블록 C5). 도구: `intro3d_round.sh`(회차)·`intro3d_iter.sh`(표본)·`intro3d_proxy.sh`(프록시 러프)·`intro3d_purple.py`(컷별 보라)·`intro3d_probe.mjs`·`intro3d_xform_probe.mjs`(진단). 테스트 `tools/intro3d/test/intro3d.test.mjs`(9). 검토 `out/intro3/d/review_rounds.md`(정량 표·회차), 시트 `out/intro3/d/review/r1..r4/`, 프록시 `out/intro3/d/proxy_c6.mp4`(7 s)·`proxy_c6_sheet.png`, 정지 1080p `out/intro3/d/stills/`(12장), 가드 `out/intro3/d/guard/`, 지표 `metrics_r4.json`·`purple_r4.json`·`determinism.json`. 커밋 없음.
+
+### 17.1 결과(최종 r4, 540p 600–1115 + 1080p 표본)
+관절 위반 0(630–899, 변형 전 해부학 포즈) · 카메라 근접 최소 23.8 cm · 충돌 0(600–1109, 봉지 판 0.16 mm 접촉·머리·물방울 16) · 실루엣 629/640/660 = 5, 680 = 3(녹은 가닥 맞닿음, 기대 ≥ 3) · 변형 ⑥ 변 늘어남 54.8(≤ 60)·NaN 0 · 지표 ①② 예외 외 0 · 지각 보라 C5 최대 3.8 %·C6 최대 7.6 % · 경계 629/630·899/900·1109/1110 연속(테스트 고정) · 결정성 540p 16 f·1080p 3 f 역순·새 프로세스 동일 · INTRO3C 이음 프레임 1499 픽셀 100 % 동일 · 단위 테스트 61/61 · 렌더 540p 0.18 s/프레임.
+
+### 17.2 가정(자율 결정)
+1. **팔 구간 녹음 인코딩**: 콘티 "aTip 팔 구간 −2 를 연속값으로"를 aTip 대신 **aDelay = 1 + u** 로 넣었다. aTip −2(팔) 문턱(−1.5)을 실루엣·충돌·rig_check·restOffset 등 8곳이 쓰고 있어 aTip 을 바꾸면 C3 왼손 책상 얹기·실루엣이 달라진다. armMelt 0 이면 팔 변형 0(테스트) — 앞 컷 렌더 불변.
+2. **팔 녹음 범위**: 앞선을 팔꿈치까지(1.0) 보내면 카메라 바로 옆 소매가 화면 절반을 덮는 네온 띠가 되어 봉지가 묻혔다(r1) → **전완 중간까지(0.6)**·소매 네온 ×0.55. "소매·전완까지"는 손목 쪽 소맷부리와 전완 앞쪽이 녹는 것으로 충족.
+3. **변형 전 포즈 유효**: 녹는 동안에도 리그는 hold_bag 그대로(봉지를 쥔 채), 처짐은 메시(셰이더)만. 2단에서 손목을 7 cm 들어 올린 것은 처진 살·봉지가 화면 안에 남게 하려는 연기(눈앞으로 들어 봄).
+4. **봉지 결합 = 강체 이동 + 아랫변 처짐**: 봉지 정점에 aAxis·aLow 를 따로 주는 대신 판 중심 한 점의 손바닥 녹음 변위를 봉지 전체에 주고 아랫변만 더 늘였다(가닥과 다른 봉지 색 유지, 네온 ≤ 0.3 은 쥔 윗변만). 손바닥이 다 녹은 뒤 판(분홍 주름 뭉치)이 손 자리에 남는 것은 "봉지는 끝까지 쥐었다"의 그림으로 둠.
+5. **물방울 16 프레임 = 콘티 오디오 drip 프레임 그대로**(696·723·756·780 · 800–898 12개). 기점은 손가락 9 · 손바닥 3 · 손목 3 · 소맷부리 2 — 손가락 밖 기점을 위해 `finger` 에 palm·wrist·cuff 를 허용. 떨어진 뒤에는 손이 화면을 떠나도 낙하를 그림(스파이크는 결과 불변 — 손이 숨기 전에 바닥에 닿음).
+6. **C5 시선**: 스파이크 S3 시선은 창보다 아래라 마키가 화면 위쪽에 머묾 → 640–790 에 방위 100 %·높낮이 50 % 창 쪽으로. 손이 화면 아래로 빠지지 않게 손·어깨를 눈 세로축으로 같이 돌리고(몸통이 따라 돈 것) 손목은 높낮이를 85 % 따라 올림.
+7. **C6 레일 방향**: 콘티는 "마키를 향해 전진 + 상승"이지만 C7 시작 자리(0, 1.9, 1.05)는 창에서 3.2 m 뒤다(INTRO3C 인계 값, 남의 트랙). 900–975 전진·상승 뒤 975–1109 짙은 안개(1.15) 속에서 물러나며 오르게 했다 — 방이 검게 꺼져 있어 뒤로 가는 것이 읽히지 않고, 앞으로 흐르는 느낌은 카드 통로(카메라 쪽으로 흘러옴)가 맡는다. 마키는 안개 배율 0.3 으로 남김.
+8. **카드 통로 = 새 메시 56장(뷰 공간)** + 접힌 방 물건의 흐름(`tunnel.flow`). 방 물건만 흘리면 "카지노 카드 통로"로 읽히지 않는다고 판단. 카드는 시선 축에서 각 반지름 ≥ 24°(마키 유리 안으로 모이지 않게 — 프록시 r0 결함), 카메라 ≥ 0.55 m(near 평면 통과 없음), 1108 에 0(C7 은 정의하지 않음).
+9. **보라 판정 = 지각 보라(바탕 제외)**: trip32 최근접 보라+마젠타는 양자화 전 사실적 장면에서 의미가 없다(보라가 없는 C4 도 17 %, INTRO3A §14.2-12). 1106–1109 는 C7 시작 상태(8.1 %)로 수렴.
+10. **책상 봉지 숨김(`bag.desk`)**: 손이 화면을 떠나면(`hand.visible` 0) `bag.held` 가 꺼져 책상 위 봉지가 C6–C8 에 다시 나타나던 것을 C6 시작에 막았다. C7–C8 도 이 값을 이어받는다(INTRO3C 트랙 불변, 1499 이음 프레임 픽셀 동일 확인).
+11. **자막 훅 T3** 은 `c5.textHooks` 로 옮겼다. `c8` 목록의 `owner: "c5"` T3 는 남의 컷 줄이라 그대로 — **INTRO3E 병합 때 중복 하나를 지울 것**.
+12. **lofi 램프 단계 프레임**: 전역 135 가 내부 해상도를 계속 덮으므로 630–660 램프에서 바뀌는 것은 색 깊이(642 5 → 6 bit, 649 끔)와 그레인·스캔라인·안개·텍스처 — 이름은 INTRO2 와 같게 `lofi_res_up_1/2`.
+
+### 17.3 남은 한계·인계
+- 890–930 숨 고르기(카메라 거의 정지 40 f) — 러프 영상 검토 포인트. 콘티의 `fold_snap` ×12(930–1050)는 카드 통로 리듬에 맞춰 11 f 간격으로 둠.
+- C5 2단 창 유리(마키 유리 빛)는 채도 1.45 에서 여전히 넓은 앰버 면 — 스파이크 S3 룩 그대로(glow 0.7 → 0.55 로만 줄임).
+- 러프는 540p(전역 135 → ×4). 1080p 전체 렌더·인코딩은 W7(INTRO3E).
+
+### 17.4 재현
+```bash
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/intro3d_build.mjs          # c5·c6 → timeline.json(멱등, 남의 컷 줄 불변)
+bash tools/intro3d/intro3d_proxy.sh 900-1109 out/intro3/d/proxy_c6                       # 프록시 러프 7 s + 시트
+bash tools/intro3d/intro3d_round.sh r4                                                     # 가드 → 540p 600–1115 → 시트 → ①② → 보라
+bash tools/intro3d/render.sh --w 960 --h 540 --frames 630,700,866,1060,1109 --verify --out out/intro3/d/verify   # 결정성
+node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs      # 61/61
+```
+조정 루프: 환경 변수 `INTRO3D_KNOB`(JSON, 예: armMax 0.5)를 주고 `bash tools/intro3d/intro3d_iter.sh <프레임 목록>`.
