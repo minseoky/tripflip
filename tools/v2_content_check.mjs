@@ -10,6 +10,7 @@ import { RETIRED_TERMS, KEYWORDS_V2 } from '../src/shared/v2/keywords.js';
 import { structureDup } from './lib/coin_sig.mjs';
 import { splitCondFace } from '../src/shared/v2/facecond.js';
 import { faceLines } from '../src/shared/v2/migrate.js';
+import { applyTuning } from '../src/shared/v2/tuning.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
@@ -131,6 +132,9 @@ async function writeReport(info, errors, rawV2) {
 export async function main() {
   const { raw, source } = await loadContent();
   info.source = source;
+  // FX78: 면 열기·문구는 튜닝(faceHeatRule 등) 반영 후 값으로 검사한다 — 문구 접두 🔥N == 유효 heat
+  const tpath = path.join(ROOT, 'data', 'v2', 'tuning.json');
+  if (source === 'data/v2' && fs.existsSync(tpath)) raw.coins = applyTuning({ ...raw, tuning: JSON.parse(fs.readFileSync(tpath, 'utf8')) }).coins;
   const L = (k) => (raw[k] && raw[k][k]) || [];
   info.counts = { coins: L('coins').length, relics: L('relics').length, items: L('items').length, enemies: L('enemies').length, bosses: L('bosses').length, events: L('events').length, species: L('species').length, keywords: (raw.keywords && raw.keywords.keywords.length) || 0, helpLines: (raw.help && raw.help.lines.length) || 0 };
 

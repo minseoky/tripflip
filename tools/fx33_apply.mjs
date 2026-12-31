@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { faceTextPlain } from '../src/shared/v2/migrate.js';
+import { effectiveCoins } from './lib/eff_coins.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DRY = process.argv.includes('--dry-run');
@@ -14,6 +15,8 @@ const rd = (f) => JSON.parse(fs.readFileSync(P(f), 'utf8'));
 const wr = (f, j) => { if (!DRY) fs.writeFileSync(P(f), `${JSON.stringify(j, null, 2)}\n`); };
 
 const live = rd('data/v2/coins.json');
+// FX78: 열기 접두는 튜닝 반영 유효 heat 를 따른다(tools/heat_text_apply.mjs 와 같은 값) — 재생성해도 접두가 되돌아가지 않게.
+const eff = effectiveCoins(ROOT);
 const names = {};
 for (const c of live.coins) names[c.id] = c.name;
 const fix = (list, label) => {
@@ -23,11 +26,12 @@ const fix = (list, label) => {
     for (const F of ['H', 'T']) {
       const f = c.faces?.[F];
       if (!f) continue;
-      const t = faceTextPlain(f, { names, curse: c.curse ?? null });
+      const e = eff.get(c.id);
+      const t = faceTextPlain({ ...f, heat: e ? (e.faces[F].heat ?? 0) : (f.heat ?? 0) }, { names, curse: c.curse ?? null });
       if (f.text !== t) { if (VERBOSE) console.log(`  ${label} ${c.id}.${F}: ${f.text} → ${t}`); f.text = t; n++; }
       const u = c.up?.[F];
       if (u) {
-        const ut = faceTextPlain({ ...f, ...u }, { names });
+        const ut = faceTextPlain({ ...f, ...u, heat: e ? (e.up?.[F]?.heat ?? e.faces[F].heat ?? 0) : (u.heat ?? f.heat ?? 0) }, { names });
         if (u.text !== ut) { if (VERBOSE) console.log(`  ${label} ${c.id}.up.${F}: ${u.text} → ${ut}`); u.text = ut; n++; }
       }
     }
