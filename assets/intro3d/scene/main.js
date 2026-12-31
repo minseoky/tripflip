@@ -6,7 +6,7 @@ import { evalTrack, handheld, flickerGain } from './timeline.js';
 import { makeGlobals, makeMaterial, linear, GLSL_MELT } from './materials.js';
 import { lofiAt } from './lofi.js';
 import { buildRoom, COL, PHONE_REFLECT } from './room.js';
-import { buildArrival, counterState, gridPlacement, spriteMatrix, MOOG_SPRITE, CAPFLOOR, COUNTER } from './arrival.js';
+import { buildArrival, counterState, gridPlacement, spriteMatrix, MOOG_SPRITE, CAPFLOOR, COUNTER, GLIM_SPRITE, glimTexture, glimRect, TICKETS, ticketScale } from './arrival.js';
 import { buildHeldBag } from './bag_held.js';
 import { buildHand, blendPose, meltDeformJS, meltMaskJS } from './hand.js';
 import { solveHand, handVisible, pinchOffset, restOffset, candyList } from './actors.js';
@@ -69,6 +69,13 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     return m;
   });
 
+  // INTRO3C: 가구 슬라이드 [id, 방향(−1 왼쪽), 이동량 m] — 책상 쪽은 왼쪽, 침대 쪽은 오른쪽. 가까운(큰) 물체일수록 더 멀리(패럴랙스)
+  const SLIDE = [
+    ...['desk', 'chair', 'ramen', 'receipts', 'envelopes', 'photo_frame', 'phone', 'phone_screen', 'phone_reflect', 'bag', 'candy_pick', 'candy_b', 'candy_c'].map((id) => [id, -1, 1.7]),
+    ['bed', 1, 1.8], ['laundry', 1, 1.5], ['clock', 1, 1.2],
+  ];
+  const glimTex = glimTexture();
+  let glimState = null;
   const debugHidden = new Set(), debugShadowHidden = new Set();
   const camera = new THREE.PerspectiveCamera(50, width / height, 0.03, 30);
   const lightCam = new THREE.PerspectiveCamera(140, 1, 0.3, 8);
@@ -202,7 +209,7 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     byId.carpet.visible = ce > 0.0005;
     byId.carpet.scale.set(1, 1, Math.max(ce, 1e-4));
     const form = P('marker.form', f);
-    const mk = byId.moog_marker;
+    const mk = byId.glim_marker;
     const my = smooth(0.3, 1.0, form);
     mk.visible = my > 0.0005;
     mk.scale.set(0.35 + 0.65 * my, Math.max(my, 1e-4), 0.35 + 0.65 * my);
@@ -251,6 +258,51 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
       sp.material.userData.local.uFill.value = A('moog.fill', f, 1);
     }
 
+    // ---- INTRO3C C7–C8(트랙이 없으면 전부 기본값 — 앞 컷·스파이크 렌더 불변) ----
+    // 벽 틴트(room_shell·wall_back·벽 패치 재질 배율, 선형) — C7 중성화(보라 가드)
+    const wt = A('wall.tint', f, null);
+    for (const id of ['room_shell', 'wall_back']) byId[id].material.userData.local.uColor.value.set(...(wt ? wt.map((x) => x) : [1, 1, 1]));
+    pu.uColor.value.copy(byId.room_shell.material.userData.local.uColor.value);
+    // 바닥 B: 웅덩이 자리가 카펫으로 채워지고(웅덩이 페이드) 번호표가 창구 쪽부터 놓인다
+    const ff = A('floor.fill', f, 0);
+    pd.material.userData.local.uAlpha.value *= 1 - smooth(0, 0.6, ff);
+    pd.visible = pd.visible && ff < 0.6;
+    TICKETS.list.forEach((t, i) => {
+      const m = byId['ticket_' + i], k = ticketScale(ff, i);
+      m.visible = k > 0.0005;
+      const c = m.userData.center;
+      m.scale.setScalar(Math.max(k, 1e-4)); m.position.set(c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k));
+    });
+    // 가구 슬라이드(C8): 직교 화면에서 물체별로 화면 밖으로 밀림(2D 패럴랙스 — 물체마다 거리 배율, 이동량은 게임 격자 칸 정수배)
+    const fs = A('furniture.slide', f, 0);
+    {
+      const dist = Math.hypot(cam.pos[0] - cam.target[0], cam.pos[1] - cam.target[1], cam.pos[2] - cam.target[2]);
+      const cell = 2 * dist * Math.tan(cam.fov * Math.PI / 360) / tl.meta.logicalGrid[1];
+      for (const [id, dir, k] of SLIDE) {
+        const o = byId[id];
+        if (!o) continue;
+        const dx = Math.round(dir * k * smooth(0, 1, fs) / cell) * cell;
+        if (o.userData.slideBase === undefined) o.userData.slideBase = o.position.x;
+        if (!o.matrixAutoUpdate) continue;   // 손에 붙은 물체(행렬 직접)는 건드리지 않음
+        o.position.x = o.userData.slideBase + dx;
+        const u = o.material.userData.local;
+        if (u.uFold.value > 0 && dx) u.uFoldCenter.value.x += dx;
+      }
+    }
+    // 바탕(장면 밖) 색 scene.bg = 선형 RGB(C8: 검정 → 그레이딩 뒤 trip32 PAL[1] #120a2a 로 떨어지게 역산한 값, intro3c_build.mjs)
+    scene.background.setRGB(...A('scene.bg', f, [0, 0, 0]));
+    // 글림 스프라이트(마지막 픽셀 패스에서 덮음 — post.js). 켜지면 3D 실루엣 마커는 숨김
+    glimState = null;
+    if (A('glim.sprite', f, 0) > 0.5) {
+      mk.visible = false;
+      const v = new THREE.Vector3(...GLIM_SPRITE.anchor);
+      camera.updateMatrixWorld();
+      v.project(camera);
+      const view = Math.round(A('glim.view', f, 0));
+      glimState = { tex: glimTex, rect: glimRect(v.x, v.y, tl.meta.logicalGrid), view: view >= 1 ? 1 : 0, fill: view === 1 ? -1 : view >= 2 ? 6 : A('glim.fillStage', f, 6),
+        sil: [5 / 255, 3 / 255, 15 / 255], log: tl.meta.logicalGrid };
+    }
+
     // 손
     let hd = null;
     for (const h of tl.hands) {
@@ -281,6 +333,16 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     const held = A('bag.held', f, 0) > 0.5 && hv;
     byId.bag_held.visible = held;
     byId.bag.visible = !held;
+    // INTRO3B 책상 봉지 집기(bag.grab step = 붙는 프레임, 0 = 없음): 그 프레임부터 오른손 행렬의 상대 변환을 따라 강체로 들림(캔디와 같은 식).
+    // 쥔 구김 봉지(bag.held)로의 교체는 봉지가 화면 밖에 있을 때(C4 f600) — 형상이 달라 화면 안 교체는 튄다
+    const gf = A('bag.grab', f, 0);
+    if (gf > 0 && f >= gf && hv && !held) {
+      byId.bag.matrixAutoUpdate = false;
+      byId.bag.matrix.copy(handAt(f).st.H.clone().multiply(handAt(gf).st.H.clone().invert()));
+      byId.bag.matrixWorldNeedsUpdate = true;
+    } else if (!byId.bag.matrixAutoUpdate) {
+      byId.bag.matrix.identity(); byId.bag.matrixAutoUpdate = true; byId.bag.matrixWorldNeedsUpdate = true;
+    }
     if (held) { byId.bag_held.matrix.copy(handAt(f).st.H); byId.bag_held.matrixWorldNeedsUpdate = true; }
     // 물방울
     const g = 9.81, dt = 1 / fps;
@@ -332,6 +394,7 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
       bloom: P('post.bloom', f), bloomThresh: tl.post.bloomThresh, contrast: P('post.contrast', f), tint: P('post.tint', f),
       gridW: P('post.grid', f), palMix: P('post.palMix', f), dither: P('post.dither', f),
       lofi: lofiAt(tl, f, width, height), frame: f,
+      blink: A('post.blink', f, 0),   // INTRO3B 깜빡임(C4) — 트랙 없으면 0
     };
   }
 
@@ -400,6 +463,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
     }
     renderScene(set.main);
     for (const [o, v] of dbgSaved) o.visible = v;
+    pp.sprite = glimState;
     post.run(pp, useGhost);
     return { frame: n };
   }
@@ -472,7 +536,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
     apply(0);
     const roomScene = new THREE.Scene();
     for (const o of objs) {
-      if (o.userData.id === 'moog_marker' || o.userData.id === 'puddle') { const c = toStd(o); c.scale.set(1, 1, 1); roomScene.add(c); continue; }
+      if (o.userData.id === 'glim_marker' || o.userData.id === 'puddle') { const c = toStd(o); c.scale.set(1, 1, 1); roomScene.add(c); continue; }
       if (o.userData.id === 'moog_sprite') continue;   // INTRO3A: 텍스처 스프라이트는 glb 대신 PNG(out/intro3/assets/moog_back_64.png)·moog_back.js 로
       if (o.userData.id === 'counter' || o.userData.id === 'capfloor') { const c = toStd(o); c.scale.set(1, 1, 1); c.visible = true; roomScene.add(c); continue; }
       roomScene.add(toStd(o));

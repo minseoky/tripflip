@@ -1,0 +1,39 @@
+{
+ "side": "under",
+ "psi": -12.3,
+ "inset": 0.973,
+ "du": -0.121,
+ "wrist": [
+  -1.1482,
+  0.8145,
+  -1.3268
+ ],
+ "shoulder": [
+  -0.7835,
+  1.03,
+  -1.1682
+ ],
+ "pole": [
+  0.6443,
+  -0.2223,
+  -0.7318
+ ],
+ "pron": 49.08,
+ "flex": -8.47,
+ "dev": 26.75,
+ "metrics": {
+  "rot_err_deg": 20.4,
+  "wrist_ellipse": 0.777,
+  "hand_obstacle_pen_mm": -26.72,
+  "bag_web_pen_mm": 1.5,
+  "bag_other_pen_mm": 0.32,
+  "viol": [],
+  "elbow": 66.4,
+  "measured": {
+   "flex": -8.5,
+   "dev": 26.8,
+   "pron": 49.1
+  },
+  "score": 11.831
+ }
+}

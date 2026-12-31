@@ -186,6 +186,64 @@ def tile_shifts(a, b, ts=40, rng=3):
     return out
 
 
+def clue_legibility(frames_dir, roi_path, n_frames, min_px=3.0, min_run=30):
+    """INTRO3B ⑪ 단서 가독(콘티 §4.4 (a)): 프레임을 640×360 으로 박스 축소한 뒤 clue_roi.mjs 의 투영 다각형(1 px 팽창) 안에서
+    봉투 붉은 띠 = 붉은 픽셀(색상 ≤25°·≥340°, 채도 ≥0.35, 명도 ≥0.2) 수 / 긴 변 길이, 액자 받침 = 둘레 고리(3–7 px) 중앙값과 휘도 차 ≥12 인 픽셀 수 / 긴 변
+    → 실효 두께(px). 통과 = 두께 ≥ min_px 가 min_run 프레임(1 s) 이상 연속(띠: C1∪C2, 받침: C1). 실루엣을 기하가 아니라 실제 렌더 픽셀로 잰다."""
+    from PIL import ImageDraw, ImageFilter
+    roi = json.load(open(roi_path))
+    res = {'band': {}, 'strut': {}}
+    for n in range(n_frames):
+        r = roi['frames'].get(str(n))
+        fp = os.path.join(frames_dir, f'f_{n:04d}.png')
+        if not r or not os.path.exists(fp):
+            continue
+        im = Image.open(fp).convert('RGB').resize((640, 360), Image.BOX)
+        a = np.asarray(im).astype(np.float32) / 255
+        for key in ('band', 'strut'):
+            q = r.get(key)
+            if not q or not q['in_view']:
+                continue
+            m = Image.new('L', (640, 360), 0)
+            ImageDraw.Draw(m).polygon([tuple(p) for p in q['poly']], fill=255)
+            m = np.asarray(m.filter(ImageFilter.MaxFilter(3))) > 0
+            if m.sum() == 0:
+                continue
+            if key == 'band':
+                mx, mn = a.max(2), a.min(2)
+                sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+                rr, gg, bb = a[..., 0], a[..., 1], a[..., 2]
+                dl = np.maximum(mx - mn, 1e-6)
+                hue = np.where(mx == rr, ((gg - bb) / dl) % 6, np.where(mx == gg, (bb - rr) / dl + 2, (rr - gg) / dl + 4)) * 60
+                hit = m & ((hue <= 25) | (hue >= 340)) & (sat >= 0.35) & (mx >= 0.2)
+            else:
+                y = luma(a * 255)
+                big = Image.fromarray((m * 255).astype(np.uint8))
+                ring = (np.asarray(big.filter(ImageFilter.MaxFilter(15))) > 0) & ~(np.asarray(big.filter(ImageFilter.MaxFilter(7))) > 0)
+                if ring.sum() == 0:
+                    continue
+                hit = m & (np.abs(y - float(np.median(y[ring]))) >= 12)
+            res[key][n] = round(float(hit.sum()) / max(q['long_px'], 1.0), 2)
+    out = {}
+    for key, fr in res.items():
+        best, cur, start, bs = 0, 0, None, None
+        for n in sorted(fr):
+            if fr[n] >= min_px and (cur and n == prev + 1 or not cur):
+                if not cur:
+                    start = n
+                cur += 1
+            elif fr[n] >= min_px:
+                cur, start = 1, n
+            else:
+                cur = 0
+            prev = n
+            if cur > best:
+                best, bs = cur, start
+        out[key] = {'frames_measured': len(fr), 'max_px': max(fr.values(), default=0), 'frames_ge_min': sum(1 for v in fr.values() if v >= min_px),
+                    'longest_run': best, 'run_start': bs, 'pass': best >= min_run, 'series': fr}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--frames', default='out/intro2/frames')
@@ -199,7 +257,16 @@ def main():
     ap.add_argument('--collision', default='out/intro2/collision.json')
     ap.add_argument('--silhouette', default='out/intro2/silhouette.json')
     ap.add_argument('--timeline', default='assets/intro3d/timeline.json')
+    ap.add_argument('--clues', default=None, help='INTRO3B ⑪ 단서 가독: clue_roi.mjs 출력 JSON')
+    ap.add_argument('--clues-only', action='store_true', help='⑪ 만 계산해 출력(다른 지표 생략)')
     a = ap.parse_args()
+    if a.clues_only:
+        tl0 = json.load(open(os.path.join(ROOT, a.timeline)))
+        cl = clue_legibility(os.path.join(ROOT, a.frames), os.path.join(ROOT, a.clues), tl0['meta']['frames'])
+        os.makedirs(os.path.join(ROOT, a.outdir), exist_ok=True)
+        json.dump(cl, open(os.path.join(ROOT, a.outdir, f'clues_{a.tag}.json'), 'w'))
+        print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != 'series'} for k, v in cl.items()}))
+        return
     od = os.path.join(ROOT, a.outdir)
     tl = json.load(open(os.path.join(ROOT, a.timeline)))
     N = tl['meta']['frames']
@@ -211,8 +278,10 @@ def main():
         flick.add(max(ev['frames']) + 1)
         flick.add(max(ev['frames']) + 2)
     steps = {s['frame'] for s in tl['intendedSteps']}
+    for st_ in tl['intendedSteps']:
+        steps |= set(st_.get('frames', []))   # INTRO3B: 여러 프레임 단계(깜빡임 3·3·3)
     excused = set(cuts) | flick | steps
-    post_q = min(s['frame'] for s in tl['intendedSteps'] if not s['name'].startswith('lofi_'))  # 이후는 의도된 포스터화
+    post_q = min([s['frame'] for s in tl['intendedSteps'] if s['name'].startswith('pixel_step')] or [N])  # 이후는 의도된 포스터화(INTRO3B: 깜빡임 단계는 포스터화가 아님)
 
     def shot_of(n):
         for s in tl['shots']:
@@ -333,6 +402,8 @@ def main():
         ds = [rows[f]['dL'] for f in range(a0, a1 + 1) if f not in excused]
         if all(d <= 0.05 for d in ds) or all(d >= -0.05 for d in ds):
             monotone_ok |= set(range(a0, a1 + 1))
+        elif ch.get('maxAbsDL') is not None and all(abs(d) <= ch['maxAbsDL'] for d in ds):
+            monotone_ok |= set(range(a0, a1 + 1))   # INTRO3B: 빠른 카메라 팬 — 단조는 아니지만 프레임당 휘도 변화가 상한 안
     lum_bad = [f for f in lum_all if f not in excused and f not in monotone_ok]
     # ② MAD 튐 + 정지 구간
     mads = np.array([r['mad'] for r in rows])
@@ -437,7 +508,7 @@ def main():
     rng = json.load(open(os.path.join(ROOT, a.range))) if os.path.exists(os.path.join(ROOT, a.range)) else None
     # ⑦ 컷 검출
     detected = [r['frame'] for r in rows if r['mad_raw'] > 12 and r['chi2'] > 0.05 and r['frame'] not in (flick | steps)]
-    expected = [s['start'] for s in tl['shots'] if s['cutIn'] and s['start'] > 0]
+    expected = [s['start'] for s in tl['shots'] if s['cutIn'] and s['start'] > 0 and not s.get('jump')]   # INTRO3B: 점프컷(같은 구도, 손만 바뀜)은 영상 차로 검출되지 않는 게 정상
     # ⑩ 렌더 전 가드
     def load(p):
         fp = os.path.join(ROOT, p)
@@ -497,6 +568,7 @@ def main():
         'purple_magenta_nobg': {k: {'mean': round(float(np.mean(v)), 4), 'max': round(float(np.max(v)), 4)} for k, v in pm_by_shot.items()},
         'final_frame': {'pm_nobg': rows[-1]['pm_nobg'], 'purple_nobg': rows[-1]['purple_nobg'], 'purple_hue': rows[-1]['purple_hue'], 'pal_exact': rows[-1]['pal_exact']},
         'seam': seam,
+        '11_clue_legibility': None if not a.clues else {k: {kk: vv for kk, vv in v.items() if kk != 'series'} for k, v in clue_legibility(os.path.join(ROOT, a.frames), os.path.join(ROOT, a.clues), N).items()},
     }
     g = guards
     viol = len(lum_bad) + len(pop_bad) + len(static_bad) + len(osc_bad) + len(band_bad) + len(acc_jumps) + len(vel_jumps) + len(overshoot) \

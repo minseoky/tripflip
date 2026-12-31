@@ -1,7 +1,7 @@
 # INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크 → INTRO2 2차 수정)
 
 > 상태: INTRO2 2차 수정 완료(2026-12-30) — 손 모양·손목·젓가락 관통 수정, 손 좌우 시나리오(`assets/intro3d/SCENARIO.md`), 녹기 전 「칠라스 아트 풍」 저화질. 변경 요약·가정·수치는 **§12**. 게임 코드·데이터 변경 없음, 커밋 없음.
-> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0`.
+> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입.
 > INTRO1 원래 상태: 15초 시연 컷 「녹아내림 → 평면화」.
 > 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
 
@@ -290,3 +290,44 @@ python3 tools/intro3d/asset_sheets.py > out/intro3/assets/purple_table.md   # �
 bash tools/intro3d/render.sh --frames 0 --glb          # glb 재생성(새 소품 포함, 스프라이트는 PNG)
 ```
 진단 도구: `intro3a_view_probe.mjs`(카메라 겨냥), `purple_mask.py`(보라 픽셀 위치), `hold_probe.mjs`(손 로컬 캡슐).
+
+## 15. INTRO3B — C1–C4 연기(콘티 §4.1 W2+W3, 0–629, 2026-12-31)
+산출: `timeline.json`(`cuts[]` c1–c4 + `c1.`–`c4.` 트랙 60여 개, 새 포즈 `hold_b`·`hold_c`·`rest_open`), `scene/cuts.js`(해석)·`body.js`(보이지 않는 앉은 사람)·`desk_bag.js`(봉지 껍질), `main.js`(`post.blink` 눈꺼풀·`bag.grab` 봉지 부착)·`post.js`·`index.html`(`?spike=1`)·`collide.js`(`closestOnTri` 내보냄)·`statics.js`(시안 캔디 자리)·`candy_pinch.js`(재풀이), `SCENARIO.md §3`, `schema.md §2.1–2.2·§8`. 도구: `intro3b_build.mjs`(생성기 — 수치 정본), `resolve_timeline.mjs`, `intro3b_grab_solve.mjs`(+ `intro3b_grab.json`), `intro3b_cam_probe.mjs`, `intro3b_lhand_search.mjs`, `intro3b_sheet.py`, `intro3b_scenario_block.py`, `clue_roi.mjs`, 진단 `intro3b_near_probe.mjs`·`intro3b_grab_probe.mjs`, 가드 확장(`rig_check` 해석본·캔디 여러 알·카메라 근접, `collision_check` 해석본·머리·봉지 껍질·집기, `frame_metrics` ⑪·여러 프레임 단계·`maxAbsDL`·점프컷, `render_frames --spike --auxdir`). 테스트 `tools/intro3d/test/intro3b.test.mjs`(4). 검토 `out/intro3/b/review_rounds.md`(r0–r5), 시트 `out/intro3/b/review/`. 커밋 없음.
+
+### 15.1 결과(최종 r5, 540p 0–629)
+관절 위반 0(양손) · 카메라 근접 최소 13.3 cm · 침투 위반 0(지문 ↔ 캔디 0.09–0.22 mm, 봉지 물갈퀴 1.04 mm/허용 1.5) · 실루엣 9/9 · 단서 가독 ⑪ 통과(띠 ≥ 3 px 152 f, 받침 126 f) · 지표 ①②③④⑦⑧⑨ 예외 외 0 · 결정성 16 f 역순·새 프로세스 동일 · 단위 테스트 46/46 · 렌더 0.11 s/프레임.
+
+### 15.2 가정(자율 결정)
+1. **컷 병렬 편집 방식**: 정본 timeline 이 아직 스파이크(450 f)라, 컷마다 `cuts[]` 한 줄 + `cN.` 트랙을 두고 `resolveTimeline` 이 이어 붙인다(규칙 `schema.md §2.1`). 렌더는 기본이 해석본, 스파이크 재현은 `--spike`. 기존 테스트(스파이크 기준)는 그대로 통과. W6(INTRO3E)는 해석본을 정본으로 굳히면 된다.
+2. **C3 카메라**: 스파이크 S2 어깨 너머 자리는 보이지 않는 머리의 입이 화면 안이라 "입으로" 가는 손이 허공에 멈춰 보였다 → 6 cm 낮추고 더 내려다봄(입이 화면 위 밖). 몸통 모델 없음 제약은 유지.
+3. **C4 1인칭 위치**: 콘티의 스파이크 S3 카메라(방 가운데)는 책상 봉지에 손이 닿지 않는다 → 눈을 의자 자리(1.24 m)에 두고, 봉지를 쥔 뒤 **룰렛 소리(600) 쪽으로 의자·고개를 오른쪽 121° 돌려** 창을 정면에 둠(콘티 "창은 C4 부터 화면 중심 축"은 C4 끝에서 성립). 히어로 = 스파이크 S3 f215 의 강체 변환(관절각 그대로) + 손목 6.5 cm 위(봉지가 화면 안에).
+4. **봉지 교체**: 쥔 구김 봉지를 책상 봉지에 겹치는 손 방향은 팔로 불가능(회전 오차 108°) → 책상 봉지의 들린 윗변을 엄지 물갈퀴에 끼워(582) 그대로 들고, 고개가 돌아가는 동안 화면 아래 밖(594–614)에서 600 에 교체. "봉지는 끝까지 쥐었다": 582 부터 629(→ C5)까지 오른손이 쥠.
+5. **캔디를 입에**: 1인칭에서 입술까지 보이면 손이 카메라 12 cm 안 → 입술 앞 4.5–6 cm 에서 캔디가 화면 아래로 나가고 **538** 에 숨김(콘티 540, 오디오 큐 `candy_mouth` 도 538). C3 의 앰버·마젠타는 점프컷이 입에 넣는 순간을 생략(숨김 = 다음 점프컷 프레임).
+6. **깜빡임 "3프레임 단위"** = 닫힘 3 · 검정 3 · 뜸 3(553–561). 콘티의 검은 3프레임(556–558)은 그대로. 눈꺼풀 곡선은 내부 해상도에서 그려져 135 룩과 같은 계단.
+7. **단서 가독 기준 해석**: "640×360 으로 줄여도 ≥ 3 px" 를 C1∪C2(띠)·C1(받침)에서 **1초 이상 연속**으로 판정(원경 첫 프레임 띠는 1.8 px — INTRO3A §14.4 의 원경 한계 그대로). 기하가 아니라 실제 렌더 픽셀로 잼.
+8. **시안 캔디 이동**(INTRO3A 자산 수치 변경): 봉지 시안 윗변에 붙어 135 단계에서 묻혀 "봉지를 집는" 것처럼 읽혀 4 cm 맨 책상으로, `pinch_candy_solve.mjs --write` 재풀이·`intro3a_timeline_patch.py` 동기화.
+9. **flicker 재배치**: C1 a·b·c(스파이크 그대로), C2 d 318, C3 376·점프컷 402·456(1프레임), C4 e 560–561(깜빡임 직후) — 콘티 예외 목록 갱신(C5 f·g·h 와 합쳐 11).
+10. **왼손(C3)**: 낮춘 카메라에서 스파이크 자리·자세는 화면 밖/손가락 겹침 → 책상 앞 모서리 안쪽, 척측 15°·신전 25°·회내 70°, 새 포즈 `rest_open`(엄지 옆으로). 포즈 팔레트가 왼손에도 적용됨을 놓쳐 r4 까지 말린 손(hold_b)이었던 결함을 고침.
+
+### 15.3 남은 한계·인계
+- C4 → C5 인계 상태와 스파이크 S3 트랙 재사용 변환: `schema.md §2.1`. C5 녹아내림·봉지 점액 결합은 INTRO3D.
+- 앰버 집기 정렬 오프셋 25.8 mm(스파이크 키 그대로, align 구간 전체 상수 — 튐 없음).
+- 1인칭 고개 팬(584–629)은 빠르다(최대 프레임 차 MAD ≈ 22) — 매 프레임 시트에서 끊김 없는 팬으로 판단, 러프 영상 검토 포인트.
+- 지표 ⑤ '속도 튐'은 빠른 팬의 유한 차분(가속 × h)이라 위반 아님(가속 불연속 0) — 임계가 느린 카메라 기준.
+
+### 15.4 재현
+```bash
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/intro3b_grab_solve.mjs 8000 7 --write   # 봉지 집기 자세(선택)
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/intro3b_build.mjs                         # c1–c4 → timeline.json(멱등)
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/resolve_timeline.mjs --out out/intro3/b/timeline_resolved.json
+python3 tools/intro3d/intro3b_scenario_block.py                                                         # SCENARIO.md INTRO3 블록
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/rig_check.mjs --out out/intro3/b/guard/rig_check.json
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/collision_check.mjs --out out/intro3/b/guard/collision.json
+bash tools/intro3d/render.sh --out out/intro3/b/sil --timing '' --frames 374,434,486,629 --silhouette R --prefix sil_R_
+bash tools/intro3d/render.sh --out out/intro3/b/sil --timing '' --frames 330,380,430,500 --silhouette L --prefix sil_L_
+python3 tools/intro3d/silhouette.py --dir out/intro3/b/sil --checks out/intro3/b/timeline_resolved.json --out out/intro3/b/silhouette.json
+bash tools/intro3d/render.sh --w 960 --h 540 --frames 0-629 --out out/intro3/b/frames --audit --camera --auxdir out/intro3/b
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/clue_roi.mjs
+python3 tools/intro3d/frame_metrics.py --frames out/intro3/b/frames --timeline out/intro3/b/timeline_resolved.json --tag b_r5 --outdir out/intro3/b --camera out/intro3/b/camera_path.json --audit out/intro3/b/deform_audit.json --range out/intro3/b/deform_range.json --rig out/intro3/b/guard/rig_check.json --collision out/intro3/b/guard/collision.json --silhouette out/intro3/b/silhouette.json --clues out/intro3/b/clue_roi.json
+node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs                    # 46/46
+```

@@ -8,26 +8,36 @@ import { solveHand, handVisible, pinchOffset, restOffset } from '../../assets/in
 import { placeCamera, ANAT } from '../../assets/intro3d/scene/rig.js';
 import { evalTrack, handheld } from '../../assets/intro3d/scene/timeline.js';
 import { fingerChain } from '../../assets/intro3d/scene/hand.js';
+import { resolveTimeline } from '../../assets/intro3d/scene/cuts.js';
+import { candyList } from '../../assets/intro3d/scene/actors.js';
+import { CANDY_REST } from '../../assets/intro3d/scene/statics.js';
 
 const SCREEN_LIMIT = 80, MIN_SEG_PX = 40;
+const NEAR_MIN = 0.12;   // INTRO3B: 화면 안 손(팔 제외) 정점 ↔ 카메라 최소 거리(m) — near 0.03 보호·8각 단면 확대 방지(콘티 §3 C4)
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const out = opt('--out', 'out/intro2/rig_check.json');
 const W = +opt('--w', 1920), Hh = +opt('--h', 1080);
-const tl = JSON.parse(fs.readFileSync(opt('--timeline', 'assets/intro3d/timeline.json'), 'utf8'));
+// INTRO3: cuts[]·cN.* 가 있으면 렌더와 같은 해석본(scene/cuts.js)
+const tl = resolveTimeline(JSON.parse(fs.readFileSync(opt('--timeline', 'assets/intro3d/timeline.json'), 'utf8')));
+const [fa, fb] = opt('--frames', `0-${tl.meta.frames - 1}`).split('-').map(Number);
 const P = (n, f) => evalTrack(tl.tracks[n], f);
 const cam = new THREE.PerspectiveCamera(50, W / Hh, 0.03, 30);
-const off = pinchOffset(tl, [-1.205, 0.7485, -1.035]);
+// INTRO3A/3B: 캔디 여러 알(tl.candies[]) — 알마다 align 구간의 정렬 오프셋(main.js 와 같은 식)
+const candies = candyList(tl).filter(Boolean);
+const offs = candies.map((c) => pinchOffset(tl, CANDY_REST[c.id] || [-1.205, 0.7485, -1.035], c.attachFrame));
+const offAt = (f) => { const i = candies.findIndex((c) => f >= c.align.range[0] && f <= c.align.range[1]); return i >= 0 ? offs[i] : null; };
+const off = offs[0] || new THREE.Vector3();
 const restOffs = Object.fromEntries(tl.hands.map((hd) => [hd.id, restOffset(tl, hd)]));
 const proj = (v) => { const p = v.clone().project(cam); return [(p.x * 0.5 + 0.5) * W, (1 - (p.y * 0.5 + 0.5)) * Hh, p.z]; };
 
 const frames = [], viol = [];
-for (let f = 0; f < tl.meta.frames; f++) {
+for (let f = fa; f <= fb; f++) {
   placeCamera(cam, P, handheld(tl.handheld, f, tl.meta.fps), f, W, Hh);
   const row = { f, hands: {} };
   for (const hd of tl.hands) {
     if (!handVisible(tl, hd, f)) continue;
-    const o = hd.id === 'R' && f >= tl.candy.align.range[0] && f <= tl.candy.align.range[1] ? off : restOffs[hd.id];
+    const o = hd.id === 'R' ? offAt(f) : restOffs[hd.id];
     const st = solveHand(tl, hd, f, o);
     const { H, E, W: Wr, s } = st.fr;
     // 화면 각: 전완(팔꿈치→손목)과 손바닥(손목→중지 MCP)을 투영
@@ -48,12 +58,14 @@ for (let f = 0; f < tl.meta.frames; f++) {
     const dorsal = new THREE.Vector3().setFromMatrixColumn(H, 2);
     const toCam = cam.position.clone().sub(palmC).normalize();
     // 크롭 상자: 손(팔 제외) 정점 투영의 경계 + 여백
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, inView = 0, n = 0;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, inView = 0, n = 0, nearMin = Infinity;
     for (let i = 0; i < st.data.tip.length; i += 3) {
       if (st.data.tip[i] < -1.5) continue;
-      const q = proj(new THREE.Vector3(st.data.pos[3 * i], st.data.pos[3 * i + 1], st.data.pos[3 * i + 2]));
+      const pv = new THREE.Vector3(st.data.pos[3 * i], st.data.pos[3 * i + 1], st.data.pos[3 * i + 2]);
+      const q = proj(pv);
       n++;
       if (q[2] > 1 || q[2] < -1) continue;
+      if (q[0] >= 0 && q[0] <= W && q[1] >= 0 && q[1] <= Hh) nearMin = Math.min(nearMin, pv.distanceTo(cam.position));
       x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
       if (q[0] >= 0 && q[0] <= W && q[1] >= 0 && q[1] <= Hh) inView++;
     }
@@ -70,6 +82,8 @@ for (let f = 0; f < tl.meta.frames; f++) {
       viol: st.viol.slice(),
     };
     if (scrChecked && scr > SCREEN_LIMIT) h.viol.push(`screen wrist angle ${scr.toFixed(1)}`);
+    h.near_cam_m = Number.isFinite(nearMin) ? +nearMin.toFixed(4) : null;
+    if (nearMin < NEAR_MIN) h.viol.push(`near camera ${(nearMin * 100).toFixed(1)}cm`);
     for (const v of h.viol) viol.push({ frame: f, hand: hd.id, v });
     row.hands[hd.id] = h;
   }
@@ -94,7 +108,7 @@ for (const hd of tl.hands) {
     pron: [ext(hd.id, 'pron', Math.min), ext(hd.id, 'pron', Math.max)], elbow: [ext(hd.id, 'elbow', Math.min), ext(hd.id, 'elbow', Math.max)],
     align_max: ext(hd.id, 'align', Math.max), screen_angle_max_checked: +Math.max(0, ...handFrames.map((r) => r.hands[hd.id]).filter((h) => h && h.screen_checked).map((h) => h.screen_angle)).toFixed(1) };
 }
-const res = { limits: { screen: SCREEN_LIMIT }, pinch_align_offset_mm: +(off.length() * 1000).toFixed(2), violations: viol.length, violation_frames: [...new Set(viol.map((v) => v.frame))], viol: viol.slice(0, 60), summary, frames };
+const res = { w: W, h: Hh, limits: { screen: SCREEN_LIMIT, near_cam_m: NEAR_MIN }, frames_range: [fa, fb], align_offsets_mm: Object.fromEntries(candies.map((c, i) => [c.id, +(offs[i].length() * 1000).toFixed(2)])), pinch_align_offset_mm: +(off.length() * 1000).toFixed(2), violations: viol.length, violation_frames: [...new Set(viol.map((v) => v.frame))], viol: viol.slice(0, 60), summary, frames };
 fs.writeFileSync(out, JSON.stringify(res));
 console.log(JSON.stringify({ violations: res.violations, violation_frames: res.violation_frames.slice(0, 30), first: viol.slice(0, 8), summary }, null, 1));
 process.exitCode = viol.length ? 1 : 0;

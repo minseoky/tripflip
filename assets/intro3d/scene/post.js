@@ -33,6 +33,7 @@ uniform sampler2D tB1; uniform sampler2D tB2;
 uniform vec2 uRes;
 uniform float uExposure, uSat, uCA, uLens, uGhost, uVignette, uSplit, uHue, uBloom, uContrast;
 uniform vec3 uTint;
+uniform float uBlink;   // INTRO3B 눈꺼풀(0 = 뜸, 1 = 감음 — 검정). 위 눈꺼풀이 더 많이 내려오는 곡선 가장자리
 varying vec2 vUv;
 
 // 슈퍼샘플 축소: 출력 1px 안의 4점(±¼px) 쌍선형 평균 = 대략 박스 필터(장면 RT 는 출력의 ss 배)
@@ -83,6 +84,13 @@ void main() {
   c = pow(c, vec3(uContrast));
   float vig = 1.0 - uVignette * smoothstep(0.35, 1.15, sqrt(r2) * 1.25);
   c *= vig;
+  if (uBlink > 0.0) {
+    float bx = 1.0 - (2.0 * vUv.x - 1.0) * (2.0 * vUv.x - 1.0);       // 가운데가 더 덮이는 눈꺼풀 곡선
+    float top = 1.0 - uBlink * (0.62 + 0.10 * bx);                     // 위 눈꺼풀 가장자리(uv.y)
+    float bot = uBlink * (0.40 + 0.06 * bx);                           // 아래 눈꺼풀 가장자리
+    float open = step(bot, vUv.y) * step(vUv.y, top);
+    c *= uBlink >= 0.999 ? 0.0 : open;
+  }
   gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0);
 }`;
 
@@ -98,6 +106,12 @@ uniform float uDither;    // Bayer 진폭(0..1, 팔레트 간격 비율)
 uniform vec3 uPal[32];
 uniform float uK;         // INTRO2 lofi: 내부 픽셀 하나의 출력 px 크기(정수, 1 = 끔)
 uniform float uScan;      // INTRO2 lofi ④: 스캔라인(내부 픽셀 행의 마지막 출력 행을 어둡게, 시간 불변)
+// INTRO3C 글림 스프라이트 덮기(게임 논리 격자 uLog 칸 단위, 아틀라스 128×64 — arrival.js glimAtlasData). 그레이딩·팔레트 뒤라 픽셀이 원본과 같다
+uniform sampler2D uSprTex;
+uniform float uSprOn, uSprView, uSprFill;
+uniform vec3 uSprRect;    // 좌상단 칸 x0, y0(위 원점), 텍셀당 칸
+uniform vec3 uSprSil;     // 실루엣 색(sRGB)
+uniform vec2 uLog;
 varying vec2 vUv;
 
 float bayer4(vec2 p) {
@@ -152,6 +166,15 @@ void main() {
   if (uScan > 0.0 && uK > 1.5) {
     float row = mod(floor(frag.y), uK);
     c *= 1.0 - uScan * step(uK - 1.5, row);   // 내부 픽셀 행마다 출력 1행(GL 아래 원점 기준 맨 위 행)
+  }
+  if (uSprOn > 0.5) {
+    vec2 lg = floor(vUv * uLog);
+    vec2 t = floor((vec2(lg.x, uLog.y - 1.0 - lg.y) - uSprRect.xy) / uSprRect.z);
+    if (t.x >= 0.0 && t.y >= 0.0 && t.x < 64.0 && t.y < 64.0) {
+      vec4 tx = texelFetch(uSprTex, ivec2(int(t.x) + int(uSprView) * 64, int(t.y)), 0);
+      float a = floor(tx.a * 255.0 + 0.5);
+      if (a > 0.5) c = (uSprFill + 1e-4 >= (a - 1.0) / 10.0) ? tx.rgb : uSprSil;
+    }
   }
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -213,7 +236,7 @@ export class Post {
     this.mComp = sm(COMPOSITE, {
       tMain: { value: null }, tG1: { value: null }, tG2: { value: null }, tB1: { value: null }, tB2: { value: null },
       uRes: { value: new THREE.Vector2(width, height) },
-      uExposure: { value: 1 }, uSat: { value: 1 }, uCA: { value: 0 }, uLens: { value: 0 }, uGhost: { value: 0 },
+      uExposure: { value: 1 }, uSat: { value: 1 }, uBlink: { value: 0 }, uCA: { value: 0 }, uLens: { value: 0 }, uGhost: { value: 0 },
       uVignette: { value: 0 }, uSplit: { value: 0 }, uHue: { value: 0 }, uBloom: { value: 0 }, uContrast: { value: 1 },
       uTint: { value: new THREE.Vector3(1, 1, 1) },
     });
@@ -221,6 +244,8 @@ export class Post {
     this.mPixel = sm(PIXEL, {
       tSrc: { value: null }, uRes: { value: new THREE.Vector2(width, height) }, uGrid: { value: new THREE.Vector2(width, height) },
       uPalMix: { value: 0 }, uDither: { value: 0 }, uPal: { value: pal }, uK: { value: 1 }, uScan: { value: 0 },
+      uSprTex: { value: null }, uSprOn: { value: 0 }, uSprView: { value: 0 }, uSprFill: { value: 6 }, uSprRect: { value: new THREE.Vector3(0, 0, 2) },
+      uSprSil: { value: new THREE.Vector3(5 / 255, 3 / 255, 15 / 255) }, uLog: { value: new THREE.Vector2(640, 360) },
     });
     this.mLofi = sm(LOFI, { tSrc: { value: null }, uRes: { value: new THREE.Vector2(width, height) }, uLevels: { value: 31 }, uQuant: { value: 0 }, uGrain: { value: 0 }, uFrame: { value: 0 }, uDith: { value: 1 } });
     this.ss = ss;
@@ -277,6 +302,7 @@ export class Post {
     u.uSplit.value = p.split; u.uHue.value = p.hue; u.uBloom.value = p.bloom; u.uContrast.value = p.contrast;
     u.uTint.value.set(p.tint[0], p.tint[1], p.tint[2]);
     u.uCA.value = p.ca;
+    u.uBlink.value = p.blink || 0;
     this.pass(this.mComp, set.comp);
     let src = set.comp;
     if (lf.lofi > 1e-4 || (lf.global && lf.quant > 0)) {
@@ -295,6 +321,12 @@ export class Post {
     // INTRO2B: 전역 내부 해상도가 S4 격자보다 거칠면 격자 = 내부 픽셀(팔레트 Bayer 가 내부 픽셀 안을 쪼개지 않게). 더 고우면 S4 격자 그대로
     if (lf.global && x.uGrid.value.x > set.iw) x.uGrid.value.set(set.iw, set.ih);
     x.uPalMix.value = p.palMix; x.uDither.value = p.dither;
+    const sp = p.sprite;   // INTRO3C { tex, rect:[x0,y0,scale], view, fill, sil:[r,g,b] 0..1, log:[640,360] } 또는 없음
+    x.uSprOn.value = sp && sp.tex ? 1 : 0;
+    if (sp && sp.tex) {
+      x.uSprTex.value = sp.tex; x.uSprRect.value.set(...sp.rect); x.uSprView.value = sp.view; x.uSprFill.value = sp.fill;
+      x.uSprSil.value.set(...sp.sil); x.uLog.value.set(...sp.log);
+    }
     this.pass(this.mPixel, null);
   }
 }

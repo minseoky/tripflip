@@ -14,7 +14,8 @@ export const CANDY_REST = {
   candy_pick: [-1.205, TOP + 0.0085, -1.035],
   candy_b: [-1.165, TOP + 0.0085, -1.1],
   // INTRO3A: 시안은 봉지 위(INTRO2 (−1.29, +0.026, −1.205) — 책상 위 봉지 OBB 안에 묻혀 집기 풀이 불가)에서 봉지 입구 밖 책상으로 '쏟아진' 자리로 옮김
-  candy_c: [-1.186, TOP + 0.0085, -1.338],
+  // INTRO3B: 4 cm 더 사람 쪽 맨 책상으로 — 봉지 시안 윗변(톱니)에 붙어 135 단계에서 같은 색으로 묻혀 '봉지를 집는' 것처럼 읽혔다(C3 r1 검토 f456–487)
+  candy_c: [-1.15, TOP + 0.0085, -1.372],
 };
 export const CANDY_ORDER = ['candy_pick', 'candy_b', 'candy_c'];
 

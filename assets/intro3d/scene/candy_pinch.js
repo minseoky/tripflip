@@ -76,46 +76,46 @@ export const CANDY_PINCH = {
  "candy_c": {
   "id": "candy_c",
   "candy": [
-   -1.186,
+   -1.15,
    0.7484999999999999,
-   -1.338
+   -1.372
   ],
   "pose": {
    "index": [
-    71.2,
-    19.9,
-    9.9,
+    64.8,
+    35.4,
+    1.6,
     -3
    ],
    "middle": [
-    83.2,
-    93.8,
-    48.4,
+    83.7,
+    94.3,
+    48.7,
     2
    ],
    "ring": [
     88,
-    106,
-    54.5,
+    106.6,
+    54.9,
     6
    ],
    "pinky": [
     88,
     108,
-    60.5,
+    60.9,
     10
    ],
    "thumb": [
-    36,
-    12,
-    0,
-    6.9
+    37.3,
+    13.5,
+    1.8,
+    0.5
    ]
   },
   "wrist": [
-   -1.0916,
-   0.8146,
-   -1.3641
+   -1.0708,
+   0.8319,
+   -1.3964
   ],
   "shoulder": [
    -0.74,
@@ -127,21 +127,21 @@ export const CANDY_PINCH = {
    -0.7999999999999999,
    -0.5
   ],
-  "pron": 46.3,
-  "flex": -4.4,
-  "dev": 2.5,
+  "pron": 50.5,
+  "flex": 9.2,
+  "dev": -1.9,
   "metrics": {
-   "thumb_contact_mm": 0.154,
-   "index_contact_mm": 0.17,
-   "other_candy_max_mm": -5.01,
-   "gap_mm": 18.34,
+   "thumb_contact_mm": 0.137,
+   "index_contact_mm": 0.204,
+   "other_candy_max_mm": -6.31,
+   "gap_mm": 18.37,
    "obstacle_pen_mm": -0.38,
    "obstacle_worst": "index2~desk",
-   "aim": 0.375,
-   "wrist_ellipse": 0.103,
+   "aim": 0.402,
+   "wrist_ellipse": 0.162,
    "limit_violations": 0,
    "residual_align_mm": 0,
-   "score": 3.035
+   "score": 3.18
   }
  }
 };

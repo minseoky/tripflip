@@ -26,6 +26,9 @@
 | `scene/arrival.js` | INTRO3A 도착 자산: 창구 변형·버섯 갓 바닥·무그 스프라이트 쿼드·격자 정렬 |
 | `scene/moog_back.js` | INTRO3A 무그 뒷모습 64×64(생성: `tools/intro3d/moog_back_gen.py`) |
 | `scene/statics.js` | INTRO3A 정적 충돌 형상·캔디 정지 위치의 정본(가드·풀이·테스트 공용) |
+| `scene/cuts.js` | INTRO3 컷 단위 타임라인 해석(`cuts[]` + `cN.` 트랙 → 유효 타임라인, schema.md §2.1) |
+| `scene/body.js` | INTRO3B 보이지 않는 앉은 사람(의자 축·눈·입·머리 타원체 — 1인칭 카메라·충돌 가드) |
+| `scene/desk_bag.js` | INTRO3B 책상 위 봉지 표면(껍질 충돌·집기 풀이) |
 | `glb/intro_room.glb`, `glb/intro_hand.glb` | GLTFExporter 출력 |
 
 ## 결정성

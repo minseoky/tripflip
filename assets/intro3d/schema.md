@@ -43,6 +43,28 @@
 | `silhouetteCanonicalExtra[]` | {pose, view, bag, expect, expectMax?, why} | INTRO3A 정준 시점 대조군(오른손, 포즈별, `bag` = 쥔 봉지 포함 흰색). 렌더 `silhouette_render.sh` → `canonx_<pose>_<view>_<bag|nobag>_0000.png` |
 | `lofi` | {default, steps[], bits[], snapPx, grainMax, scanMax, fog, tex, global} | 「칠라스 아트 풍」 저화질 상수(§5.6). **`default` 한 줄이 취향 조정 지점**. `global` = INTRO2B 전역 저해상도(§5.6.1). **INTRO3 기본 height 135**(3단계, 주인님 확정 2026-12-31), INTRO2 재현은 `render.sh --gh 0` |
 | `tracks{}` | 이름 → {interp, keys} | §3 |
+| `cuts[]` | {id, start, end, cutIn, shots[], poses?, handDefs?, flicker[], intendedSteps[], intendedChanges[], audioCues[], textHooks[], silhouetteChecks[], candies[], drips[], holdFrames[]} | **INTRO3 컷 단위(c1–c8)** — §2.1. 있으면 렌더·가드가 해석본을 쓴다 |
+
+### 2.1 INTRO3 컷 단위 타임라인(`cuts[]` + `cN.` 트랙 → `scene/cuts.js resolveTimeline`)
+전체 인트로(1500 f)는 컷 담당이 병렬로 만든다. 각 담당은 **자기 `cuts[]` 항목 한 줄과 자기 접두 트랙(`c3.hand.wrist` …)만** 편집한다(한 줄씩이라 줄 단위로 겹치지 않음). 해석(순수 함수, 렌더 `main.js`·가드·`tools/intro3d/resolve_timeline.mjs` 공용):
+- `meta.frames` = 마지막 컷 end + 1, `shots` = 컷들의 `shots`(없으면 컷 하나), 프레임 목록(`flicker`·`intendedSteps`·`intendedChanges`·`audioCues`·`textHooks`·`silhouetteChecks`·`candies`·`drips`·`holdFrames`) = 컷들의 같은 키를 이어 붙임(스파이크의 같은 키는 쓰지 않음). `candy` = `candies[0]`.
+- 트랙 X = 컷 순서대로 `cN.X` 키를 이어 붙임. 키는 자기 컷 [start, end] 안이어야 함(밖이면 오류). 첫 키가 start 보다 늦으면 start 에 같은 값 키를 넣는다. `cutIn` 컷의 첫 키에 `{cut:true}` → 앞 컷과 보간하지 않음(연속 컷 C4→C5·C6→C7→C8 은 cutIn false 로 이어 보간). 어떤 컷이 X 를 정의하지 않으면 직전 값을 그 컷 start 에 유지(앞에 아무도 없으면 스파이크 기본 트랙의 0프레임 값). 보간 방식은 컷끼리 같아야 함.
+- **포즈 팔레트** `poses: [이름…]`: 그 컷의 `hand*.pose` 값(오른손·왼손 모두)은 팔레트 색인(인접 색인끼리만 섞이므로 컷마다 순서를 따로). 해석 때 `handPoses` 뒤에 `cN:이름` 으로 복사해 전역 색인으로 바꾼다. 연속 컷 경계에서는 양쪽이 같은 포즈 이름을 들고 있어야 한다(정수 프레임만 평가).
+- `handDefs: { L: { restOn: {...} } }` = 손 정의 덮어쓰기(왼손 책상 얹기 프레임).
+- 스파이크 재현: `render.sh --spike`(하니스 `?spike=1`), `?patch=` 정지 렌더는 기본적으로 스파이크 쪽(컷 위에 덮으려면 `&cuts=1`). 가드·파이썬 도구는 해석본 JSON(`resolve_timeline.mjs --out …`)을 `--timeline` 으로.
+- W6 병합(INTRO3E)은 이 해석본을 정본으로 굳히면 된다(`resolve_timeline.mjs` 출력 = 1500 f 평면 타임라인).
+
+**C1–C4(INTRO3B) 이 담당이 쓴 키**(생성기 `tools/intro3d/intro3b_build.mjs`, 손편집 금지): c1 카메라·`phone.glow`·`chair/hand/handL.visible`, c2 카메라, c3 카메라·손 R/L 전체·`body.*`·`post.sat/ca`, c4 카메라·손 R·`body.*`·`bag.grab`·`bag.held`·`post.blink`·`post.sat/ca`. 새 포즈 `hold_b`·`hold_c`(집은 채 나머지 세 손가락만 풂)·`rest_open`(C3 왼손, 엄지 옆으로).
+**C4 → C5 인계(629, 연속)**: 1인칭 눈 = `body.js` 의자 축 A(−0.66, −0.95) 기준 φ = **121.2°** 돌린 E0, 손 = 스파이크 S3 f215 의 눈 기준 상대 배치를 몸 틀로 옮긴 강체 변환(`intro3b_build.mjs spikeToBody`, 손목 +6.5 cm) + `hold_bag` + `bag.held` 1, `hand.tremor` 0.6, `cam.fov` 60, `cam.shake` 0.6. C5 가 스파이크 S3 트랙(226–)을 재사용하려면 같은 변환(`p → bodyToWorld(spikeToBody(p), φ)`, 방향은 회전만)을 적용한다.
+
+### 2.2 INTRO3B 트랙·상태(자산 상태라 접두 없는 이름 — 컷 트랙 `cN.` 로 넣음)
+| 트랙 | 보간 | 뜻 |
+|---|---|---|
+| `post.blink` | step | 눈꺼풀 0 = 뜸 … 1 = 검정. composite 패스(내부 해상도)에서 위 눈꺼풀 0.62+0.10·b(x)·k, 아래 0.40+0.06·b(x)·k 까지 덮음(b(x) = 1 − (2x−1)²). C4 3·3·3 단계: 553–555 닫힘(0.35·0.7·0.92) · 556–558 검정 · 559–561 뜸(0.75·0.4·0.12) |
+| `bag.grab` | step | 책상 봉지가 손에 붙는 프레임(0 = 없음). 그 뒤 봉지 행렬 = H(f)·H(grab)⁻¹(캔디 attach 와 같은 식). `bag.held` 가 켜지면 숨김 |
+| `body.yaw` · `body.lean` | qh | 보이지 않는 앉은 사람(`scene/body.js`): 의자 회전 φ(도, 위에서 시계 방향) · 책상 쪽 숙임(m). 렌더에는 영향 없음 — 충돌 가드의 머리 타원체·입 위치 |
+
+추가 필드(INTRO3B, 지표 예외): `intendedSteps[].frames`(여러 프레임 단계 — 깜빡임), `intendedChanges[].maxAbsDL`(단조가 아닌 의도 변화: 구간 안 프레임당 |ΔL| ≤ 값이면 ① 예외 — C4 고개 팬), `shots[].jump: true`(점프컷: 같은 구도에서 손만 바뀌어 ⑦ 영상 컷 검출 기대에서 뺌, 타임라인 cut 키는 그대로).
 
 ## 3. 트랙 평가(모든 엔진에서 같은 식)
 키 = `[frame, value, opts?]`, value 는 수 또는 벡터(성분별 독립). opts: `{"cut": true}` = 이 키부터 **독립 구간**(앞 구간과 연결 안 함, 컷), `{"stop": true}` = 이 키에서 속도 0.
@@ -246,3 +268,7 @@ x  += wobble·far·sin(-z·2.1 + frame·0.071);  y += wobble·far·0.6·sin(-z·
 | 실루엣 | `silhouetteChecks`(히어로 프레임) + `silhouetteCanonical`(양손 × 손등/손바닥) + 대조군(주먹 ≤ 2) | `silhouette_render.sh` → `silhouette.py` | 손가락 성분 수 < 기대(EDT 로 손바닥 내접원 rp, 0.62 rp 원판 열기로 손바닥만 남기고, 나머지 성분 중 길이 ≥ 0.6 rp·넓이 ≥ 0.12 rp²) |
 | 좌우 | `SCENARIO.md` 블록 = `shots[].hands`, 렌더 카메라 투영(매 프레임) | `tools/intro3d/test/handedness.test.mjs` | 손바닥 x·엄지 방향·손등·팔 들어오는 쪽 불일치 |
 | ①–⑨ | 프레임 영상 | `frame_metrics.py`(상단 주석이 정의) | lofi 재정의: ②③④ 는 Bayer 주기 박스 평균 영상에서, ③ 은 lofi 구간에서 ⑨ 로 대체, ⑧ 잡음 예산, ⑨ 윤곽 왕복 ≥ 2 내부 px |
+| 머리·입(INTRO3B) | `body.yaw` 가 있는 구간: 손가락·손바닥·전완·쥔 봉지 ↔ 머리 타원체(`body.js`), 캔디 ↔ 입 거리 기록 | `collision_check.mjs` ⑥ | 침투 > 0.5 mm |
+| 봉지 집기(INTRO3B) | `bag.grab` 이후 책상 봉지 껍질(`desk_bag.js`, OBB 대신)을 손 상대 변환으로: 물갈퀴(엄지 근위·중수골·손바닥·검지 중수골) ↔ 껍질 1.5 mm, 그 밖 0.5 mm, 껍질 정점 ↔ 책상·컵(놓인 상태 대비) | `collision_check.mjs` ⑤' | 같은 허용치 초과 |
+| 카메라 근접(INTRO3B) | 화면 안 손(팔 제외) 정점 ↔ 카메라 | `rig_check.mjs` | < 0.12 m |
+| ⑪ 단서 가독(INTRO3B) | 640×360 박스 축소 뒤 투영 다각형(`clue_roi.mjs`) 안 실제 픽셀: 봉투 붉은 띠(붉은 픽셀 수/긴 변) · 액자 받침(둘레 고리와 휘도 차 ≥ 12 인 픽셀 수/긴 변) | `frame_metrics.py --clues`(`--clues-only` 단독) | 실효 두께 ≥ 3 px 가 30 프레임(1 s) 이상 연속이 아니면 |

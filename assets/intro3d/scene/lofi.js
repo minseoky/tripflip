@@ -21,8 +21,20 @@ export function globalLofi(L, outH) {
   return g;
 }
 
-function applyGlobal(L, res, outW, outH) {
-  const g = globalLofi(L, outH);
+// INTRO3C 전역 높이 트랙 lofi.globalHeight(step, 1080 기준 높이 — C7 135→180→216→270→360, 콘티 A안). 값 0 = 끔.
+// 출력 높이의 약수가 아니면(540p 러프의 216·360) 그 높이 이상인 가장 작은 약수로 올린다(더 거칠어지지 않게). 1080p·4K 는 그대로.
+export function globalHeightAt(tl, f, outH) {
+  const t = tl.tracks && tl.tracks['lofi.globalHeight'];
+  if (!t) return null;
+  const h = evalTrack(t, f);
+  if (!(h > 0)) return 0;
+  for (let d = Math.round(h); d <= outH; d++) if (outH % d === 0) return d;
+  return outH;
+}
+
+function applyGlobal(L, res, outW, outH, hOverride = null) {
+  let g = hOverride === 0 ? null : globalLofi(L, outH);
+  if (g && hOverride) g = { ...g, height: hOverride };
   if (!g) return;
   if (res.ih > g.height) {
     res.ih = g.height; res.iw = Math.round(g.height * outW / outH); res.k = outH / g.height;
@@ -48,7 +60,8 @@ function applyGlobal(L, res, outW, outH) {
 export function lofiAt(tl, f, outW, outH) {
   const L = tl.lofi, v = lofiLevel(tl, f);
   const res = { lofi: v, k: 1, iw: outW, ih: outH, snap: null, levels: 0, quant: 0, grain: 0, scan: 0, fogK: 0, texK: 0 };
-  if (!L || v <= 1e-4) { if (L) applyGlobal(L, res, outW, outH); return res; }
+  const gh = L ? globalHeightAt(tl, f, outH) : null;
+  if (!L || v <= 1e-4) { if (L) applyGlobal(L, res, outW, outH, gh); return res; }
   // ① 내부 해상도: 1080 기준 높이 단계 → 출력 배율 k(정수). 예 0.55 → 360(1080p 에서 ×3, 4K 에서 ×6 = 720 내부)
   //    내부 해상도는 출력과 무관하게 고정(4K 판도 같은 640×360 그림을 ×6) — 출력 높이가 단계 높이의 정수배여야 한다
   const st = L.steps.find((s) => v >= s.min - 1e-9);
@@ -60,7 +73,7 @@ export function lofiAt(tl, f, outW, outH) {
   // ③ 색 깊이(ordered dither + 양자화): 단계
   const b = L.bits.find((s) => v >= s.min - 1e-9);
   if (b) { res.levels = (1 << b.bits) - 1; res.quant = 1; }
-  applyGlobal(L, res, outW, outH);
+  applyGlobal(L, res, outW, outH, gh);
   // ④ 연속 성분(lofi 에 비례, 상한 = timeline 값)
   const r = smooth(0, L.default, v);                     // 기본값에서 1, 0 에서 0
   res.grain = L.grainMax * v;                             // 0..1 색 단위 진폭(±grain/2)

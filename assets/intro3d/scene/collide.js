@@ -27,7 +27,7 @@ function sdPoly2(px, py, poly) {
   return inside ? -d : d;
 }
 export function sdRevolve(p, c, y0, poly) { return sdPoly2(Math.hypot(p.x - c[0], p.z - c[1]), p.y - y0, poly); }
-function closestOnTri(p, a, b, c) {
+export function closestOnTri(p, a, b, c) {   // INTRO3B: desk_bag.js 껍질 거리에서도 씀
   // Ericson, Real-Time Collision Detection 5.1.5
   const ab = b.clone().sub(a), ac = c.clone().sub(a), ap = p.clone().sub(a);
   const d1 = ab.dot(ap), d2 = ac.dot(ap);

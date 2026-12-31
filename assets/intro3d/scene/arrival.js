@@ -7,6 +7,7 @@ import { Builder, M } from './geom.js';
 import { makeMaterial } from './materials.js';
 import { stream } from './prng.js';
 import { MOOG_BACK, MOOG_BACK_PAL } from './moog_back.js';
+import { GLIM_FRONT, GLIM_BACK, GLIM_ORDER, GLIM_PAL, GLIM_ORDER_ALPHA } from './glim_sprites.js';
 
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
@@ -180,6 +181,57 @@ export function spriteMatrix(pl) {
   return new THREE.Matrix4().makeBasis(pl.right.clone().multiplyScalar(pl.size), pl.up.clone().multiplyScalar(pl.size), n).setPosition(pl.corner);
 }
 
+// ---- INTRO3C 글림 도착 스프라이트(CHAR1 §2.4 2안: 정면 · 눈부터 → 돌아서 뒷모습) ----
+// 3D 쿼드가 아니라 마지막 픽셀 패스(post.js PIXEL)에서 게임 논리 격자(640×360) 칸 단위로 덮는다 — 노출 램프·블룸·비네트·팔레트 양자화를
+// 받지 않으므로 화면의 글림 픽셀 = species_glim.png ×scale 와 바이트 동일(캐릭터 일관성·이음 팔레트 100 %).
+//   anchor = 발 아래 바닥점(월드). 직교 카메라로 투영한 화면 칸에 발바닥 행(footRow) 아래변을 맞추고 칸 정수로 반올림.
+export const GLIM_SPRITE = { texels: 64, footRow: 61, scale: 2, anchor: [0, 0.004, -0.62], silColor: 0x05030f };
+// 아틀라스 128×64 RGBA(행 0 = 스프라이트 맨 위 — texelFetch 로 직접 주소): 왼쪽 64 = 정면, 오른쪽 64 = 뒷모습.
+// 알파 바이트 = 0 투명, 1 + 채움 순서색인(0..61, 순서 = 색인/10 단계). 뒷모습은 순서 0(항상 색).
+export function glimAtlasData() {
+  const W = 128, N = 64, data = new Uint8Array(W * N * 4);
+  const rgb = (k) => { const h = GLIM_PAL[k]; return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const f = GLIM_FRONT[y][x], b = GLIM_BACK[y][x];
+    if (f !== '.') data.set([...rgb(f), 1 + GLIM_ORDER_ALPHA.indexOf(GLIM_ORDER[y][x])], (y * W + x) * 4);
+    if (b !== '.') data.set([...rgb(b), 1], (y * W + N + x) * 4);
+  }
+  return data;
+}
+export function glimTexture() {
+  const t = new THREE.DataTexture(glimAtlasData(), 128, 64, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.colorSpace = THREE.NoColorSpace;   // 픽셀 패스 출력이 이미 sRGB 값 — 변환 없이 그대로 씀
+  t.needsUpdate = true;
+  return t;
+}
+// 화면 배치(순수): 앵커의 NDC(ndcX, ndcY) → 논리 격자 칸 좌상단 [x0, y0](위 원점) · 칸/텍셀 scale
+export function glimRect(ndcX, ndcY, grid = [640, 360], S = GLIM_SPRITE) {
+  const lx = (ndcX * 0.5 + 0.5) * grid[0], ly = (1 - (ndcY * 0.5 + 0.5)) * grid[1];
+  return [Math.round(lx - (S.texels / 2) * S.scale), Math.round(ly - (S.footRow + 1) * S.scale), S.scale];
+}
+
+// ---- INTRO3C 도착 바닥 B: 붉은 카펫 + 번호표 줄(주인님 확정 2026-12-31 — 버섯 갓 capfloor 대신) ----
+// 번호표 함(창구 턱 오른쪽 x 0.50)에서 글림 발밑까지 카펫 위에 흩어진 흰 번호표 몇 장(글자·숫자 0 — 한쪽 끝 붉은 띠만).
+// 먼저 온 손님들이 뽑고 버린 표 — 줄 서는 곳이라는 것만 보인다. floor.fill t: 표 i 가 순서대로 (t·n − i) 로 커지며 놓임(창구 쪽 → 앞)
+export const TICKETS = {
+  w: 0.07, d: 0.04, y: 0.0062, band: 0.016, col: 0xf2eefa, bandCol: 0xe0501e,
+  // [x, z, yaw rad] — 창구 → 앞(글림 발밑 오른쪽)
+  list: [[0.40, -1.62, 0.5], [0.33, -1.38, -0.35], [0.30, -1.14, 0.9], [0.22, -0.92, 0.15], [0.19, -0.70, -0.6]],
+};
+export function ticketBuilder(seed) {
+  const T = TICKETS;
+  return T.list.map(([x, z, yaw]) => {
+    const tb = new Builder(stream(seed, 'ticket'), 0.0);
+    const c = Math.cos(yaw), s = Math.sin(yaw), P = (u, v) => [x + u * c - v * s, T.y, z + u * s + v * c];
+    const hw = T.w / 2, hd = T.d / 2, ub = hw - T.band;
+    tb.quad(P(-hw, hd), P(ub, hd), P(ub, -hd), P(-hw, -hd), T.col, 0);
+    tb.quad(P(ub, hd), P(hw, hd), P(hw, -hd), P(ub, -hd), T.bandCol, 0);
+    return { tb, c: [x, T.y, z] };
+  });
+}
+export function ticketScale(t, i, n = TICKETS.list.length) { return smooth(0, 1, t * (n + 1) - i - 0.5); }
+
 // ---- 메시 묶음(main.js 가 장면에 넣음) ----
 function meshOf(G, geo, opts, id, extra = {}) {
   const m = new THREE.Mesh(geo, makeMaterial(G, { side: THREE.DoubleSide, ...opts }));
@@ -201,6 +253,10 @@ export function buildArrival(G, seed) {
   const sprite = meshOf(G, g, { unlit: true, noSnap: true, map: moogTexture(), silColor: MOOG_SPRITE.silColor, noShadow: true }, 'moog_sprite', { foldable: false });
   sprite.matrixAutoUpdate = false;
   sprite.frustumCulled = false;
-  for (const m of [counter, plug, capfloor, sprite]) m.visible = false;
-  return [counter, plug, capfloor, sprite];
+  // INTRO3C 번호표(표마다 메시 — 중심 기준 스케일로 놓임)
+  const tickets = ticketBuilder(seed).map(({ tb, c }, i) => {
+    return meshOf(G, tb.geometry(), { noSnap: true, noShadow: true, emissive: 0xf2eefa, emissiveK: 0.15 }, 'ticket_' + i, { foldable: false, center: c });
+  });
+  for (const m of [counter, plug, capfloor, sprite, ...tickets]) m.visible = false;
+  return [counter, plug, capfloor, sprite, ...tickets];
 }
