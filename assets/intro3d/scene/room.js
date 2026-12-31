@@ -8,6 +8,8 @@ import { RAMEN, lidPoint, chopAxis } from './props.js';
 import { CANDY_REST } from './statics.js';
 import { ENVELOPES, envelopeMatrix, envelopeSheet, photoFrameMatrix, photoFrameMesh, PHOTO_FRAME } from './clues.js';
 
+// INTRO3C 글림 마커 배율(높이 ≈ 0.31·k m) — intro3c 정지 렌더로 C8 스프라이트 실루엣 높이에 맞춤
+export const GLIM_MARKER = { k: 3.4 };
 export const SHELF_BOOKS_Z0 = -1.21;   // INTRO3A: 책은 선반 −z 끝에서 29 cm 비워 둠(뒤집힌 액자 자리, clues.js PHOTO_FRAME)
 
 // INTRO3A 꺼진 휴대폰 화면 반사 띠(화면 로컬 z: −0.068..0.068, +z = 사람 쪽). skew = x +0.032 쪽이 −z 로 밀린 양(비스듬한 띠).
@@ -487,17 +489,30 @@ export function buildRoom(G, seed) {
     add(m);
   }
 
-  // 무그 실루엣 위치 마커(화면 중앙 하단) — 버섯 갓 + 짧은 몸. marker.form 으로 웅덩이→서기.
+  // 글림 실루엣 위치 마커(화면 중앙 하단, INTRO3C — CHAR1 §2.3: 둥근 머리 + 짧은 몸 + 안테나 둘, 별 끝). marker.form 으로 웅덩이→서기.
+  // 크기는 C8 글림 스프라이트(게임 격자 ×GLIM_MARKER.k)와 실루엣 높이가 맞게 — 1380 에 2D 실루엣으로 교체될 때 크기가 튀지 않게
   {
+    const K = GLIM_MARKER.k;
     const b = new Builder(R('marker'), 0.0);
-    // 무그 실루엣(버섯 갓 + 짧은 몸 + 작은 발 둘), 높이 0.3m
-    b.push(M.s(1.6));
-    b.lathe([[0.075, 0.0], [0.07, 0.05], [0.05, 0.1]], 8, COL.marker, { capBottom: true, capTop: false });
-    b.lathe([[0.05, 0.1], [0.115, 0.115], [0.12, 0.15], [0.09, 0.2], [0.03, 0.235], [0.0, 0.24]], 8, COL.marker, { capBottom: true, capTop: false });
-    b.box([-0.04, 0.012, 0.01], [0.04, 0.024, 0.05], COL.marker);
-    b.box([0.04, 0.012, 0.01], [0.04, 0.024, 0.05], COL.marker);
+    b.push(M.s(K));
+    // 몸(아래 넓은 8각 기둥) + 다리 둘
+    b.lathe([[0.075, 0.03], [0.085, 0.06], [0.075, 0.1], [0.05, 0.115]], 8, COL.marker, { capBottom: true, capTop: false });
+    b.box([-0.035, 0.015, 0], [0.04, 0.03, 0.05], COL.marker);
+    b.box([0.035, 0.015, 0], [0.04, 0.03, 0.05], COL.marker);
+    // 둥근 머리(8각 lathe 구 근사): 중심 y 0.20, 반지름 0.105
+    const hc = 0.2, hr = 0.105, ring = [];
+    for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + Math.PI * i / 6; ring.push([Math.max(Math.cos(a) * hr, 0.0), hc + Math.sin(a) * hr]); }
+    b.lathe(ring, 8, COL.marker, { capBottom: false, capTop: false });
+    // 안테나 둘: 정수리 양옆에서 바깥 위로(가는 상자) + 끝 별(작은 상자 둘 겹침)
+    for (const s of [-1, 1]) {
+      b.push(M.t(s * 0.045, hc + 0.085, 0)).push(M.rz(-s * 0.45));
+      b.box([0, 0.045, 0], [0.012, 0.09, 0.012], COL.marker);
+      b.box([0, 0.095, 0], [0.034, 0.016, 0.012], COL.marker);
+      b.box([0, 0.095, 0], [0.016, 0.034, 0.012], COL.marker);
+      b.pop().pop();
+    }
     b.pop();
-    const m = mesh(G, b, { unlit: true, color: 0xffffff }, 'moog_marker', { foldable: false });
+    const m = mesh(G, b, { unlit: true, color: 0xffffff }, 'glim_marker', { foldable: false });
     m.position.set(0, 0.006, -0.6);
     add(m);
     const p = new Builder(R('puddle'), 0.0);

@@ -1,5 +1,6 @@
 # INTRO1·INTRO2 씬 데이터 스키마 (timeline.json · glb · 셰이더)
 
+> INTRO3C(2026-12-31) 변경: C7–C8 트랙(§2.3) — 전역 높이 트랙 `lofi.globalHeight`(135→360), 가구 슬라이드·바탕색·도착 바닥 B(카펫 + 번호표)·글림 스프라이트(픽셀 패스 덮기, 정면 채움 순서·돌아서기), 마커 = 글림 실루엣, 자막 훅 T3·T4 슬롯.
 > INTRO3A(2026-12-31) 변경: 새 자산(봉투 더미·뒤집힌 액자·쥔 봉지·캔디 b/c 집기·창구·버섯 갓·무그 뒷모습 스프라이트·꺼진 휴대폰 반사) §4.7, 자산 상태 트랙(없으면 기본값), `candies[]`, `silhouetteCanonicalExtra`, 스프라이트 셰이더(§5.8), `lofi.global.height` 기본 135(§5.6.1).
 > INTRO2(2026-12-30) 변경: 팔·손 리그(§4.2–4.3 전면 교체), 좌우 손(`hands[]`), 집기 정렬 IK(§4.4), 컵라면 형상·충돌 가드(§4.6), 「칠라스 아트 풍」 lofi(§2·§5.6–5.7), 지표 재정의(§8).
 
@@ -65,6 +66,24 @@
 | `body.yaw` · `body.lean` | qh | 보이지 않는 앉은 사람(`scene/body.js`): 의자 회전 φ(도, 위에서 시계 방향) · 책상 쪽 숙임(m). 렌더에는 영향 없음 — 충돌 가드의 머리 타원체·입 위치 |
 
 추가 필드(INTRO3B, 지표 예외): `intendedSteps[].frames`(여러 프레임 단계 — 깜빡임), `intendedChanges[].maxAbsDL`(단조가 아닌 의도 변화: 구간 안 프레임당 |ΔL| ≤ 값이면 ① 예외 — C4 고개 팬), `shots[].jump: true`(점프컷: 같은 구도에서 손만 바뀌어 ⑦ 영상 컷 검출 기대에서 뺌, 타임라인 cut 키는 그대로).
+
+### 2.3 INTRO3C C7–C8(1110–1499) 트랙·상태 — 생성기 `tools/intro3d/intro3c_build.mjs`(손편집 금지)
+C7 = 스파이크 S4(360–449)를 g(s) = 1110 + 2·(s − 360) 로 6 s 리타임(카메라·천장·카펫·옆벽·셰이딩·격자·팔레트·디더·마커), C8 = 새 연출. 새 트랙(없으면 기본값 — 앞 컷·스파이크 렌더 불변):
+| 트랙 | 보간 | 뜻 |
+|---|---|---|
+| `lofi.globalHeight` | step | 전역 내부 높이(1080 기준) — 정적 `lofi.global.height` 를 덮음. C7: 1110 **135** → 1158 180 → 1182 216 → 1206 270 → 1230 **360**(콘티 A안, 의도 단계 `pixel_step_1..4`·변화 `resolution_ramp_up`). 출력 높이의 약수가 아니면(540p 의 216·360) 그 이상인 가장 작은 약수로 올림(`lofi.js globalHeightAt`, 러프 전용 — 1080p·4K 는 정확). 0 = 끔 |
+| `wall.tint` | qh | `room_shell`·`wall_back` 재질 배율(선형 RGB, 기본 [1,1,1]). 벽 패치(`counter_plug`)가 따라감. C7–C8 [1,1,1] — 중성화는 분할 톤 0·채도 1.1 로 달성(§2.3 표 아래) |
+| `furniture.slide` | qh | 0..1 가구가 화면 밖으로(책상 쪽 물체 −x 3.2 m, 침대 +3.3, 빨래 +3.2, 시계 +2.4 — 이동량은 게임 격자 칸 2hy/360 의 정수배로 반올림). 접힘 중심도 같이 이동 |
+| `scene.bg` | qh | 장면 밖 바탕 = 선형 RGB. C8 [0.01643, 0.0108, 0.03581] = 그레이딩(노출 1.15·대비 1.1·ACES) 역산으로 trip32 PAL[1] #120a2a 에 떨어지는 값 |
+| `floor.fill` | qh | 0..1 도착 바닥 B: 웅덩이 알파 × (1 − smooth(0, 0.6, t)), 번호표 i 크기 = smooth(0, 1, t·(n+1) − i − 0.5)(창구 쪽부터) |
+| `glim.sprite` | step | 1 = 글림 스프라이트 표시(3D 실루엣 마커는 숨김) |
+| `glim.fillStage` | linear | 0..6 정면 채움 단계. 텍셀 i 는 fillStage ≥ 순서(`glim_sprites.js GLIM_ORDER`)면 원본 색, 아니면 실루엣 #05030f |
+| `glim.view` | step | 0 정면 · 1 실루엣(뒷모습 외곽, 돌아서기 1프레임) · 2 뒷모습 |
+| (기존 재사용) `counter.lower` · `carpet.extend` · `marker.form` · `post.exposure` · `post.vignette` · `post.dither` | | C8: 창구 1320–1400, 카펫 z 배율 1 → 1.62(1340–1410, 글림 발밑 z +0.22 를 지남), 마커 1236–1284, 이음 램프 1485–1497(노출 1.15 → 1.43, 비네트 0.25 → 0) |
+
+**글림 스프라이트 = 마지막 픽셀 패스 덮기**(`post.js PIXEL`, 3D 쿼드 아님): 아틀라스 128×64 RGBA(왼쪽 정면 = `species_glim.png` 그대로, 오른쪽 뒷모습 = `glim_sprites_gen.py` 코드 파생, 알파 = 0 투명 / 1 + 순서색인), 칸 = 게임 논리 격자 640×360, 텍셀 2칸(×2). 위치 = 앵커(발 아래 바닥점, `arrival.js GLIM_SPRITE.anchor` (0, 0.004, 0.22))를 직교 카메라로 투영한 칸에 발바닥 행 61 아래변을 맞춰 정수 칸 반올림(`glimRect`) — C8 에서 (256, 218) 고정. 노출 램프·블룸·비네트·팔레트 양자화 **뒤**에 덮으므로 화면의 글림 픽셀 = 원본 ×2 와 바이트 동일(`seam_check.py` 가 매 프레임 확인). Godot/Unity: 최종 합성 뒤 640×360 캔버스 레이어에 스프라이트를 정수배로 그리는 것과 같다.
+**C7 시작(1110) = C6 끝(1109) 인계 값**(INTRO3D 가 맞춤): cam.pos (0, 1.9, 1.05) · target (0, 0.95, −2.0) · fov 62 · roll 0 · ortho 0 · shake 0.3 · fog.density 0.6 · fold.amount 1.2 · portal.glow 1.0 · light.flat 0.4 · light.intensity 1.5 · shadowK 0.75 · ceiling.alpha 1 · carpet 0 · post: ca 4 · lens 0.05 · ghost 0.3 · sat 1.3 · split 0.5 · hue 0 · bloom 0.6 · exposure 1.1 · vignette 0.7 · contrast 1.0 · grid 1920 · palMix 0 · room: stretchZ 0.5 · stretchY 0.2 · twist 0 · wobble 0.02 · 손 화면 밖 · 의자 숨김 · 전역 높이 135. `tunnel.flow`(C6 트랙)는 1109 까지 0 으로 돌아와야 한다(C7 은 정의하지 않음 — 물건이 제자리에 있어야 평면화된 방이 읽힌다).
+**자막 훅(영상엔 글자 0)**: `textHooks[]` T1 60–170 · T2 470–560(INTRO3B) · **T3 640–760**(C5 구간, 하단 1/3 논리 y 300–340 — C5 컷이 아직 없어 c8 목록에 `owner: "c5"` 로 기록, C5 담당이 옮기면 지움) · **T4 from 1500**(영상 뒤 2D 카드 `intro.scenes[1].lines[1]`, 0프레임 컷).
 
 ## 3. 트랙 평가(모든 엔진에서 같은 식)
 키 = `[frame, value, opts?]`, value 는 수 또는 벡터(성분별 독립). opts: `{"cut": true}` = 이 키부터 **독립 구간**(앞 구간과 연결 안 함, 컷), `{"stop": true}` = 이 키에서 속도 0.
@@ -177,7 +196,7 @@ INTRO1 의 `hand.fwd`·`hand.dorsal`·`hand.arm`(서로 독립된 월드 벡터 
 | `fold.amount` | 접힘 전체 진행(물체별 `delay`·`span`) |
 | `portal.glow` | 카지노 마키(네온·전구·엠블럼) 알파·밝기, 창 유리 빛 |
 | `carpet.extend` | 붉은 카펫이 벽에서 앞으로 펼쳐짐(z 스케일) |
-| `marker.form` | 0→0.35 웅덩이(시안→어두운 남색) 퍼짐, 0.3→1 무그 실루엣 마커가 섬(y 스케일) |
+| `marker.form` | 0→0.35 웅덩이(시안→어두운 남색) 퍼짐, 0.3→1 **글림 실루엣 마커**(둥근 머리 + 별 끝 안테나 둘, `room.js GLIM_MARKER` — INTRO3C 가 무그 마커 대체, CHAR1 §2.3)가 섬(y 스케일). 컷 타임라인에서는 마커·웅덩이 자리 = 글림 도착 앵커 |
 | `ceiling.alpha` | 천장·형광등·바깥 풍경·**뒷벽**(z +2) 페이드 — 27° 내려다보는 직교에서는 카메라 위·뒤·아래 면이 near 평면 앞에 들어와 화면을 가리므로 S4 에서 0 |
 | `chair.visible` (step) | 의자(S1 에서만) |
 | `phone.glow` | 휴대폰 화면 알림 빛(글자 없음) |

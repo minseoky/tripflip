@@ -6,9 +6,12 @@ import * as THREE from 'three';
 export const GLSL_MELT = /* glsl */`
 uniform float uMelt;      // 0..1 전체 진행
 uniform float uDripLen;   // m, 최대 늘어짐
+uniform float uArmMelt;   // INTRO3D: 팔 구간 녹음 0..1(C5 2단 — 손바닥 → 손목 → 소매·전완). 0 이면 INTRO2 식 그대로
 float meltMask(float tip, float delay, float melt) {
+  // INTRO3D 팔·소매(aTip −2): aDelay = 1 + u, u = 팔 위 위치(손목 1 → 손목에서 0.30 m 이상 0). 앞선이 손목 → 팔꿈치로
+  if (tip < -1.5) return clamp((delay - 2.0 + uArmMelt) / 0.3, 0.0, 1.0);
   float p = clamp((melt - delay) / max(1.0 - delay, 1e-3), 0.0, 1.0);  // delay=1(팔·소매) 0 나누기 방지
-  float front = 1.0 - p * 1.45;              // 녹는 앞선: 손끝(1) → 손바닥 쪽(-0.45)
+  float front = 1.0 - p * 1.45 - uArmMelt * 0.8;   // 녹는 앞선: 손끝(1) → 손바닥 쪽(-0.45) → (팔 녹음) 손바닥 뿌리(-1.25)
   return clamp((tip - front) / 0.4, 0.0, 1.0);
 }
 vec3 meltDeform(vec3 p, vec3 axis, float tip, float strand, float low, float delay) {
@@ -18,6 +21,7 @@ vec3 meltDeform(vec3 p, vec3 axis, float tip, float strand, float low, float del
   r.xz *= 1.0 - 0.5 * m * (1.0 - 0.6 * low);  // 가늘어짐(아래쪽 살은 덜)
   r.y *= 1.0 - 0.25 * m;
   float sag = uDripLen * m2 * (0.3 + 0.7 * low) * (0.6 + 0.8 * strand);
+  if (tip < -1.5) sag *= 0.5;                  // INTRO3D: 전완·소매는 sag 계수 0.5(콘티 §3 C5 — 변 늘어남 가드)
   return axis + r - vec3(0.0, sag, 0.0);
 }
 `;
@@ -45,6 +49,15 @@ varying float vViewDist;
 #ifdef USE_SPRITE
 varying vec2 vUv;
 #endif
+uniform float uTunnel;    // INTRO3D C6 tunnel.flow: 접힌 물체(카드)가 카메라 쪽으로 흘러와 양옆으로 벌어짐(뷰 공간 평행이동)
+uniform float uTunnelPh;  // 물체별 지연·세기 0..1
+#ifdef USE_BAGMELT
+// INTRO3D 봉지–점액 결합(C5): 쥔 봉지 정점이 손바닥 녹아내림을 따라 함께 처짐. aBagUV.y = 1 윗변(쥔 곳) … 0 아랫변
+attribute vec2 aBagUV;
+uniform vec3 uBagSag;     // 쥔 자리(판 중심)의 손바닥 녹아내림 변위(월드)
+uniform float uBagDroop;  // 아랫변으로 갈수록 더 늘어지는 처짐(m, 아랫변 기준)
+varying float vBagHang;
+#endif
 
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
@@ -57,6 +70,11 @@ void main() {
     world.xyz = meltDeform(world.xyz, aAxis, aTip, aStrand, aLow, aDelay);
     vMelt = meltMask(aTip, aDelay, uMelt);
   }
+#ifdef USE_BAGMELT
+  vBagHang = 1.0 - aBagUV.y;
+  world.xyz += uBagSag;
+  world.y -= uBagDroop * vBagHang * vBagHang;
+#endif
   vWorld = world.xyz;
 #ifdef USE_COLOR
   vColor = color;
@@ -74,6 +92,13 @@ void main() {
     d.xz = vec2(ca * d.x - sa * d.z, sa * d.x + ca * d.z);
     d.z *= max(1.0 - uFold, 0.04);
     mv.xyz = c + d;
+    // INTRO3D 통로: 카드가 된 물체가 카메라 쪽으로 흘러와(물체 중심이 카메라 0.7 m 밖일 때만 — near 평면 통과 금지) 양옆·위아래로 벌어짐
+    if (uTunnel > 0.0) {
+      float k = uTunnel * (0.55 + 0.45 * uTunnelPh);
+      mv.z += max(-c.z - 0.7, 0.0) * 0.6 * k;
+      mv.x += (c.x >= 0.0 ? 1.0 : -1.0) * 0.9 * k;
+      mv.y += (c.y >= 0.0 ? 1.0 : -1.0) * 0.35 * k;
+    }
   }
   // 방 왜곡: 카메라에서 0.6m 넘는 곳부터 깊이에 비례
   float dep = -mv.z;
@@ -134,6 +159,10 @@ varying vec3 vColor;
 varying float vMelt;
 varying float vStrand;
 varying float vViewDist;
+#ifdef USE_BAGMELT
+uniform float uBagNeon;   // 봉지 네온 혼합 상한(≤ 0.3 — 색 유지, 가닥과 구분)
+varying float vBagHang;
+#endif
 #ifdef USE_SPRITE
 // INTRO3A 스프라이트 쿼드(무그 뒷모습 64×64): 최근접 텍스처, 알파 < 0.5 버림. 채움 = 아래에서 위로 텍셀 행 단위(uFill·rows 행까지 색, 그 위는 실루엣 색)
 varying vec2 vUv;
@@ -192,6 +221,10 @@ void main() {
     albedo = mix(albedo, n, k);
     emis += n * k * 0.35;
   }
+#ifdef USE_BAGMELT
+  // 쥔 윗변(점액에 눌린 곳)만 네온이 스밈 — 아랫변으로 갈수록 봉지 색 그대로
+  albedo = mix(albedo, neonRamp(vStrand + 0.37, vWorld.y), uBagNeon * (1.0 - vBagHang));
+#endif
   vec3 col;
   if (uUnlit > 0.5) {
     col = albedo + emis;
@@ -231,7 +264,9 @@ export function makeGlobals() {
     uFrame: { value: 0 },
     uWarp: { value: new THREE.Vector4() },
     uMelt: { value: 0 },
+    uArmMelt: { value: 0 },
     uDripLen: { value: 0.2 },
+    uTunnel: { value: 0 },
     uShadowMatrix: { value: new THREE.Matrix4() },
     uLightPos: { value: new THREE.Vector3() },
     uLightColor: { value: new THREE.Vector3() },
@@ -275,9 +310,15 @@ export function makeMaterial(G, opts = {}) {
     uAlpha: { value: 1 },
     uNoSnap: { value: opts.noSnap ? 1 : 0 },
     uEmisVert: { value: opts.emisVert ?? 0 },
+    uTunnelPh: { value: opts.tunnelPh ?? 0.5 },
   };
   // INTRO3A: opts.map(DataTexture) → 스프라이트 경로(USE_SPRITE). 다른 재질의 셰이더 문자열·결과는 그대로
   const defines = {};
+  // INTRO3D: opts.bagMelt → 쥔 봉지 점액 결합(USE_BAGMELT, 속성 aBagUV 필요)
+  if (opts.bagMelt) {
+    Object.assign(local, { uBagSag: { value: new THREE.Vector3() }, uBagDroop: { value: 0 }, uBagNeon: { value: 0 } });
+    defines.USE_BAGMELT = 1;
+  }
   if (opts.map) {
     Object.assign(local, { uMap: { value: opts.map }, uFill: { value: 1 }, uSpriteRows: { value: opts.map.image.height }, uSilColor: { value: linear(opts.silColor ?? 0x0a0812) } });
     defines.USE_SPRITE = 1;

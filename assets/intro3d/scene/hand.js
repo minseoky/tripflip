@@ -9,6 +9,7 @@ import { ANAT, DEG } from './rig.js';
 export const ORDER = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 export const SKIN = 0xc8a48e, SKIN_PALM = 0xd2ae98, NAIL = 0xe6cec4, SLEEVE = 0x3c4553, CUFF = 0x313946, KNUCKLE = 0xbf9a86;
 const SIDES = 8;
+export const ARM_MELT_SPAN = 0.30;   // INTRO3D: 팔 녹음 u 가 0 이 되는 손목에서의 거리(m)
 
 const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 const RX = (a) => new THREE.Matrix4().makeRotationX(a);
@@ -147,10 +148,12 @@ export function buildHand(params, seed) {
       for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides;
         const c = colFace(hexAt(k, i));
-        const q = [[P0[i], rings[k].tip, i], [P0[j], rings[k].tip, j], [P1[j], rings[k + 1].tip, j], [P1[i], rings[k + 1].tip, i]];
+        const q = [[P0[i], rings[k].tip, i, k], [P0[j], rings[k].tip, j, k], [P1[j], rings[k + 1].tip, j, k + 1], [P1[i], rings[k + 1].tip, i, k + 1]];
         for (const n of [0, 1, 2, 0, 2, 3]) {
-          const [v, t, si] = q[n];
-          if (attr) pushV(v.p, c, attr.tip, attr.axis, 0, 0, attr.delay); else pushV(v.p, c, t, v.c, strands[si], v.low, dl);
+          const [v, t, si, rk] = q[n];
+          // INTRO3D 팔·소매: 링 중심 축·둘레 시드·아래 정도·delay = 1 + u(링의 팔 위 위치) — armMelt 0 이면 변형 0(INTRO2 렌더 불변)
+          if (attr && attr.armU) pushV(v.p, c, attr.tip, v.c, attr.strands[si], v.low, 1 + attr.armU[rk]);
+          else if (attr) pushV(v.p, c, attr.tip, attr.axis, 0, 0, attr.delay); else pushV(v.p, c, t, v.c, strands[si], v.low, dl);
         }
       }
     }
@@ -171,7 +174,7 @@ export function buildHand(params, seed) {
     return { p: tp, axis: tc, strand: sTip, low: tipLow };
   };
 
-  const tips = {}, tipInfos = {}, pads = {};
+  const tips = {}, tipInfos = {}, pads = {}, anchors = {};
   for (const f of ORDER) {
     const isThumb = f === 'thumb';
     const ch = fingerChain(H, f, pose[f], s);
@@ -233,6 +236,11 @@ export function buildHand(params, seed) {
     const ctrs = PALM_SECS.map((sec) => new THREE.Vector3(0, sec.y, 0).applyMatrix4(H));
     const ps = Array.from({ length: PALM_N }, () => strandRng());
     const palmHex = (i) => { const a = ((s < 0 ? PALM_N - 1 - i : i) + 0.5) / PALM_N; return a > 0.5 ? SKIN_PALM : SKIN; };
+    // INTRO3D 물방울 기점: 손바닥 가운데 단면(y 0.048)의 가장 아래 정점
+    {
+      let bi = 0, bl = -1; secs[2].forEach((v, i) => { const l = lowOf(v, ctrs[2]); if (l > bl) { bl = l; bi = i; } });
+      anchors.palm = { p: secs[2][bi].clone(), axis: ctrs[2].clone(), strand: 0.7, low: bl, tip: PALM_SECS[2].tip, delay: delays ? delays.palm : 1 };
+    }
     for (let k = 0; k < secs.length - 1; k++) for (let i = 0; i < PALM_N; i++) {
       const j = (i + 1) % PALM_N, c = colFace(palmHex(i));
       const q = [[secs[k][i], PALM_SECS[k].tip, ctrs[k], i], [secs[k][j], PALM_SECS[k].tip, ctrs[k], j], [secs[k + 1][j], PALM_SECS[k + 1].tip, ctrs[k + 1], j], [secs[k + 1][i], PALM_SECS[k + 1].tip, ctrs[k + 1], i]];
@@ -266,9 +274,18 @@ export function buildHand(params, seed) {
       const ax = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
       return { m: frameAt(q, W.clone().add(ax.multiplyScalar(y))), rx, rz, tip: -2, dz: 0 };
     };
-    const attr = { tip: -2, axis: W, delay: 1 };
+    // INTRO3D 팔 구간 녹음: 링마다 팔 위 위치 u = 1 − (손목에서 거리)/0.30(손목 1 → 팔꿈치 0.17 → 위팔 0), 둘레 시드는 별도 스트림(앞 정점 색·시드 불변)
+    const armRng = stream(seed, 'strandArm' + (s < 0 ? 'L' : ''));
+    const armU = (d) => Math.min(1, Math.max(0, 1 - d / ARM_MELT_SPAN));
+    const skinY = [-0.080, -0.050, -0.024, -0.008, 0.006];
+    const attr = { tip: -2, armU: skinY.map((y) => armU(-y)), strands: Array.from({ length: 10 }, () => armRng()) };
     const skin = [wristRing(-0.080, 0, 0.0335, 0.0255), wristRing(-0.050, 0, 0.0315, 0.0225), wristRing(-0.024, 0.05, 0.0290, 0.0200), wristRing(-0.008, 0.3, 0.0280, 0.0185), wristRing(0.006, 0.75, 0.0290, 0.0150)];
     tube(skin, null, 1, () => SKIN, null, 10, attr);
+    // 물방울 기점: 손목 피부 링(−2.4 cm)의 가장 아래 정점
+    {
+      const rv = ringVerts(skin[2], 10); let b = rv[0]; for (const v of rv) if (v.low > b.low) b = v;
+      anchors.wrist = { p: b.p.clone(), axis: b.c.clone(), strand: 0.62, low: b.low, tip: -2, delay: 1 + attr.armU[2] };
+    }
     if (params.E && params.S) {
       const E = params.E, S = params.S;
       const Za = new THREE.Vector3().setFromMatrixColumn(A, 2);
@@ -287,26 +304,44 @@ export function buildHand(params, seed) {
       const sl = [onF(0.040, 0.031, 0.025), onF(0.047, 0.040, 0.035), onF(0.100, 0.044, 0.039), onF(0.185, 0.046, 0.041),
         frameAxis(bis, E.clone().add(fa.clone().multiplyScalar(0.012)), 0.050, 0.045),
         onU(0.045, 0.051, 0.047), onU(Math.max(ul - 0.07, 0.08), 0.056, 0.050)];
-      tube(sl, null, 1, (k) => (k === 0 ? CUFF : SLEEVE), null, 9, attr);
+      const fl = W.distanceTo(E);
+      const slD = [0.040, 0.047, 0.100, 0.185, fl - 0.012, fl + 0.045, fl + Math.max(ul - 0.07, 0.08)];
+      const attrS = { tip: -2, armU: slD.map(armU), strands: Array.from({ length: 9 }, () => armRng()) };
+      tube(sl, null, 1, (k) => (k === 0 ? CUFF : SLEEVE), null, 9, attrS);
+      // 물방울 기점: 소맷부리 바깥 링의 가장 아래 정점
+      const rv = ringVerts(sl[1], 9); let b = rv[0]; for (const v of rv) if (v.low > b.low) b = v;
+      anchors.cuff = { p: b.p.clone(), axis: b.c.clone(), strand: 0.55, low: b.low, tip: -2, delay: 1 + attrS.armU[1] };
     }
   }
 
   const pinchPad = pads.thumb.clone().add(pads.index).multiplyScalar(0.5);
+  Object.assign(tipInfos, anchors);   // INTRO3D: 'palm'·'wrist'·'cuff' 물방울 기점(tip·delay 포함 — 손가락은 tip 1·손가락 delay)
   return { pos, col, tip, axis, strand, low, delay, tips, tipInfos, pads, pinchPad, padGap: pads.thumb.distanceTo(pads.index) };
 }
 
 // GLSL_MELT 와 같은 식(감사·물방울 생성용). materials.js 를 바꾸면 여기도 바꾼다.
-export function meltMaskJS(tip, delay, melt) {
+// INTRO3D armMelt(팔 구간 녹음, 기본 0 = INTRO2 식 그대로): 팔·소매(tip −2)는 delay = 1 + u(손목 1 → 0) 로 앞선이 손목 → 팔꿈치
+export function meltMaskJS(tip, delay, melt, armMelt = 0) {
+  if (tip < -1.5) return Math.min(Math.max((delay - 2 + armMelt) / 0.3, 0), 1);
   const p = Math.min(Math.max((melt - delay) / Math.max(1 - delay, 1e-3), 0), 1);
-  const front = 1 - p * 1.45;
+  const front = 1 - p * 1.45 - armMelt * 0.8;
   return Math.min(Math.max((tip - front) / 0.4, 0), 1);
 }
-export function meltDeformJS(p, axis, tip, strand, low, delay, melt, dripLen) {
-  const m = meltMaskJS(tip, delay, melt);
+export function meltDeformJS(p, axis, tip, strand, low, delay, melt, dripLen, armMelt = 0) {
+  const m = meltMaskJS(tip, delay, melt, armMelt);
   const m2 = m * m;
   const r = [p[0] - axis[0], p[1] - axis[1], p[2] - axis[2]];
   const k = 1 - 0.5 * m * (1 - 0.6 * low);
   r[0] *= k; r[2] *= k; r[1] *= 1 - 0.25 * m;
-  const sag = dripLen * m2 * (0.3 + 0.7 * low) * (0.6 + 0.8 * strand);
+  let sag = dripLen * m2 * (0.3 + 0.7 * low) * (0.6 + 0.8 * strand);
+  if (tip < -1.5) sag *= 0.5;
   return [axis[0] + r[0], axis[1] + r[1] - sag, axis[2] + r[2]];
+}
+
+// INTRO3D 물방울 기점(손가락 끝 밖): drips[].finger 가 'palm'·'wrist'·'cuff' 면 이 정점에서 맺힘. 반환 = tipInfos 와 같은 형식 + tip·delay
+export const DRIP_ANCHORS = ['palm', 'wrist', 'cuff'];
+// 물방울이 맺히는 자리(녹아내림 변형 뒤 월드) — main.js·collision_check 공용. 손가락 끝은 INTRO2 그대로 tip 1·손가락 delay
+export function dripAnchorPos(hs, finger, delays, melt, dripLen, armMelt = 0) {
+  const tip = hs.tip ?? 1.0, delay = hs.delay ?? delays[finger];
+  return meltDeformJS([hs.p.x, hs.p.y, hs.p.z], [hs.axis.x, hs.axis.y, hs.axis.z], tip, hs.strand, hs.low, delay, melt, dripLen, armMelt);
 }

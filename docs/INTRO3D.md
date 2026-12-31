@@ -1,7 +1,7 @@
 # INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크 → INTRO2 2차 수정)
 
 > 상태: INTRO2 2차 수정 완료(2026-12-30) — 손 모양·손목·젓가락 관통 수정, 손 좌우 시나리오(`assets/intro3d/SCENARIO.md`), 녹기 전 「칠라스 아트 풍」 저화질. 변경 요약·가정·수치는 **§12**. 게임 코드·데이터 변경 없음, 커밋 없음.
-> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입.
+> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입. **INTRO3C C7–C8 평면화·도착·이음 완료(2026-12-31, §16)** — 글림 정면 눈부터 → 뒷모습(픽셀 동일), 바닥 B, 전역 격자 135→360, 마지막 프레임 휘도 50.6.
 > INTRO1 원래 상태: 15초 시연 컷 「녹아내림 → 평면화」.
 > 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
 
@@ -331,3 +331,46 @@ node --import ./tools/intro3d/test/register.mjs tools/intro3d/clue_roi.mjs
 python3 tools/intro3d/frame_metrics.py --frames out/intro3/b/frames --timeline out/intro3/b/timeline_resolved.json --tag b_r5 --outdir out/intro3/b --camera out/intro3/b/camera_path.json --audit out/intro3/b/deform_audit.json --range out/intro3/b/deform_range.json --rig out/intro3/b/guard/rig_check.json --collision out/intro3/b/guard/collision.json --silhouette out/intro3/b/silhouette.json --clues out/intro3/b/clue_roi.json
 node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs                    # 46/46
 ```
+
+## 16. INTRO3C — C7–C8 평면화·도착·이음(콘티 §4.1 W5, 1110–1499, 2026-12-31)
+산출: `timeline.json`(`cuts[]` c7·c8 + `c7.`·`c8.` 트랙 50개 — 생성기 `tools/intro3d/intro3c_build.mjs`), `scene/glim_sprites.js`(생성)·`arrival.js`(글림 아틀라스·`glimRect`·번호표·창구 페이드 순서)·`post.js`(픽셀 패스 스프라이트 덮기)·`lofi.js`(`lofi.globalHeight` 트랙)·`main.js`(벽 틴트·가구 슬라이드·바탕색·바닥 B·글림 상태·바닥 층 깊이 오프셋)·`room.js`(글림 실루엣 마커), `schema.md §2.3`, `SCENARIO.md §4`, 콘티 CHAR1 §5.4 diff 적용(바닥 B 로 고침). 도구: `glim_sprites_gen.py`, `seam_check.py`(이음·보라·팔레트·글림 일치), `seam_capture.py`(게임 카드 재캡처 — 서버 필요), `intro3c_{iter.sh,sheet.py,probe.py,pmask.py,metrics.py}`. 테스트 `tools/intro3d/test/intro3c.test.mjs`(6), `assets3a.test.mjs` 기대 id 목록에 번호표 추가. 마지막 프레임 `out/intro3/last_frame_640x360.png`, 이음 `out/intro3/seam/{seam_compare.png,seam.json}`, 검토 `out/intro3/c/review_rounds.md`·`review/`, 정지 `out/intro3/c/stills/`(19장), 지표 `out/intro3/c/{purple_r3.json,metrics_c_r3.json,determinism_1080.json}`. 커밋 없음.
+> [메모] 감시자의 `release: INTRO3B`(2dc6893)가 작업 중이던 INTRO3C 파일 일부(`glim_sprites.js`·`glim_sprites_gen.py`·`lofi.js`·`post.js`·`main.js`·`arrival.js`·`timeline.json` 의 당시 상태)를 함께 담았다. 최종 상태는 작업 트리 기준.
+
+### 16.1 결과(최종 r3, 1080p)
+지각 보라(바탕·글림 제외) C7 최대 9.35 % · C8 최대 6.98 % · trip32 보라+마젠타(바탕·글림 제외) C8 최대 7.08 %(C7 양자화 구간 6.97 %) · 팔레트 일치 100 %(1278–1499 전 프레임) · 글림 픽셀 = 원본 ×2 바이트 동일 120/120 프레임 · 마지막 프레임 휘도 50.58(카드 배경 43.02, 차 +7.56, trip32 히스토그램 L1/2 0.437) · 지표 ①② 예외 외 0 · 홀드 1497–1499 바이트 동일 · 결정성 1080p 14 f·540p 6 f 역순·새 프로세스 동일 · 단위 테스트 52/52.
+
+### 16.2 가정(자율 결정)
+1. **해상도 A안 구현 = 트랙** `lofi.globalHeight`(step): 135 → 180 → 216 → 270 → 360 을 픽셀 단계 네 프레임에. 540p 러프에서는 216·360 이 출력의 약수가 아니라 그 이상인 가장 작은 약수(270·540)로 올린다(러프 전용 근사, 1080p·4K 정확) — 그래서 검토·지표·이음은 1080p 로 했다.
+2. **글림 스프라이트는 3D 쿼드가 아니라 마지막 픽셀 패스에서 게임 격자(640×360) 칸 단위로 덮는다.** 3D 쿼드는 노출 램프·ACES·팔레트 양자화를 받아 글림 색이 바뀐다(“픽셀 단위 동일”·“팔레트 100 %”와 충돌). 덮는 쪽은 노출 램프(이음) 중에도 글림 픽셀이 원본과 같다. 무그 쿼드(`moog_sprite`)·버섯 갓(`capfloor`)은 코드에 남겨 두되 C8 에서 켜지 않는다(INTRO3A 테스트·스파이크 정지 렌더 호환).
+3. **크기 ×2**(CHAR1 권장, 허브·전투와 같은 화면 크기). 스파이크 마커 자리(z −0.62)에서는 ×2 글림이 창구를 가려 **앵커를 z +0.22**(카펫 끝)로 옮기고, 카펫을 그 자리까지 펼쳤다(`carpet.extend` 1 → 1.62). 직교 화면에서 창구 유리가 글림 머리 위로 보이고, 정면 → 뒷모습 모두 같은 칸 (256, 218).
+4. **바닥 B**(주인님 확정): 버섯 갓 대신 카펫 + **번호표 5장**(흰 종이 12×6 cm + 붉은 띠, 글자 0)을 번호표 함 쪽부터 글림 발밑 오른쪽까지. 문어 딜러 첫 대사 "번호표는 밟지 마, 미끄러워."(CHAR2 반영 문구)와 맞물린다.
+5. **마커 = 글림 실루엣**(둥근 머리 + 별 끝 안테나 둘, 배율 3.4 — 1380 에 교체되는 2D 실루엣과 높이·폭이 비슷하게). 컷 타임라인에서만 마커·웅덩이를 글림 앵커로 옮긴다(스파이크 재현은 원래 자리, 형상만 글림).
+6. **채움 순서**는 텍셀 색·좌표 규칙(눈 상자 안 흰자·별·테 → 안테나 별 → 머리 방사 → 옷깃 → 펜던트 3.5 → 몸 위→아래 → 금화 5.3)을 생성기가 순서표로 굽고, `glim.fillStage`(linear)가 프레임별 문턱. 깜빡임 1386–1387 은 문턱을 0 으로.
+7. **돌아서기**: 측면 자산 없이 1449 한 프레임 **뒷모습 외곽의 실루엣** → 1450 뒷모습(CHAR1 §2.4 허용안). 뒷모습은 정면 외곽과 같은 자리에 들어 올린 오른팔·비대칭 안테나를 둬 외곽 튐을 줄였다(경계 폭·높이 차 ≤ 2 px 테스트).
+8. **벽 틴트 중성화**: 스파이크 S4 의 보라 기운은 벽 색이 아니라 분할 톤(중간 마젠타 0.4)·채도 1.25 가 회벽을 라벤더로 민 것 → C7 끝 분할 톤 0, 채도 1.1. 벽은 trip32 중성(#5a5478/#9a93b8, 색상 251° 로 지각 보라 범위 밖). `wall.tint` 트랙은 만들어 두고 [1,1,1](이후 조정 손잡이).
+9. **장면 밖 바탕 = 게임 바탕 #120a2a**: `scene.bg` 선형값을 그레이딩 역산으로 정함(C8 홀드에서 PAL[1] 로 떨어짐).
+10. **이음 기준**: 콘티 ⑥ 의 "2D 카드 ≈44" 는 카드 **배경**(bg_act1, 43.0). 실제 카드 화면은 글 상자(어두운 남색)가 아래 절반을 덮어 23.2 — 판정은 배경 기준(ΔL +7.6 통과), 화면 전체 값은 참고로 기록하고 게임 요청 ①로 넘김. 기준 캡처는 CHAR2 이후 찍힌 `out/uiq0/cutscene_intro_1_1280x720.png`(T4 "발밑은 카펫이다." 반영)를 읽기 전용으로 씀 — 이 세션에서 게임 서버를 띄울 수 없어 `seam_capture.py` 는 재캡처용으로만 둠.
+11. **자막 훅**: T4 = `from 1500`(영상 뒤 카드). T3(640–760)는 C5 구간인데 c5 컷이 아직 없어 c8 목록에 `owner: "c5"` 로 함께 적음 — C5 담당이 옮기면 지운다(INTRO3E 병합 때 id 중복 확인).
+12. **C6 → C7 인계**: C7 시작 값을 콘티 C6 끝 사양(카메라 1.9 m·FOV 62·안개 0.6·색수차 4·잔상 0.3·stretchZ 0.5·2D 조명 0.4 …)으로 두고 `schema.md §2.3` 에 표로 남김. INTRO3D 가 C6 끝을 여기에 맞춘다.
+
+### 16.3 게임 쪽 요청(코드 변경 없음 — W9 통합 담당에게)
+1. **카드 진입 순서**: 영상 → 2D 카드 0프레임 컷의 첫 화면이 카드 배경이면 이음 ΔL +7.6, 글 상자까지 한 번에 뜨면 +27.4(마지막 프레임 50.6 → 카드 화면 23.2, 어두워짐). 글 상자를 0.3 s 페이드인(또는 첫 줄 타이핑 전 2–3 프레임 배경만)하면 이음이 매끈하다.
+2. **정지 화면**: `out/intro3/last_frame_640x360.png`(10.7 KB, trip32 100 %)를 카드 전환 직전 1프레임 정지 화면으로(네트워크 지연 시 검은 프레임 방지, 콘티 ⑤). 게임 캔버스 640×360 에 1:1.
+3. **자막 훅 T3** 오버레이(640–760, 하단 1/3)는 게임이 얹는다. 영상에 글자 0.
+
+### 16.4 재현
+```bash
+python3 tools/intro3d/glim_sprites_gen.py                                                    # → scene/glim_sprites.js + out/intro3/assets/glim_*.png
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/intro3c_build.mjs              # c7·c8 → timeline.json(멱등, 남의 컷 줄 불변)
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/resolve_timeline.mjs --out out/intro3/c/timeline_resolved.json
+bash tools/intro3d/render.sh --frames 1110-1499 --out out/intro3/c/frames --camera --auxdir out/intro3/c   # 1080p(검토 정본)
+bash tools/intro3d/render.sh --w 960 --h 540 --frames 1110-1499 --out out/intro3/c/frames540              # 540p 러프
+bash tools/intro3d/render.sh --frames 1110,1230,1380,1449,1499 --verify --out out/intro3/c/verify         # 결정성
+python3 tools/intro3d/intro3c_sheet.py out/intro3/c/frames out/intro3/c/review/rN/every.png --cols 5 --per 25 --range 1110-1499   # 매 프레임 시트
+python3 tools/intro3d/seam_check.py --frames out/intro3/c/frames --range 1110-1499 --json out/intro3/c/purple.json                 # 보라·팔레트·휘도·글림 일치
+python3 tools/intro3d/intro3c_metrics.py out/intro3/c/frames out/intro3/c/timeline_resolved.json 1110 1499 > out/intro3/c/metrics_c.json   # ①② 축약
+python3 -c "import sys; sys.path.insert(0,'tools/intro3d'); from seam_check import load640; from PIL import Image; Image.fromarray(load640('out/intro3/c/frames/f_1499.png')).save('out/intro3/last_frame_640x360.png')"
+python3 tools/intro3d/seam_check.py --last out/intro3/last_frame_640x360.png --out out/intro3/seam                                 # 이음(카드 배경 기준 + 카드 화면 참고)
+node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs        # 52/52
+```
+조정 루프: `bash tools/intro3d/intro3c_iter.sh <프레임 목록>`(생성기 → 표본 렌더 → 휘도·보라 표 + 시트), 노브는 `intro3c_build.mjs KNOB`.

@@ -227,7 +227,8 @@ test('방 통합: 새 물체 id 등록, fold[] 의 id 가 모두 장면에 있�
   const R = PHONE_REFLECT;
   for (const bd of R.bands) assert.ok(bd.z0 - R.skew > -0.068 && bd.z1 < 0.068 && bd.z0 < bd.z1);
   const arr = buildArrival(makeGlobals(), tl.meta.seed);
-  assert.deepEqual(arr.map((o) => o.userData.id), ['counter', 'counter_plug', 'capfloor', 'moog_sprite']);
+  // INTRO3C: 도착 바닥 B 번호표 5장(ticket_0..4)이 뒤에 붙음 — intro3c.test.mjs 가 번호표 형상을 따로 검사
+  assert.deepEqual(arr.map((o) => o.userData.id), ['counter', 'counter_plug', 'capfloor', 'moog_sprite', 'ticket_0', 'ticket_1', 'ticket_2', 'ticket_3', 'ticket_4']);
   assert.ok(arr.every((o) => o.visible === false));
   const dens = Object.fromEntries(['ramen', 'bag', 'receipts', 'envelopes', 'photo_frame'].map((id) => [id, triOf(id)]));
   for (const id of ['envelopes', 'photo_frame']) assert.ok(dens[id] <= 600, JSON.stringify(dens));   // 컵라면 472 와 같은 급(봉투는 4장)

@@ -12,7 +12,7 @@ import { ramenShapes, capsule, penCapsuleShape, penCapsuleCapsule, sdBox } from 
 import { staticShapes, sphere as sphereS, CANDY_REST, CANDY_R, DESK_BAG_M } from '../../assets/intro3d/scene/statics.js';
 import { heldBagBoxesWorld, buildHeldBag, BAG_HOLD } from '../../assets/intro3d/scene/bag_held.js';
 import { evalTrack } from '../../assets/intro3d/scene/timeline.js';
-import { meltDeformJS } from '../../assets/intro3d/scene/hand.js';
+import { meltDeformJS, dripAnchorPos } from '../../assets/intro3d/scene/hand.js';
 import { resolveTimeline } from '../../assets/intro3d/scene/cuts.js';
 import { headState } from '../../assets/intro3d/scene/body.js';
 import { deskBagShell } from '../../assets/intro3d/scene/desk_bag.js';
@@ -167,7 +167,8 @@ for (let f = f0; f <= f1; f++) {
       const tf = Math.min(f, dp.frame);
       const hs = solveHand(tl, R.hd, tf, null).data.tipInfos[dp.finger];
       const melt = evalTrack(tl.tracks['hand.melt'], tf), dl = evalTrack(tl.tracks['hand.dripLen'], tf);
-      const p = meltDeformJS([hs.p.x, hs.p.y, hs.p.z], [hs.axis.x, hs.axis.y, hs.axis.z], 1.0, hs.strand, hs.low, tl.melt.delays[dp.finger], melt, dl);
+      const am = tl.tracks['hand.armMelt'] ? evalTrack(tl.tracks['hand.armMelt'], tf) : 0;   // INTRO3D 팔 구간 녹음·손바닥/손목/소매 기점
+      const p = dripAnchorPos(hs, dp.finger, tl.melt.delays, melt, dl, am);
       const age = (f - dp.frame) / tl.meta.fps, s = f < dp.frame ? 1 : 1;
       const y = p[1] - 0.008 * s - (age > 0 ? 0.5 * 9.81 * age * age : 0);
       const visible = y > 0.0062;            // main.js: 바닥에 닿으면 숨김

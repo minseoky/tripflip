@@ -87,8 +87,10 @@ export function counterBoxes() {
 // counter.lower t → 마키 y 이동·창구 y 스케일·창 유리 빛 배율
 export function counterState(t) {
   const s = smooth(0, 1, t);
-  return { marqueeDy: -COUNTER.drop * s, bodyScaleY: smooth(0.15, 1, t), glassK: 1 - s, visible: t > 0.0005,
-    blindsScaleY: 1 - smooth(0, 0.6, t), plugAlpha: smooth(0.55, 1, t) };
+  // INTRO3C: 창 유리 빛은 하강 초반(0–0.3)에 먼저 꺼지고, 벽 패치는 그 뒤(0.1–0.45)에 차오른다 — 내려가는 창틀 위로 노란 유리·반투명 혼합색
+  // (주황·초록 양자화 띠, r1 1356–1373)이 드러나지 않게. 끝값(0·1)은 INTRO3A 와 같음
+  return { marqueeDy: -COUNTER.drop * s, bodyScaleY: smooth(0.15, 1, t), glassK: 1 - smooth(0, 0.3, t), visible: t > 0.0005,
+    blindsScaleY: 1 - smooth(0, 0.6, t), plugAlpha: smooth(0.1, 0.45, t) };
 }
 
 // ---- 버섯 갓 바닥(1막 「용해하는 버섯 달」의 발판) ----
@@ -185,7 +187,8 @@ export function spriteMatrix(pl) {
 // 3D 쿼드가 아니라 마지막 픽셀 패스(post.js PIXEL)에서 게임 논리 격자(640×360) 칸 단위로 덮는다 — 노출 램프·블룸·비네트·팔레트 양자화를
 // 받지 않으므로 화면의 글림 픽셀 = species_glim.png ×scale 와 바이트 동일(캐릭터 일관성·이음 팔레트 100 %).
 //   anchor = 발 아래 바닥점(월드). 직교 카메라로 투영한 화면 칸에 발바닥 행(footRow) 아래변을 맞추고 칸 정수로 반올림.
-export const GLIM_SPRITE = { texels: 64, footRow: 61, scale: 2, anchor: [0, 0.004, -0.62], silColor: 0x05030f };
+// anchor z +0.30: 창구 앞 카펫 끝(C8 에서 카펫이 이 자리까지 펼쳐짐) — 직교 화면에서 머리 위로 창구 유리가 보이는 높이(정지 렌더로 맞춤)
+export const GLIM_SPRITE = { texels: 64, footRow: 61, scale: 2, anchor: [0, 0.004, 0.22], silColor: 0x05030f };
 // 아틀라스 128×64 RGBA(행 0 = 스프라이트 맨 위 — texelFetch 로 직접 주소): 왼쪽 64 = 정면, 오른쪽 64 = 뒷모습.
 // 알파 바이트 = 0 투명, 1 + 채움 순서색인(0..61, 순서 = 색인/10 단계). 뒷모습은 순서 0(항상 색).
 export function glimAtlasData() {
@@ -215,9 +218,9 @@ export function glimRect(ndcX, ndcY, grid = [640, 360], S = GLIM_SPRITE) {
 // 번호표 함(창구 턱 오른쪽 x 0.50)에서 글림 발밑까지 카펫 위에 흩어진 흰 번호표 몇 장(글자·숫자 0 — 한쪽 끝 붉은 띠만).
 // 먼저 온 손님들이 뽑고 버린 표 — 줄 서는 곳이라는 것만 보인다. floor.fill t: 표 i 가 순서대로 (t·n − i) 로 커지며 놓임(창구 쪽 → 앞)
 export const TICKETS = {
-  w: 0.07, d: 0.04, y: 0.0062, band: 0.016, col: 0xf2eefa, bandCol: 0xe0501e,
+  w: 0.12, d: 0.06, y: 0.0062, band: 0.028, col: 0xf2eefa, bandCol: 0xe0501e,
   // [x, z, yaw rad] — 창구 → 앞(글림 발밑 오른쪽)
-  list: [[0.40, -1.62, 0.5], [0.33, -1.38, -0.35], [0.30, -1.14, 0.9], [0.22, -0.92, 0.15], [0.19, -0.70, -0.6]],
+  list: [[0.40, -1.60, 0.5], [0.33, -1.20, -0.35], [0.36, -0.80, 0.9], [0.30, -0.40, 0.15], [0.38, -0.04, -0.6]],
 };
 export function ticketBuilder(seed) {
   const T = TICKETS;
@@ -243,6 +246,7 @@ export function buildArrival(G, seed) {
   const P = COUNTER.plug, pb = new Builder(stream(seed, 'counter_plug'), 0.0);
   pb.quad([P.x0, P.y0, P.z], [P.x1, P.y0, P.z], [P.x1, P.y1, P.z], [P.x0, P.y1, P.z], P.col, 0);
   const plug = meshOf(G, pb.geometry(), { transparent: true }, 'counter_plug', { foldable: false });
+  plug.renderOrder = -1;   // INTRO3C: 반투명 정렬에서 마키 네온(앞, 깊이 안 씀)보다 먼저 그림 — 페이드 중 네온·엠블럼이 패치에 덮이던 결함(r1 1384–1392)
   const capfloor = meshOf(G, capfloorBuilder(seed).geometry(), { noSnap: true }, 'capfloor', { foldable: false });   // 점 1.5 mm 겹면 → 스냅 제외
   capfloor.position.set(...CAPFLOOR.c);
   // 스프라이트: 단위 평면 [0,1]²(uv 그대로), 행렬은 매 프레임 gridPlacement 로

@@ -44,6 +44,12 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
   }
   const byId = {};
   for (const o of objs) { scene.add(o); byId[o.userData.id] = o; }
+  // INTRO3C: 바닥 위 얇은 층(카펫 4 mm · 웅덩이 · 번호표)은 원근↔직교 보간 투영 구간(C7 1196–1216)에서 바닥과 깊이 경합(r1 1199·1210–1212 카펫 사라짐)
+  // → 깊이 오프셋으로 층 순서 고정(바닥 < 카펫 < 웅덩이·번호표). 형상·색 불변
+  for (const [id, k] of [['carpet', 2], ['puddle', 4], ...Array.from({ length: 8 }, (_, i) => ['ticket_' + i, 6])]) {
+    const o = byId[id];
+    if (o) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = -k; o.material.polygonOffsetUnits = -4 * k; }
+  }
 
   // 손 메시(손마다 하나, 매 프레임 속성 교체). R = 오른손(녹는 손), L = 왼손(받치는 손, 녹지 않음 — uMelt 무시)
   const handMeshes = {};
@@ -71,8 +77,8 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
 
   // INTRO3C: 가구 슬라이드 [id, 방향(−1 왼쪽), 이동량 m] — 책상 쪽은 왼쪽, 침대 쪽은 오른쪽. 가까운(큰) 물체일수록 더 멀리(패럴랙스)
   const SLIDE = [
-    ...['desk', 'chair', 'ramen', 'receipts', 'envelopes', 'photo_frame', 'phone', 'phone_screen', 'phone_reflect', 'bag', 'candy_pick', 'candy_b', 'candy_c'].map((id) => [id, -1, 1.7]),
-    ['bed', 1, 1.8], ['laundry', 1, 1.5], ['clock', 1, 1.2],
+    ...['desk', 'chair', 'ramen', 'receipts', 'envelopes', 'photo_frame', 'phone', 'phone_screen', 'phone_reflect', 'bag', 'candy_pick', 'candy_b', 'candy_c'].map((id) => [id, -1, 3.2]),
+    ['bed', 1, 3.3], ['laundry', 1, 3.2], ['clock', 1, 2.4],
   ];
   const glimTex = glimTexture();
   let glimState = null;
@@ -210,6 +216,8 @@ export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
     byId.carpet.scale.set(1, 1, Math.max(ce, 1e-4));
     const form = P('marker.form', f);
     const mk = byId.glim_marker;
+    // INTRO3C: 컷 타임라인이면 마커·웅덩이 자리 = 글림 도착 자리(GLIM_SPRITE.anchor). 스파이크 재현(컷 없음)은 room.js 원래 자리
+    if (tl.cutTable) { mk.position.set(GLIM_SPRITE.anchor[0], 0.006, GLIM_SPRITE.anchor[2]); byId.puddle.position.set(GLIM_SPRITE.anchor[0], 0.005, GLIM_SPRITE.anchor[2]); }
     const my = smooth(0.3, 1.0, form);
     mk.visible = my > 0.0005;
     mk.scale.set(0.35 + 0.65 * my, Math.max(my, 1e-4), 0.35 + 0.65 * my);
