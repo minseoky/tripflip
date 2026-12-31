@@ -1292,3 +1292,11 @@ VER2 가 못 본 화면 육안 점검 마무리(로컬 8379). 도구: `tools/ver
 - 참고: 작업 중 오케스트레이터가 `abd9eb9 release: FX77+FX78+CHAR1` 로 커밋해 이 작업의 중간 상태 일부(위 항목 1~4 코드·테스트)가 그 커밋에 함께 들어갔다 — 내용은 위와 같다.
 - 검증: `npm test` 4835/4840 통과(실패 0) · `v2_content_check` 오류 0 · `slop_lint --baseline` error 0 · 스모크/감사는 `out/char2/smokes.log`(아래 결과 줄).
 - 스모크·감사(8385, 순차): smoke_sw1·c1·t1·fx41·tooltip_audit --fx41·ui_audit --quick·layer_audit·resume_audit 통과(exit 0). tooltip_audit --fx34 만 exit 1 — table2_1·table4_2·hand1_0 등 FX78 기록과 같은 기존 실패(이번 변경 무관). codex_tip_audit 결과는 smokes.log 마지막 줄.
+
+## FX80
+- 무그 로어 첫 문장 교체(`data/lore.json`·`tools/slop4/edits.json`) + 상점 서비스 패널 소진 문구 적용(FX80), 검증은 FX80b 에서 마무리.
+- FX80b 수정: 토스트(`flow.js` `REJECT_TEXT.removeUsed/upgradeUsed`)에 마침표를 붙이고 `export`, 패널(`shop.js detailFor`)·`serviceInfo`·토스트가 모두 `REJECT_TEXT` 한 곳을 쓰도록 통일("이번 상점에서는 이미 강화했어요." / "…제거했어요."). 패널 모델은 순수 함수 `shop_panel.js serviceDetailLines` 로 분리. 서비스 버튼 떠다니는 툴팁도 소진 시 패널과 같은 한 줄로(옛 설명이 남아 하단 패널을 가리던 문제 해소).
+- 테스트: `test/client/fx80_shop_service_panel.test.js`(사용 전/후·제거 소진·서로 영향 없음·토스트 문구 동일·호버/탭/선택 같은 경로).
+- 캡처: `out/fx80/fx80_{1280,1366,touch}_{upgrade_before,upgrade_after,remove_used}.png`(`tools/fx80_shots.py`, 서버 `tools/fx80_srv.sh`) Read 확인 — 겹침·잘림 없음. 터치는 서비스 버튼 한 번 탭이 곧바로 동작(모달·토스트)하는 현행 유지라 패널 미리보기는 호버(PC)만.
+- 검증(8387, 순차 nice, `tools/fx80_gates.sh`): `npm test` 실패 0 · `v2_content_check` 오류 0 · `slop_lint --fail-on error --baseline data/slop_baseline.json` error 0 · smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 FAILS [] · ui_audit --quick 위반 0 · tooltip_audit --quick 위반 0 · layer_audit 위반 0 · resume_audit 불일치 0 · codex_tip_audit 위반 0. `tooltip_audit --fx34` 는 기존 실패(touch species:relic/detail 키워드↔버튼)만, 신규 실패 없음.
+- 함정: smoke 는 BASE 를 환경변수로 받고, `out/` 하위가 root 소유라 docker 는 `--user` 없이 실행. baseline 은 경로 인자 필요.

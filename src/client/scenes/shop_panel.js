@@ -2,6 +2,12 @@
 // 호버를 떼도 HOLD 프레임은 직전 칸을 유지해 칸 사이를 건널 때 깜빡이지 않는다. 선택은 바꾸지 않는다.
 export const HOLD = 6; // 60fps 기준 약 100ms
 
+/** FX80b: 서비스 칸 패널 문구(순수). 소진된 제거·강화는 설명 대신 사유 한 줄(토스트와 같은 문구 `used`). */
+export function serviceDetailLines(svc, sh, used) {
+  const why = (svc.id === 'remove' && sh.removeUsed) ? used.removeUsed : (svc.id === 'upgrade' && sh.upgradeUsed) ? used.upgradeUsed : null;
+  return why ? [why] : svc.text;
+}
+
 export function createPanelFocus() {
   let shown = null;
   let lastSeen = -999;

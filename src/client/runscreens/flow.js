@@ -3,8 +3,8 @@ import { dispatchRun } from '../rules.js';
 import { sceneForRunScreen } from '../nav.js';
 import { dlog, runSummary } from '../diag.js';
 
-const REJECT_TEXT = {
-  notEnoughGold: '칩이 모자라요', soldOut: '이미 팔렸어요', itemSlotsFull: '소모품 칸이 가득 찼어요', removeUsed: '이번 상점에서는 이미 제거했어요', upgradeUsed: '이번 상점에서는 이미 강화했어요',
+export const REJECT_TEXT = {
+  notEnoughGold: '칩이 모자라요', soldOut: '이미 팔렸어요', itemSlotsFull: '소모품 칸이 가득 찼어요', removeUsed: '이번 상점에서는 이미 제거했어요.', upgradeUsed: '이번 상점에서는 이미 강화했어요.',
   notUpgradable: '강화할 수 없는 면이에요', notMergeable: '합성할 수 없는 코인이에요', notReforgeable: '리포지할 수 없는 코인이에요', alreadyTaken: '이미 받았어요',
   requireFailed: '조건이 맞지 않아요', pendingChoice: '먼저 선택을 끝내야 해요', wrongScreen: '지금은 할 수 없어요', badNode: '갈 수 없는 곳이에요',
 };

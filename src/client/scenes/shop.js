@@ -6,7 +6,7 @@ import { createUi } from '../gfx/widgets.js';
 import { drawText, wrapText, measureText, C, PAL } from '../text.js';
 import { upgradableFaces, mergeCandidates, transformCandidates } from '../../shared/pouch.js';
 import { createRunHud } from '../runscreens/hud.js';
-import { runAct, routeRun, guardScreen } from '../runscreens/flow.js';
+import { runAct, routeRun, guardScreen, REJECT_TEXT } from '../runscreens/flow.js';
 import { createPendingFlow } from '../runscreens/pending.js';
 import { drawCoinCard, drawGold, drawSlotIcon, drawFaceLines, rarityColor, rarityLabel, dimRect, drawInflowChip } from '../runscreens/cards.js';
 import { drawCoinName, coinNameWidth } from '../gfx/coinname.js';
@@ -22,7 +22,7 @@ import { drawStratRow, drawStratIcons } from '../gfx/stratchip.js';
 import { MARK_TIP, stratChips } from '../strat.js';
 import { detailStack } from '../runscreens/relic_fit.js';
 import { drawKeywordText, drawKeywordLayout, keywordsFor, drawKeywordPanel } from '../keywords/draw.js';
-import { createPanelFocus } from './shop_panel.js';
+import { createPanelFocus, serviceDetailLines } from './shop_panel.js';
 import { coinTooltipModel, shopCoinPanel } from '../coininfo.js';
 import { tipState } from '../tipstate.js';
 import { createDimTrack } from './shop_dim.js';
@@ -102,7 +102,7 @@ export function createShopScene(ctx) {
     let relicTargets = [];
     if (id === 'remove') {
       relicTargets = curseRelicsHeld();
-      if (sh.removeUsed) why = '이번 상점에서는 이미 제거했어요';
+      if (sh.removeUsed) why = REJECT_TEXT.removeUsed;
       else {
         const isCurse = (c) => ctx.content.getCoin(c.id).rarity === 'curse';
         const list = removeTargets(sh, r.pouch.cards, r.gold, isCurse);
@@ -110,7 +110,7 @@ export function createShopScene(ctx) {
         if (!list.length && !relicTargets.some(() => r.gold >= sh.removeCurseRelicCost) && r.pouch.cards.length) return { price, why: '칩이 모자라요', targets: [], relicTargets };
       }
     } else if (id === 'upgrade') {
-      if (sh.upgradeUsed) return { price, why: '이번 상점에서는 이미 강화했어요', targets: [], relicTargets };
+      if (sh.upgradeUsed) return { price, why: REJECT_TEXT.upgradeUsed, targets: [], relicTargets };
       targets = upgradableFaces(ctx.content, r.pouch);
     }
     else if (id === 'merge') targets = mergeCandidates(ctx.content, r.pouch);
@@ -126,7 +126,7 @@ export function createShopScene(ctx) {
   function openRelicRemoval() {
     const sh = shop();
     const list = curseRelicsHeld();
-    if (sh.removeUsed) { ctx.ui.toast('이번 상점에서는 이미 제거했어요', { tone: 'warn' }); return; }
+    if (sh.removeUsed) { ctx.ui.toast(REJECT_TEXT.removeUsed, { tone: 'warn' }); return; }
     if (gold() < sh.removeCurseRelicCost) { ctx.ui.toast('칩이 모자라요', { tone: 'warn' }); speak('poor'); return; }
     ui.modal({
       title: `저주 유물 해제 (${sh.removeCurseRelicCost})`, body: '어느 유물을 떼어 낼까요? 해제하면 되돌릴 수 없어요.', width: 400,
@@ -351,8 +351,7 @@ export function createShopScene(ctx) {
     if (kind === 'item') return { kind, def: ctx.content.getItem(sh.items[i].id), price: sh.items[i].price, sold: sh.items[i].sold };
     const svc = SERVICES[i];
     // 소진된 서비스(제거·강화)는 설명 대신 사유 한 줄(토스트와 같은 문구).
-    const used = (svc.id === 'remove' && sh.removeUsed) ? '이번 상점에서는 이미 제거했어요.' : (svc.id === 'upgrade' && sh.upgradeUsed) ? '이번 상점에서는 이미 강화했어요.' : null;
-    return { kind: 'service', svc, lines: used ? [used] : svc.text };
+    return { kind: 'service', svc, lines: serviceDetailLines(svc, sh, REJECT_TEXT) };
   }
 
   /** 설명에 나온 용어(딜러 말풍선 자리에 패널로 뜬다). */
@@ -605,7 +604,7 @@ export function createShopScene(ctx) {
     SERVICES.forEach((s, i) => {
       const b = svcBtns[i];
       if (!b) return;
-      u.tipRegion({ x: b.x, y: b.y, w: b.w, h: b.h }, [s.label, ...s.text], `svc${i}`);
+      u.tipRegion({ x: b.x, y: b.y, w: b.w, h: b.h }, [s.label, ...serviceDetailLines(s, shop(), REJECT_TEXT)], `svc${i}`); // 소진되면 패널과 같은 한 줄
     });
   }
 }
