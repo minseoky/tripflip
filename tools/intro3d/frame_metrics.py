@@ -15,6 +15,9 @@ INTRO2(「칠라스 아트 풍」 lofi) 재정의 — 의도된 디더·그레�
   ⑨ 윤곽 흔들림(정점 스냅 지터): 내부 해상도 영상(최근접 확대의 칸 가운데 표본)에서 40×40 타일마다 프레임 쌍의 정수 이동량을 SAD 로 찾고,
      n−1→n→n+1 에서 방향이 뒤집히는(왕복) 타일의 이동량 ≥ 2 내부 px 이면 위반(브리프: 정지 프레임에서 윤곽이 2px 이상 흔들리지 않게).
   ⑩ 렌더 전 가드: 관절각(rig_check.json)·충돌(collision.json)·손 실루엣(silhouette.json) 위반 수를 합계에 더한다.
+INTRO3E(전역 저해상도 재정의): `lofi.global.height`/`lofi.globalHeight` 트랙(INTRO2B·INTRO3C)이 켜진 프레임은 3D 장면을 무 AA 로 내부 격자에
+  그린 정수배 확대라, 카메라·물체가 움직이면 윤곽이 내부 1 px 단위로 바뀌는 크롤이 의도(INTRO2B)다 → ③ 은 lofi 와 같이 참고로만 두고 ⑨(내부 격자 = 전역
+  높이, lofi 단계보다 거친 쪽)로 판정한다. 전역 높이는 lofi.js globalHeightAt 와 같게 출력 높이의 약수로 올림(540p 의 216·360 → 270·540).
 """
 import argparse, csv, json, math, os, sys
 import numpy as np
@@ -121,6 +124,17 @@ def lofi_at(tl, f, out_h):
     r['grain'] = L['grainMax'] * v
     r['scan'] = L['scanMax'] * v if r['k'] > 1 else 0.0
     return r
+
+
+def global_k(tl, f, out_h):
+    """INTRO3E: 전역 저해상도 배율(lofi.js globalHeightAt 의 파이썬 판). 0/끔이면 1."""
+    L = tl.get('lofi') or {}
+    tr = tl['tracks'].get('lofi.globalHeight')
+    h = eval_track(tr, f) if tr else (L.get('global') or {}).get('height', 0)
+    if not h or h >= out_h:
+        return 1
+    h = next(d for d in range(int(h), out_h + 1) if out_h % d == 0)
+    return out_h // h
 
 
 def noise_stats(y, lf, box):
@@ -300,12 +314,13 @@ def main():
         out_h = im.shape[0]
         box = LOFI_BOX * out_h // 1080
         lf = lofi_at(tl, n, out_h)
+        lf['gk'] = global_k(tl, n, out_h)
         lfs.append(lf)
         y = luma(im.astype(np.float32))
         yd_c.append(box_down(y, 4)); yd_l.append(box_down(y, box))
         hf_c.append(tile_hf(box_down(y, 2))); hf_l.append(tile_hf(box_down(y, box)))   # Bayer 한 주기(내부 4 px) 박스 — 디더·그레인을 지운 뒤 고주파
-        if lf['k'] > 1:
-            internals[n] = internal_luma(y, lf['k'])
+        if max(lf['k'], lf['gk']) > 1:
+            internals[n] = internal_luma(y, max(lf['k'], lf['gk']))   # INTRO3E: 전역 격자가 더 거칠면 그쪽
         hist = np.histogram(y, bins=32, range=(0, 256))[0].astype(np.float64)
         hist /= hist.sum()
         L = float(y.mean())
@@ -413,7 +428,9 @@ def main():
         med = float(np.median(w)) if w.size else 0
         if mads[n] > T_MAD_MIN and mads[n] > T_MAD_POP * max(med, 0.2):
             pop_all.append(n)
-            if n not in excused:
+            # INTRO3E: 의도된 단조 변화 구간에서 화면 전체가 같이 밝아지는 것(MAD ≈ |ΔL|, 예: 이음 노출 램프)은 튐이 아니다
+            uniform = n in monotone_ok and mads[n] <= 1.1 * abs(rows[n]['dL']) + 0.1
+            if n not in excused and not uniform:
                 pop_bad.append(n)
     names = list(tl['tracks'].keys())
     static = []
@@ -431,13 +448,18 @@ def main():
         near |= {e - 1, e, e + 1}
     osc_all = [r['frame'] for r in rows if r['osc'] > T_OSC]
     # lofi 구간(이웃 포함)은 정점 스냅의 1 px 계단 이동이 의도라 ③ 대신 ⑨(윤곽 왕복 px)로 판정 — ③ 값은 참고로만 남긴다
-    lofi_near = {f for f in range(N) if any(0 <= k < N and lfs[k]['lofi'] > 0 for k in (f - 1, f, f + 1))}
+    lofi_near = {f for f in range(N) if any(0 <= k < N and (lfs[k]['lofi'] > 0 or lfs[k]['gk'] > 1) for k in (f - 1, f, f + 1))}   # INTRO3E: 전역 저해상도 프레임도
     osc_lofi_info = [f for f in osc_all if f in lofi_near and f not in near]
     osc_bad = [f for f in osc_all if f not in near and f not in lofi_near]
     # ④ 밴딩
     band_bad = [r['frame'] for r in rows if r['band_tiles'] > 0]
     # ⑧ 잡음 예산
-    noise_bad = [r['frame'] for r in rows if not r['noise_ok']]
+    # INTRO3E: trip32 양자화 + Bayer 디더(post.palMix·post.dither > 0)가 켜진 프레임의 잔차는 의도된 팔레트 디더(예측식에 없음) — 팔레트 일치율이 대신 판정
+    def pal_dither(f):
+        t = tl['tracks']
+        return 'post.dither' in t and 'post.palMix' in t and eval_track(t['post.dither'], f) > 0 and eval_track(t['post.palMix'], f) > 0
+    noise_dither_info = [r['frame'] for r in rows if not r['noise_ok'] and pal_dither(r['frame'])]
+    noise_bad = [r['frame'] for r in rows if not r['noise_ok'] and not pal_dither(r['frame'])]
     # ⑤ 카메라 연속성
     def cam_vec(f):
         c = camera(tl, f)
@@ -559,7 +581,7 @@ def main():
         '5_camera': {'accel_jumps': acc_jumps, 'vel_jumps': vel_jumps, 'track_overshoot': overshoot, 'worst_accel_lr_diff': worst_acc, 'js_vs_py_max_pos_diff_m': cam_js},
         '6_deform': {'audit': audit, 'range_sweep_rows': None if rng is None else len(rng), 'range_sweep_nan': None if rng is None else sum(x['nan'] for x in rng), 'range_sweep_max_stretch': None if rng is None else max(x['maxRatio'] for x in rng)},
         '7_cuts': {'expected': expected, 'detected': detected, 'match': detected == expected},
-        '8_noise_budget': {'violations': noise_bad, 'lofi_noise_measured_median': round(float(np.median([x[1] for x in nz])), 3) if nz else None,
+        '8_noise_budget': {'violations': noise_bad, 'palette_dither_informational': noise_dither_info, 'lofi_noise_measured_median': round(float(np.median([x[1] for x in nz])), 3) if nz else None,
                            'lofi_noise_pred_median': round(float(np.median([x[2] for x in nz])), 3) if nz else None,
                            'clean_noise_max': round(max([x[1] for x in noise_rows if lfs[x[0]]['lofi'] == 0], default=0), 3)},
         '9_wobble': {'threshold_internal_px': T_WOBBLE, 'violations': wob_bad, 'tiles_compared': wob_tiles, 'reversals_1px': wob_rev1,

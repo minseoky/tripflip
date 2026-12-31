@@ -441,3 +441,9 @@ x  += wobble·far·sin(-z·2.1 + frame·0.071);  y += wobble·far·0.6·sin(-z·
 | 봉지 집기(INTRO3B) | `bag.grab` 이후 책상 봉지 껍질(`desk_bag.js`, OBB 대신)을 손 상대 변환으로: 물갈퀴(엄지 근위·중수골·손바닥·검지 중수골) ↔ 껍질 1.5 mm, 그 밖 0.5 mm, 껍질 정점 ↔ 책상·컵(놓인 상태 대비) | `collision_check.mjs` ⑤' | 같은 허용치 초과 |
 | 카메라 근접(INTRO3B) | 화면 안 손(팔 제외) 정점 ↔ 카메라 | `rig_check.mjs` | < 0.12 m |
 | ⑪ 단서 가독(INTRO3B) | 640×360 박스 축소 뒤 투영 다각형(`clue_roi.mjs`) 안 실제 픽셀: 봉투 붉은 띠(붉은 픽셀 수/긴 변) · 액자 받침(둘레 고리와 휘도 차 ≥ 12 인 픽셀 수/긴 변) | `frame_metrics.py --clues`(`--clues-only` 단독) | 실효 두께 ≥ 3 px 가 30 프레임(1 s) 이상 연속이 아니면 |
+
+### 8.1 INTRO3E 지표 재정의(전역 저해상도 · 노출 램프 · 팔레트 디더)
+- 전역 저해상도 프레임(`lofi.global.height`/`lofi.globalHeight` > 0 이고 출력보다 낮음 — 높이는 `lofi.js globalHeightAt` 와 같게 출력 높이의 약수로 올림): ③ 은 참고, **⑨ 를 내부 격자(전역 높이와 lofi 단계 중 거친 쪽)에서** 판정(무 AA 크롤은 의도 — INTRO2B).
+- ② 의도된 단조 변화(`intendedChanges`) 구간에서 MAD ≤ 1.1·|ΔL| + 0.1(화면 전체가 같이 밝아짐)은 튐 아님.
+- ⑧ `post.palMix`·`post.dither` 가 둘 다 > 0 인 프레임(trip32 + Bayer)은 참고(`palette_dither_informational`) — 팔레트 일치율이 판정.
+- 가드 3종은 1500 f × 양손(`rig_check`·`collision_check` 기본 `--frames 0-(frames−1)`, `silhouette_render.sh` 기본 대상 = `timeline_1500.json silhouetteChecks`; 스파이크 재현은 두 번째 인자 `assets/intro3d/timeline.json`).

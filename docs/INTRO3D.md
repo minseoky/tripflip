@@ -1,7 +1,7 @@
 # INTRO3D — 로우폴리 3D 인트로 파이프라인 (INTRO1 스파이크 → INTRO2 2차 수정)
 
 > 상태: INTRO2 2차 수정 완료(2026-12-30) — 손 모양·손목·젓가락 관통 수정, 손 좌우 시나리오(`assets/intro3d/SCENARIO.md`), 녹기 전 「칠라스 아트 풍」 저화질. 변경 요약·가정·수치는 **§12**. 게임 코드·데이터 변경 없음, 커밋 없음.
-> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입. **INTRO3C C7–C8 평면화·도착·이음 완료(2026-12-31, §16)** — 글림 정면 눈부터 → 뒷모습(픽셀 동일), 바닥 B, 전역 격자 135→360, 마지막 프레임 휘도 50.6. **INTRO3D C5–C6 녹아내림·카드 통로 완료(2026-12-31, §17)** — 팔 구간 녹음·물방울 16·봉지 점액 결합, 카드 통로(새 연출), C6 끝 = C7 시작.
+> INTRO3(전체 50 s 인트로) 진행: **INTRO3A 새 자산 완료(2026-12-31, §14)** — 룩 기본값 전역 135(240×135) 적용, INTRO2 재현은 `render.sh --gh 0 --spike`. **INTRO3B C1–C4 연기 완료(2026-12-31, §15)** — 컷 단위 타임라인(`cuts[]` + `cN.` 트랙) 도입. **INTRO3C C7–C8 평면화·도착·이음 완료(2026-12-31, §16)** — 글림 정면 눈부터 → 뒷모습(픽셀 동일), 바닥 B, 전역 격자 135→360, 마지막 프레임 휘도 50.6. **INTRO3D C5–C6 녹아내림·카드 통로 완료(2026-12-31, §17)** — 팔 구간 녹음·물방울 16·봉지 점액 결합, 카드 통로(새 연출), C6 끝 = C7 시작. **INTRO3E 병합·러프 완료(2026-12-31, §18)** — 1500 f 평면 정본 `timeline_1500.json`, 가드 1500 f × 양손 위반 0, 러프 영상 `out/intro3/rough_540p30.mp4`(50 s·8.23 MB) — 주인님 검토 ② 대기.
 > INTRO1 원래 상태: 15초 시연 컷 「녹아내림 → 평면화」.
 > 관련: `docs/PLAN_REVIEW_20261229_part2.md` P2-ST-4 · P2-GX-7(3D 도입부), `docs/GDD.md §2.1`(인트로만 인간 시점, 고어 없음 — 초현실·불쾌한 기묘함), `docs/DECISIONS_20261229.md` ⑤.
 
@@ -409,3 +409,38 @@ bash tools/intro3d/render.sh --w 960 --h 540 --frames 630,700,866,1060,1109 --ve
 node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs      # 61/61
 ```
 조정 루프: 환경 변수 `INTRO3D_KNOB`(JSON, 예: armMax 0.5)를 주고 `bash tools/intro3d/intro3d_iter.sh <프레임 목록>`.
+
+## 18. INTRO3E — W6 병합(1500 f 정본·가드 통합) + W7 r1 러프(2026-12-31)
+산출: `assets/intro3d/timeline_1500.json`(평면 정본, 생성물) · `timeline.json`(기본 트랙 `bag.desk`, c8 T3 중복 제거) · `schema.md §2.5`(병합 규칙 + 컷·flicker·의도 단계/변화·오디오 큐·자막 훅·실루엣·홀드 전체 표)·`§8.1`(지표 재정의) · `SCENARIO.md`(기계 검사 블록 INTRO3C 추가, §6 1500 f 손 좌우 요약). 도구: `intro3e_merge.mjs`(병합 + 점검, `--check`), `intro3e_tables.py`(schema 표 생성), `intro3e_sheet.py`(칸 크기 지정 시트), `intro3e_review.sh`(시트·지표·보라 회차), `intro3e_metrics.sh`(frame_metrics 요약), `intro3e_encode.sh`(메일용 mp4 ≤ 9.5 MB). 수정: `intro3d_build.mjs`(c5 `bag.desk` 0 명시), `intro3c_build.mjs`(T3 슬롯 삭제), `silhouette_render.sh`(기본 대상 = 1500 f 정본), `frame_metrics.py`(전역 저해상도·노출 램프·팔레트 디더 재정의). 테스트 `tools/intro3d/test/intro3e.test.mjs`(7) — 전체 68/68. 러프 `out/intro3/rough_540p30.mp4`, 보고서 `out/intro3/rough_report.md`, 회차 기록 `out/intro3/review_round_1.md`, 시트 `out/intro3/e/review/r1/`, 지표·가드 `out/intro3/e/`. 커밋 없음.
+
+### 18.1 결과(r1, 540p 1500 f)
+관절 0(R 570 f·L 180 f) · 충돌 0(0–1499) · 실루엣 19/19 · 병합 점검 0 · 결정성 20 f 역순·새 프로세스·본 렌더 바이트 동일 · 지표 ① 0 · ② 1 · ③ 75(전역 저해상도 1019 f 는 ⑨ 판정) · ④⑤⑥⑦⑧ 0 · ⑨ 1 · ⑪ 통과 · 지각 보라 컷별 최대 9.37 % · C8 trip32 7.82 % · 이음 7/7(1080p f1499 = INTRO3C 마지막 프레임과 픽셀 동일) · 영상 50.0 s·8.23 MB·SSIM Y 0.963 · 렌더 0.24 s/프레임. 결함 목록·수정안 `out/intro3/review_round_1.md §2`.
+
+### 18.2 가정(자율 결정)
+1. **"1500 f 정본으로 병합" = 평면본 생성물 + 편집 원본 유지.** `timeline.json` 을 해석본으로 덮으면 스파이크 재현(`--spike`)·컷 생성기 3개(자기 컷 줄만 다시 씀)·스파이크 기준 테스트가 모두 깨진다 → 편집 원본은 `cuts[]` + `cN.*` 그대로 두고, `resolveTimeline` 결과를 `timeline_1500.json` 으로 굳혀 Godot/Unity·게임 통합·파이썬 도구의 정본으로 삼음. 둘의 일치는 테스트가 막는다(생성기를 다시 돌린 뒤 `intro3e_merge.mjs` 를 잊으면 실패).
+2. **책상 봉지 결함은 W6 병합 범위로 고침**(C1–C4 0–581 에서 봉지가 렌더되지 않음 — INTRO3D 부작용, 각 단위가 자기 구간만 렌더해 놓침). 접두 없는 스파이크 기본 트랙 추가는 병합 담당의 몫으로 판단(스파이크 렌더 불변 — 값 1 = 원래 동작).
+3. **오디오 큐는 콘티 표와 다르게 정한 것을 근거와 함께 허용**(`AUDIO_DEVIATIONS`: candy_mouth 538 · bag_rustle 582 · roulette_far 810 · drone_pitch_up · roulette_stop · eye_blink ×2 · glim_turn). `desk_bell` 은 D3 = A 라 없음.
+4. **지표 재정의 3건**(§8.1): 전역 135 크롤을 ③ 위반으로 세면 녹은 뒤 전 구간이 위반(501 f)이 되어 의미가 없다 — INTRO2 의 lofi 와 같은 논리로 ⑨ 에 넘김. 이음 노출 램프·C8 팔레트 디더도 의도. 재정의 뒤에도 남는 ③ 은 실제 결함(창구 유리 색 계단·블라인드 모아레)을 가리켰다.
+5. **rough_v2 생략**: 1–2 프레임 수정으로 끝나는 결함이 없었다(치명 결함은 렌더 전에 고침). 나머지는 구간 수정 + 주인님 판단(녹은 손 가독)이 필요해 INTRO3F r2 로.
+6. 러프 인코딩: H.264 yuv420p CRF 18 에서 시작해 9.5 MB 이하가 될 때까지 +2 → CRF 24(8.23 MB). scale 필터 없음.
+
+### 18.3 남은 한계·인계(INTRO3F)
+- r2 수정 후보: C8 창구 하강 유리 색 계단·블라인드(1320–1376) · C5 녹은 손 가독(주인님 판단) · 이음 램프 길이 · C3 시작 손 위치 · C7 시작 형광등 띠. 상세 `out/intro3/review_round_1.md §2`.
+- 540p 러프는 C7 의 216·360 을 270·540 으로 근사 — ③(1232–1316)·⑨ 1207 은 1080p 에서 기준본 판정으로 다시 잰다.
+- 프레임 PNG(540p 1500장·검증·1080p 표본)는 지웠다. 재현은 아래.
+
+### 18.4 재현
+```bash
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/intro3e_merge.mjs                     # 병합 점검 + timeline_1500.json(생성기를 다시 돌린 뒤 반드시)
+python3 tools/intro3d/intro3e_tables.py > out/intro3/e/tables.md                                    # schema.md §2.5 표
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/rig_check.mjs --timeline assets/intro3d/timeline_1500.json --out out/intro3/e/guard/rig_check.json
+node --import ./tools/intro3d/test/register.mjs tools/intro3d/collision_check.mjs --timeline assets/intro3d/timeline_1500.json --out out/intro3/e/guard/collision.json
+bash tools/intro3d/silhouette_render.sh out/intro3/e/sil && python3 tools/intro3d/silhouette.py --dir out/intro3/e/sil --checks assets/intro3d/timeline_1500.json --out out/intro3/e/silhouette.json
+bash tools/intro3d/render.sh --w 960 --h 540 --frames 0-1499 --out out/intro3/e/frames --audit --camera --auxdir out/intro3/e --timing out/intro3/e/render_timing.json
+bash tools/intro3d/render.sh --w 960 --h 540 --frames 31,179,180,330,368,402,456,510,556,629,630,700,866,900,1050,1110,1230,1380,1449,1499 --verify --out out/intro3/e/verify
+bash tools/intro3d/intro3e_encode.sh out/intro3/e/frames out/intro3/rough_540p30                   # ≤ 9.5 MB
+bash tools/intro3d/intro3e_review.sh r1                                                             # 시트 + 지표 + 보라
+bash tools/intro3d/intro3e_metrics.sh r1b                                                           # frame_metrics 요약만
+bash tools/intro3d/render.sh --frames 1499 --out out/intro3/e/f1080 && python3 tools/intro3d/seam_check.py --last <640 PNG> --out out/intro3/e/seam
+node --import ./tools/intro3d/test/register.mjs --test tools/intro3d/test/*.test.mjs                # 68/68
+```
