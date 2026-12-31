@@ -1,0 +1,5 @@
+`briefs/FX_common.md`·`briefs/CONTEXT.md`·`briefs/FX80_moog_lore_shop_upgrade_notice.md`·`docs/playtest/FIXES.md` 를 읽고 따르라(포트 8387, pt `fx80b`). **담당 FX80b(Sonnet): FX80 의 미완 검증 마무리.** FX80 은 무그 로어 교체는 끝냈고, 상점 패널(`src/client/scenes/shop.js` `detailFor` — 면 강화 사용 후 하단 설명창에 "이번 상점에서는 이미 강화했어요.", 코인 제거 소진 시 "이미 제거했어요.")은 **코드만 고치고 테스트·캡처·감사를 못 했다**. 질문 금지·자율 결정·커밋 금지. 순차 큐(병렬 금지).
+1. `git diff` 로 FX80 의 변경(`shop.js`·`data/lore.json`·`tools/slop4/edits.json`)을 먼저 확인.
+2. **패널 테스트 작성**(먼저 실패하는 것부터 확인): 면 강화 사용 전/후 하단 패널 모델 문구, 코인 제거 소진 문구, 호버·탭·선택 동일 경로, 다른 서비스·코인·유물·소모품 패널 회귀 없음. 문구 끝 마침표·해요체 일관(지시서의 "이번 상점에서는 이미 강화했어요." 와 토스트 문구가 같은지 대조 — 다르면 토스트 쪽에 맞추거나 반대로 맞춰 **같게**).
+3. 캡처 `out/fx80/*.png`(PC 1280·1366, 터치 844; 강화 사용 전/후 서비스 호버, 코인 제거 소진)를 Read 로 열어 겹침·잘림 확인, 문제 있으면 최소 수정.
+4. `smoke_sw1`·`c1`·`t1`·`fx41`·`ui_audit`·`tooltip_audit`(`--fx34` 는 기존 실패 항목이라 신규 실패만 보고)·`layer_audit`·`resume_audit`·`codex_tip_audit`·슬롭 린트(`--fail-on error --baseline`)를 **한 번에 하나씩 `nice`** 로. `FIXES.md` `## FX80` 에 결과 기록. 최종 응답 5줄 이내.
