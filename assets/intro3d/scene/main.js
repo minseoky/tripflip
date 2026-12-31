@@ -11,11 +11,14 @@ import { buildHeldBag } from './bag_held.js';
 import { buildHand, blendPose, meltDeformJS, meltMaskJS } from './hand.js';
 import { solveHand, handVisible, pinchOffset, restOffset, candyList } from './actors.js';
 import { placeCamera } from './rig.js';
+import { resolveTimeline } from './cuts.js';
 import { Post } from './post.js';
 
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
-export function createIntro(canvas, tl, { width, height, ss = 1.5 }) {
+export function createIntro(canvas, tl0, { width, height, ss = 1.5 }) {
+  // INTRO3: cuts[] + cN.* 트랙이 있으면 컷을 이어 붙인 유효 타임라인(scene/cuts.js, schema.md §2.1). 없으면 그대로(스파이크)
+  const tl = resolveTimeline(tl0);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
@@ -496,7 +499,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xyz = meltDeform(w.x
     return { room: b2s(await bin(roomScene)), hand: b2s(await bin(handScene)) };
   }
 
-  return { renderFrame, renderSilhouette, renderCanonical, audit, auditRange, cameraAt, exportGLB, debug: { byId, hand, drops, scene, hidden: debugHidden, shadowHidden: debugShadowHidden,
+  return { tl, renderFrame, renderSilhouette, renderCanonical, audit, auditRange, cameraAt, exportGLB, debug: { byId, hand, drops, scene, hidden: debugHidden, shadowHidden: debugShadowHidden,
     rayInfo: (n, px, py) => {
       apply(n);
       const rc = new THREE.Raycaster();

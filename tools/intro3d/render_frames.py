@@ -99,8 +99,12 @@ def main():
     ap.add_argument('--gh', type=int, default=None, help='INTRO2B: lofi.global.height 덮어쓰기(전역 저해상도, 0 = 끔)')
     ap.add_argument('--gsnap', type=float, default=None, help='INTRO2B: lofi.global.snapPx 덮어쓰기(0 = 스냅 끔)')
     ap.add_argument('--silhouette', default=None, help='INTRO2: R|L — 그 손만 흰 실루엣(팔 제외, 포스트 없음)')
+    ap.add_argument('--spike', action='store_true', help='INTRO3: cuts[]·cN.* 무시 — INTRO2 스파이크 재현')
+    ap.add_argument('--auxdir', default='out/intro2', help='INTRO3: --audit/--camera JSON 출력 폴더')
     a = ap.parse_args()
     extra = f'&lofi={a.lofi}' if a.lofi is not None else ''
+    if a.spike:
+        extra += '&spike=1'
     if a.gh is not None:
         extra += f'&gh={a.gh}'
     if a.gsnap is not None:
@@ -119,15 +123,19 @@ def main():
                 with open(os.path.join(d, f'intro_{k}.glb'), 'wb') as f: f.write(base64.b64decode(v))
                 print('glb', k, len(base64.b64decode(v)))
         if a.audit:
-            rows = pg.evaluate('(fs) => window.intro.audit(fs)', list(range(0, 450)))
-            with open(os.path.join(ROOT, 'out/intro2/deform_audit.json'), 'w') as f: json.dump(rows, f)
+            nfr = pg.evaluate('window.intro.tl.meta.frames')
+            os.makedirs(os.path.join(ROOT, a.auxdir), exist_ok=True)
+            rows = pg.evaluate('(fs) => window.intro.audit(fs)', list(range(0, nfr)))
+            with open(os.path.join(ROOT, a.auxdir, 'deform_audit.json'), 'w') as f: json.dump(rows, f)
             print('audit rows', len(rows))
             rng = pg.evaluate('() => window.intro.auditRange(300)')
-            with open(os.path.join(ROOT, 'out/intro2/deform_range.json'), 'w') as f: json.dump(rng, f)
+            with open(os.path.join(ROOT, a.auxdir, 'deform_range.json'), 'w') as f: json.dump(rng, f)
             print('range rows', len(rng), 'nan', sum(r['nan'] for r in rng), 'max stretch', max(r['maxRatio'] for r in rng))
         if a.camera:
-            rows = pg.evaluate('(fs) => fs.map((f) => ({frame: f, ...window.intro.cameraAt(f)}))', list(range(0, 450)))
-            with open(os.path.join(ROOT, 'out/intro2/camera_path.json'), 'w') as f: json.dump(rows, f)
+            nfr = pg.evaluate('window.intro.tl.meta.frames')
+            os.makedirs(os.path.join(ROOT, a.auxdir), exist_ok=True)
+            rows = pg.evaluate('(fs) => fs.map((f) => ({frame: f, ...window.intro.cameraAt(f)}))', list(range(0, nfr)))
+            with open(os.path.join(ROOT, a.auxdir, 'camera_path.json'), 'w') as f: json.dump(rows, f)
             print('camera rows', len(rows))
         hashes = {}
         t_all = time.time()

@@ -37,6 +37,9 @@ if (q.has('patch')) {
     else tl[k] = v;
   }
 }
+// INTRO3: ?spike=1 → cuts[]·cN.* 트랙을 무시하고 INTRO2 스파이크(450 f) 그대로(재현용). ?patch 는 기본 트랙을 덮는 정지 렌더라
+// 스파이크 쪽으로 해석(INTRO3A asset_stills 호환) — 컷 타임라인 위에 덮으려면 &cuts=1
+if (q.get('spike') === '1' || (q.has('patch') && q.get('cuts') !== '1')) delete tl.cuts;
 const canvas = document.getElementById('c');
 canvas.width = width; canvas.height = height;
 canvas.style.width = width + 'px'; canvas.style.height = height + 'px';

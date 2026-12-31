@@ -1266,3 +1266,29 @@ VER2 가 못 본 화면 육안 점검 마무리(로컬 8379). 도구: `tools/ver
 | 상점·보상·주머니·도감·이벤트 | 전부 | `oddsLine`/`coinTipModel`(live 없음) | 기본값, 볼드 없음(FX75·FX77 유지) |
 - 테스트: `test/client/fx79_odds_unify.test.js`(기본==상세==막대==`coinChances`, 열기 0·3·6·10×축복·징크스·보너스, 합 100, 볼드 플래그, 전투 밖·합성·잭팟 0). 캡처: `tools/fx79_shots.py`(844 터치) → `out/fx79/{plain,heat0,heat6,bless,jinx}_{tap1,tap2,selected}.png`.
 - 한계: 판 위 코인은 "던진 시점" 이 아니라 지금 상태 기준. 밸런스 변경 없음(표기만).
+
+## CHAR2
+**글림 기본 캐릭터 설계서(`docs/CHARACTER_BIBLE.md`)의 게임 반영.** 3D 인트로(`assets/intro3d`·`INTRO_*`)는 건드리지 않음. 캡처는 전부 `out/char2/`.
+- 1 글림 깜빡임 | 고침 | `src/client/gfx/aliens.js`(`analyzeSprite(idx,w,h,{starPupil})`·`STAR_EYED_IDS`·`starPupils`) · `test/client/gfx_aliens.test.js`(+5) · `test/client/fixtures/aliens_eyes_baseline.json` · `tools/char2/{eyes_baseline,eyes_dump,dump_eyes,blink_sim,blink_engine}`
+  - 원인: 별 동공(T26~28)이 흰자와 4-이웃이 아니라 외곽선(T06)이 사이에 끼어 있어 흰 조각만 눈으로 잡혔다(전신 3조각, 별은 남음 = "반쪽 깜빡임").
+  - 고침: 별 눈 id(`species_glim`·`portrait_glim`) 에서만 흰자 근처 2px 의 작은 노랑 덩어리를 눈에 합쳐(근접 병합) 깜빡임 덮기 집합에 넣는다. 안테나 별·옷깃·금화·펜던트는 눈 행·열 밖이라 불변(테스트). **다른 종족·보스·초상 64×64 전부(`aliens/species/bosses/portraits`) 눈 검출 픽셀 단위 불변** — 처음엔 전역으로 켰더니 34개 스프라이트가 바뀌어서 id 게이트로 좁혔다(회귀 테스트가 잡음).
+  - 결과: 전신 눈 둘(x26–34·x39–46, y18–30), 초상 눈 둘. 눈 상자·외곽선(T06) 보존 → 닫힌 눈도 눈 크기·위치 고정(§1.3 F2). 전/후: `out/char2/blink_species_glim.png`·`blink_portrait_glim.png`(열림|전|후), 엔진 실렌더(`AlienActor` blinkT=3): `out/char2/blink_engine.png`(글림 닫힘 = 별·흰자 함께, 무그·카라파스 불변).
+- 2 인트로 2D 문구(B안) | 고침 | `data/flavor.json` `intro.scenes[1].lines[1]` "발밑은 **카펫이다.**" · `scenes[2].lines[0]` "발판은 밟지 마" → "**번호표는 밟지 마**" · `test/client/char2_default_species.test.js`(옛 문구가 `flavor.json`·`text_diet*.json` 어디에도 없음 + 새 문구 고정)
+  - 문어 대사 대안 2개: ① "번호표는 밟지 마, 미끄러워."(채택 — 원문 구조·말투 그대로, 번호표 = 카펫 줄의 구체 사물) ② "바닥의 번호표는 밟지 마. 줄이 엉켜." (번호표가 바닥에 흩어졌다는 상황은 더 분명하나 "미끄러워" 의 짧은 무심함이 사라지고 두 문장이 됨).
+  - 전수 grep: `data`·`src`·`tools`·`test` 에 옛 문구 0(`text_resolved.json` 은 저장소에 없음, `text_diet*.json` 5개 포함 확인). 문서 속 옛 문구는 기록(CHARACTER_BIBLE·slop_review_round1·INTRO_STORYBOARD[INTRO3C 담당])이라 유지. 슬롭 린트 baseline 에 해당 문장 항목 없음(큐에만 남는 S05·S03 은 옛 문구와 같은 규칙) · error 0. 검수관: 맥락 없는 독자(서브에이전트)가 두 줄 모두 장면·화자를 맞히고 슬롭 지적 없음.
+  - 캡처: `out/char2/intro_scene{1,2}_{pc,touch}.png` — 줄바꿈 정상(장면 1 둘째 줄 끝에 "알았다." 가 한 줄 남는 것은 옛 문구와 같은 모양). **보고:** 장면 1 배경은 여전히 `bg_act1`(버섯 숲·버섯 달) — "발밑은 카펫이다" 와 그림이 어긋날 수 있다(데이터 결정, 배경 교체는 이번 범위 밖).
+- 3 종족 선택 기본 포커스 | 고침 | `src/shared/constants.js` `DEFAULT_SPECIES='SP_glim'` · `speciesselect.js` `defaultSpeciesIndex(list)`(enter 에서 `pickSpecies`) · `hub.js` `pickFavoriteSpecies`(동률·기록 없음은 글림 우선) · `test/client/char2_default_species.test.js`(새 세이브·승리 0/3·목록 순서 뒤집기/회전·글림 없음 폴백·잠금 없음 4종 즉시 열림·`listSpecies()[0]===DEFAULT_SPECIES`)
+  - 카드 순서(글림 첫째) 현행 유지. 캡처 `out/char2/relic_species_select.png`(글림 카드 강조·큰 그림 글림).
+- 4 첫 실전 전투 축복 힌트 | **고침(결함 발견)** | `src/client/battle/v2/hints.js` `startEventsOf` · `src/client/scenes/battle_v2.js`(힌트 큐 연결 직후 `hintQ.offer(startEventsOf(S.real))`) · `test/client/char2_blessed_hint.test.js`(6)
+  - 원인: 힌트 큐는 `S.act` 의 전투 사건만 받는데 전투 시작 축복 1(유물)은 런 화면에서 만들어져 전투 장면에 전달되지 않는다 → 글림 첫 전투에서 `blessed` 힌트가 **안 뜨고** 첫 축복 변동 때(보통 코인 효과)까지 밀렸다.
+  - 고침: 전투 시작 상태(`player.statuses`)를 status 사건으로 바꿔 한 번 올린다(순수 함수). 실브라우저(`tools/char2/shots.py`, 새 프로필·tutorialSeen 비움): 글림 첫 전투 `hint="「축복」 앞면 +10%p/겹 · 턴마다 −1"`, 무그는 `null`. 캡처 `out/char2/battle_first_glim_1280x720.png`(하단 힌트 줄; 앞에 "새 규칙이에요" 튜토리얼 제안 모달이 떠 있음 — 정상 흐름은 튜토리얼 뒤). 키워드 `축복` 툴팁: 첫 전투에서는 힌트가 한 번 그려진 뒤(봄 기록)에 열린다(키워드 게이트, 테스트로 고정) · 도감 유물 탭 설명 패널에 `축복` 키워드 상세 표시 확인(`out/char2/relic_codex_list.png`).
+- 5 유물 「행운 안테나」 아이콘 | 고침 | `tools/sprites/relics_a.py` `r_lucky_antenna`(네잎클로버 → 비스듬한 가는 줄기 둘 + 금별 둘(왼 5×5 큼·오른 3×3 작음, T26/27/28), violet 머리띠 유지) · `assets/relics/relic_lucky_antenna.png` · `tools/sprites/test_icons.py`(+라임 없음·금 있음·재생성 멱등) · `test/client/relic_antenna_icon.test.js`(3)
+  - 멱등: `build_icons.py` 재실행 뒤 `git status assets` 에 이 PNG 하나만 바뀜. 색: violet 4 + 금 3 = 7색(+외곽선) ≤ 9.
+  - 캡처: `out/char2/relic_antenna_compare.png`(전|후|글림 스프라이트 안테나|초상 안테나), `relic_antenna_scales.png`(×1·2·3), `relic_species_select.png`+`relic_species_zoom.png`(종족 선택 시작 유물 ×4 크롭), `relic_codex_list.png`(도감 유물 24px 칸 + 큰 미리보기). 글림 안테나와 같은 모양(별 끝·왼 별이 큼)으로 읽힘. 상점·보상에는 시작 유물이 나오지 않아 해당 없음(전투 유물 트레이는 `battle_first_glim` 좌상단에 새 아이콘 확인).
+  - 기존 실패 2건은 **그대로 둠(이번 작업 무관)**: `test_counts` 유물 95≠60, `test_sizes` `relic_coal_tongs` 10색>9.
+- 6 문서 정리 | 고침 | `docs/GDD.md`(:33 `글림(축복·배수)·무그(열기·안전)`, §2.1 "첫 런의 몸은 글림 … 다른 다섯 몸은 이후 '기억해 낸다'") · `docs/COIN_POOL_V2.md:74` `버섯 모자 · 안전형` · `docs/ART_BIBLE.md:949` `체형 cosmic 변형(지상형, 안테나 2)` · `docs/DECISIONS_20261229.md` #4 "→ 2026-12-30 대체" 한 줄
+  - 도감·튜토리얼·허브 팁·도움말에서 무그를 첫 종족으로 안내하는 문구 0건 재확인.
+- **보류(적용 안 함):** `data/lore.json:4` 무그 로어 첫 문장 교체 — 주인님이 원문을 물어본 상태라 손대지 않음(설계서 §3 #1).
+- 참고: 작업 중 오케스트레이터가 `abd9eb9 release: FX77+FX78+CHAR1` 로 커밋해 이 작업의 중간 상태 일부(위 항목 1~4 코드·테스트)가 그 커밋에 함께 들어갔다 — 내용은 위와 같다.
+- 검증: `npm test` 4835/4840 통과(실패 0) · `v2_content_check` 오류 0 · `slop_lint --baseline` error 0 · 스모크/감사는 `out/char2/smokes.log`(아래 결과 줄).
+- 스모크·감사(8385, 순차): smoke_sw1·c1·t1·fx41·tooltip_audit --fx41·ui_audit --quick·layer_audit·resume_audit 통과(exit 0). tooltip_audit --fx34 만 exit 1 — table2_1·table4_2·hand1_0 등 FX78 기록과 같은 기존 실패(이번 변경 무관). codex_tip_audit 결과는 smokes.log 마지막 줄.
