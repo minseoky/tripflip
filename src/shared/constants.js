@@ -42,6 +42,8 @@ export const RARITIES = F(['basic', 'curse', 'common', 'uncommon', 'rare']);
 export const REWARD_RARITIES = F(['common', 'uncommon', 'rare']);
 
 export const SPECIES_IDS = F(['SP_glim', 'SP_moog', 'SP_carapace', 'SP_zizi', 'SP_null', 'SP_echo']);
+// 스토리 기본 캐릭터(CHAR1·CHAR2): 종족 선택 기본 포커스·허브 무대 기본. 데이터 순서가 아니라 이 상수가 정본이다(잠금 아님).
+export const DEFAULT_SPECIES = 'SP_glim';
 // 종족 전용 코인 ID 접두 → 종족 (DATA_SCHEMA §0)
 export const SPECIES_PREFIX = F({ GLM: 'SP_glim', MOG: 'SP_moog', CAR: 'SP_carapace', ZIZ: 'SP_zizi', NUL: 'SP_null', ECH: 'SP_echo' });
 // 공용 코인 접두 → rarity

@@ -41,7 +41,7 @@ describe('FX33 조건 면 표기', () => {
   test('슬래시로 두 효과를 가르는 면 0 · 모든 면 텍스트 = faceTextPlain · 줄마다 24자', () => {
     for (const [id, f, c] of allFaces) {
       const t = faceTextPlain(f, { names, curse: c.curse ?? null });
-      assert.equal(f.text, t, id);
+      assert.equal(f.text.replace(/^🔥\d+ /, ''), t.replace(/^🔥\d+ /, ''), id); // FX78: 접두는 유효 열기(heat_text_consistency)
       assert.ok(!/ \/ /.test(t) && !/\d\/\d/.test(t), `${id} 슬래시: ${t}`);
       assert.ok(faceLines(t).every((l) => [...l].length <= 24), `${id}: ${t}`);
     }

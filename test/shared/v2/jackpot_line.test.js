@@ -83,12 +83,12 @@ describe('FX44 잭팟 줄', () => {
         if (V.hasJackpotBranch(c)) assert.ok(!f.text.includes('잭팟'), `${c.id}.${F}: ${f.text}`);
       }
     }
-    assert.equal(COINS.find((c) => c.id === 'GLM_fortune_top').faces.T.text, '방어 4');
+    assert.equal(COINS.find((c) => c.id === 'GLM_fortune_top').faces.T.text, '🔥1 방어 4'); // FX78: 방어 4 이상 면은 열기 +1 — 문구도 따른다
     assert.equal(COINS.find((c) => c.id === 'GLM_comet').faces.T.text, '뽑기 1');
   });
 
   test('코인 데이터의 text 는 faceTextPlain 과 같다(데이터↔표시 규칙)', () => {
     const names = Object.fromEntries(COINS.map((c) => [c.id, c.name]));
-    for (const c of JP) for (const F of ['H', 'T']) assert.equal(c.faces[F].text, V.faceTextPlain(c.faces[F], { names }), `${c.id}.${F}`);
+    for (const c of JP) for (const F of ['H', 'T']) assert.equal(c.faces[F].text.replace(/^🔥\d+ /, ''), V.faceTextPlain(c.faces[F], { names }).replace(/^🔥\d+ /, ''), `${c.id}.${F}`); // FX78: 접두는 유효 열기
   });
 });

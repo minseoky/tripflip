@@ -4,6 +4,7 @@
 import { drawText, measureText, C } from '../../text.js';
 import { firstClause } from '../../gfx/coinfaces.js';
 import { bustStage } from './model.js';
+import { oddsMarks, drawBoldText } from '../../gfx/liveodds.js';
 
 const FLAME = '🔥';
 export const STAGE_COLOR = Object.freeze(['cyan', 'yellow', 'orange', 'magenta']);
@@ -23,8 +24,8 @@ export function facePcts(odds) {
 const clip = (s, n) => { const a = [...s]; return a.length > n ? `${a.slice(0, n - 1).join('')}…` : s; };
 
 /** 면 하나의 막대 조각들. 반환 [{text, color}]. */
-function faceParts(face, label, pct, view, info, { compact }) {
-  const out = [{ text: `${label} ${pct}%`, color: face === 'H' ? 'orange' : 'cyan' }];
+function faceParts(face, label, pct, view, info, { compact, bold = false }) {
+  const out = [{ text: `${label} ${pct}%`, color: face === 'H' ? 'orange' : 'cyan', bold }];
   const fv = view && view.faces && view.faces[face];
   if (!compact && fv) {
     const eff = clip(firstClause(fv.text), 9);
@@ -53,12 +54,14 @@ export function heatLeftNote(od) {
  */
 export function oddsBarModel(od, view, { compact = false } = {}) {
   if (!od) return null;
-  const p = facePcts(od.odds);
+  const mk = oddsMarks(view || { heads: 0, jackpot: 0 }, od.pH != null ? od : null); // FX79: 표기 정본(faceOddsPct) + 기본값과 다른 숫자 볼드
+  const p = od.pH != null && view ? { H: mk.pct.H, T: mk.pct.T, J: mk.pct.E } : facePcts(od.odds);
+  const bd = view ? mk.bold : { H: false, T: false, E: false };
   const segments = [];
-  if (od.faces.H) segments.push(faceParts('H', '앞', p.H, view, od.faces.H, { compact }));
-  if (od.faces.T) segments.push(faceParts('T', '뒤', p.T, view, od.faces.T, { compact }));
+  if (od.faces.H) segments.push(faceParts('H', '앞', p.H, view, od.faces.H, { compact, bold: bd.H }));
+  if (od.faces.T) segments.push(faceParts('T', '뒤', p.T, view, od.faces.T, { compact, bold: bd.T }));
   if (od.faces.J) {
-    const j = [{ text: `잭팟 ${p.J}%`, color: 'gold' }];
+    const j = [{ text: `잭팟 ${p.J}%`, color: 'gold', bold: bd.E }];
     if (!compact && od.faces.J.heatFinal > 0 && od.faces.J.pBust === 0) j.push({ text: '(열기 그대로)', color: 'mauve' });
     segments.push(j);
   }
@@ -76,7 +79,7 @@ export function barWidth(model, measure = (s) => measureText(s, 'sm')) {
   let w = 0;
   model.segments.forEach((seg, i) => {
     if (i) w += measure(' │ ');
-    seg.forEach((p, k) => { w += measure(p.text) + (k ? measure(' ') : 0); });
+    seg.forEach((p, k) => { w += measure(p.text) + (p.bold ? 1 : 0) + (k ? measure(' ') : 0); });
   });
   return w;
 }
@@ -107,8 +110,8 @@ export function drawOddsBar(g, od, view, { cx: cx0, y, maxW = 400, minLeft = 0, 
     if (i) { drawText(g, '│', x + (sepW >> 1) - 1, y, { font: 'sm', color: C.mauve_1 }); x += sepW; }
     seg.forEach((p, k) => {
       if (k) x += sp;
-      drawText(g, p.text, x, y, { font: 'sm', color: tokenColor(p.color) });
-      x += measureText(p.text, 'sm');
+      drawBoldText(g, drawText, p.text, x, y, { font: 'sm', color: tokenColor(p.color) }, p.bold);
+      x += measureText(p.text, 'sm') + (p.bold ? 1 : 0);
     });
   });
   if (model.note) drawText(g, model.note, Math.round(cx), y + 15, { font: 'sm', align: 'center', color: C.yellow_3, outline: C.void });

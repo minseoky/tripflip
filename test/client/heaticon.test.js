@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { chars, badgeOf, badgeGrid, badgeCacheKey, heatStage, strandCount, STAGE_PAL, SIZES, badgeWidth, sizeForFont, drawHeatBadge, FLAME } from '../../src/client/gfx/heaticon.js';
 import { measureText, wrapText, clampText, setCanvasFactory } from '../../src/client/text.js';
 import { useMeasure } from '../helpers/c1_v2.js';
+import { applyTuning } from '../../src/shared/v2/tuning.js';
 
 const MEASURE = (ch) => (/[가-힯]/.test(ch) ? 10 : 5);
 
@@ -113,7 +114,8 @@ describe('단계·색·캐시 키', () => {
 describe('데이터 호환(형식 변경 없음)', () => {
   useMeasure(MEASURE);
   test('data/v2 면 문구 "🔥n …" 는 전부 첫 칸이 열기 n 배지이고 문구 안의 🔥 는 한 번뿐', () => {
-    const coins = JSON.parse(readFileSync(new URL('../../data/v2/coins.json', import.meta.url), 'utf8'));
+    const rd = (n) => JSON.parse(readFileSync(new URL(`../../data/v2/${n}.json`, import.meta.url), 'utf8'));
+    const coins = applyTuning(Object.fromEntries(['coins', 'species', 'relics', 'items', 'enemies', 'bosses', 'events', 'acts', 'constants', 'tuning'].map((n) => [n, rd(n)]))).coins; // FX78: 열기는 튜닝 반영 유효 값
     const list = Array.isArray(coins) ? coins : coins.coins;
     let n = 0;
     for (const x of list) {

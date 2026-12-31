@@ -14,7 +14,13 @@ import { createStartingPouch } from '../../shared/pouch.js';
 import { goRunStart } from './runstart.js';
 import { hasSavedRun } from '../resume.js';
 import { storyGate } from '../../shared/save.js';
+import { DEFAULT_SPECIES } from '../../shared/constants.js';
 import { ladderHidden } from '../meta/ladder.js';
+
+/** 종족 선택 기본 포커스 카드 번호(순수): DEFAULT_SPECIES(글림) 카드, 목록에 없으면 0. 데이터 순서에 의존하지 않는다. */
+export function defaultSpeciesIndex(list) {
+  return Math.max(0, list.findIndex((s) => s.id === DEFAULT_SPECIES));
+}
 
 /** 종족 잠금 설명(순수): unlock.ach 가 있으면 업적 이름·조건. */
 export function unlockHint(content, species, save) {
@@ -168,7 +174,7 @@ export function createSpeciesSelectScene(ctx) {
       }));
       moreBtn = ui.button({ x: MORE.x, y: MORE.y, w: MORE.w, h: MORE.h, label: '자세히', font: 'sm', onClick: () => { detail = !detail; moreBtn.label = detail ? '접기' : '자세히'; } });
       moreBtn.hit = { x: MORE.x - 6, y: MORE.y - 6, w: MORE.w + 12, h: 40 }; // 터치 40px
-      pickSpecies(0);
+      pickSpecies(defaultSpeciesIndex(list));
       ctx.audio.playBgm('bgm_hub');
     },
     update() {

@@ -9,14 +9,51 @@ import { ease } from '../tween.js';
 
 const WHITE = 31;
 const DARK_SKIP = new Set([0, 6, 255]); // 외곽선·투명은 눈 채움색 후보에서 제외
+const STAR_MAX = 100; // 별 동공 = 흰자 근처(2px)의 작은 노랑(yellow_2~4 = 26~28) 덩어리 최대 면적(몸통·소품은 제외)
+const STAR_GAP = 2; // 별과 흰자 사이에 눈 외곽선(6) 1~2px 가 끼므로 4-이웃이 아니라 근접으로 묶는다
+const isYellow = (v) => v >= 26 && v <= 28;
+
+/** 눈동자가 별(흰자 + yellow 오각별)인 스프라이트 id — 이 id 만 별 동공 검출을 켠다(다른 종족의 깜빡임은 불변). */
+export const STAR_EYED_IDS = new Set(['species_glim', 'portrait_glim']);
+
+/** 흰자(31) 근처(STAR_GAP)에 있는 작은 노랑 덩어리(별 동공)의 픽셀 집합. */
+function starPupils(idx, w, h) {
+  const star = new Uint8Array(w * h);
+  const seen = new Uint8Array(w * h);
+  const nearWhite = (p) => {
+    const px = p % w; const py = (p - px) / w;
+    for (let y = Math.max(0, py - STAR_GAP); y <= Math.min(h - 1, py + STAR_GAP); y++) {
+      for (let x = Math.max(0, px - STAR_GAP); x <= Math.min(w - 1, px + STAR_GAP); x++) if (idx[y * w + x] === WHITE) return true;
+    }
+    return false;
+  };
+  for (let s0 = 0; s0 < w * h; s0++) {
+    if (seen[s0] || !isYellow(idx[s0])) continue;
+    const stack = [s0]; seen[s0] = 1;
+    const comp = [];
+    while (stack.length) {
+      const p = stack.pop(); comp.push(p);
+      const px = p % w; const py = (p - px) / w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = px + dx; const ny = py + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const q = ny * w + nx;
+        if (!seen[q] && isYellow(idx[q])) { seen[q] = 1; stack.push(q); }
+      }
+    }
+    if (comp.length <= STAR_MAX && comp.some(nearWhite)) for (const p of comp) star[p] = 1;
+  }
+  return star;
+}
 
 // ───────── 순수: 스프라이트 분석 ─────────
 /**
  * 인덱스 배열에서 bbox·눈 후보·부유형 여부를 분석한다.
- * 눈 = 흰색(31) 4-연결 성분(면적 4~120, 상단 절반 y<h/2, bbox ≤ 20×20, 채움률 ≥ 0.35)이며 8-이웃에 어두운(램프 상위 아님 — 인덱스 ≤ 6 또는 mauve 계열 29) 동공 픽셀이 있는 것.
+ * 눈 = 흰색(31) + 거기 닿은 별 동공(작은 노랑 26~28, 글림) 4-연결 성분(면적 4~120, 상단 절반 y<h/2, bbox ≤ 20×20, 채움률 ≥ 0.35)이며 8-이웃에 어두운(램프 상위 아님 — 인덱스 ≤ 6 또는 mauve 계열 29) 동공 픽셀이 있는 것.
+ * starPupil 이면 흰자에 닿은 작은 노랑 덩어리(별 동공)도 눈에 포함한다(STAR_EYED_IDS).
  * 반환 { bbox, eyes:[{x,y,w,h,fill,pixels}], floating, bands:[0.2, 0.65] }
  */
-export function analyzeSprite(idx, w, h) {
+export function analyzeSprite(idx, w, h, { starPupil = false } = {}) {
   let minX = w; let minY = h; let maxX = -1; let maxY = -1;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -36,13 +73,19 @@ export function analyzeSprite(idx, w, h) {
   const bottom = (rowW(maxY) + rowW(Math.max(minY, maxY - 1))) / 2;
   const floating = bottom / maxRow < 0.15;
 
-  // 흰 성분
+  // 흰 성분(+ 흰자에 닿은 별 동공)
+  const star = starPupil ? starPupils(idx, w, h) : new Uint8Array(w * h);
+  // 별눈은 흰자·별 조각이 외곽선으로 갈라져 있어 근접(STAR_GAP) 이웃으로 잇는다. 그 밖은 4-연결.
+  const nbrs = [];
+  const reach = starPupil ? STAR_GAP : 1;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (dx || dy) if (starPupil || !dx || !dy) nbrs.push([dx, dy]);
+  const eyeish = (q) => idx[q] === WHITE || star[q] === 1;
   const seen = new Uint8Array(w * h);
   const eyes = [];
   for (let y0 = 0; y0 < Math.floor(h / 2); y0++) {
     for (let x0 = 0; x0 < w; x0++) {
       const s = y0 * w + x0;
-      if (seen[s] || idx[s] !== WHITE) continue;
+      if (seen[s] || !eyeish(s)) continue;
       const stack = [s];
       seen[s] = 1;
       const pix = [];
@@ -56,11 +99,11 @@ export function analyzeSprite(idx, w, h) {
         if (px > x2) x2 = px;
         if (py < y1) y1 = py;
         if (py > y2) y2 = py;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (const [dx, dy] of nbrs) {
           const nx = px + dx; const ny = py + dy;
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const q = ny * w + nx;
-          if (!seen[q] && idx[q] === WHITE) { seen[q] = 1; stack.push(q); }
+          if (!seen[q] && eyeish(q)) { seen[q] = 1; stack.push(q); }
         }
       }
       const bw = x2 - x1 + 1; const bh = y2 - y1 + 1;
@@ -70,7 +113,7 @@ export function analyzeSprite(idx, w, h) {
       for (let y = Math.max(0, y1 - 1); y <= Math.min(h - 1, y2 + 1); y++) {
         for (let x = Math.max(0, x1 - 1); x <= Math.min(w - 1, x2 + 1); x++) {
           const v = idx[y * w + x];
-          if (v !== 255 && v !== WHITE && (v <= 6 || v === 29 || v === 19)) pupil++;
+          if (v !== 255 && v !== WHITE && !star[y * w + x] && (v <= 6 || v === 29 || v === 19)) pupil++;
         }
       }
       if (pupil < 1) continue;
@@ -81,7 +124,7 @@ export function analyzeSprite(idx, w, h) {
           if (x >= x1 && x <= x2 && y >= y1 && y <= y2) continue;
           if (x < 0 || y < 0 || x >= w || y >= h) continue;
           const v = idx[y * w + x];
-          if (v === WHITE || DARK_SKIP.has(v)) continue;
+          if (v === WHITE || DARK_SKIP.has(v) || star[y * w + x]) continue;
           counts.set(v, (counts.get(v) || 0) + 1);
         }
       }
@@ -92,7 +135,7 @@ export function analyzeSprite(idx, w, h) {
       const pixels = [];
       for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) {
         const v = idx[y * w + x];
-        if (v === WHITE || v <= 5 || v === 29 || v === 19) pixels.push(y * w + x);
+        if (v === WHITE || v <= 5 || v === 29 || v === 19 || star[y * w + x]) pixels.push(y * w + x);
       }
       eyes.push({ x: x1, y: y1, w: bw, h: bh, fill, pixels });
     }
@@ -229,7 +272,7 @@ export class AlienActor {
   get analysis() {
     if (this._an) return this._an;
     const sp = spriteIndices(this.id);
-    this._an = sp ? analyzeSprite(sp.idx, sp.w, sp.h) : { bbox: { x: 4, y: 4, w: 56, h: 56 }, eyes: [], floating: false, bands: [0.2, 0.65] };
+    this._an = sp ? analyzeSprite(sp.idx, sp.w, sp.h, { starPupil: STAR_EYED_IDS.has(this.id) }) : { bbox: { x: 4, y: 4, w: 56, h: 56 }, eyes: [], floating: false, bands: [0.2, 0.65] };
     const byId = this._floating !== undefined ? !!this._floating : isFloatingId(this.id);
     if (byId !== null) this._an.floating = byId;
     return this._an;

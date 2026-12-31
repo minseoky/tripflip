@@ -5,6 +5,7 @@ import { drawAsset, drawPanel, drawIcon, recolorLut, assetInfo } from './sprites
 import { drawText, measureText, wrapText, C, col, FONTS, pxKey } from '../text.js';
 import { drawAura, coinFlicker, seedOf } from './aura.js';
 import { faceOddsPct } from '../../shared/toss.js';
+import { oddsMarks, drawBoldText } from './liveodds.js';
 import { isV2View, typeRingColor, tipParts, faceTipText, jackpotTipOf } from './coinfaces.js';
 import { breakFaceText, faceSentence } from './facetone.js';
 import { isCondFace } from '../../shared/v2/facecond.js';
@@ -248,7 +249,8 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
   const lite = compact === 'sent';
   const none = compact === true; // FX36: compact = true(면 설명만) | 'sent'(전략·태그 줄만 뺌) | 'mid'(확률·잭팟·면 설명 — 전략·태그·풀어쓴 문장 생략) | false(전부)
   const tp = tipParts(view, { odds });
-  const pct = faceOddsPct(tp.pH, tp.pJ);
+  const mk = oddsMarks(view, odds); // FX79: 전투 중이면 tossChances 값 + 기본값과 다른 숫자 볼드
+  const pct = mk.pct;
   const rows = [];
   let y = 8;
   rows.push({ y, kind: 'title', name: view.name, view, rarity: view.rarity, cost: null });
@@ -265,7 +267,7 @@ function coinTipModelV2(view, { odds = null, compact = false, counts = null, bus
     if (view.deckMark) add('mark', MARK_TIP);
   }
   if (!none) {
-    rows.push({ y, kind: 'odds', pct, live: !!odds });
+    rows.push({ y, kind: 'odds', pct, bold: mk.bold, live: !!odds });
     y += pxKey(F.num) === 'lg' ? 19 : 14;
   }
   if (!none && bust && bust.lines.length) { // FX26: 손패 코인 — 이 코인을 던지면 터질 확률(앞·뒤 분해)
@@ -320,19 +322,20 @@ export function coinTipModelBasic(view, opts = {}) {
   if (!isV2View(view)) return coinTipModel(view, { compact: true });
   return basicModel(view, opts);
 }
-function basicModel(view, { bust = null, face = null, extra = null, diff = null, mini = false } = {}) {
+function basicModel(view, { bust = null, face = null, extra = null, diff = null, mini = false, odds = null } = {}) {
   const F = curF();
   const B = F.body;
   const LH = F.lh;
   const INNER = F.w - 16;
   const tp = tipParts(view, {});
-  const pct = view.heads === undefined ? null : faceOddsPct(tp.pH, tp.pJ);
+  const mk = view.heads === undefined ? null : oddsMarks(view, odds); // FX79: 한 번 탭도 두 번 탭과 같은 값(odds = coinChances)
+  const pct = mk ? mk.pct : null;
   const rows = [];
   let y = 8;
   rows.push({ y, kind: 'title', name: view.name, view, rarity: view.rarity, cost: null });
   y += F.th;
   if (!mini) {
-    if (pct) { rows.push({ y, kind: 'oddsText', pct }); y += LH; }
+    if (pct) { rows.push({ y, kind: 'oddsText', pct, bold: mk.bold }); y += LH; }
     const chip = curseChipOf(view);
     if (chip) {
       rows.push({ y: y - 1, kind: 'chip', chip }); y += 14;
@@ -376,7 +379,7 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
   if (opts.bare) pp = { x: opts.bare.x, y: opts.bare.y, side: 'bare', clear: true }; // FX66: 도감 설명 상자 안(스크롤) — 위치를 그대로 쓰고 옮기지·틀을 그리지 않는다(호출부가 클립)
   const x = pp.x;
   const y = pp.y;
-  if (globalThis.__tf) globalThis.__tf.coinTipLast = { at: Date.now(), level, name: view.name, id: view.id, rect: { x, y, w: m.w, h: m.h }, rows: m.rows.map((r) => ({ kind: r.kind, face: r.face, jackpot: !!r.jackpot, pct: r.pct, chip: r.chip ? r.chip.label || r.chip.tip || true : undefined, text: r.text || r.flags || (r.lines ? r.lines.join(' ') : '') })) }; // 디버그 훅(?debug=1): smoke_fx45 가 전 화면 규칙 일관성을 읽는다
+  if (globalThis.__tf) globalThis.__tf.coinTipLast = { at: Date.now(), level, name: view.name, id: view.id, rect: { x, y, w: m.w, h: m.h }, rows: m.rows.map((r) => ({ kind: r.kind, face: r.face, jackpot: !!r.jackpot, pct: r.pct, bold: r.bold, chip: r.chip ? r.chip.label || r.chip.tip || true : undefined, text: r.text || r.flags || (r.lines ? r.lines.join(' ') : '') })) }; // 디버그 훅(?debug=1): smoke_fx45 가 전 화면 규칙 일관성을 읽는다
   if (!opts.bare) {
     drawPanel(g, 'ui_frame_tooltip', x, y, m.w, m.h);
     noteTipRect('coin', { x, y, w: m.w, h: m.h });
@@ -397,8 +400,8 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       [['앞', 'H'], ['뒤', 'T'], ['잭팟', 'E']].forEach(([lab, f], i) => {
         if (i) { drawText(g, ' · ', cx, ry, { font: B, color: C.mauve_2 }); cx += measureText(' · ', B); }
         const t = f === 'E' && !r.pct.E ? `${lab} 없음` : `${lab} ${r.pct[f]}%`; // FX67: 잭팟 0% = 잭팟 없음(oddsLine 과 같은 규칙)
-        drawText(g, t, cx, ry, { font: B, color: col(FACE_COLOR[f]), shadow: true });
-        cx += measureText(t, B);
+        drawBoldText(g, drawText, t, cx, ry, { font: B, color: col(FACE_COLOR[f]), shadow: true }, r.bold && r.bold[f] && !(f === 'E' && !r.pct.E));
+        cx += measureText(t, B) + (r.bold && r.bold[f] ? 1 : 0);
       });
     } else if (r.kind === 'odds') {
       let cx = x + 8;
@@ -407,8 +410,8 @@ export function drawCoinTip(g, view, anchor, opts = {}) {
       for (const f of ['H', 'T', 'E']) {
         drawIcon(g, `icon_face_${f.toLowerCase()}`, cx, ry - 1 + iy);
         const t = `${r.pct[f]}%`;
-        drawText(g, t, cx + 14, ry, { font: F.num, color: col(FACE_COLOR[f]), shadow: true });
-        cx += 14 + measureText(t, F.num) + 8;
+        drawBoldText(g, drawText, t, cx + 14, ry, { font: F.num, color: col(FACE_COLOR[f]), shadow: true }, r.bold && r.bold[f]);
+        cx += 14 + measureText(t, F.num) + 8 + (r.bold && r.bold[f] ? 1 : 0);
       }
       if (r.live) drawText(g, '현재', x + m.w - 8, ry, { font: F.sub, color: C.lime_3, align: 'right' });
     } else if (r.kind === 'face') {

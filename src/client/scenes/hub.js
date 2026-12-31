@@ -1,5 +1,6 @@
 // 로비: 무대 위의 외계인(가장 많이 플레이한 종족) + 새 런·이어하기·일일 도전·도감·통계·설정·로그아웃.
 import { hubTip } from '../story.js';
+import { DEFAULT_SPECIES } from '../../shared/constants.js';
 import { createBackdrop, drawAccountTag } from './common.js';
 import { createUi } from '../gfx/widgets.js';
 import { drawAsset, drawPanel } from '../gfx/sprites.js';
@@ -44,9 +45,10 @@ export function hubModeLabel(summary, save) {
   return modeOfDose(summary.dose) === 'challenge' ? `AFTER TRIP · Trip Depth ${summary.dose}` : '스토리';
 }
 
-/** 로비 무대에 세울 종족: 잠기지 않은 종족 중 런 수가 가장 많은 것(없으면 첫 종족). */
+/** 로비 무대에 세울 종족: 잠기지 않은 종족 중 런 수가 가장 많은 것(동률·기록 없음은 DEFAULT_SPECIES 글림, 그 다음 데이터 순서). */
 export function pickFavoriteSpecies(save, speciesList) {
   const open = speciesList.filter((s) => save.unlocks.species.includes(s.id));
+  open.sort((a, b) => (b.id === DEFAULT_SPECIES) - (a.id === DEFAULT_SPECIES));
   let best = open[0] || speciesList[0];
   let bestRuns = -1;
   for (const s of open) {

@@ -1187,6 +1187,12 @@ function tossChances(env, c) {
   return { pH, pJ, view: v };
 }
 
+/** 표기용(FX79): 이 코인의 지금 앞면·잭팟 확률(정수 %). 토스가 실제로 쓰는 tossChances 와 같은 값. */
+export function coinChances(content, state, c) {
+  const { pH, pJ } = tossChances({ s: state, content, K: content.constants }, c);
+  return { pH, pJ };
+}
+
 // 토스 절차 1~5 단계(REDESIGN §4.4): 면 결정 → 열기 가산 → 연속 → 즉시 효과. 선택 대기가 끼면 여기서 멈춘다.
 function actToss(env, action, auto = false, opt = {}) {
   const { s, K } = env;

@@ -1,7 +1,7 @@
 // 전투 세션 v2: 런 행동 디스패치(v2 엔진) + 표시 상태·감독·비행 객체를 묶는다. 입력 제스처는 scenes/battle_v2.js 가 맡고,
 // 여기서는 "행동 → 이벤트 → 연출 큐"를 만든다. v1 session.js 와 같은 모양(S.act·throwCoin·cashout…)에서 모조·콜·푸시·트립을 걷어내고
 // 열기·정산 미리보기(cashoutPreview)·던지기 직전 막대(tossOdds)를 넣었다.
-import { dispatchRun, canToss, tossOdds, cashoutPreview, heatView, legalActions } from '../../../shared/v2/index.js';
+import { dispatchRun, canToss, tossOdds, coinChances, cashoutPreview, heatView, legalActions } from '../../../shared/v2/index.js';
 import { bossIntro, bossesOf, seenCut, seenCutPatch, bossKey, cutsMuted } from '../../story.js';
 import { isFreshBattle } from '../model.js';
 import { cantTossLine, isAutoCurseReason } from '../cant_toss.js';
@@ -151,6 +151,11 @@ export function createSessionV2(ctx, params = {}) {
     } catch { /* 손 밖 코인 */ }
     S.infoCache.set(key, v);
     return v;
+  };
+
+  /** 표기용(FX79): 코인의 지금 앞면·잭팟 확률 { pH, pJ } — 토스가 쓰는 값 그대로(던질 수 없는 상태여도 구한다). 손 밖이면 null. */
+  S.chancesOf = (c) => {
+    try { return S.real && c ? coinChances(content, S.real, S.real.hand.find((x) => x.inst === c.inst) || S.real.table.find((x) => x.inst === c.inst) || c) : null; } catch { return null; }
   };
 
   /** 던지기 직전 막대용 tossOdds(드라이런). 던질 수 없으면 null. 대상이 둘 이상이면 지금 겨냥한 적. */

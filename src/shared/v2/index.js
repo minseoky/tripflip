@@ -9,7 +9,7 @@ export {
   evalCond, computeAmount, attackDamage, blockGain, validateEffect, validateCond, validateTrigger,
 } from './dsl.js';
 export {
-  createBattle, dispatch, legalActions, canToss, battleResult, resolveEffects, tossOdds, cashoutPreview, heatView, bustOutlook, intentView,
+  createBattle, dispatch, legalActions, canToss, battleResult, resolveEffects, tossOdds, coinChances, cashoutPreview, heatView, bustOutlook, intentView,
   createBattleSession, enemyMaxHp, encounterMaxHp,
 } from './battle.js';
 export {

@@ -1,8 +1,8 @@
 // gfx/aliens.js 순수 부분: 스프라이트 분석(눈·부유형)·idle/피격/공격 모션 규칙·깜빡임 일정. 실제 에셋으로도 검증.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { analyzeSprite, idleOffsets, hitFrame, attackOffset, blinkSchedule } from '../../src/client/gfx/aliens.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { analyzeSprite, STAR_EYED_IDS, idleOffsets, hitFrame, attackOffset, blinkSchedule } from '../../src/client/gfx/aliens.js';
 import { nearestIndex } from '../../src/client/gfx/sprites.js';
 import { decodePng } from '../helpers/png.js';
 
@@ -132,4 +132,69 @@ test('bodies: 부유형 체형 표(orb·jelly·cosmic)·종족/보스 예외·�
   assert.equal(isFloatingId('species_glim'), false);
   assert.equal(isFloatingId('boss_moon_moth_sat1'), true);
   assert.equal(isFloatingId('alien_nonexistent'), null);
+});
+
+// ───────── CHAR2: 글림 별 동공(흰자 + yellow 별)을 눈으로 검출 ─────────
+function loadIdx(rel) {
+  const png = decodePng(new URL(`../../assets/${rel}`, import.meta.url).pathname);
+  return { w: png.w, h: png.h, idx: toIdx(png) };
+}
+const WHITE_IDX = 31;
+const isStar = (v) => v >= 26 && v <= 28;
+
+test('CHAR2 글림 전신: 눈이 정확히 둘, 각 눈은 별 동공을 포함하고 깜빡임 픽셀에 별이 들어간다', () => {
+  const { w, h, idx } = loadIdx('species/species_glim.png');
+  const a = analyzeSprite(idx, w, h, { starPupil: true });
+  assert.equal(a.eyes.length, 2);
+  const [l, r] = [...a.eyes].sort((p, q) => p.x - q.x);
+  assert.ok(l.x >= 24 && l.x + l.w - 1 <= 34 && r.x >= 38 && r.x + r.w - 1 <= 47, `눈 상자 ${JSON.stringify([l, r].map((e) => [e.x, e.y, e.w, e.h]))}`);
+  for (const e of a.eyes) {
+    const inBox = [];
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) if (isStar(idx[y * w + x])) inBox.push(y * w + x);
+    assert.ok(inBox.length >= 8, '눈 상자 안에 별 픽셀');
+    for (const p of inBox) assert.ok(e.pixels.includes(p), '별 픽셀은 깜빡일 때 함께 덮인다');
+    assert.ok(e.pixels.some((p) => idx[p] === WHITE_IDX), '흰자도 덮인다');
+    assert.ok(e.pixels.every((p) => idx[p] !== 6), '외곽선(T06)은 보존');
+    assert.equal(e.fill, 20, '채움색 = 머리 violet_3');
+    assert.ok(e.h >= 6);
+  }
+});
+
+test('CHAR2 글림 깜빡임은 눈 밖(안테나 별·옷깃·금화·펜던트)을 건드리지 않는다', () => {
+  const { w, h, idx } = loadIdx('species/species_glim.png');
+  const a = analyzeSprite(idx, w, h, { starPupil: true });
+  for (const p of a.eyes.flatMap((e) => e.pixels)) {
+    const x = p % w; const y = Math.floor(p / w);
+    assert.ok(y >= 17 && y <= 31, `눈 행 밖 픽셀 (${x},${y})`);
+    assert.ok(x >= 24 && x <= 47, `눈 열 밖 픽셀 (${x},${y})`);
+    assert.notEqual(idx[p], 13, '펜던트(cyan) 불변');
+  }
+});
+
+test('CHAR2 글림 초상: 눈 둘, 별 동공 포함', () => {
+  const { w, h, idx } = loadIdx('portraits/portrait_glim.png');
+  const a = analyzeSprite(idx, w, h, { starPupil: true });
+  assert.equal(a.eyes.length, 2);
+  for (const e of a.eyes) {
+    let stars = 0;
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) if (isStar(idx[y * w + x])) { stars++; assert.ok(e.pixels.includes(y * w + x)); }
+    assert.ok(stars >= 6, '초상 눈 상자 안 별 픽셀');
+  }
+});
+
+test('CHAR2 별눈 id 는 글림 둘뿐', () => {
+  assert.deepEqual([...STAR_EYED_IDS].sort(), ['portrait_glim', 'species_glim']);
+});
+
+test('CHAR2 회귀: 글림 외 모든 64×64 스프라이트의 눈 검출(위치·채움색·깜빡임 픽셀)은 수정 전과 동일', () => {
+  const base = JSON.parse(readFileSync(new URL('./fixtures/aliens_eyes_baseline.json', import.meta.url), 'utf8'));
+  let checked = 0;
+  for (const [rel, eyes] of Object.entries(base)) {
+    if (/glim/.test(rel)) continue;
+    const { w, h, idx } = loadIdx(rel);
+    const got = analyzeSprite(idx, w, h).eyes.map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, fill: e.fill, pixels: e.pixels }));
+    assert.deepEqual(got, eyes, rel);
+    checked++;
+  }
+  assert.ok(checked >= 60, `기준선 ${checked}개`);
 });

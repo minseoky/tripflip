@@ -49,6 +49,16 @@ export function createHintQueue({ schedule, getSettings, kwOf, onSeen, enabled =
   };
 }
 
+/**
+ * 전투를 열 때 이미 플레이어에게 붙어 있는 상태(시작 유물·종족 효과의 축복 등)를 status 사건으로 바꾼다(순수).
+ * 시작 사건은 런 화면에서 만들어져 전투 장면에 전달되지 않으므로, 첫 턴 힌트(예: 글림의 전투 시작 축복 → 「축복」)는 이 사건으로 올린다(CHAR2).
+ */
+export function startEventsOf(battle) {
+  const st = battle && battle.player && battle.player.statuses;
+  if (!st) return [];
+  return Object.entries(st).filter(([, v]) => v > 0).map(([status, v]) => ({ t: 'status', target: 'player', status, delta: v, value: v }));
+}
+
 /** 여러 id 를 한 번에 "봄" 으로 기록하는 settings 패치(저장은 호출자가 patchSettings 로). */
 export function seenPatchAll(settings, ids) {
   let cur = settings;

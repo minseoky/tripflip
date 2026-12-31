@@ -194,7 +194,7 @@ function effectSegs(e, names, side = null) {
       if (e.tag === 'curse') return one(`${TERM.inHand} 저주 코인 ${e.n ?? 1}장 소멸`);
       if (e.from === 'hand' && e.select === 'random') return one(`${TERM.hand}에서 코인 ${e.n ?? 1}장 소멸`);
       return one(e.from === 'self' || !e.from ? `${TERM.thisCoin} 소멸` : `코인 소멸 ${e.n ?? 1}`);
-    case 'addCoin': return one(`${(names && names[e.coin]) || '코인'} 추가${e.n > 1 ? ` ${e.n}` : ''}`);
+    case 'addCoin': return one(`${(names && names[e.coin]) || '코인'} ${e.n > 1 ? `+${e.n}` : '추가'}`); // FX78: 열기 접두가 붙어도 24자 안에 들도록
     case 'summon': return one('소환');
     case 'if': {
       const c = e.cond;

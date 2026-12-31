@@ -289,7 +289,7 @@ describe('D4 · 데이터 스키마(strat·job·jobClass·직업군)', () => {
       assert.equal(c.job, true);
       for (const f of ['H', 'T']) {
         assert.ok(V.faceLines(c.faces[f].text).every((l) => [...l].length <= 24), `${n.id}.${f}`); // FX33: 24자는 줄마다(조건이면 / 참 혹은 거짓)
-        assert.equal(c.faces[f].text, V.faceTextPlain(c.faces[f], { names: NAMES, curse: c.curse ?? null }));
+        assert.equal(c.faces[f].text.replace(/^🔥\d+ /, ''), V.faceTextPlain(c.faces[f], { names: NAMES, curse: c.curse ?? null }).replace(/^🔥\d+ /, '')); // FX78: 접두는 유효 열기
       }
     }
   });

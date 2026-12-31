@@ -71,6 +71,13 @@ export function statusTipLines(v, key, n, side = 'player') {
   return lines;
 }
 
+/** 손·판 코인의 지금 확률 { pH, pJ }(FX79) — 엔진 coinChances. 세션이 못 주면 드라이런 값, 그것도 없으면 null(기본값 표기). */
+function liveOddsOf(v, c, od) {
+  const ch = v.chancesOf ? v.chancesOf(c) : null;
+  if (ch) return ch;
+  return od && od.pH != null ? { pH: od.pH, pJ: od.pJ } : null;
+}
+
 /** 핫 영역 → 툴팁 내용({coin} | {lines, kwIds?, exclude?}). */
 export function tipForV2(v, h, opts = {}) {
   const t = tipForV2Raw(v, h, opts);
@@ -89,9 +96,10 @@ function tipForV2Raw(v, h, opts = {}) {
       // 터질 확률 합계는 손 위 던지기 직전 막대가 이미 보여 준다 — 툴팁에서 되풀이하지 않는다(KID: 같은 숫자가 두 군데).
       void model;
       const bd = v.badges && v.showProb ? v.badges.get(c.inst) : null;
-      if (opts.level === 'basic') return { coin: v.viewOf(c), level: 'basic', normal: { bust: bd ? { text: tossBustText(bd), kind: bd.kind } : null } }; // FX41(기본)
+      const live = liveOddsOf(v, c, od); // FX79: 기본·상세·호버가 같은 tossChances 값
+      if (opts.level === 'basic') return { coin: v.viewOf(c), level: 'basic', normal: { bust: bd ? { text: tossBustText(bd), kind: bd.kind } : null, odds: live } }; // FX41(기본)
       const bust = bd ? { kind: bd.kind, lines: [badgeSentence(bd), breakdownText(bd)].filter(Boolean) } : null; // FX26
-      return { coin: v.viewOf(c), odds: od ? { pH: od.pH, pJ: od.pJ } : null, extra: headsStatusLine(v, c), counts: curseCountsOf(v), bust };
+      return { coin: v.viewOf(c), odds: live, extra: headsStatusLine(v, c), counts: curseCountsOf(v), bust };
     }
     case 'tableCoin': {
       const e = disp.table[h.index];
@@ -103,7 +111,7 @@ function tipForV2Raw(v, h, opts = {}) {
         const bits = [];
         if (pv) { if (pv.damage) bits.push(`피해 ${pv.damage}`); if (pv.block) bits.push(`방어 ${pv.block}`); if (pv.heal) bits.push(`회복 ${pv.heal}`); }
         const note = e.miss ? '콜이 빗나가 무효예요.' : bits.length ? `지금 정산하면 ${bits.join(' · ')}` : null;
-        return { coin: v.viewOf(e), level: 'basic', normal: { face: e.face === 'H' || e.face === 'T' ? e.face : null, extra: note } };
+        return { coin: v.viewOf(e), level: 'basic', normal: { odds: liveOddsOf(v, e, null), face: e.face === 'H' || e.face === 'T' ? e.face : null, extra: note } };
       }
       const lines = pv ? coinFormulaLines(pv, { name, face: e.face }) : [];
       return { coin: v.viewOf(e), odds: null, extra: lines.length ? lines.join('\n') : null, counts: curseCountsOf(v) };

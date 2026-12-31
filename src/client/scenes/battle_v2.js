@@ -39,7 +39,7 @@ import { createCardTap, isTouchLike } from '../tapgate.js';
 import { tipState } from '../tipstate.js';
 import { TIP_COACH } from '../tipcoach.js';
 import { drawBustPanel, PANEL_HOLD, PANEL_RECT, bustPanelLayout } from '../battle/v2/bustresult.js';
-import { setupProgressive as setupProg, clearProgressive, markBattleDone } from '../battle/v2/hints.js';
+import { setupProgressive as setupProg, clearProgressive, markBattleDone, startEventsOf } from '../battle/v2/hints.js';
 import { dlog } from '../diag.js';
 import { createWatchdog } from '../watchdog.js';
 
@@ -404,7 +404,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
       heatTable: S.hv ? S.hv.table : [], heatView: S.hv, heatShown: S.heatShown, heatBase: d.player.heatBase, previewShown: S.previewShown, previewMap: S.previewMap, aliveEnemies: d.enemies.filter((x) => x.alive).length, preview: S.preview, previewMult: S.previewMult,
       pendingUi: !!pend, itemTargetSlot: S.itemTarget ? S.itemTarget.slot : -1, flights: S.flights, selInst: S.sel, hoverInst: hh ? hh.inst : null,
       dragInst: drag && drag.active ? drag.inst : null, dragPos: drag && drag.active ? { x: drag.x, y: drag.y } : null, dragArmed: drag ? drag.armed : false,
-      viewOf: S.viewOf, oddsOf: S.oddsOf, melting: S.overlay.meltActive, pendingOpts: opts && d.table.some((c) => opts.has(c.inst)) ? opts : null,
+      viewOf: S.viewOf, oddsOf: S.oddsOf, chancesOf: S.chancesOf, melting: S.overlay.meltActive, pendingOpts: opts && d.table.some((c) => opts.has(c.inst)) ? opts : null,
       pendingHand: opts && d.hand.some((c) => opts.has(c.inst)) ? opts : null, showProb: S.settings().showProb !== false, colorAssist: !!S.settings().colorAssist,
       targetId: S.targetOrFirst(), selReady: !!(S.sel && !pend && S.canThrow()), locked: S.locked(), canThrow: S.canThrow() && !!S.sel, tossedThisTurn: S.tossedThisTurn(),
       nextHeat: si && !S.locked() ? S.nextHeat(si) : null, lastRoll: S.overlay.lastRoll,
@@ -622,7 +622,7 @@ export function createBattleSceneV2(baseCtx, self = null) {
         // 튜토리얼은 자기 안내만 쓴다(상황 해설 카드·큐 없음).
         setupProgressive();
         ex = isTutorial ? NO_EXPLAIN : createExplainCardV2(ctx, { S, hold, scene: () => scene, calm: explainCalm, clearHover: () => { hover = null; pin = null; } });
-        if (!isTutorial && hintQ) { const prev = S.onEvents; S.onEvents = (evs) => { if (prev) prev(evs); hintQ.offer(evs); }; } // 첫 발생 힌트(FX26)
+        if (!isTutorial && hintQ) { const prev = S.onEvents; S.onEvents = (evs) => { if (prev) prev(evs); hintQ.offer(evs); }; hintQ.offer(startEventsOf(S.real)); } // 첫 발생 힌트(FX26) + 전투 시작 상태(글림의 시작 축복 — CHAR2)
         S.p2Block = () => !!((tut && tut.active) || (ex && ex.active)); // 튜토리얼·해설 카드가 떠 있으면 원인 말풍선은 만들지 않는다
         tut = isTutorial ? createBattleTutorialV2(ctx, S, { onSkip: () => endTutorial('skipped'), onDone: () => endTutorial('finished') }) : null;
         if (!isTutorial && needsV2Prompt(ctx.state.settings) && !tutorialSuppressed(ctx)) askV2Tutorial();

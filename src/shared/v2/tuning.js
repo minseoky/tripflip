@@ -19,7 +19,27 @@ import { dmgSum } from './migrate.js';
 const ROOT_KEY = { coins: 'coins', species: 'species', relics: 'relics', items: 'items', enemies: 'enemies', bosses: 'bosses' };
 const scale = (n, pct) => Math.max(1, Math.round((n * pct) / 100));
 
+// FX78: 면 문구의 열기 접두("🔥N ")를 유효 heat(튜닝 반영 후)에 맞춘다 — heat 0 은 접두 없음. 바뀔 면이 없으면 입력을 그대로 돌려준다(멱등).
+const HEAT_LEAD = /^🔥\d+\s*/u;
+export const heatText = (text, heat) => {
+  const body = String(text ?? '').replace(HEAT_LEAD, '');
+  return heat > 0 ? `🔥${heat} ${body}` : body;
+};
+export function syncHeatText(raw) {
+  const faces = [];
+  for (const c of raw?.coins?.coins ?? []) for (const g of [c.faces, c.up]) for (const k of ['H', 'T']) if (g?.[k]?.text !== undefined) faces.push([c.id, g === c.up, k]);
+  const stale = ([id, up, k]) => { const c = raw.coins.coins.find((x) => x.id === id); const f = (up ? c.up : c.faces)[k]; return f.text !== heatText(f.text, f.heat ?? 0); };
+  if (!faces.some(stale)) return raw;
+  const out = structuredClone(raw);
+  for (const c of out.coins.coins) for (const g of [c.faces, c.up]) for (const k of ['H', 'T']) { const f = g?.[k]; if (f?.text !== undefined) f.text = heatText(f.text, f.heat ?? 0); }
+  return out;
+}
+
 export function applyTuning(raw) {
+  return syncHeatText(applyTuningRaw(raw));
+}
+
+function applyTuningRaw(raw) {
   const t = raw?.tuning;
   if (!t || typeof t !== 'object' || Object.keys(t).length === 0) return raw;
   const out = structuredClone(raw);
