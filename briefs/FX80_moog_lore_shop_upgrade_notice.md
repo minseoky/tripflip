@@ -1,0 +1,8 @@
+`briefs/FX_common.md`·`briefs/CONTEXT.md`·`docs/VOICE.md`·`docs/SLOP_REVIEWER.md`·`docs/CHARACTER_BIBLE.md`(§3 #1)·`docs/playtest/FIXES.md`(`## FX59`·`## FX75`·`## VER2b` — 상점 강화 1회 제한과 "보고만 한 것")·`src/client/scenes/shop.js`·`data/lore.json`·`data/flavor.json` 를 읽고 따르라(포트 8386, pt `fx80`). **담당 FX80(Sonnet, TDD, 소규모): 주인님이 보드에서 답한 2건 적용.** 질문 금지·자율 결정·커밋 금지. 순차 큐(병렬 금지).
+
+## 1. 무그 로어 첫 문장 교체(주인님 답: "B 원문 확인 뒤 교체")
+`data/lore.json:4` `species.SP_moog`: "녹은 손님은 대개 이 몸으로 깨어난다. 무그는 터짐을 ‘조금 긴 낮잠’이라 부른다. 다 잃고도 웃는 건 포자 때문이다." → 첫 문장만 **"갓부터 돋아난 손님의 몸이다."** 로(나머지 두 문장 불변; 다른 다섯 종족 로어의 "~부터 ~한 손님의 몸이다" 틀과 같은 꼴, CHARACTER_BIBLE §3 #1 제안 그대로). 옛 첫 문장이 `lore.json`·복제 파일(`text_resolved.json`·`text_diet*.json`·`data/rd/captions_*`·도감·테스트 기대값)에 남지 않게 전수 grep, `test/tools/slop4_retired.test.js` 허용 목록에 원문→새 문구 추가, 슬롭 린트·`v2_content_check` 통과.
+## 2. 상점 면 강화 사용 문구(주인님 답: "네가 정해")
+현황(VER2b 보고): 상점에서 면 강화를 한 번 쓴 뒤에는 **하단 설명창에 "이미 썼다"는 문구가 없고** 사유가 토스트와 딜러 말풍선으로만 보인다. 결정: **서비스 「면 강화」 버튼을 호버·탭·선택했을 때 하단 설명창(FX54·FX57 패널)에 한 줄을 보여 준다** — 사용 전: 기존 설명 그대로, 사용 후: **"이번 상점에서는 이미 강화했어요."**(토스트 문구와 동일, 해요체 1종, 새 문장 추가 금지). 버튼은 흐림(현행 유지), 클릭 시 토스트·딜러 말풍선은 현행 그대로(중복 문구는 정리하지 않는다). 터치: 한 번 탭 = 설명(이 줄 표시), 두 번 탭 = 시도(현행 동작 유지). 다른 서비스(회복·제거 등)도 같은 "소진" 상태가 있으면 같은 패턴으로 일관되게(코드에서 확인해 보고만, 확장은 최소). 테스트: 사용 전/후 하단 패널 모델 문구, PC 호버·터치 탭 캡처 `out/fx80/*.png`(1280·844) Read 확인. 겹침·잘림 금지.
+## 검증
+`npm test`·`v2_content_check`·슬롭 린트·`smoke_sw1`·`c1`·`t1`·`fx41`·`ui_audit`·`tooltip_audit`·`layer_audit`·`resume_audit`·`codex_tip_audit`(한 번에 하나씩 `nice`; `tooltip_audit --fx34` 는 기존 실패 항목이므로 신규 실패만 보고). 밸런스 측정 금지. 최종 응답 6줄 이내.
