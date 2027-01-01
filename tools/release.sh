@@ -99,9 +99,17 @@ say "롤아웃 완료"
 
 # 7) 공개 스모크 (+실패 시 롤백)
 cd $W
-docker run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -e BASE=https://tripflip.minseoky.me -v $W:/w -w /w lunch-pw:1 python3 tools/smoke_sw1.py https://tripflip.minseoky.me > $LOG/$TS.public.log 2>&1
-RC=$?; tail -3 $LOG/$TS.public.log | sed 's/^/    /' | tee -a "$RLOG"
-if [ $RC -ne 0 ] || grep -qiE "FAILS? *[1-9]|FAILED" $LOG/$TS.public.log; then
+# 공개 주소 접속은 가끔 일시적으로 30초 타임아웃이 난다(FX80·INTRO4B 릴리스에서 같은 시나리오 d 부팅 대기 실패, 직후 접속은 정상) → 타임아웃 류는 최대 2번 더 재시도한 뒤에만 롤백한다.
+PUB_OK=0
+for TRY in 1 2 3; do
+  docker run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -e BASE=https://tripflip.minseoky.me -v $W:/w -w /w lunch-pw:1 python3 tools/smoke_sw1.py https://tripflip.minseoky.me > $LOG/$TS.public.log 2>&1
+  RC=$?; tail -3 $LOG/$TS.public.log | sed 's/^/    /' | tee -a "$RLOG"
+  if [ $RC -eq 0 ] && ! grep -qiE "FAILS? *[1-9]|FAILED" $LOG/$TS.public.log; then PUB_OK=1; break; fi
+  # 타임아웃이 아닌 판정 실패(PASS 항목 실패)는 재시도하지 않는다
+  if ! grep -q "TimeoutError" $LOG/$TS.public.log || grep -q "^FAIL" $LOG/$TS.public.log; then break; fi
+  say "공개 스모크 타임아웃($TRY/3) — 90초 뒤 재시도"; cp $LOG/$TS.public.log $LOG/$TS.public.try$TRY.log; sleep 90
+done
+if [ $PUB_OK -ne 1 ]; then
   say "공개 스모크 실패 → 롤백 $SHA → $OLD"
   cd $WT && sed -i "s/tripflip:sha-$SHA/tripflip:sha-$OLD/" tripflip/base/deployment.yaml && git add -A tripflip && git commit -q -m "revert(tripflip): rollback to sha-$OLD" && git push -q origin feat/rlyeh:prod
   exit 5
