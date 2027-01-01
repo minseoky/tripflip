@@ -64,7 +64,7 @@ describe('코인 표시 어댑터(gfx/coinfaces)', () => {
       const v = c.coinView({ id: x.id, up: { H: 0, T: 0 } });
       for (const s of handLines(v)) {
         const str = summaryString(s);
-        assert.ok(s.value.length >= 1, `${x.id} ${s.face}: 값 없음`);
+        assert.ok(s.value.length >= 1 || s.heat > 0, `${x.id} ${s.face}: 값 없음`); // FX82: 열기만 올리는 면은 "🔥n" 뿐
         assert.ok([...s.value].length <= 5, `${x.id} ${s.face}: "${s.value}"`);
         assert.ok(measureText(str, 'sm') <= 48, `${x.id} ${s.face}: 폭 ${measureText(str, 'sm')} "${str}"`);
       }
@@ -306,7 +306,7 @@ describe('🔥 글리프', () => {
     const list = Array.isArray(coins) ? coins : coins.coins;
     let n = 0;
     for (const x of list) for (const f of ['H', 'T']) {
-      const t = x.faces[f].text;
+      const t = x.faces[f].text.replace(/혹은 🔥\d+/u, '혹은 열기'); // FX82: 조건 안의 상승은 그 자리에서 🔥n
       n++;
       assert.ok((t.match(/🔥/g) || []).length <= 1, `${x.id}.${f}: ${t}`);
       if (t.includes('🔥')) assert.ok(t.startsWith('🔥'), `${x.id}.${f}: ${t}`);

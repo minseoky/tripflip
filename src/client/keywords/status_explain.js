@@ -33,7 +33,7 @@ export function effectPhrase(key, n) {
     case 'weak': return '주는 피해·얻는 방어 ×0.75';
     case 'vulnerable': return '받는 공격 피해 ×1.5';
     case 'melt': return `턴 시작에 체력 −${n}(방어 무시)`;
-    case 'ember': return `턴 시작 열기 +${n}`;
+    case 'ember': return `턴 시작 🔥${n}`;
     case 'strength': return `공격 1타마다 피해 ${SIGN(n)}${abs(n)}`;
     case 'spikes': return `공격 1타를 맞을 때마다 ${n} 피해를 돌려줌`;
     default: return '';
@@ -90,11 +90,11 @@ export function statusExplainer(key, n, ctx = {}) {
     }
     case 'ember': {
       const m = afterTurn(key, n);
-      if (phase === 'enemy') add('now', `다음 턴 시작 열기 +${n}`);
-      else add('now', `이번 턴 열기에 이미 +${n} 반영`);
+      if (phase === 'enemy') add('now', `다음 턴 시작 🔥${n}`);
+      else add('now', `이번 턴 열기에 이미 🔥${n} 반영`);
       if (phase === 'player') {
         const nextStart = ctx.carryHeat && ctx.heat != null ? ctx.carryHeat(ctx.heat, m) : null;
-        add('decay', m > 0 ? `턴 끝에 ${m}겹 → 다음 턴 열기 +${m}` : '턴 끝에 사라져 다음 턴엔 안 더해져요');
+        add('decay', m > 0 ? `턴 끝에 ${m}겹 → 다음 턴 🔥${m}` : '턴 끝에 사라져 다음 턴엔 안 더해져요');
         if (m > 0 && nextStart != null) add('next', `지금 정산: 다음 턴 열기 ${nextStart}로 시작`);
       }
       break;
@@ -125,7 +125,7 @@ export function grantExplainer(key, n, who = 'self') {
   if (!STATUS_NAMES[key] || !(n > 0 || key === 'strength')) return null;
   switch (key) {
     case 'blessed': case 'jinx': return `${effectPhrase(key, n)}(내 턴이 끝날 때마다 1겹 줄어요)`;
-    case 'ember': return `다음 턴 시작 열기 +${n}(내 턴이 끝날 때마다 1겹 줄어요)`;
+    case 'ember': return `다음 턴 시작 🔥${n}(내 턴이 끝날 때마다 1겹 줄어요)`;
     case 'weak': return who === 'enemy' ? '적이 주는 피해 ×0.75(적이 행동할 때마다 1겹 줄어요)' : '내가 주는 피해·얻는 방어 ×0.75(내 턴이 끝날 때마다 1겹 줄어요)';
     case 'vulnerable': return who === 'enemy' ? '적이 받는 공격 ×1.5(적이 행동할 때마다 1겹 줄어요)' : '내가 받는 공격 ×1.5(내 턴이 끝날 때마다 1겹 줄어요)';
     case 'melt': return who === 'enemy' ? `적의 턴 시작마다 체력 −${n}(방어 무시, 그 뒤 −1씩)` : `내 턴 시작마다 체력 −${n}(방어 무시, 그 뒤 −1씩)`;

@@ -77,7 +77,9 @@ export function faceSummary(view, face) {
     const verb = SHORT[raw] || [...raw].slice(0, 3).join('');
     value = value === null ? verb : `${verb}${value}`;
   } else if (value === null) value = [...clause.replace(/\s+/g, '')].slice(0, 3).join('');
-  return { heat: typeof f.heat === 'number' ? f.heat : 0, kind, value, text: effectText(f.text) };
+  // FX82: 표시 열기는 문구 접두(면 열기 + 무조건 즉시 heat op 합) — 열기만 올리는 면은 "🔥6" 뿐이라 본문 값이 비어도 된다.
+  const pm = HEAT_PREFIX.exec(String(f.text || ''));
+  return { heat: pm ? Number(/\d+/.exec(pm[0])[0]) : typeof f.heat === 'number' ? f.heat : 0, kind, value, text: effectText(f.text) };
 }
 
 /** 손패 코인 아래 두 줄: [{ face:'H', heat, kind, value }, { face:'T', … }] — 화면은 "🔥2 6" 형식으로 그린다. */

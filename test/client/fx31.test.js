@@ -44,8 +44,8 @@ describe('statusExplainer', () => {
   test('불씨: 이번 턴엔 이미 반영 · 턴 끝 −1 · 지금 정산하면 다음 시작 열기(잔열 규칙 반영)', () => {
     const x = statusExplainer('ember', 2, { heat: 6, carryHeat: (h, e) => carryHeat(h, e, K) });
     const t = texts(x);
-    assert.match(t, /이번 턴 열기에 이미 \+2 반영/);
-    assert.match(t, /턴 끝에 1겹 → 다음 턴 열기 \+1 \| 지금 정산: 다음 턴 열기 4로 시작/); // 6−3 + 1
+    assert.match(t, /이번 턴 열기에 이미 🔥2 반영/);
+    assert.match(t, /턴 끝에 1겹 → 다음 턴 🔥1 \| 지금 정산: 다음 턴 열기 4로 시작/); // 6−3 + 1
     assert.match(texts(statusExplainer('ember', 1)), /턴 끝에 사라져 다음 턴엔 안 더해져요/);
   });
   test('힘·가시: 줄지 않는다, 수치 의미', () => {

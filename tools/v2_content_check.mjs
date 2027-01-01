@@ -11,6 +11,7 @@ import { structureDup } from './lib/coin_sig.mjs';
 import { splitCondFace } from '../src/shared/v2/facecond.js';
 import { faceLines } from '../src/shared/v2/migrate.js';
 import { applyTuning } from '../src/shared/v2/tuning.js';
+import { displayHeatFor } from '../src/shared/v2/heatdisplay.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
@@ -75,7 +76,11 @@ function checkFaceText(where, f) {
   if (typeof t !== 'string' || !t.length) return err(where, '면 텍스트 없음');
   if (/[\n\r]/.test(t)) err(where, `한 줄 아님: ${t}`);
   if (t.includes('🔥0')) err(where, `🔥0 표기: ${t}`);
-  if (f.heat > 0 ? !t.startsWith(`🔥${f.heat} `) : t.includes('🔥')) err(where, `열기 ${f.heat} 와 텍스트 불일치: ${t}`);
+  // FX82: 접두 🔥N = 면 열기 + 무조건 즉시 heat op 합(displayHeatFor). 본문의 🔥n 은 조건 안("혹은 🔥n")만, "열기 +n" 낱말은 없다.
+  const dh = displayHeatFor(f);
+  const pm = /^🔥(\d+)(?: |$)/u.exec(t);
+  if ((pm ? +pm[1] : 0) !== dh || t.replace(/^🔥\d+(?: |$)/u, '').replace(/혹은 🔥\d+/gu, '').includes('🔥')) err(where, `열기 ${dh} 와 텍스트 불일치: ${t}`);
+  if (/열기 \+\d/u.test(t)) err(where, `낱말 "열기 +n" 잔존(FX82: 🔥n): ${t}`);
   if (/(^|[\s(+×÷])[nNxX]($|[\s)·])/.test(t)) err(where, `변수 기호: ${t}`);
   for (const w of FACE_FORBIDDEN) if (new RegExp(`(^|[^가-힣])${w}($|[^가-힣]|[은는이가을를의도만과와로으])`).test(t)) err(where, `금지어 ${w}: ${t}`);
   if (/ \/ /.test(t)) err(where, `슬래시로 효과를 가르지 않는다(FX33: 조건이면 참 혹은 거짓): ${t}`);

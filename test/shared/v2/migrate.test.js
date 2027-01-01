@@ -3,6 +3,7 @@
 // 적 43·보스 12·이벤트 25·종족 6), 수동 목록 manual[] = REDESIGN §6 기대 집합, 이전 결과로 v2 엔진 퍼저 smoke.
 // 근거: REDESIGN_V2 §6.1~§6.8·§4.6(면 텍스트)·§4.7(유형)·§5.2(키워드). 계약: API_CONTRACT_V2 §14·§15, 결정 D3·D10·D21·D23~D25.
 import { test, describe, before } from 'node:test';
+import { displayHeatFor } from '../../../src/shared/v2/heatdisplay.js';
 import assert from 'node:assert/strict';
 import { fixtureRaw, hasRealContent, loadRealRaw, assertNotMutated } from '../../helpers/index.js';
 import { loadV2, makePouchV2, makeV2Setup, fuzzBattle, checkV2Invariants, seededPicker, walkEffects } from '../../helpers/v2.js';
@@ -79,7 +80,7 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
       assert.equal(T(2, { payout: [d1(4, { target: 'allEnemies' })] }), '🔥2 모든 적 피해 4');
       assert.equal(T(0, { instant: [{ op: 'apply', status: 'blessed', n: 2 }] }), '축복 2');
       assert.equal(T(0, { instant: [{ op: 'apply', status: 'spikes', n: 2, target: 'self' }] }), '가시 2');
-      assert.equal(T(0, { instant: [{ op: 'heat', n: 2 }] }), '열기 +2');
+      assert.equal(T(0, { instant: [{ op: 'heat', n: 2 }] }), '🔥2');
       assert.equal(T(1, { instant: [{ op: 'clone', target: 'last' }], payout: [d1(3)] }), '🔥1 이 코인 복제 · 피해 3');
       assert.equal(T(0, { payout: [{ op: 'heal', n: 4 }] }), '회복 4');
       assert.equal(T(0, {}), '없음');
@@ -400,8 +401,9 @@ describe('Rules v2 · migrate(데이터 이전)', () => {
           assert.equal(typeof t, 'string', `${c.id}.${k}`);
           assert.ok(t.length > 0 && !/[\n\r]/.test(t), `${c.id}.${k} 한 줄: ${t}`);
           assert.ok(!t.includes('🔥0'), `${c.id}.${k}: ${t}`);
-          if (f.heat > 0) assert.ok(t.startsWith(`🔥${f.heat} `), `${c.id}.${k} 열기 ${f.heat}: ${t}`);
-          else assert.ok(!t.includes('🔥'), `${c.id}.${k}: ${t}`);
+          const dh = displayHeatFor(f); // FX82: 접두 = 면 열기 + 무조건 즉시 heat op 합
+          if (dh > 0) assert.ok(t === `🔥${dh}` || t.startsWith(`🔥${dh} `), `${c.id}.${k} 열기 ${dh}: ${t}`);
+          else assert.ok(!t.replace(/혹은 🔥\d+/u, '').includes('🔥'), `${c.id}.${k}: ${t}`);
           assert.ok(!/(^|[\s(+×÷])[nNxX]($|[\s)·])/.test(t), `${c.id}.${k} 변수 기호: ${t}`);
           if ([...t].length > 24) assert.ok(longIds.has(c.id), `${c.id}.${k} ${[...t].length}자인데 TEXT_LONG 경고 없음`);
         }

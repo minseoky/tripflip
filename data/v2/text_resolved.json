@@ -42,7 +42,7 @@
     "REL_dealers_eye": { "set": [{ "path": "text", "value": "적이 의도를 숨겨도 방해는 보인다. 전투마다 첫 징크스를 무시한다." }] },
     "REL_tilt_guard": { "set": [{ "path": "text", "value": "불씨에 걸리지 않는다." }] },
     "REL_bust_battery": { "set": [{ "path": "text", "value": "터진 직후 뽑기 2." }] },
-    "REL_void_pupil": { "set": [{ "path": "text", "value": "정산 직전 판이 전부 뒷면이면 열기 +3." }] },
+    "REL_void_pupil": { "set": [{ "path": "text", "value": "정산 직전 판이 전부 뒷면이면 🔥3." }] },
     "REL_moth_wings": { "set": [{ "path": "text", "value": "전투 시작 시 축복 2." }] },
     "REL_lucky_sevens": { "set": [{ "path": "text", "value": "열기가 딱 7일 때 정산하면 열기 10(배수 3.0)으로 정산한다." }, { "path": "triggers.0.effects.0.then.0.n", "value": 3 }] },
     "REL_time_loop": { "set": [{ "path": "text", "value": "전투마다 첫 터짐 뒤 뽑기 3." }] },

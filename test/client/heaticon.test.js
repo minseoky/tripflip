@@ -6,6 +6,7 @@ import { chars, badgeOf, badgeGrid, badgeCacheKey, heatStage, strandCount, STAGE
 import { measureText, wrapText, clampText, setCanvasFactory } from '../../src/client/text.js';
 import { useMeasure } from '../helpers/c1_v2.js';
 import { applyTuning } from '../../src/shared/v2/tuning.js';
+import { displayHeatFor } from '../../src/shared/v2/heatdisplay.js';
 
 const MEASURE = (ch) => (/[가-힯]/.test(ch) ? 10 : 5);
 
@@ -121,9 +122,9 @@ describe('데이터 호환(형식 변경 없음)', () => {
     for (const x of list) {
       for (const f of ['H', 'T']) {
         const t = x.faces[f].text;
-        if (!t.includes(FLAME)) continue;
+        if (!t.startsWith(FLAME)) { assert.equal(displayHeatFor(x.faces[f]), 0, `${x.id}.${f}: ${t}`); continue; } // FX82: 조건 안 "혹은 🔥n" 은 접두가 아니다
         const first = badgeOf(chars(t)[0]);
-        assert.ok(first && first.n === x.faces[f].heat, `${x.id}.${f}: ${t}`);
+        assert.ok(first && first.n === displayHeatFor(x.faces[f]), `${x.id}.${f}: ${t}`); // FX82: 면 열기 + 무조건 즉시 heat op 합
         assert.equal(chars(t).filter((c) => badgeOf(c)).length, 1, t);
         n++;
       }

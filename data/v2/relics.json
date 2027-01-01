@@ -152,7 +152,7 @@
       "kind": "starter",
       "species": "SP_null",
       "art": "relic_void_pupil",
-      "text": "뒷면 정산 +3 · 앞면 −20%p. 턴 첫 뒷면은 식히기 1. 전부 뒷면이면 열기 +3.",
+      "text": "뒷면 정산 +3 · 앞면 −20%p. 턴 첫 뒷면은 식히기 1. 전부 뒷면이면 🔥3.",
       "modifiers": {
         "headsBonus": -20,
         "tailsBonus": 2

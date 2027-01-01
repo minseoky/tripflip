@@ -6,6 +6,7 @@ import { buildKeywordsJson, buildHelpJson, RETIRED_TERMS } from './keywords.js';
 import { CURSE_CHIPS } from './constants.js';
 import { TERM, SOURCE_TERM } from './terms.js';
 import { splitCondFace } from './facecond.js';
+import { displayHeatFor, isPrefixHeatOp } from './heatdisplay.js';
 
 function err(code, msg) {
   const e = new Error(msg);
@@ -183,7 +184,7 @@ function effectSegs(e, names, side = null) {
     }
     case 'cleanse': return one(e.status === 'debuffs' ? '나쁜 상태 제거' : `${STATUS_NAME[e.status] || e.status} 제거`);
     case 'draw': return one(`뽑기 ${n}`);
-    case 'heat': return one(`열기 +${n}`);
+    case 'heat': return one(`🔥${n}`); // FX82: 조건·분기 안의 열기 상승(최상위 무조건 heat 는 면 접두 🔥 에 합쳐진다)
     case 'cool': return one(`식히기 ${n}`);
     case 'flip':
       // FX76: 잭팟 편집(flip:'tails')이 붙인 onlyFace — 뒷면인 코인만 뒤집는다
@@ -246,9 +247,13 @@ export function faceText(face, { names = {}, curse = null } = {}) {
   const f = face || {};
   if (curse && curse.mode === 'fixed') return [seg('text', curseLine(curse, names))];
   const segs = [];
-  if (f.heat > 0) segs.push(seg('heat', `🔥${f.heat} `));
+  // FX82: 접두 🔥 = 면 열기 + 무조건 즉시 heat op 합(displayHeatFor). 합쳐진 op 는 토막으로 다시 쓰지 않는다.
+  const dh = displayHeatFor(f);
+  if (dh > 0) segs.push(seg('heat', `🔥${dh} `));
   // FX44: 잭팟 분기(if face==잭팟)는 면 문구에서 빼고(일반 결과만) 잭팟 줄(jackpotSegs)이 따로 말한다.
-  segs.push(...listSegs(resolveJackpot([...(f.instant || []), ...(f.payout || [])], false), names));
+  const rest = resolveJackpot([...(f.instant || []).filter((e) => !isPrefixHeatOp(e)), ...(f.payout || [])], false);
+  if (rest.length || !(dh > 0) || f.heat > 0 && dh === f.heat) segs.push(...listSegs(rest, names));
+  else segs[0] = seg('heat', `🔥${dh}`); // 열기 op 뿐인 면은 "🔥n" 만(뒤 공백 없음)
   const lines = faceLines(joinSegs(segs));
   const long = lines.some((l) => [...l].length > FACE_LINE_MAX);
   return long ? segs.map((x) => ({ ...x, s: x.s.replaceAll('모든 적 ', '전체 ') })) : segs;
@@ -327,9 +332,12 @@ function mergeAdjacent(list) {
 /** 잭팟 줄 세그먼트: 엔진이 잭팟 때 실제로 하는 일(분기는 then 채택, 편집 반영, 열기 0). 줄이 없는 코인은 []. */
 export function jackpotSegs(coin, { names = {} } = {}) {
   if (!hasJackpotLine(coin)) return [];
-  const list = mergeAdjacent(resolveJackpot(jackpotLists(coin), true));
-  if (list.length === 0) return [seg('text', '효과 없음')]; // FX76: 대가만 있던 저주의 잭팟
-  return listSegs(list, names); // 화면이 줄바꿈하므로 24자 줄임("전체")은 쓰지 않는다
+  const all = resolveJackpot(jackpotLists(coin), true);
+  const dh = displayHeatFor({ instant: all }); // FX82: 잭팟 줄도 열기는 접두 🔥n 한 토막(면 열기는 0)
+  const list = mergeAdjacent(all.filter((e) => !isPrefixHeatOp(e)));
+  if (list.length === 0 && dh === 0) return [seg('text', '효과 없음')]; // FX76: 대가만 있던 저주의 잭팟
+  if (dh > 0 && list.length === 0) return [seg('heat', `🔥${dh}`)];
+  return [...(dh > 0 ? [seg('heat', `🔥${dh} `)] : []), ...listSegs(list, names)]; // 화면이 줄바꿈하므로 24자 줄임("전체")은 쓰지 않는다
 }
 /** 잭팟 줄 문구(없으면 ''). */
 export function jackpotLine(coin, opts) {

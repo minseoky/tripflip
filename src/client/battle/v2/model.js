@@ -45,7 +45,7 @@ export function statusLineV2(key, n, side = 'player') {
     case 'melt': return `용해 ${n}: 다음 턴 시작에 체력 −${n}, 그 뒤 ${n - 1}. ${left}.`;
     case 'blessed': return `축복 ${n}: 앞면 확률 +${10 * n}%p. ${left}.`;
     case 'jinx': return `징크스 ${n}: 앞면 확률 −${10 * n}%p. ${left}.`;
-    case 'ember': return `불씨 ${n}: 턴 시작 열기 +${n}. ${left}.`;
+    case 'ember': return `불씨 ${n}: 턴 시작 🔥${n}. ${left}.`;
     default: return `${key} ${n}`;
   }
 }

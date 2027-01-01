@@ -41,7 +41,7 @@ describe('FX33 조건 면 표기', () => {
   test('슬래시로 두 효과를 가르는 면 0 · 모든 면 텍스트 = faceTextPlain · 줄마다 24자', () => {
     for (const [id, f, c] of allFaces) {
       const t = faceTextPlain(f, { names, curse: c.curse ?? null });
-      assert.equal(f.text.replace(/^🔥\d+ /, ''), t.replace(/^🔥\d+ /, ''), id); // FX78: 접두는 유효 열기(heat_text_consistency)
+      assert.equal(f.text.replace(/^🔥\d+ ?/, ''), t.replace(/^🔥\d+ ?/, ''), id); // FX78: 접두는 유효 열기(heat_text_consistency)
       assert.ok(!/ \/ /.test(t) && !/\d\/\d/.test(t), `${id} 슬래시: ${t}`);
       assert.ok(faceLines(t).every((l) => [...l].length <= 24), `${id}: ${t}`);
     }
@@ -54,7 +54,7 @@ describe('FX33 조건 면 표기', () => {
       assert.equal(segs.map((s) => s.s).join(''), faceTextPlain(f, { names }), id);
       const els = segs.filter((s) => s.t === 'else').map((s) => s.s).join('');
       const good = segs.filter((s) => s.t === 'good').map((s) => s.s).join('');
-      const want = { damage: '피해', block: '방어', heal: '회복', draw: '뽑기', cool: '식히기', heat: '열기', apply: '취약' }[e.else[0].op];
+      const want = { damage: '피해', block: '방어', heal: '회복', draw: '뽑기', cool: '식히기', heat: '🔥', apply: '취약' }[e.else[0].op];
       assert.ok(els.includes(want), `${id}: else "${els}" 에 ${want}`);
       if (e.else[0].op === 'damage' && e.then[0].target === 'allEnemies') { assert.ok(/모든 적|전체/.test(good), id); assert.ok(els.includes('적 하나'), `${id}: ${els}`); }
     }

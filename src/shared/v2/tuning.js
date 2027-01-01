@@ -15,23 +15,19 @@
 //   patch          : [{ file, id, set: { "dot.path": value } }] — coins/species/relics/items/enemies/bosses 의 항목을 부분 수정(value null = 삭제)
 import { DEFAULT_CONSTANTS_V2 } from './constants.js';
 import { dmgSum } from './migrate.js';
+import { displayHeatFor, heatDisplayText } from './heatdisplay.js';
 
 const ROOT_KEY = { coins: 'coins', species: 'species', relics: 'relics', items: 'items', enemies: 'enemies', bosses: 'bosses' };
 const scale = (n, pct) => Math.max(1, Math.round((n * pct) / 100));
 
-// FX78: 면 문구의 열기 접두("🔥N ")를 유효 heat(튜닝 반영 후)에 맞춘다 — heat 0 은 접두 없음. 바뀔 면이 없으면 입력을 그대로 돌려준다(멱등).
-const HEAT_LEAD = /^🔥\d+\s*/u;
-export const heatText = (text, heat) => {
-  const body = String(text ?? '').replace(HEAT_LEAD, '');
-  return heat > 0 ? `🔥${heat} ${body}` : body;
-};
+// FX78·FX82: 면 문구의 열기 접두("🔥N ")를 표시 열기(면 열기 + 무조건 즉시 heat op 합, heatdisplay.js)에 맞춘다 — 0 은 접두 없음, "열기 +n" 토막은 접두로 합쳐진다. 바뀔 면이 없으면 입력을 그대로 돌려준다(멱등).
+export const heatText = (text, face) => heatDisplayText(text, displayHeatFor(face));
 export function syncHeatText(raw) {
   const faces = [];
-  for (const c of raw?.coins?.coins ?? []) for (const g of [c.faces, c.up]) for (const k of ['H', 'T']) if (g?.[k]?.text !== undefined) faces.push([c.id, g === c.up, k]);
-  const stale = ([id, up, k]) => { const c = raw.coins.coins.find((x) => x.id === id); const f = (up ? c.up : c.faces)[k]; return f.text !== heatText(f.text, f.heat ?? 0); };
-  if (!faces.some(stale)) return raw;
+  for (const c of raw?.coins?.coins ?? []) for (const g of [c.faces, c.up]) for (const k of ['H', 'T']) if (g?.[k]?.text !== undefined) faces.push(g[k]);
+  if (!faces.some((f) => f.text !== heatText(f.text, f))) return raw;
   const out = structuredClone(raw);
-  for (const c of out.coins.coins) for (const g of [c.faces, c.up]) for (const k of ['H', 'T']) { const f = g?.[k]; if (f?.text !== undefined) f.text = heatText(f.text, f.heat ?? 0); }
+  for (const c of out.coins.coins) for (const g of [c.faces, c.up]) for (const k of ['H', 'T']) { const f = g?.[k]; if (f?.text !== undefined) f.text = heatText(f.text, f); }
   return out;
 }
 

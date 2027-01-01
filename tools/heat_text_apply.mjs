@@ -1,4 +1,4 @@
-// FX78: 코인·강화 면 text 의 열기 접두를 유효 heat(튜닝 반영 후)에 맞춰 정적 데이터에 박는다. 멱등 — 두 번째 실행은 0 건.
+// FX78·FX82: 코인·강화 면 text 의 열기 접두(+ "열기 +n" 토막 합산)를 유효 heat(튜닝 반영 후)에 맞춰 정적 데이터에 박는다. 멱등 — 두 번째 실행은 0 건.
 // 대상: data/v2/coins.json · coin_pool_spec.json · job_spec.json · curse_spec.json 의 (id, faces/up) 코인 객체. heat 필드는 건드리지 않는다.
 // 사용: node tools/heat_text_apply.mjs [--dry]
 import fs from 'fs';
@@ -17,7 +17,7 @@ const fixCoin = (c) => {
       const f = c[g]?.[k];
       const want = e[g]?.[k] ?? (g === 'up' ? e.faces[k] : undefined);
       // 접두만 고친다 — 본문은 각 파일이 가진 그대로(spec 이 coins.json 과 다를 수 있다).
-      const t = f && want && typeof f.text === 'string' ? heatText(f.text, want.heat ?? 0) : null;
+      const t = f && want && typeof f.text === 'string' ? heatText(f.text, { heat: want.heat ?? 0, instant: f.instant ?? want.instant }) : null; // FX82: 표시 열기 = 면 열기(튜닝 반영) + 무조건 즉시 heat op 합
       if (t !== null && t !== f.text) { f.text = t; changed++; }
     }
   }
@@ -39,4 +39,4 @@ for (const f of ['coins', 'coin_pool_spec', 'job_spec', 'curse_spec']) {
   report[f] = changed - before;
   if (changed > before && !dry) fs.writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
 }
-console.log(dry ? '(dry)' : '', report, 'total', changed, heatText('방어 6', 1));
+console.log(dry ? '(dry)' : '', report, 'total', changed, heatText('방어 6', { heat: 1 }));

@@ -1303,3 +1303,29 @@ VER2 가 못 본 화면 육안 점검 마무리(로컬 8379). 도구: `tools/ver
 
 ## FX81
 - 컷신 2장면 둘째 줄 | 고침 | `data/flavor.json`(T4 "발밑은 버섯 갓이다." 복원, 옛 정본과 글자 동일), `test/client/char2_default_species.test.js`(기대값·옛 문구 목록 뒤집음), 문서 정정 주석(DECISIONS_20261230·INTRO_STORYBOARD·INTRO3D·CHARACTER_BIBLE §2.5·§3 T4·INTRO3_common·assets/intro3d/SCENARIO.md: "12-31 낮 B안 → 1-01 취소·A안(버섯)으로 통일"; C8 바닥은 capfloor 로 INTRO4C 에서 반영) | 슬롭 린트 error 0·v2_content_check 오류 0·npm test 통과·캡처 `out/fx81/intro_scene2_{pc,touch}.png` 줄바꿈 정상. 복제 파일(text_diet*·rd captions·slop4 허용목록)에는 옛 문구 없음. 영상 자산 미변경. 서버는 `STORE_DIR=/tmp/...` 지정해야 뜸(`tools/fx81_shots.sh`).
+
+## FX82
+**열기 상승 표기를 전부 🔥n 으로 통일**(주인님 승인안). 표기만 바꿨고 엔진·heat 값·밸런스·열기 규칙은 그대로다.
+- 규칙(`docs/TERMS.md` "FX82" 3줄이 정본): ① 면 접두 🔥n = `face.heat` + 같은 토스의 무조건·양수 즉시 heat op 합 ② "열기" 낱말은 현재 값을 가리킬 때만(그대로) ③ 조건·분기 안의 상승은 그 자리에서 🔥n(접두에 합치지 않음).
+- 단일 기준: `src/shared/v2/heatdisplay.js`(`displayHeatFor`·`isPrefixHeatOp`·`heatDisplayText`). 쓰는 곳: `migrate.js`(`faceText`·잭팟 줄·`effectSegs` heat → 🔥n) · `tuning.js`(`syncHeatText`) · `tools/heat_text_apply.mjs` · `tools/heat_text_audit.mjs` · `tools/v2_content_check.mjs` · `gfx/coinfaces.js`(손패 요약 열기 = 문구 접두).
+- 정적 갱신(멱등): `node tools/heat_text_apply.mjs`(코인 면 22+spec 22) · `tools/fx82/apply_static.mjs`(상태·유물·키워드 문구) · `tools/fx82/apply_sources.mjs`(용어집·옛 생성 도구 리터럴·테스트 기대값). `term_apply` 등 raw heat 로 문구를 만드는 도구는 돌린 뒤 `heat_text_apply` 를 한 번 더(FX78 과 같음).
+- 22면 전/후(전 = "열기 +n" 토막 포함 문구):
+
+| 면 | 전 | 후 |
+|---|---|---|
+| MOG_cap_shield T / 강화 | 열기 +1 · 방어 3 / 🔥1 열기 +2 · 방어 5 | 🔥1 방어 3 / 🔥2 방어 5 |
+| MOG_slow_burn H / 강화 | 열기 +1 · 뽑기 1 / 열기 +2 · 뽑기 2 | 🔥1 뽑기 1 / 🔥2 뽑기 2 |
+| MOG_puffball H / 강화 | 🔥2 열기 +1 · 모든 적 피해 4 / 🔥3 열기 +2 · 모든 적 피해 6 | 🔥3 모든 적 피해 4 / 🔥5 모든 적 피해 6 |
+| MOG_compost H / 강화 | 열기 +1 · 적 용해 2 / 열기 +2 · 적 용해 3 | 🔥1 적 용해 2 / 🔥2 적 용해 3 |
+| COM_match_box H·T / 강화 H·T | 열기 +2 · 뽑기 1 · 열기 +1 · 방어 3 / 열기 +3 · 뽑기 2 · 🔥1 열기 +2 · 방어 5 | 🔥2 뽑기 1 · 🔥1 방어 3 / 🔥3 뽑기 2 · 🔥3 방어 5 |
+| UNC_kiln T / 강화 | 열기 +2 · 방어 3 / 🔥1 열기 +3 · 방어 5 | 🔥2 방어 3 / 🔥4 방어 5 |
+| UNC_thermostat H / 강화 | …식히기 3 혹은 열기 +2 / …식히기 4 혹은 열기 +3 | …식히기 3 혹은 🔥2 / …식히기 4 혹은 🔥3 (접두 없음) |
+| RAR_overdose H·T / 강화 H·T | 🔥2 열기 +4 · 열기 +2 / 🔥2 열기 +5 · 열기 +3 | 🔥6 · 🔥2 / 🔥7 · 🔥3 |
+| MOG_coal_bed H / 강화 | 열기 +1 · 뜨거운 숯 추가 (· 뽑기 1) | 🔥1 뜨거운 숯 추가 (· 뽑기 1) |
+
+- 표면별 🔥 지원: 캔버스 텍스트는 전부 `text.js` `drawText`/`measureText` 가 🔥n 토큰을 배지로 그려서 **낱말로 남긴 표면 없음**. 확인(캡처 `out/fx82/`): 전투 손패 줄·호버·탭 1/2(`*_battle*`) ✓ · 보상 카드 목록(`*_reward*`) ✓ · 상점 ✓ · 주머니 목록·하단 카드(`*_pouch5_*`) ✓ · 도감 상세 칸·문장(`*_codex_*`) ✓ · 불씨 상태 툴팁("다음 턴 🔥1", `pc1280_ember_tip`) ✓ · 키워드 칩(키워드 패널은 같은 drawText) ✓ · 유물 설명(코드 경로 동일, 캡처 생략) · 잭팟 ★ 줄은 🔥n 접두(즉시 열기 op 가 있을 때만, 면 열기는 0) · FX79 확률 줄은 열기 문구를 쓰지 않음.
+- 부수 수정: 손패 요약(`coinfaces.faceSummary`)의 열기는 문구 접두를 따름(과복용 🔥6) — 열기만 올리는 면은 값 칸이 비어 "🔥6" 만 보임. 보상 카드 면 칩은 원래 피해·방어·회복 숫자만 보여 열기 면은 "·" 그대로.
+- 테스트: `test/shared/v2/fx82_heat_display.test.js`(전 면 706+ · 낱말 0 · 접두 == 합 · 과복용·항온기 · 잭팟 줄) · 옛 기대값 갱신(`heat_text_consistency`·`c1_ui`·`fx33`·`fx31`·`heaticon`·`coin_pool`·`migrate`·`fx70_starter_relic`). `tools/heat_text_audit` 에 "🔥N == 합"·"낱말 잔존 0" 검사, `v2_content_check` 반영.
+- 결정성: `tools/fx82/determinism.mjs` 시드 1~10(열기 코인 혼합 주머니, 무작위 합법 행동) 결과가 문구 제거·옛 접두 형식으로 바꿔도 동일 — 엔진은 text 를 읽지 않음. (밸런스 측정 안 함)
+- 한계: 코인 풀 안내 "잭팟: 앞·뒤 효과가 둘 다 나와요 (열기 없음)" 는 면 열기 기준 문구라 열기 op 코인에선 다소 부정확(FX44 문구, 이번 범위 밖, 결정 필요). `evNote`·`why`(설계 메모)·옛 v1 문서의 "열기 +n" 은 기록이라 유지.
+- 검증(8391, 순차 nice, `tools/fx82_gates.sh`+`fx82_gates2.sh`): `npm test` 4857 중 실패 0(fx31 수정 후 해당 파일 재통과) · `v2_content_check` 오류 0 · `heat_text_audit` 706면 0 · 슬롭 린트 error 0(baseline) · smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 FAILS [] · ui_audit 409건 0 · tooltip_audit --fx41 0 · layer_audit 0 · resume_audit 0 · codex_tip_audit 186코인×2 위반 0. `tooltip_audit --fx34` 는 `species:relic/detail` 1건 실패 — FX78·FX80 기록과 같은 기존 실패(신규 없음).
