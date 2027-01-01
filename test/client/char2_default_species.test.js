@@ -49,7 +49,7 @@ test('허브 무대: 새 세이브·승리 0/3회·목록 순서를 바꿔도 �
 });
 
 test('옛 인트로 문구(버섯 갓 바닥·발판)가 data 어디에도 남지 않고 새 문구가 들어갔다', () => {
-  const OLD = ['발밑은 버섯 갓이다', '발판은 밟지 마'];
+  const OLD = ['발밑은 카펫이다', '발판은 밟지 마'];
   const dir = new URL('../../data/', import.meta.url);
   const files = ['flavor.json', 'text_diet.json', 'text_diet_new_TXT1b1_events.json', 'text_diet_new_TXT1b2_coins_relics.json', 'text_diet_new_TXT1b3_world.json', 'text_diet_new_TXT1b4_code_strings.json'];
   for (const f of files) {
@@ -58,7 +58,7 @@ test('옛 인트로 문구(버섯 갓 바닥·발판)가 data 어디에도 남�
   }
   const flavor = JSON.parse(readFileSync(new URL('flavor.json', dir), 'utf8'));
   const sc = flavor.intro.scenes;
-  assert.equal(sc[1].lines[1], '다 녹은 뒤에 눈을 떴다. 발밑은 카펫이다. 거울이 없어서 얼굴은 나중에 알았다.');
+  assert.equal(sc[1].lines[1], '다 녹은 뒤에 눈을 떴다. 발밑은 버섯 갓이다. 거울이 없어서 얼굴은 나중에 알았다.');
   assert.equal(sc[2].lines[0], '“녹아서 온 손님은 네가 처음이 아니야. 번호표는 밟지 마, 미끄러워.”');
   assert.equal(sc[2].who, '문어 딜러');
 });

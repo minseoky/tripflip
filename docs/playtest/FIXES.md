@@ -1300,3 +1300,6 @@ VER2 가 못 본 화면 육안 점검 마무리(로컬 8379). 도구: `tools/ver
 - 캡처: `out/fx80/fx80_{1280,1366,touch}_{upgrade_before,upgrade_after,remove_used}.png`(`tools/fx80_shots.py`, 서버 `tools/fx80_srv.sh`) Read 확인 — 겹침·잘림 없음. 터치는 서비스 버튼 한 번 탭이 곧바로 동작(모달·토스트)하는 현행 유지라 패널 미리보기는 호버(PC)만.
 - 검증(8387, 순차 nice, `tools/fx80_gates.sh`): `npm test` 실패 0 · `v2_content_check` 오류 0 · `slop_lint --fail-on error --baseline data/slop_baseline.json` error 0 · smoke_sw1 47/47 · c1 FAILS 0 · t1 27/27 · fx41 FAILS [] · ui_audit --quick 위반 0 · tooltip_audit --quick 위반 0 · layer_audit 위반 0 · resume_audit 불일치 0 · codex_tip_audit 위반 0. `tooltip_audit --fx34` 는 기존 실패(touch species:relic/detail 키워드↔버튼)만, 신규 실패 없음.
 - 함정: smoke 는 BASE 를 환경변수로 받고, `out/` 하위가 root 소유라 docker 는 `--user` 없이 실행. baseline 은 경로 인자 필요.
+
+## FX81
+- 컷신 2장면 둘째 줄 | 고침 | `data/flavor.json`(T4 "발밑은 버섯 갓이다." 복원, 옛 정본과 글자 동일), `test/client/char2_default_species.test.js`(기대값·옛 문구 목록 뒤집음), 문서 정정 주석(DECISIONS_20261230·INTRO_STORYBOARD·INTRO3D·CHARACTER_BIBLE §2.5·§3 T4·INTRO3_common·assets/intro3d/SCENARIO.md: "12-31 낮 B안 → 1-01 취소·A안(버섯)으로 통일"; C8 바닥은 capfloor 로 INTRO4C 에서 반영) | 슬롭 린트 error 0·v2_content_check 오류 0·npm test 통과·캡처 `out/fx81/intro_scene2_{pc,touch}.png` 줄바꿈 정상. 복제 파일(text_diet*·rd captions·slop4 허용목록)에는 옛 문구 없음. 영상 자산 미변경. 서버는 `STORE_DIR=/tmp/...` 지정해야 뜸(`tools/fx81_shots.sh`).
